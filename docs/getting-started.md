@@ -53,6 +53,9 @@ two distinct cards uniformly, including both player orders. Q-learning trains
 against a fixed cautious opponent; it is not self-play. Try
 `npm run rl:compare -- 1000 1000 42` to compare the educational approaches using
 an explicit training seed and a separately derived evaluation seed.
+The cautious opponent always folds to a bet, so a policy that always bets can win
+every hand against it. That result shows how to exploit this particular baseline;
+it does not mean the policy would succeed against stronger opponents.
 
 **Evolution** evaluates simple heuristic bots in tournaments, keeps selected
 parents, and creates children with small parameter changes. Its held-out
