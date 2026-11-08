@@ -62,7 +62,9 @@ The Hold'em learning bridge is not trained yet. `observeHoldem` in `packages/age
 is a first building block: it gives one player their own cards, public table
 information, and currently legal actions without exposing opponents' cards or the
 remaining deck. Existing baseline agents still receive the full engine state;
-this helper alone does not enforce hidden information for those agents.
+this helper alone does not enforce hidden information for those agents. The
+`adaptObservationAgent` helper lets an observation-only policy run in the existing
+hand simulator; it is an interface for a future learner, not a trained policy.
 
 **Evolution** evaluates simple heuristic bots in tournaments, keeps selected
 parents, and creates children with small parameter changes. Its held-out

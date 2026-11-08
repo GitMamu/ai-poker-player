@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createMultiwayGame, legalActions } from "@ai-poker/poker-engine";
-import { observeHoldem } from "./observation.js";
+import { checkOrCallAgent } from "./index.js";
+import { adaptObservationAgent, observeHoldem } from "./observation.js";
+import { simulateHand } from "./simulate.js";
 
 describe("Hold'em player observations", () => {
   it("exposes only the player's cards and public information", () => {
@@ -33,5 +35,21 @@ describe("Hold'em player observations", () => {
     for (const index of [-1, 3, 1.5, NaN]) {
       expect(() => observeHoldem(state, index)).toThrow("playerIndex must identify a player");
     }
+  });
+
+  it("runs an observation-only agent in deterministic full-hand simulations", () => {
+    let decisions = 0;
+    const agent = adaptObservationAgent(({ observation, rngState }) => {
+      decisions += 1;
+      expect("deck" in observation).toBe(false);
+      expect(observation.players.every((player) => !("holeCards" in player))).toBe(true);
+      const action = observation.legalActions.find(({ type }) => type === "check" || type === "call");
+      if (!action) throw new Error("Expected a check or call action");
+      return { action, rngState };
+    });
+    const first = simulateHand([agent, checkOrCallAgent], 42);
+    expect(decisions).toBeGreaterThan(0);
+    expect(simulateHand([agent, checkOrCallAgent], 42)).toEqual(first);
+    expect(first.finalStacks.reduce((sum, stack) => sum + stack, 0)).toBe(400);
   });
 });

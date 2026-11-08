@@ -1,4 +1,5 @@
 import { legalActions, type Action, type Card, type GameState, type Street } from "@ai-poker/poker-engine";
+import type { Agent, AgentOutput } from "./index.js";
 
 export type HoldemObservation = Readonly<{
   playerIndex: number;
@@ -41,4 +42,16 @@ export function observeHoldem(state: GameState, playerIndex: number): HoldemObse
       ? legalActions(state, playerIndex).map((action) => ({ ...action }))
       : []
   };
+}
+
+export type ObservationAgent = (input: Readonly<{
+  observation: HoldemObservation;
+  rngState: number;
+}>) => AgentOutput;
+
+export function adaptObservationAgent(agent: ObservationAgent): Agent {
+  return ({ state, playerIndex, rngState }) => agent({
+    observation: observeHoldem(state, playerIndex),
+    rngState
+  });
 }
