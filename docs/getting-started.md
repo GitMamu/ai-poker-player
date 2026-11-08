@@ -66,6 +66,28 @@ this helper alone does not enforce hidden information for those agents. The
 `adaptObservationAgent` helper lets an observation-only policy run in the existing
 hand simulator; it is an interface for a future learner, not a trained policy.
 
+### A first Hold'em learning experiment
+
+Run `npm run agents:learn-holdem -- 1000 500 42 1000042`. This trains for
+1,000 heads-up hands from seed 42, then evaluates 500 separate deals from seed
+1000042, playing each deal twice with seats swapped. The JSON report includes
+both seeds, training net chips, learned state count, action counts, net chips,
+and an approximate confidence interval. Training and evaluation ranges must be
+disjoint and cannot wrap around the engine's 32-bit seed space.
+
+The learner sees only its own cards and public information. It groups situations
+by street, coarse starting-card strength, suitedness, button position, whether it
+faces a bet, and legal actions; it does not understand board strength or remember
+the betting history. It explores with epsilon 0.1 and updates a table after each
+hand, working backwards through its decisions with alpha 0.1 and gamma 1.
+Intermediate rewards are zero; the terminal reward is final stack minus the
+200-chip starting stack. The learner alternates seats during training and is
+evaluated in both seats; unlearned situations use a check-or-call fallback.
+The opponent always checks or calls. This is a small
+teaching experiment, not self-play or proof of poker strength: the evaluation
+opponent is the same fixed baseline used for training, and a different opponent
+may produce very different results. Existing browser bots are unchanged.
+
 **Evolution** evaluates simple heuristic bots in tournaments, keeps selected
 parents, and creates children with small parameter changes. Its held-out
 tournament is for evaluation, not parent selection. Try

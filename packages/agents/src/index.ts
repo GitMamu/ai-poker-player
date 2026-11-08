@@ -165,3 +165,5 @@ export { benchmarkHeadsUp } from "./benchmark.js";
 export type { SimulationBenchmark } from "./benchmark.js";
 export { adaptObservationAgent, observeHoldem } from "./observation.js";
 export type { HoldemObservation, ObservationAgent } from "./observation.js";
+export { createHoldemQPolicy, holdemObservationKey, runHoldemLearningExperiment } from "./holdem-learning.js";
+export type { HoldemLearningResult } from "./holdem-learning.js";
