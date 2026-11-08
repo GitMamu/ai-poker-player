@@ -111,6 +111,7 @@ Install its pinned, development-only verifier before running the fixture command
 ```bash
 python3 -m pip install -r scripts/requirements-fixtures.txt
 npm run fixtures:generate
+python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
 ## Learning path

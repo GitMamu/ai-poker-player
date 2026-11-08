@@ -7,7 +7,15 @@ import json
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from pokerkit import StandardHighHand
+try:
+    from pokerkit import StandardHighHand
+except ModuleNotFoundError as error:
+    if error.name != "pokerkit":
+        raise
+    raise SystemExit(
+        "PokerKit is not installed. Run: "
+        "python3 -m pip install -r scripts/requirements-fixtures.txt"
+    ) from error
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "fixtures" / "poker-engine-fixtures.json"
