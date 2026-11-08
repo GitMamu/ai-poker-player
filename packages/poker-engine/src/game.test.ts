@@ -32,6 +32,24 @@ describe("heads-up game foundation", () => {
     expect(legalActions(game).map((action) => action.type)).toEqual(["fold", "call", "raise"]);
   });
 
+  it("rejects further actions after a multiway betting round is complete", () => {
+    let game = createMultiwayGame(31, 3);
+    game = applyAction(game, { type: "call", amount: 2 });
+    game = applyAction(game, { type: "call", amount: 1 });
+    expect(isBettingRoundComplete(game)).toBe(false);
+    expect(legalActions(game)).toContainEqual({ type: "check" });
+    game = applyAction(game, { type: "check" });
+    expect(isBettingRoundComplete(game)).toBe(true);
+    expect(legalActions(game)).toEqual([]);
+    expect(legalActions(game, 1)).toEqual([]);
+    expect(() => applyAction(game, { type: "check" })).toThrow("Illegal action");
+    expect(() => applyAction(game, { type: "fold" })).toThrow("Illegal action");
+
+    game = dealNextStreet(game);
+    expect(isBettingRoundComplete(game)).toBe(false);
+    expect(legalActions(game)).toContainEqual({ type: "check" });
+  });
+
   it("enforces the three-raise cap", () => {
     let game = createHeadsUpGame(7);
     for (let index = 0; index < 3; index += 1) {
@@ -338,5 +356,14 @@ describe("heads-up game foundation", () => {
     const finished = applyEmittedAction(createEmittedHeadsUpGame(27), { type: "fold" });
     expect(emittedLegalActions(finished)).toEqual([]);
     expect(() => applyEmittedAction(finished, { type: "check" })).toThrow("Illegal action");
+  });
+
+  it("keeps emitted JavaScript aligned after a betting round completes", () => {
+    let game = createEmittedMultiwayGame(31, 3);
+    game = applyEmittedAction(game, { type: "call", amount: 2 });
+    game = applyEmittedAction(game, { type: "call", amount: 1 });
+    game = applyEmittedAction(game, { type: "check" });
+    expect(emittedLegalActions(game)).toEqual([]);
+    expect(() => applyEmittedAction(game, { type: "check" })).toThrow("Illegal action");
   });
 });

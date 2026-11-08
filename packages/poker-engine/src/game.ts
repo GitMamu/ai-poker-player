@@ -122,7 +122,7 @@ export function dealNextStreet(state: GameState): GameState {
 
 export function legalActions(state: GameState, playerIndex = state.currentPlayer): readonly Action[] {
   const player = state.players[playerIndex];
-  if (state.street === "showdown" || !player || player.folded || player.stack <= 0) return [];
+  if (state.street === "showdown" || !player || player.folded || player.stack <= 0 || isBettingRoundComplete(state)) return [];
   const toCall = Math.max(0, state.currentBet - player.streetCommitted);
   const canBetAgainstOpponent = state.players.some((opponent, index) =>
     index !== playerIndex && !opponent.folded && opponent.stack > 0

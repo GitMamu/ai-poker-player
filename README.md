@@ -64,6 +64,8 @@ seeds within the engine's 32-bit seed period.
 Short all-in raises do not individually reopen betting, but cumulative short raises
 reopen it for a player who faces at least a full raise since their last action.
 A player who checked may raise a short opening all-in. The three-raise cap still applies.
+Once a betting round is complete, the engine accepts no further actions until
+the next street is dealt.
 All-in players and completed hands have no legal actions.
 When all remaining opponents are all-in, the last player may only fold or call
 an outstanding bet; once it is matched, the remaining community cards are dealt
