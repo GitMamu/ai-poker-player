@@ -26,6 +26,7 @@ The foundation includes:
 - a small CLI simulation command;
 - unit tests for ranking, blind order, legal actions, and deterministic seeds.
 - committed hand-evaluation and settlement fixtures with an optional PokerKit regeneration boundary;
+- a provider-neutral, deterministic explanation adapter that cannot change game state;
 
 The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds. It is an educational prototype, not a poker-strength system.
 
@@ -38,6 +39,7 @@ The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds
 | `packages/agents` | Serializable bot policies (next milestone) |
 | `packages/rl` | Separate Kuhn/Leduc learning environments (later milestone) |
 | `packages/evolution` | Tournament and mutation experiments (later milestone) |
+| `packages/explanations` | Optional pure explanation adapters |
 | `docs` | Beginner lessons and experiment notes |
 
 ## Setup

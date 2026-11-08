@@ -8,6 +8,7 @@
       "@ai-poker/agents/baseline": ["packages/agents/src/baseline.ts"],
       "@ai-poker/agents/*": ["packages/agents/src/*"]
       ,"@ai-poker/rl": ["packages/rl/src/index.ts"]
+      ,"@ai-poker/explanations": ["packages/explanations/src/index.ts"]
     }
   },
   "references": [
@@ -15,6 +16,7 @@
     { "path": "./packages/agents/tsconfig.json" },
     { "path": "./packages/evolution/tsconfig.json" },
     { "path": "./packages/rl/tsconfig.json" },
+    { "path": "./packages/explanations/tsconfig.json" },
     { "path": "./apps/web/tsconfig.json" }
   ]
 }
