@@ -49,6 +49,26 @@ class FixtureGeneratorVerificationTest(unittest.TestCase):
         })
         self.assertEqual([card["rank"] for card in cards], [9, 9, 2, 2, 14])
 
+    def test_rejects_malformed_tiebreakers(self) -> None:
+        cases = [
+            ("high-card", [14, 13, 9, 7], "count"),
+            ("pair", [14, 13, 9, 1], "rank"),
+            ("two-pair", [2, 9, 14], "descending rank order"),
+            ("three-of-a-kind", [10, 3, 13], "descending rank order"),
+            ("straight", [4], "straight high card"),
+            ("flush", [14, 11, 9, 9, 3], "descending rank order"),
+            ("full-house", [10], "count"),
+            ("four-of-a-kind", [14, 15], "rank"),
+            ("straight-flush", [2], "straight high card"),
+        ]
+        for category, tiebreakers, message in cases:
+            with self.subTest(category=category):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.generator.canonical_cards({
+                        "category": category,
+                        "tiebreakers": tiebreakers,
+                    })
+
 
 if __name__ == "__main__":
     unittest.main()
