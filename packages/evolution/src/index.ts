@@ -213,8 +213,8 @@ export function runRoundRobin(
         wins: standingA.wins + evaluation.agentAWins,
         losses: standingA.losses + evaluation.agentBWins,
         ties: standingA.ties + evaluation.ties,
-        confidence95Lower: standingA.confidence95Lower + evaluation.confidence95AgentANetChipsPerDeal[0],
-        confidence95Upper: standingA.confidence95Upper + evaluation.confidence95AgentANetChipsPerDeal[1]
+        confidence95Lower: standingA.confidence95Lower + evaluation.confidence95AgentANetChipsPerDeal[0] * dealsPerMatchup,
+        confidence95Upper: standingA.confidence95Upper + evaluation.confidence95AgentANetChipsPerDeal[1] * dealsPerMatchup
       });
       totals.set(participantB.name, {
         ...standingB,
@@ -222,8 +222,8 @@ export function runRoundRobin(
         wins: standingB.wins + evaluation.agentBWins,
         losses: standingB.losses + evaluation.agentAWins,
         ties: standingB.ties + evaluation.ties,
-        confidence95Lower: standingB.confidence95Lower - evaluation.confidence95AgentANetChipsPerDeal[1],
-        confidence95Upper: standingB.confidence95Upper - evaluation.confidence95AgentANetChipsPerDeal[0]
+        confidence95Lower: standingB.confidence95Lower - evaluation.confidence95AgentANetChipsPerDeal[1] * dealsPerMatchup,
+        confidence95Upper: standingB.confidence95Upper - evaluation.confidence95AgentANetChipsPerDeal[0] * dealsPerMatchup
       });
     }
   }

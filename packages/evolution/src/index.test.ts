@@ -16,6 +16,10 @@ describe("round-robin tournament", () => {
     expect(first.standings).toHaveLength(3);
     expect(first.standings.reduce((sum, standing) => sum + standing.netChips, 0)).toBe(0);
     expect(first.standings[0].name).toBeTruthy();
+    for (const standing of first.standings) {
+      expect((standing.confidence95Lower + standing.confidence95Upper) / 2)
+        .toBeCloseTo(standing.netChips);
+    }
   });
 
   it("rejects a tournament without enough deals to estimate variance", () => {

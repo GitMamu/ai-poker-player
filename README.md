@@ -48,6 +48,8 @@ The foundation includes:
 The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds. It is an educational prototype, not a poker-strength system.
 Matchup confidence intervals use a normal approximation and require at least two
 distinct deals (four mirrored hands); small samples can still be misleading.
+Tournament standing bounds sum the per-matchup bounds in total-chip units; they
+are a conservative summary, not a separately estimated tournament-wide interval.
 
 Short all-in raises do not individually reopen betting, but cumulative short raises
 reopen it for a player who faces at least a full raise since their last action.
