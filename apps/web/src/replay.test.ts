@@ -62,6 +62,9 @@ describe("browser replay reconstruction", () => {
       event("hand-started", { seed: 42, seatCount: 2 }),
       event("unexpected", {})
     ])).toThrow("unsupported event type");
+    expect(() => replayEvents([
+      event("hand-started", { seed: Number.MAX_SAFE_INTEGER + 1, seatCount: 2 })
+    ])).toThrow("hand-started");
   });
 
   it("settles an uncontested fold without dealing community cards", () => {

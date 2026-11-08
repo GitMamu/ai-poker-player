@@ -84,7 +84,8 @@ Open the **Local** address printed in the terminal (usually `http://localhost:51
 Leave that terminal running while you use the app; press `Ctrl+C` there to stop it.
 The first startup builds the poker engine automatically. The server is local to your
 computer; no account or external service is required. Turn off **Bot seat** to
-choose actions manually for every seat.
+choose actions manually for every seat. Replay seeds must be whole numbers in
+JavaScript's safe integer range; invalid input leaves the current hand unchanged.
 
 ### Tests and experiments
 

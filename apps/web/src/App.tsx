@@ -25,6 +25,8 @@ import "./styles.css";
 
 export function App() {
   const [seed, setSeed] = useState(42);
+  const [seedInput, setSeedInput] = useState("42");
+  const [seedError, setSeedError] = useState(false);
   const [seatCount, setSeatCount] = useState(2);
   const [botEnabled, setBotEnabled] = useState(true);
   const [replayMode, setReplayMode] = useState(false);
@@ -43,6 +45,8 @@ export function App() {
   const workerRef = useRef<Worker | null>(null);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
+    setSeedInput(String(nextSeed));
+    setSeedError(false);
     setSeatCount(nextSeatCount);
     setGame(createMultiwayGame(nextSeed, nextSeatCount));
     setHistory([event("hand-started", { seed: nextSeed, seatCount: nextSeatCount })]);
@@ -77,6 +81,8 @@ export function App() {
       const started = imported[0];
       if (!started || !isHandStartedPayload(started.payload)) throw new Error("Replay is missing its hand seed");
       setSeed(started.payload.seed);
+      setSeedInput(String(started.payload.seed));
+      setSeedError(false);
       setSeatCount(started.payload.seatCount);
       setGame(replayed.game);
       setSettlement(replayed.settlement);
@@ -194,8 +200,19 @@ export function App() {
       <section className="controls">
         <label>
           Replay seed
-          <input type="number" value={seed} onChange={(event) => reset(Number(event.target.value) || 0)} />
+          <input type="number" value={seedInput} aria-invalid={seedError}
+            aria-describedby={seedError ? "seed-error" : undefined} onChange={(event) => {
+              const value = event.target.value;
+              setSeedInput(value);
+              const nextSeed = Number(value);
+              if (!value || !Number.isSafeInteger(nextSeed)) {
+                setSeedError(true);
+                return;
+              }
+              reset(nextSeed);
+            }} />
         </label>
+        {seedError && <p id="seed-error" role="alert">Enter a whole number within JavaScript's safe integer range.</p>}
         <label>
           Seats
           <select value={seatCount} onChange={(event) => reset(seed, Number(event.target.value))}>
@@ -287,6 +304,6 @@ function isHandStartedPayload(payload: unknown): payload is { seed: number; seat
   const value = payload as { seed?: unknown; seatCount?: unknown };
   const seed = value.seed;
   const seatCount = value.seatCount;
-  return Number.isInteger(seed) && Number.isInteger(seatCount)
+  return Number.isSafeInteger(seed) && Number.isInteger(seatCount)
     && (seatCount as number) >= 2 && (seatCount as number) <= 8;
 }

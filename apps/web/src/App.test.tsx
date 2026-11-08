@@ -83,6 +83,31 @@ describe("replay import", () => {
 });
 
 describe("live hand progression", () => {
+  it("keeps the existing hand when the replay seed is not a safe integer", () => {
+    const seedInput = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const setSeed = (value: string) => act(() => {
+      setter.call(seedInput, value);
+      seedInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    setSeed("1.5");
+    expect(seedInput.getAttribute("aria-invalid")).toBe("true");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("whole number");
+    expect(container.querySelector('[aria-label="Hand history"]')?.textContent).toContain('"seed":42');
+    act(() => button("Export events").click());
+    expect(replayEvents(deserializeEvents(container.querySelector("textarea")!.value).events).game.street)
+      .toBe("preflop");
+
+    setSeed("9007199254740992");
+    expect(seedInput.getAttribute("aria-invalid")).toBe("true");
+    expect(container.querySelector('[aria-label="Hand history"]')?.textContent).toContain('"seed":42');
+    setSeed("43");
+    expect(seedInput.getAttribute("aria-invalid")).toBe("false");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Hand history"]')?.textContent).toContain('"seed":43');
+  });
+
   it("allows manual control of every seat when the bot is disabled", () => {
     const botToggle = [...container.querySelectorAll('input[type="checkbox"]')][0] as HTMLInputElement;
     act(() => botToggle.click());

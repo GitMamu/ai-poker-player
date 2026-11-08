@@ -118,7 +118,7 @@ function isSettlementPayload(payload: unknown): payload is { winners: number[]; 
 function isHandStartedPayload(payload: unknown): payload is { seed: number; seatCount: number } {
   if (!payload || typeof payload !== "object") return false;
   const value = payload as { seed?: unknown; seatCount?: unknown };
-  return Number.isInteger(value.seed)
+  return Number.isSafeInteger(value.seed)
     && Number.isInteger(value.seatCount)
     && (value.seatCount as number) >= 2
     && (value.seatCount as number) <= 8;
