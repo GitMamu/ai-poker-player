@@ -4,6 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.js";
 import { runEvolveLab, runMatchupLab } from "./lab.js";
+import { randomSeed } from "./randomSeed.js";
+
+// The app picks a random seed on load and for each new hand; tests pin it so hands are known.
+vi.mock("./randomSeed.js", () => ({ randomSeed: vi.fn() }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -26,6 +30,7 @@ class MockWorker {
 }
 
 beforeEach(() => {
+  vi.mocked(randomSeed).mockReset().mockReturnValueOnce(42).mockReturnValue(43);
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -95,7 +100,7 @@ describe("hidden cards", () => {
     expect(hidden(1)).toBe(0);
     act(() => showAll.click());
     // The check/call bot calls down, so the hand reaches a contested showdown and cards are revealed.
-    for (let step = 0; step < 4 && container.querySelector(".street")!.textContent !== "showdown"; step += 1) {
+    for (let step = 0; step < 4 && container.querySelector(".street")?.textContent !== "showdown"; step += 1) {
       const next = [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")]
         .find((item) => item.textContent === "check" || item.textContent === "call 1");
       act(() => next!.click());
@@ -111,9 +116,23 @@ describe("hidden cards", () => {
     expect(hidden(1)).toBe(2);
   });
 
+  it("starts from a random seed instead of always dealing the same hand", () => {
+    expect(randomSeed).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".hud")!.textContent).toContain("HAND 000042");
+  });
+
   it("deals a different, reproducible hand with New hand", () => {
     act(() => button("New hand").click());
     expect(container.querySelector(".hud")!.textContent).toContain("HAND 000043");
+    expect(container.querySelector('[aria-label="Hand history"]')?.textContent).toContain('"seed":43');
+  });
+
+  it("hides the preflop label and shows later streets", () => {
+    expect(container.querySelector(".street")).toBeNull();
+    expect(container.querySelector(".hud-street")).toBeNull();
+    act(() => button("call 1").click());
+    expect(container.querySelector(".street")!.textContent).toBe("flop");
+    expect(container.querySelector(".hud-street")!.textContent).toBe("flop");
   });
 });
 
@@ -125,7 +144,7 @@ describe("replay tab", () => {
     openTab("Replay");
     expect(container.querySelector(".hud")!.textContent).toContain("REPLAY");
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Go to start"]')!.click());
-    expect(container.querySelector(".street")!.textContent).toBe("preflop");
+    expect(container.querySelector(".street")).toBeNull();
     expect(panel("replay").textContent).toContain("Hand started");
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Step forward"]')!.click());
     expect(panel("replay").textContent).toContain("button: call 1");
@@ -140,7 +159,7 @@ describe("replay tab", () => {
     openTab("Replay");
     act(() => button("16x").click());
     act(() => button("Auto-play").click());
-    expect(container.querySelector(".street")!.textContent).toBe("preflop");
+    expect(container.querySelector(".street")).toBeNull();
     expect(button("Pause")).toBeTruthy();
     // 16x = one event every 62.5 ms; step so React can schedule each next tick.
     for (let tick = 0; tick < 10; tick += 1) act(() => { vi.advanceTimersByTime(100); });

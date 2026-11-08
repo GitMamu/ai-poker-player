@@ -11,6 +11,9 @@ vi.mock("@ai-poker/poker-engine", async (importOriginal) => {
   };
 });
 
+// The app picks a random seed on load; the test pins it so the hand is known.
+vi.mock("./randomSeed.js", () => ({ randomSeed: () => 42 }));
+
 import { deserializeEvents, event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
 import { replayEvents } from "./replay.js";

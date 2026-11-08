@@ -20,6 +20,7 @@ import {
   type Settlement
 } from "@ai-poker/poker-engine";
 import { BUILT_IN_BOTS, evolvedBot, type BotInfo, type BotRef } from "./bots.js";
+import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
 import { Table } from "./Table.js";
 import { BotsTab } from "./tabs/BotsTab.js";
@@ -38,13 +39,13 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const MAX_SEED = Number.MAX_SAFE_INTEGER;
-
 export function App() {
   const [tab, setTab] = useState<TabId>("play");
   const [panelOpen, setPanelOpen] = useState(true);
-  const [seed, setSeed] = useState(42);
-  const [seedInput, setSeedInput] = useState("42");
+  // A fresh random seed per page load; it stays visible and recorded, so the hand is replayable.
+  const [startSeed] = useState(randomSeed);
+  const [seed, setSeed] = useState(startSeed);
+  const [seedInput, setSeedInput] = useState(String(startSeed));
   const [seedError, setSeedError] = useState(false);
   const [seatCount, setSeatCount] = useState(2);
   const [botEnabled, setBotEnabled] = useState(true);
@@ -55,7 +56,7 @@ export function App() {
   const [replayMode, setReplayMode] = useState(false);
   const [explanationsEnabled, setExplanationsEnabled] = useState(false);
   const [latestExplanation, setLatestExplanation] = useState<string | null>(null);
-  const [botRngState, setBotRngState] = useState(42);
+  const [botRngState, setBotRngState] = useState(startSeed);
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
   const [history, setHistory] = useState<GameEvent[]>([
@@ -99,8 +100,8 @@ export function App() {
     setLatestExplanation(null);
     setReplayMode(false);
   };
-  /** Deals a fresh hand: the next seed gives new cards, and stays reproducible. */
-  const newHand = () => reset(seed >= MAX_SEED ? 0 : seed + 1);
+  /** Deals a fresh hand from a new random seed; the seed is shown, so the hand stays reproducible. */
+  const newHand = () => reset(randomSeed());
   const actions = legalActions(game);
   const runBenchmark = () => {
     stopBenchmark();

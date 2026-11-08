@@ -52,7 +52,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
       <div className="hud">
         <span>{mode === "replay" ? "REPLAY" : "LIVE"}</span>
         <span>HAND {String(seed).padStart(6, "0")} · BLINDS {game.bigBlind / 2}/{game.bigBlind}</span>
-        <span className="hud-street">{game.street}</span>
+        {game.street !== "preflop" && <span className="hud-street">{game.street}</span>}
       </div>
       <div className="table">
         {game.players.map((player, index) => {
@@ -79,7 +79,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
               : game.board.map((card) => <PlayingCard card={card} key={cardLabel(card)} />)}
           </div>
           <strong className="pot">Pot {game.pot.toLocaleString()}</strong>
-          <span className="street">{game.street}</span>
+          {game.street !== "preflop" && <span className="street">{game.street}</span>}
         </div>
       </div>
     </section>

@@ -4,11 +4,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deserializeEvents, event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
+import { randomSeed } from "./randomSeed.js";
 import { replayEvents } from "./replay.js";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
+
+// The app picks a random seed on load and for each new hand; tests pin it so hands are known.
+vi.mock("./randomSeed.js", () => ({ randomSeed: vi.fn() }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -30,6 +34,7 @@ function editReplay(value: string) {
 }
 
 beforeEach(() => {
+  vi.mocked(randomSeed).mockReset().mockReturnValueOnce(42).mockReturnValue(43);
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
