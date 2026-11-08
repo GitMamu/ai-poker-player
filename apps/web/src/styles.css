@@ -33,6 +33,7 @@ h1 { max-width: 650px; font-size: clamp(2rem, 5vw, 4.5rem); line-height: .98; ma
 .history { margin-top: 28px; border: 1px solid #2d4a3d; border-radius: 14px; padding: 18px 22px; background: #17231f; color: #b7c4bf; }
 .history h2 { margin: 0 0 10px; color: #f5f7f6; font-size: 1.1rem; }
 .history p { margin: 0; }
+.hint { color: #8bd3b2; font-size: .85rem; }
 .history ol { margin: 0; padding-left: 24px; }
 .history li { padding: 3px 0; }
 textarea { width: 100%; margin-top: 10px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #101413; color: #d7e8df; font: 0.85rem ui-monospace, SFMono-Regular, Menlo, monospace; }

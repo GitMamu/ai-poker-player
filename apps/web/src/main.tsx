@@ -1,7 +1,24 @@
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checkOrCallAgent } from "@ai-poker/agents/baseline";
-import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, deserializeEvents, event, legalActions, serializeEvents, type Action, type GameEvent, type GameState } from "@ai-poker/poker-engine";
+import {
+  applyAction,
+  buildSidePots,
+  cardLabel,
+  createMultiwayGame,
+  dealNextStreet,
+  deserializeEvents,
+  event,
+  isBettingRoundComplete,
+  legalActions,
+  serializeEvents,
+  settleSidePots,
+  showdown,
+  type Action,
+  type GameEvent,
+  type GameState,
+  type Settlement
+} from "@ai-poker/poker-engine";
 import "./styles.css";
 
 function App() {
@@ -13,6 +30,7 @@ function App() {
   const [game, setGame] = useState<GameState>(initialGame);
   const [history, setHistory] = useState<GameEvent[]>([]);
   const [eventJson, setEventJson] = useState("");
+  const [settlement, setSettlement] = useState<Settlement | null>(null);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
     setSeatCount(nextSeatCount);
@@ -20,6 +38,7 @@ function App() {
     setHistory([]);
     setEventJson("");
     setBotRngState(nextSeed);
+    setSettlement(null);
   };
   const actions = legalActions(game);
   const exportEvents = () => setEventJson(serializeEvents(history));
@@ -37,22 +56,44 @@ function App() {
       action
     })]);
   };
-  const deal = () => {
-    const next = dealNextStreet(game);
-    setGame(next);
-    if (next.street !== game.street) setHistory((entries) => [...entries, event("street-dealt", { street: next.street })]);
-  };
   useEffect(() => {
-    if (!botEnabled || seatCount !== 2 || game.currentPlayer !== 1 || game.street === "showdown") return;
-    const decision = checkOrCallAgent({ state: game, playerIndex: 1, rngState: botRngState });
+    if (!botEnabled || game.currentPlayer === 0 || game.street === "showdown" || settlement) return;
+    const playerIndex = game.currentPlayer;
+    const decision = checkOrCallAgent({ state: game, playerIndex, rngState: botRngState });
     setGame((current) => applyAction(current, decision.action));
     setBotRngState(decision.rngState);
     setHistory((entries) => [...entries, event("action", {
-      playerId: "big-blind",
+      playerId: game.players[playerIndex].id,
       actor: "bot",
       action: decision.action
     })]);
-  }, [botEnabled, botRngState, game, seatCount]);
+  }, [botEnabled, botRngState, game, settlement]);
+
+  useEffect(() => {
+    if (settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
+    const next = dealNextStreet(game);
+    setGame(next);
+    if (next.street !== game.street) {
+      setHistory((entries) => [...entries, event("street-dealt", { street: next.street })]);
+    }
+  }, [game, settlement]);
+
+  useEffect(() => {
+    if (settlement || game.street !== "showdown") return;
+    const winners = showdown(game);
+    const pots = buildSidePots(game.players.map((player) => ({
+      amount: player.committed,
+      folded: player.folded
+    })));
+    const winnersByPot = pots.map((pot) => winners.filter((winner) => pot.eligiblePlayers.includes(winner)));
+    const result = settleSidePots(
+      game.players.map((player) => ({ amount: player.committed, folded: player.folded })),
+      winnersByPot,
+      game.button
+    );
+    setSettlement(result);
+    setHistory((entries) => [...entries, event("settled", { winners, payouts: result.payouts })]);
+  }, [game, settlement]);
 
   return (
     <main className="page">
@@ -73,11 +114,6 @@ function App() {
           <span className="street">{game.street}</span>
           <strong className="pot">Pot {game.pot}</strong>
           <div className="board">{game.board.length === 0 ? "No community cards yet" : game.board.map(cardLabel).join(" · ")}</div>
-        </div>
-        <div className="seat seat-bottom">
-          <strong>{game.players[0].id}</strong>
-          <span>{game.players[0].stack} chips</span>
-          <div className="cards">{game.players[0].holeCards.map((card) => <span className="card" key={cardLabel(card)}>{cardLabel(card)}</span>)}</div>
         </div>
       </section>
       <section className="controls">
@@ -100,15 +136,22 @@ function App() {
           <p>Legal actions:</p>
           <div className="action-row">
             {actions.map((action) => (
-              <button key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
+              <button disabled={game.currentPlayer !== 0 || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
                 {action.type}{action.amount === undefined ? "" : ` ${action.amount}`}
               </button>
             ))}
           </div>
-          {game.street !== "showdown" && <button className="secondary" onClick={deal}>Deal next street</button>}
+          {game.street !== "showdown" && <p className="hint">The next street is dealt automatically when the betting round is complete.</p>}
           <button className="secondary" onClick={() => reset(seed)}>Reset hand</button>
         </div>
       </section>
+      {settlement && (
+        <section className="history" aria-label="Settlement">
+          <h2>Settlement</h2>
+          <p>Winners: {showdown(game).map((index) => game.players[index].id).join(", ") || "none"}</p>
+          <p>Payouts: {settlement.payouts.map((amount, index) => `${game.players[index].id} ${amount}`).join(" · ")}</p>
+        </section>
+      )}
       <section className="history" aria-label="Hand history">
         <h2>Hand history</h2>
         {history.length === 0 ? <p>No actions yet. Choose a legal action to start the replay.</p> : (
