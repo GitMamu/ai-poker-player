@@ -163,3 +163,5 @@ export { evaluateDecisions, evaluateMirroredMatchup } from "./evaluate.js";
 export type { AgentEvaluation, MatchupEvaluation } from "./evaluate.js";
 export { benchmarkHeadsUp } from "./benchmark.js";
 export type { SimulationBenchmark } from "./benchmark.js";
+export { observeHoldem } from "./observation.js";
+export type { HoldemObservation } from "./observation.js";
