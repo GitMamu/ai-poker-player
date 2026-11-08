@@ -113,16 +113,18 @@ export function isBettingRoundComplete(state) {
     return active.every((player) => player.stack === 0 || player.streetCommitted === state.currentBet) &&
         state.actedThisRound.every((acted, index) => acted || state.players[index].folded || state.players[index].stack === 0);
 }
-export function showdown(state) {
+export function showdown(state, eligiblePlayers) {
     if (state.board.length !== 5)
         throw new Error("Showdown requires a five-card board");
+    const eligible = eligiblePlayers ? new Set(eligiblePlayers) : undefined;
     const active = state.players
         .map((player, index) => ({ index, player }))
-        .filter(({ player }) => !player.folded)
+        .filter(({ index, player }) => !player.folded && (!eligible || eligible.has(index)))
         .map(({ index, player }) => ({ index, value: evaluateHand([...player.holeCards, ...state.board]) }));
     if (active.length === 0)
         return [];
-    return active.filter(({ value }) => compareHandValues(value, active[0].value) === 0).map(({ index }) => index);
+    const best = active.reduce((current, candidate) => compareHandValues(candidate.value, current.value) > 0 ? candidate : current);
+    return active.filter(({ value }) => compareHandValues(value, best.value) === 0).map(({ index }) => index);
 }
 export function event(type, payload) {
     return { eventSchemaVersion: 1, type, payload };

@@ -16,6 +16,13 @@ export function migrateEventStream(input: unknown): VersionedEventStream {
   if (candidate.eventSchemaVersion !== 1 || !Array.isArray(candidate.events)) {
     throw new Error("Unsupported event schema");
   }
+  if (candidate.events.some((entry) => {
+    if (!entry || typeof entry !== "object") return true;
+    const eventEntry = entry as { eventSchemaVersion?: unknown; type?: unknown };
+    return eventEntry.eventSchemaVersion !== 1 || typeof eventEntry.type !== "string" || eventEntry.type.length === 0;
+  })) {
+    throw new Error("Invalid event entry");
+  }
   return {
     eventSchemaVersion: 1,
     events: candidate.events as GameEvent[]

@@ -39,5 +39,5 @@ export declare function dealNextStreet(state: GameState): GameState;
 export declare function legalActions(state: GameState, playerIndex?: number): readonly Action[];
 export declare function applyAction(state: GameState, action: Action): GameState;
 export declare function isBettingRoundComplete(state: GameState): boolean;
-export declare function showdown(state: GameState): readonly number[];
+export declare function showdown(state: GameState, eligiblePlayers?: readonly number[]): readonly number[];
 export declare function event(type: string, payload: unknown): GameEvent;

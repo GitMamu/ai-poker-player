@@ -13,6 +13,8 @@ describe("versioned event streams", () => {
     expect(() => deserializeEvents("{}")).toThrow("Unsupported event schema");
     expect(() => migrateEventStream({ eventSchemaVersion: 2, events: [] })).toThrow("Unsupported event schema");
     expect(() => migrateEventStream({ eventSchemaVersion: 1, events: "not-an-array" })).toThrow("Unsupported event schema");
+    expect(() => migrateEventStream({ eventSchemaVersion: 1, events: [{ type: "missing-version", payload: {} }] })).toThrow("Invalid event entry");
+    expect(() => migrateEventStream({ eventSchemaVersion: 1, events: [{ eventSchemaVersion: 1, type: "", payload: {} }] })).toThrow("Invalid event entry");
     expect(() => migrateEventStream(null)).toThrow("Invalid event stream");
   });
 });
