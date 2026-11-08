@@ -121,10 +121,14 @@ export function legalActions(state: GameState, playerIndex = state.currentPlayer
   const player = state.players[playerIndex];
   if (state.street === "showdown" || !player || player.folded || player.stack <= 0) return [];
   const toCall = Math.max(0, state.currentBet - player.streetCommitted);
+  const canBetAgainstOpponent = state.players.some((opponent, index) =>
+    index !== playerIndex && !opponent.folded && opponent.stack > 0
+  );
+  if (!canBetAgainstOpponent && toCall === 0) return [];
   const actions: Action[] = [{ type: "fold" }];
   if (toCall === 0) actions.push({ type: "check" });
   else actions.push({ type: "call", amount: Math.min(toCall, player.stack) });
-  if (state.canRaise[playerIndex] !== false && state.raisesThisRound < MAX_RAISES_PER_ROUND && player.stack > toCall) {
+  if (canBetAgainstOpponent && state.canRaise[playerIndex] !== false && state.raisesThisRound < MAX_RAISES_PER_ROUND && player.stack > toCall) {
     actions.push({ type: "raise", amount: Math.min(player.stack, toCall + state.minRaise) });
   }
   return actions;
@@ -197,6 +201,10 @@ export function applyAction(state: GameState, action: Action): GameState {
 export function isBettingRoundComplete(state: GameState): boolean {
   const active = state.players.filter((player) => !player.folded);
   if (active.length <= 1) return true;
+  const ableToAct = active.filter((player) => player.stack > 0);
+  if (ableToAct.length <= 1) {
+    return ableToAct.every((player) => player.streetCommitted >= state.currentBet);
+  }
   return active.every((player) => player.stack === 0 || player.streetCommitted === state.currentBet) &&
     state.actedThisRound.every((acted, index) => acted || state.players[index].folded || state.players[index].stack === 0);
 }

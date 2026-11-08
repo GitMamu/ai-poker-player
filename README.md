@@ -51,6 +51,9 @@ Short all-in raises do not individually reopen betting, but cumulative short rai
 reopen it for a player who faces at least a full raise since their last action.
 A player who checked may raise a short opening all-in. The three-raise cap still applies.
 All-in players and completed hands have no legal actions.
+When all remaining opponents are all-in, the last player may only fold or call
+an outstanding bet; once it is matched, the remaining community cards are dealt
+without further betting.
 
 ## Repository map
 
@@ -93,7 +96,8 @@ npm run rl:compare -- 1000 1000 42
 When importing replay JSON, validation errors are announced beside the input without
 discarding the pasted text. A successful import updates the seed and seat controls,
 so **Reset hand** starts the imported configuration again. Recorded street and
-settlement events must agree with the reconstructed hand.
+settlement events must agree with the reconstructed hand. Use **Resume live play**
+to continue a paused replay, including when a bot or automatic runout is next.
 
 1. Learn the deterministic engine and replayable events.
 2. Add a visible browser table.

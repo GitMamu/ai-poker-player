@@ -238,8 +238,11 @@ export function App() {
           <p>{benchmark.meetsTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetMirroredHandsPerSecond.toLocaleString()} mirrored hands/sec.</p>
         </section>
       )}
-      {replayMode && (
-        <p className="hint">Replay mode is paused at the imported state. Choose an action to continue live play.</p>
+      {replayMode && game.street !== "showdown" && (
+        <div className="hint">
+          <p>Replay mode is paused at the imported state.</p>
+          <button className="secondary" onClick={() => setReplayMode(false)}>Resume live play</button>
+        </div>
       )}
       {explanationsEnabled && latestExplanation && (
         <section className="history" aria-label="Decision explanation">

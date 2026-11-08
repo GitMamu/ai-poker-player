@@ -31,6 +31,11 @@ export function simulateHand(agents: readonly [Agent, Agent], seed: number): Han
   let actionCount = 0;
 
   while (state.street !== "showdown" && actionCount < 200) {
+    if (isBettingRoundComplete(state)) {
+      state = dealNextStreet(state);
+      events.push(event("street-dealt", { street: state.street, board: state.board }));
+      continue;
+    }
     const playerIndex = state.currentPlayer;
     const output = agents[playerIndex]({ state, playerIndex, rngState: rngState[playerIndex] });
     if (!legalActions(state).some((action) => JSON.stringify(action) === JSON.stringify(output.action))) {

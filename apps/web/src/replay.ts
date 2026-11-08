@@ -49,6 +49,11 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
       continue;
     }
     if (entry.type === "street-dealt") {
+      if (isStreetPayload(entry.payload) && unannouncedStreet !== entry.payload.street &&
+        game.street !== "showdown" && isBettingRoundComplete(game)) {
+        game = dealNextStreet(game);
+        unannouncedStreet = game.street;
+      }
       if (!isStreetPayload(entry.payload) || unannouncedStreet !== entry.payload.street) {
         throw new Error("Replay street event does not match reconstructed state");
       }

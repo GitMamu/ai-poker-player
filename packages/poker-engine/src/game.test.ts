@@ -199,6 +199,28 @@ describe("heads-up game foundation", () => {
     expect(() => applyAction(allPlayersAllIn, { type: "call", amount: 0 })).toThrow("Illegal action");
   });
 
+  it("runs out the board when only one player can act and their call is complete", () => {
+    let game = createHeadsUpGame(28, 20, 2);
+    game = {
+      ...game,
+      players: game.players.map((player, index) => index === 1 ? { ...player, stack: 1 } : player)
+    };
+    game = applyAction(game, { type: "call", amount: 1 });
+    game = applyAction(game, { type: "raise", amount: 1 });
+    expect(isBettingRoundComplete(game)).toBe(false);
+    expect(legalActions(game)).toEqual([{ type: "fold" }, { type: "call", amount: 1 }]);
+
+    game = applyAction(game, { type: "call", amount: 1 });
+    expect(isBettingRoundComplete(game)).toBe(true);
+    expect(legalActions(game)).toEqual([]);
+    while (game.street !== "showdown") {
+      game = dealNextStreet(game);
+      expect(isBettingRoundComplete(game)).toBe(true);
+      expect(legalActions(game)).toEqual([]);
+    }
+    expect(game.board).toHaveLength(5);
+  });
+
   it("finds the best hand rather than assuming the first active player wins", () => {
     const game = createHeadsUpGame(15);
     const board: Card[] = [
