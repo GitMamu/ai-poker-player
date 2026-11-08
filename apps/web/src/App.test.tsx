@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deserializeEvents, event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
 import { replayEvents } from "./replay.js";
@@ -155,5 +155,105 @@ describe("live hand progression", () => {
     const finished = deserializeEvents(container.querySelector("textarea")!.value).events;
     expect(finished.at(-1)?.type).toBe("settled");
     expect(replayEvents(finished).settlement).not.toBeNull();
+  });
+});
+
+describe("browser benchmark", () => {
+  it("cancels a running worker on reset and ignores its stale results", () => {
+    class MockWorker {
+      static latest: MockWorker;
+      onmessage: ((message: MessageEvent) => void) | null = null;
+      onerror: ((error: ErrorEvent) => void) | null = null;
+      onmessageerror: (() => void) | null = null;
+      terminated = false;
+      postMessage = vi.fn();
+      constructor() { MockWorker.latest = this; }
+      terminate() { this.terminated = true; }
+    }
+    vi.stubGlobal("Worker", MockWorker);
+    try {
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      const worker = MockWorker.latest;
+      expect(worker.postMessage).toHaveBeenCalledWith({ deals: 5_000, seed: 42 });
+      act(() => button("Reset hand").click());
+      expect(worker.terminated).toBe(true);
+      act(() => worker.onmessage?.({ data: { mirroredHands: 10_000 } } as MessageEvent));
+      expect(container.querySelector('[aria-label="Browser benchmark"]')).toBeNull();
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      const failedWorker = MockWorker.latest;
+      act(() => failedWorker.onerror?.(new ErrorEvent("error", { message: "Calculation failed" })));
+      expect(failedWorker.terminated).toBe(true);
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain("Calculation failed");
+      act(() => button("Reset hand").click());
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reports worker startup failures", () => {
+    vi.stubGlobal("Worker", class {
+      constructor() { throw new Error("Worker unavailable"); }
+    });
+    try {
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      expect(container.querySelector('[role="alert"]')?.textContent)
+        .toContain("Benchmark failed to start: Worker unavailable");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("replaces workers, displays successful results, and cancels on replay import", () => {
+    class MockWorker {
+      static latest: MockWorker;
+      onmessage: ((message: MessageEvent) => void) | null = null;
+      terminated = false;
+      postMessage = vi.fn();
+      constructor() { MockWorker.latest = this; }
+      terminate() { this.terminated = true; }
+    }
+    vi.stubGlobal("Worker", MockWorker);
+    try {
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      const first = MockWorker.latest;
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      const second = MockWorker.latest;
+      expect(first.terminated).toBe(true);
+      act(() => second.onmessage?.({ data: {
+        seed: 42, deals: 5000, mirroredHands: 10000, elapsedMs: 2000,
+        mirroredHandsPerSecond: 5000, targetMirroredHandsPerSecond: 2000, meetsTarget: true
+      } } as MessageEvent));
+      expect(second.terminated).toBe(true);
+      expect(container.querySelector('[aria-label="Browser benchmark"]')?.textContent)
+        .toContain("Seed: 42");
+
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      const third = MockWorker.latest;
+      editReplay(serializeEvents([event("hand-started", { seed: 123, seatCount: 2 })]));
+      act(() => button("Import events").click());
+      expect(third.terminated).toBe(true);
+      expect(container.querySelector('[aria-label="Browser benchmark"]')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reports worker messaging failures and terminates the worker", () => {
+    class MockWorker {
+      static latest: MockWorker;
+      terminated = false;
+      constructor() { MockWorker.latest = this; }
+      postMessage() { throw new Error("Cannot send request"); }
+      terminate() { this.terminated = true; }
+    }
+    vi.stubGlobal("Worker", MockWorker);
+    try {
+      act(() => button("Run 10,000-mirrored-hand worker benchmark").click());
+      expect(MockWorker.latest.terminated).toBe(true);
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain("Cannot send request");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

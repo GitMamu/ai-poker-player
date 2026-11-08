@@ -42,8 +42,18 @@ export function App() {
   const [replayError, setReplayError] = useState<string | null>(null);
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [benchmark, setBenchmark] = useState<SimulationBenchmark | null>(null);
+  const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
   const workerRef = useRef<Worker | null>(null);
+  const stopBenchmark = () => {
+    workerRef.current?.terminate();
+    workerRef.current = null;
+  };
+  useEffect(() => () => {
+    workerRef.current?.terminate();
+    workerRef.current = null;
+  }, []);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
+    stopBenchmark();
     setSeed(nextSeed);
     setSeedInput(String(nextSeed));
     setSeedError(false);
@@ -55,20 +65,44 @@ export function App() {
     setBotRngState(nextSeed);
     setSettlement(null);
     setBenchmark(null);
+    setBenchmarkError(null);
     setLatestExplanation(null);
     setReplayMode(false);
   };
   const actions = legalActions(game);
   const runBenchmark = () => {
-    workerRef.current?.terminate();
-    const worker = new Worker(new URL("./simulation.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (message: MessageEvent<SimulationBenchmark>) => {
-      setBenchmark(message.data);
-      worker.terminate();
-      workerRef.current = null;
-    };
+    stopBenchmark();
+    setBenchmark(null);
+    setBenchmarkError(null);
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./simulation.worker.ts", import.meta.url), { type: "module" });
+    } catch (error) {
+      setBenchmarkError(`Benchmark failed to start: ${error instanceof Error ? error.message : "Unknown error"}`);
+      return;
+    }
     workerRef.current = worker;
-    worker.postMessage({ deals: 5_000, seed });
+    worker.onmessage = (message: MessageEvent<SimulationBenchmark>) => {
+      if (workerRef.current !== worker) return;
+      setBenchmark(message.data);
+      stopBenchmark();
+    };
+    worker.onerror = (error) => {
+      if (workerRef.current !== worker) return;
+      setBenchmarkError(`Benchmark failed: ${error.message || "Worker error"}`);
+      stopBenchmark();
+    };
+    worker.onmessageerror = () => {
+      if (workerRef.current !== worker) return;
+      setBenchmarkError("Benchmark failed: could not read the worker response");
+      stopBenchmark();
+    };
+    try {
+      worker.postMessage({ deals: 5_000, seed });
+    } catch (error) {
+      setBenchmarkError(`Benchmark failed to start: ${error instanceof Error ? error.message : "Unknown error"}`);
+      stopBenchmark();
+    }
   };
   const exportEvents = () => {
     setEventJson(serializeEvents(history));
@@ -80,6 +114,7 @@ export function App() {
       const replayed = replayEvents(imported);
       const started = imported[0];
       if (!started || !isHandStartedPayload(started.payload)) throw new Error("Replay is missing its hand seed");
+      stopBenchmark();
       setSeed(started.payload.seed);
       setSeedInput(String(started.payload.seed));
       setSeedError(false);
@@ -89,6 +124,7 @@ export function App() {
       setHistory(imported);
       setBotRngState(started.payload.seed);
       setBenchmark(null);
+      setBenchmarkError(null);
       setLatestExplanation(null);
       setReplayMode(true);
       setReplayError(null);
@@ -251,10 +287,12 @@ export function App() {
       {benchmark && (
         <section className="history" aria-label="Browser benchmark">
           <h2>Browser benchmark</h2>
+          <p>Seed: {benchmark.seed}</p>
           <p>{benchmark.mirroredHands.toLocaleString()} mirrored hands from {benchmark.deals.toLocaleString()} distinct deals in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.mirroredHandsPerSecond).toLocaleString()} mirrored hands/sec).</p>
           <p>{benchmark.meetsTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetMirroredHandsPerSecond.toLocaleString()} mirrored hands/sec.</p>
         </section>
       )}
+      {benchmarkError && <p role="alert">{benchmarkError}</p>}
       {replayMode && game.street !== "showdown" && (
         <div className="hint">
           <p>Replay mode is paused at the imported state.</p>
