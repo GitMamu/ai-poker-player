@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+// @ts-expect-error Vitest executes the TypeScript source directly.
+import { applyAction, createHeadsUpGame, createMultiwayGame, dealNextStreet, legalActions } from "./game.ts";
+
+describe("heads-up game foundation", () => {
+  it("is deterministic for the same master seed", () => {
+    expect(createHeadsUpGame(123)).toEqual(createHeadsUpGame(123));
+    expect(createHeadsUpGame(123)).not.toEqual(createHeadsUpGame(124));
+  });
+
+  it("starts with the button acting first preflop and the blind amounts posted", () => {
+    const game = createHeadsUpGame(1);
+    expect(game.currentPlayer).toBe(0);
+    expect(game.players.map((player) => player.committed)).toEqual([1, 2]);
+    expect(legalActions(game).map((action) => action.type)).toEqual(["fold", "call", "raise"]);
+  });
+
+  it("enforces the three-raise cap", () => {
+    let game = createHeadsUpGame(7);
+    for (let index = 0; index < 3; index += 1) {
+      const raise = legalActions(game).find((action) => action.type === "raise");
+      expect(raise).toBeDefined();
+      game = applyAction(game, raise!);
+      const call = legalActions(game).find((action) => action.type === "call");
+      if (call) game = applyAction(game, call);
+    }
+    expect(legalActions(game).some((action) => action.type === "raise")).toBe(false);
+  });
+
+  it("deals deterministic flop, turn, river, then reaches showdown", () => {
+    let game = createHeadsUpGame(9);
+    game = dealNextStreet(game);
+    expect(game.street).toBe("flop");
+    expect(game.board).toHaveLength(3);
+    game = dealNextStreet(dealNextStreet(game));
+    expect(game.street).toBe("river");
+    expect(game.board).toHaveLength(5);
+    expect(dealNextStreet(game).street).toBe("showdown");
+  });
+
+  it("creates deterministic multiway tables from two to eight seats", () => {
+    for (const seatCount of [2, 3, 6, 8]) {
+      const game = createMultiwayGame(12, seatCount);
+      expect(game.players).toHaveLength(seatCount);
+      expect(game.players.every((player) => player.holeCards.length === 2)).toBe(true);
+      expect(game.players.reduce((sum, player) => sum + player.committed, 0)).toBe(3);
+      expect(game.deck).toHaveLength(52 - seatCount * 2);
+      expect(createMultiwayGame(12, seatCount)).toEqual(game);
+    }
+  });
+
+  it("uses multiway blind positions and first-to-act rotation", () => {
+    const game = createMultiwayGame(13, 4);
+    expect(game.players.map((player) => player.committed)).toEqual([0, 1, 2, 0]);
+    expect(game.currentPlayer).toBe(3);
+    const flop = dealNextStreet(game);
+    expect(flop.currentPlayer).toBe(1);
+    expect(flop.actedThisRound).toEqual([false, false, false, false]);
+  });
+
+  it("skips folded or all-in seats when advancing action", () => {
+    let game = createMultiwayGame(14, 4, 20, 2);
+    game = applyAction(game, { type: "fold" });
+    expect(game.currentPlayer).toBe(0);
+    game = {
+      ...game,
+      players: game.players.map((player, index) => index === 1 ? { ...player, stack: 0 } : player)
+    };
+    game = applyAction(game, { type: "fold" });
+    expect(game.currentPlayer).toBe(2);
+  });
+});

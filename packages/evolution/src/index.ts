@@ -1,0 +1,225 @@
+import { createHeuristicAgent, evaluateMirroredMatchup, type Agent, type HeuristicGenome, type MatchupEvaluation } from "@ai-poker/agents";
+import { mulberry32 } from "@ai-poker/poker-engine";
+
+export type TournamentParticipant = Readonly<{
+  name: string;
+  agent: Agent;
+}>;
+
+export type TournamentMatch = Readonly<{
+  agentA: string;
+  agentB: string;
+  evaluation: MatchupEvaluation;
+}>;
+
+export type TournamentStanding = Readonly<{
+  name: string;
+  netChips: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  confidence95Lower: number;
+  confidence95Upper: number;
+}>;
+
+export type TournamentResult = Readonly<{
+  seed: number;
+  dealsPerMatchup: number;
+  matches: readonly TournamentMatch[];
+  standings: readonly TournamentStanding[];
+}>;
+
+export type EvolvedGenome = Readonly<{
+  id: string;
+  generation: number;
+  parentId: string | null;
+  genome: HeuristicGenome;
+}>;
+
+export type GenerationResult = Readonly<{
+  generation: number;
+  seed: number;
+  parents: readonly EvolvedGenome[];
+  children: readonly EvolvedGenome[];
+}>;
+
+export type EvolutionStep = Readonly<{
+  generation: number;
+  population: readonly EvolvedGenome[];
+  tournament: TournamentResult;
+  selectedParents: readonly EvolvedGenome[];
+  nextGeneration: GenerationResult;
+}>;
+
+export type EvolutionResult = Readonly<{
+  seed: number;
+  steps: readonly EvolutionStep[];
+  finalPopulation: readonly EvolvedGenome[];
+}>;
+
+function bounded(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+export function mutateGenome(parent: HeuristicGenome, seed: number, mutationRate = 0.05): HeuristicGenome {
+  if (mutationRate < 0 || mutationRate > 1) throw new Error("mutationRate must be between zero and one");
+  const random = mulberry32(seed);
+  const mutate = (value: number) => bounded(value + (random() * 2 - 1) * mutationRate);
+  const callThreshold = mutate(parent.callThreshold);
+  const raiseThreshold = Math.max(callThreshold, mutate(parent.raiseThreshold));
+  return {
+    callThreshold,
+    raiseThreshold,
+    bluffFrequency: mutate(parent.bluffFrequency)
+  };
+}
+
+export function createNextGeneration(
+  parents: readonly EvolvedGenome[],
+  generation: number,
+  seed: number,
+  childrenPerParent: number,
+  mutationRate = 0.05
+): GenerationResult {
+  if (parents.length < 1) throw new Error("At least one parent is required");
+  if (!Number.isInteger(childrenPerParent) || childrenPerParent < 1) {
+    throw new Error("childrenPerParent must be a positive integer");
+  }
+  const children: EvolvedGenome[] = [];
+  for (const parent of parents) {
+    for (let index = 0; index < childrenPerParent; index += 1) {
+      children.push({
+        id: `${parent.id}-g${generation}-${index}`,
+        generation,
+        parentId: parent.id,
+        genome: mutateGenome(parent.genome, seed + children.length, mutationRate)
+      });
+    }
+  }
+  return { generation, seed, parents, children };
+}
+
+export function participantsFromGenomes(genomes: readonly EvolvedGenome[]): readonly TournamentParticipant[] {
+  return genomes.map((individual) => ({
+    name: individual.id,
+    agent: createHeuristicAgent(individual.genome)
+  }));
+}
+
+export function selectTopKParents(
+  genomes: readonly EvolvedGenome[],
+  tournament: TournamentResult,
+  k: number
+): readonly EvolvedGenome[] {
+  if (!Number.isInteger(k) || k < 1 || k > genomes.length) throw new Error("k must be between one and the population size");
+  const byId = new Map(genomes.map((genome) => [genome.id, genome]));
+  return tournament.standings
+    .slice(0, k)
+    .map((standing) => byId.get(standing.name))
+    .filter((genome): genome is EvolvedGenome => genome !== undefined);
+}
+
+export function runEvolution(
+  initialPopulation: readonly EvolvedGenome[],
+  options: Readonly<{
+    generations: number;
+    eliteCount: number;
+    childrenPerParent: number;
+    dealsPerMatchup: number;
+    seed: number;
+    mutationRate?: number;
+  }>
+): EvolutionResult {
+  if (initialPopulation.length < 2) throw new Error("Evolution needs at least two individuals");
+  if (!Number.isInteger(options.generations) || options.generations < 1) {
+    throw new Error("generations must be a positive integer");
+  }
+  if (!Number.isInteger(options.eliteCount) || options.eliteCount < 1 || options.eliteCount > initialPopulation.length) {
+    throw new Error("eliteCount must be between one and the initial population size");
+  }
+  if (!Number.isInteger(options.dealsPerMatchup) || options.dealsPerMatchup < 1) {
+    throw new Error("dealsPerMatchup must be a positive integer");
+  }
+  const steps: EvolutionStep[] = [];
+  let population = initialPopulation;
+  for (let generation = 0; generation < options.generations; generation += 1) {
+    const evaluatedPopulation = population;
+    const tournamentSeed = options.seed + generation;
+    const tournament = runRoundRobin(
+      participantsFromGenomes(population),
+      tournamentSeed,
+      options.dealsPerMatchup
+    );
+    const selectedParents = selectTopKParents(population, tournament, options.eliteCount);
+    const nextGeneration = createNextGeneration(
+      selectedParents,
+      generation + 1,
+      options.seed + generation + 1,
+      options.childrenPerParent,
+      options.mutationRate
+    );
+    population = [...selectedParents, ...nextGeneration.children];
+    steps.push({ generation, population: evaluatedPopulation, tournament, selectedParents, nextGeneration });
+  }
+  return { seed: options.seed, steps, finalPopulation: population };
+}
+
+export function runRoundRobin(
+  participants: readonly TournamentParticipant[],
+  seed: number,
+  dealsPerMatchup: number
+): TournamentResult {
+  if (participants.length < 2) throw new Error("A tournament needs at least two participants");
+  if (new Set(participants.map(({ name }) => name)).size !== participants.length) {
+    throw new Error("Tournament participant names must be unique");
+  }
+  const matches: TournamentMatch[] = [];
+  const totals = new Map<string, TournamentStanding>();
+  for (const participant of participants) {
+    totals.set(participant.name, {
+      name: participant.name,
+      netChips: 0,
+      wins: 0,
+      losses: 0,
+      ties: 0,
+      confidence95Lower: 0,
+      confidence95Upper: 0
+    });
+  }
+
+  for (let left = 0; left < participants.length; left += 1) {
+    for (let right = left + 1; right < participants.length; right += 1) {
+      const participantA = participants[left];
+      const participantB = participants[right];
+      const evaluation = evaluateMirroredMatchup(participantA.agent, participantB.agent, seed + matches.length * dealsPerMatchup, dealsPerMatchup);
+      matches.push({ agentA: participantA.name, agentB: participantB.name, evaluation });
+      const standingA = totals.get(participantA.name)!;
+      const standingB = totals.get(participantB.name)!;
+      totals.set(participantA.name, {
+        ...standingA,
+        netChips: standingA.netChips + evaluation.agentANetChips,
+        wins: standingA.wins + evaluation.agentAWins,
+        losses: standingA.losses + evaluation.agentBWins,
+        ties: standingA.ties + evaluation.ties,
+        confidence95Lower: standingA.confidence95Lower + evaluation.confidence95AgentANetChipsPerDeal[0],
+        confidence95Upper: standingA.confidence95Upper + evaluation.confidence95AgentANetChipsPerDeal[1]
+      });
+      totals.set(participantB.name, {
+        ...standingB,
+        netChips: standingB.netChips + evaluation.agentBNetChips,
+        wins: standingB.wins + evaluation.agentBWins,
+        losses: standingB.losses + evaluation.agentAWins,
+        ties: standingB.ties + evaluation.ties,
+        confidence95Lower: standingB.confidence95Lower - evaluation.confidence95AgentANetChipsPerDeal[1],
+        confidence95Upper: standingB.confidence95Upper - evaluation.confidence95AgentANetChipsPerDeal[0]
+      });
+    }
+  }
+
+  return {
+    seed,
+    dealsPerMatchup,
+    matches,
+    standings: [...totals.values()].sort((a, b) => b.netChips - a.netChips)
+  };
+}

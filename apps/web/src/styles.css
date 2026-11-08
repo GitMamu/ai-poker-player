@@ -1,0 +1,31 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #f5f7f6;
+  background: #101413;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+.page { max-width: 1100px; margin: 0 auto; padding: 48px 24px; }
+.eyebrow { color: #8bd3b2; letter-spacing: .12em; text-transform: uppercase; font-size: .75rem; }
+h1 { max-width: 650px; font-size: clamp(2rem, 5vw, 4.5rem); line-height: .98; margin: 16px 0; }
+.intro { color: #b7c4bf; max-width: 620px; font-size: 1.1rem; }
+.table { min-height: 570px; margin: 48px 0 24px; border: 12px solid #2b3a34; border-radius: 48%; background: radial-gradient(circle, #23624b, #123729 68%); position: relative; box-shadow: 0 24px 70px #0008; }
+.center { position: absolute; inset: 36% 20%; display: grid; place-items: center; text-align: center; }
+.street { color: #a7e8c7; text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; }
+.pot { font-size: 2rem; }
+.board { color: #c4d2cc; font-size: .9rem; }
+.seat { position: absolute; display: grid; gap: 5px; background: #17231fdd; border: 1px solid #6aa68a; border-radius: 16px; padding: 14px; min-width: 150px; }
+.seat span { color: #b7c4bf; font-size: .85rem; }
+.seat-top { top: -25px; left: 50%; transform: translateX(-50%); }
+.seat-bottom { bottom: -25px; left: 50%; transform: translateX(-50%); }
+.cards { display: flex; gap: 6px; margin-top: 5px; }
+.card { background: #f7f1df !important; color: #1d2823 !important; border-radius: 6px; padding: 7px 8px; font-weight: 700; }
+.controls { display: flex; gap: 32px; align-items: end; flex-wrap: wrap; color: #b7c4bf; }
+label { display: grid; gap: 8px; }
+input { width: 120px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 0; border-radius: 8px; padding: 10px 14px; background: #8bd3b2; color: #10251c; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #b0f0d0; }
+button.secondary { margin-top: 12px; background: #263a31; color: #d7e8df; }

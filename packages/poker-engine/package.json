@@ -1,0 +1,6 @@
+{
+  "name": "@ai-poker/poker-engine",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js"
+}

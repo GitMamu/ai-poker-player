@@ -1,0 +1,9 @@
+{
+  "name": "@ai-poker/rl",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "dependencies": {
+    "@ai-poker/poker-engine": "workspace:*"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "files": [],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@ai-poker/poker-engine": ["packages/poker-engine/src/index.ts"],
+      "@ai-poker/agents": ["packages/agents/src/index.ts"],
+      "@ai-poker/agents/*": ["packages/agents/src/*"]
+      ,"@ai-poker/rl": ["packages/rl/src/index.ts"]
+    }
+  },
+  "references": [
+    { "path": "./packages/poker-engine/tsconfig.json" },
+    { "path": "./packages/agents/tsconfig.json" },
+    { "path": "./packages/evolution/tsconfig.json" },
+    { "path": "./packages/rl/tsconfig.json" },
+    { "path": "./apps/web/tsconfig.json" }
+  ]
+}

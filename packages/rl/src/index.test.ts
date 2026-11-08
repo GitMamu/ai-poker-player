@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyKuhnAction,
+  cautiousKuhnPolicy,
+  createKuhnStrategyPolicy,
+  evaluateKuhnPolicy,
+  isTerminalKuhnHistory,
+  kuhnUtility,
+  legalKuhnActions,
+  trainKuhnCfr,
+  createKuhnQPolicy,
+  trainKuhnQLearning,
+  type KuhnState
+} from "./index.js";
+
+describe("Kuhn CFR", () => {
+  it("enforces the small game's legal action tree", () => {
+    const state: KuhnState = { cards: [2, 0], history: "", currentPlayer: 0 };
+    expect(legalKuhnActions(state)).toEqual(["check", "bet"]);
+    expect(applyKuhnAction(state, "check").history).toBe("c");
+    expect(applyKuhnAction(state, "bet").history).toBe("b");
+    expect(isTerminalKuhnHistory("cc")).toBe(true);
+  });
+
+  it("uses zero-sum terminal utilities", () => {
+    expect(kuhnUtility({ cards: [2, 0], history: "cc", currentPlayer: 0 })).toBe(1);
+    expect(kuhnUtility({ cards: [0, 2], history: "cc", currentPlayer: 0 })).toBe(-1);
+    expect(kuhnUtility({ cards: [2, 0], history: "bf", currentPlayer: 0 })).toBe(1);
+    expect(kuhnUtility({ cards: [2, 0], history: "cbf", currentPlayer: 0 })).toBe(-1);
+  });
+
+  it("trains deterministically from an explicit seed", () => {
+    const first = trainKuhnCfr(200, 42);
+    const second = trainKuhnCfr(200, 42);
+    expect(first).toEqual(second);
+    expect(first.averageUtility).toBeGreaterThan(-1);
+    expect(first.averageUtility).toBeLessThan(2);
+    for (const strategy of Object.values(first.strategy)) {
+      const total = strategy.check + strategy.bet + strategy.call + strategy.fold;
+      expect(total).toBeCloseTo(1);
+    }
+    expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+
+  it("evaluates a learned policy against a fixed policy deterministically", () => {
+    const trained = trainKuhnCfr(200, 42);
+    const learned = createKuhnStrategyPolicy(trained.strategy);
+    const first = evaluateKuhnPolicy(learned, cautiousKuhnPolicy, 100, 42);
+    const second = evaluateKuhnPolicy(learned, cautiousKuhnPolicy, 100, 42);
+    expect(first).toEqual(second);
+    expect(first.wins + first.losses + first.ties).toBe(100);
+    expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+
+  it("trains a deterministic tabular Q-learning contrast", () => {
+    const first = trainKuhnQLearning(200, 42);
+    const second = trainKuhnQLearning(200, 42);
+    expect(first).toEqual(second);
+    expect(Object.keys(first.qValues).length).toBeGreaterThan(0);
+    const evaluation = evaluateKuhnPolicy(createKuhnQPolicy(first.qValues), cautiousKuhnPolicy, 100, 42);
+    expect(evaluation.wins + evaluation.losses + evaluation.ties).toBe(100);
+    expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+});

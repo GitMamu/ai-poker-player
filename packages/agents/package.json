@@ -1,0 +1,6 @@
+{
+  "name": "@ai-poker/agents",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js"
+}
