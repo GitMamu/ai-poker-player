@@ -1,4 +1,4 @@
-import { createHeuristicAgent, evaluateMirroredMatchup, type Agent, type HeuristicGenome, type MatchupEvaluation } from "@ai-poker/agents";
+import { createHeuristicAgent, evaluateMirroredMatchup, validateHeuristicGenome, type Agent, type HeuristicGenome, type MatchupEvaluation } from "@ai-poker/agents";
 import { mulberry32 } from "@ai-poker/poker-engine";
 
 const HELD_OUT_SEED_OFFSET = 1_000_000;
@@ -66,7 +66,10 @@ function bounded(value: number): number {
 }
 
 export function mutateGenome(parent: HeuristicGenome, seed: number, mutationRate = 0.05): HeuristicGenome {
-  if (mutationRate < 0 || mutationRate > 1) throw new Error("mutationRate must be between zero and one");
+  validateHeuristicGenome(parent);
+  if (!Number.isFinite(mutationRate) || mutationRate < 0 || mutationRate > 1) {
+    throw new Error("mutationRate must be finite and between zero and one");
+  }
   const random = mulberry32(seed);
   const mutate = (value: number) => bounded(value + (random() * 2 - 1) * mutationRate);
   const callThreshold = mutate(parent.callThreshold);

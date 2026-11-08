@@ -39,4 +39,11 @@ describe("baseline agents", () => {
       agent({ state, playerIndex: 0, rngState: 10 })
     );
   });
+
+  it("rejects non-finite genome parameters", () => {
+    for (const key of ["callThreshold", "raiseThreshold", "bluffFrequency"] as const) {
+      expect(() => createHeuristicAgent({ ...defaultHeuristicGenome, [key]: NaN }))
+        .toThrow("Heuristic genome values are invalid");
+    }
+  });
 });

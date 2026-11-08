@@ -43,13 +43,19 @@ export const defaultHeuristicGenome: HeuristicGenome = {
   bluffFrequency: 0.12
 };
 
-export function createHeuristicAgent(genome: HeuristicGenome): Agent {
-  if (genome.callThreshold < 0 || genome.callThreshold > 1 ||
+export function validateHeuristicGenome(genome: HeuristicGenome): void {
+  if (!Number.isFinite(genome.callThreshold) || !Number.isFinite(genome.raiseThreshold) ||
+      !Number.isFinite(genome.bluffFrequency) ||
+      genome.callThreshold < 0 || genome.callThreshold > 1 ||
       genome.raiseThreshold < 0 || genome.raiseThreshold > 1 ||
       genome.bluffFrequency < 0 || genome.bluffFrequency > 1 ||
       genome.callThreshold > genome.raiseThreshold) {
     throw new Error("Heuristic genome values are invalid");
   }
+}
+
+export function createHeuristicAgent(genome: HeuristicGenome): Agent {
+  validateHeuristicGenome(genome);
   return ({ state, playerIndex, rngState }) => {
     const actions = legalActions(state, playerIndex);
     const strength = handStrength(state, playerIndex);

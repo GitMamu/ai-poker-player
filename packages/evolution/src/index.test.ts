@@ -43,6 +43,16 @@ describe("round-robin tournament", () => {
     expect(first.children.every((child) => child.parentId === "seed" && child.generation === 1)).toBe(true);
   });
 
+  it("rejects non-finite genome values and mutation rates", () => {
+    for (const value of [NaN, Infinity, -Infinity]) {
+      expect(() => mutateGenome(defaultHeuristicGenome, 42, value)).toThrow("mutationRate must be finite");
+      for (const key of ["callThreshold", "raiseThreshold", "bluffFrequency"] as const) {
+        const genome = { ...defaultHeuristicGenome, [key]: value };
+        expect(() => mutateGenome(genome, 42)).toThrow("Heuristic genome values are invalid");
+      }
+    }
+  });
+
   it("selects the default top-k parents from tournament standings", () => {
     const genomes = [
       { id: "a", generation: 0, parentId: null, genome: defaultHeuristicGenome },

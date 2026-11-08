@@ -54,6 +54,7 @@ Tournament standing bounds sum the per-matchup bounds in total-chip units; they
 are a conservative summary, not a separately estimated tournament-wide interval.
 Evolution rejects configurations whose training and held-out deal seed ranges
 could overlap, including after the engine's 32-bit seed conversion.
+Genome parameters and mutation rates must be finite values between zero and one.
 The benchmark uses consecutive 32-bit deal seeds, wrapping at 2^32; each deal
 is used twice for the two mirrored seat assignments.
 Evaluation rejects batches that would exceed safe integer arithmetic or repeat
