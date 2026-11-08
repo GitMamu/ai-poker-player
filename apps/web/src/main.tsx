@@ -1,6 +1,7 @@
-import { StrictMode, useEffect, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checkOrCallAgent } from "@ai-poker/agents/baseline";
+import type { SimulationBenchmark } from "@ai-poker/agents";
 import {
   applyAction,
   buildSidePots,
@@ -31,6 +32,8 @@ function App() {
   const [history, setHistory] = useState<GameEvent[]>([]);
   const [eventJson, setEventJson] = useState("");
   const [settlement, setSettlement] = useState<Settlement | null>(null);
+  const [benchmark, setBenchmark] = useState<SimulationBenchmark | null>(null);
+  const workerRef = useRef<Worker | null>(null);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
     setSeatCount(nextSeatCount);
@@ -39,8 +42,20 @@ function App() {
     setEventJson("");
     setBotRngState(nextSeed);
     setSettlement(null);
+    setBenchmark(null);
   };
   const actions = legalActions(game);
+  const runBenchmark = () => {
+    workerRef.current?.terminate();
+    const worker = new Worker(new URL("./simulation.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (message: MessageEvent<SimulationBenchmark>) => {
+      setBenchmark(message.data);
+      worker.terminate();
+      workerRef.current = null;
+    };
+    workerRef.current = worker;
+    worker.postMessage({ hands: 10_000, seed });
+  };
   const exportEvents = () => setEventJson(serializeEvents(history));
   const importEvents = () => {
     try {
@@ -131,6 +146,7 @@ function App() {
           <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
           Bot seat
         </label>
+        <button className="secondary" onClick={runBenchmark}>Run 10,000-hand worker benchmark</button>
         <div>
           <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>
           <p>Legal actions:</p>
@@ -145,6 +161,13 @@ function App() {
           <button className="secondary" onClick={() => reset(seed)}>Reset hand</button>
         </div>
       </section>
+      {benchmark && (
+        <section className="history" aria-label="Browser benchmark">
+          <h2>Browser benchmark</h2>
+          <p>{benchmark.hands.toLocaleString()} hands in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.handsPerSecond).toLocaleString()} hands/sec).</p>
+          <p>{benchmark.meetsCliTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetHandsPerSecond.toLocaleString()} hands/sec.</p>
+        </section>
+      )}
       {settlement && (
         <section className="history" aria-label="Settlement">
           <h2>Settlement</h2>
