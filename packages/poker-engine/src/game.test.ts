@@ -71,6 +71,21 @@ describe("heads-up game foundation", () => {
     expect(game.currentPlayer).toBe(2);
   });
 
+  it("allows a short all-in raise below the minimum raise size", () => {
+    let game = createHeadsUpGame(17, 3, 2);
+    game = applyAction(game, { type: "call", amount: 1 });
+    expect(legalActions(game)).toContainEqual({ type: "raise", amount: 1 });
+    game = applyAction(game, { type: "raise", amount: 1 });
+    expect(game.players[1]?.stack).toBe(0);
+    expect(game.currentBet).toBe(3);
+    expect(game.minRaise).toBe(2);
+  });
+
+  it("rejects fractional chip values", () => {
+    expect(() => createHeadsUpGame(18, 5.5, 2)).toThrow();
+    expect(() => createHeadsUpGame(18, 5, 2.5)).toThrow();
+  });
+
   it("finds the best hand rather than assuming the first active player wins", () => {
     const game = createHeadsUpGame(15);
     const board: Card[] = [

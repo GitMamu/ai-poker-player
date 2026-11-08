@@ -43,8 +43,8 @@ export function createMultiwayGame(
   if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 8) {
     throw new Error("seatCount must be an integer between 2 and 8");
   }
-  if (stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0) {
-    throw new Error("stack must exceed a positive even big blind");
+  if (!Number.isInteger(stack) || !Number.isInteger(bigBlind) || stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0) {
+    throw new Error("stack and bigBlind must be integers, with stack exceeding a positive even big blind");
   }
   const deck = shuffleDeck(createDeck(), hashSeed(masterSeed, "deck"));
   const smallBlind = bigBlind / 2;
@@ -142,9 +142,9 @@ export function applyAction(state: GameState, action: Action): GameState {
     contribution = action.amount ?? 0;
     const newBet = player.streetCommitted + contribution;
     const raiseSize = newBet - currentBet;
-    if (raiseSize < minRaise) throw new Error("Raise is below the minimum");
+    if (raiseSize < minRaise && contribution !== player.stack) throw new Error("Raise is below the minimum");
     currentBet = newBet;
-    minRaise = raiseSize;
+    if (raiseSize >= minRaise) minRaise = raiseSize;
     raisesThisRound += 1;
   }
   const players = state.players.map((candidate, index) => {
