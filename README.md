@@ -83,7 +83,8 @@ npx pnpm dev
 Open the **Local** address printed in the terminal (usually `http://localhost:5173`).
 Leave that terminal running while you use the app; press `Ctrl+C` there to stop it.
 The first startup builds the poker engine automatically. The server is local to your
-computer; no account or external service is required.
+computer; no account or external service is required. Turn off **Bot seat** to
+choose actions manually for every seat.
 
 ### Tests and experiments
 

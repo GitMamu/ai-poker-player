@@ -83,6 +83,24 @@ describe("replay import", () => {
 });
 
 describe("live hand progression", () => {
+  it("allows manual control of every seat when the bot is disabled", () => {
+    const botToggle = [...container.querySelectorAll('input[type="checkbox"]')][0] as HTMLInputElement;
+    act(() => botToggle.click());
+    expect(botToggle.checked).toBe(false);
+    act(() => button("call 1").click());
+    expect(button("check").disabled).toBe(false);
+    expect(container.textContent).toContain("Current player: seat-1");
+    act(() => button("check").click());
+    expect(container.querySelector(".street")?.textContent).toBe("flop");
+    expect(button("check").disabled).toBe(false);
+    expect(container.textContent).toContain("Current player: seat-1");
+    act(() => button("check").click());
+    expect(container.textContent).toContain("Current player: button");
+    act(() => button("Export events").click());
+    const events = deserializeEvents(container.querySelector("textarea")!.value).events;
+    expect(replayEvents(events).game.currentPlayer).toBe(0);
+  });
+
   it("deals the next street before the bot acts after the human closes a betting round", () => {
     act(() => button("call 1").click());
     expect(container.querySelector(".street")?.textContent).toBe("flop");

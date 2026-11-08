@@ -222,7 +222,7 @@ export function App() {
           <p>Legal actions:</p>
           <div className="action-row">
             {actions.map((action) => (
-              <button disabled={game.currentPlayer !== 0 || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
+              <button disabled={(botEnabled && game.currentPlayer !== 0) || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
                 {action.type}{action.amount === undefined ? "" : ` ${action.amount}`}
               </button>
             ))}
