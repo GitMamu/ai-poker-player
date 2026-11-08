@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error Vitest executes the TypeScript source directly.
-import { applyAction, createHeadsUpGame, createMultiwayGame, dealNextStreet, legalActions, showdown } from "./game.ts";
+import { applyAction, createHeadsUpGame, createMultiwayGame, dealNextStreet, isBettingRoundComplete, legalActions, showdown } from "./game.ts";
 import {
   applyAction as applyEmittedAction,
   createHeadsUpGame as createEmittedHeadsUpGame,
+  createMultiwayGame as createEmittedMultiwayGame,
+  legalActions as emittedLegalActions,
   showdown as emittedShowdown
 } from "./game.js";
 import type { Card } from "./cards.js";
+import { buildSidePots, settleSidePots } from "./settlement.js";
 
 describe("heads-up game foundation", () => {
   it("is deterministic for the same master seed", () => {
@@ -98,6 +101,73 @@ describe("heads-up game foundation", () => {
     expect(legalActions(game).map((action) => action.type)).toEqual(["fold", "call"]);
   });
 
+  it("reopens raising when consecutive short all-ins together reach a full raise", () => {
+    let game = createMultiwayGame(23, 4, 20, 2);
+    game = {
+      ...game,
+      players: game.players.map((player, index) =>
+        index === 1 || index === 2 ? { ...player, stack: 2 } : player
+      )
+    };
+    const totalChips = game.pot + game.players.reduce((sum, player) => sum + player.stack, 0);
+    game = applyAction(game, { type: "call", amount: 2 });
+    game = applyAction(game, { type: "call", amount: 2 });
+    game = applyAction(game, { type: "raise", amount: 2 });
+    expect(game.currentBet).toBe(3);
+    game = applyAction(game, { type: "raise", amount: 2 });
+    expect(game.currentBet).toBe(4);
+    expect(game.currentPlayer).toBe(3);
+    expect(legalActions(game)).toContainEqual({ type: "raise", amount: 4 });
+    game = applyAction(game, { type: "raise", amount: 4 });
+    expect(game.currentBet).toBe(6);
+    game = applyAction(game, { type: "call", amount: 4 });
+    expect(isBettingRoundComplete(game)).toBe(true);
+    while (game.street !== "showdown") {
+      game = dealNextStreet(game);
+      if (game.street !== "showdown") {
+        game = applyAction(game, { type: "check" });
+        game = applyAction(game, { type: "check" });
+        expect(isBettingRoundComplete(game)).toBe(true);
+      }
+    }
+    const contributions = game.players.map(({ committed, folded }) => ({ amount: committed, folded }));
+    const pots = buildSidePots(contributions);
+    expect(pots.map(({ amount }) => amount)).toEqual([12, 3, 4]);
+    const result = settleSidePots(contributions, pots.map(({ eligiblePlayers }) => showdown(game, eligiblePlayers)), game.button);
+    expect(result.payouts.reduce((sum, payout) => sum + payout, 0)).toBe(game.pot);
+    expect(game.players.reduce((sum, player, index) => sum + player.stack + result.payouts[index]!, 0)).toBe(totalChips);
+  });
+
+  it("measures cumulative short raises separately since each player's last action", () => {
+    let game = createMultiwayGame(25, 5, 20, 2);
+    game = {
+      ...game,
+      players: game.players.map((player, index) =>
+        index === 0 ? { ...player, stack: 3 } : index === 2 ? { ...player, stack: 2 } : player
+      )
+    };
+    game = applyAction(game, { type: "call", amount: 2 });
+    game = applyAction(game, { type: "call", amount: 2 });
+    game = applyAction(game, { type: "raise", amount: 3 });
+    game = applyAction(game, { type: "call", amount: 2 });
+    game = applyAction(game, { type: "raise", amount: 2 });
+    expect(legalActions(game, 3)).toContainEqual({ type: "raise", amount: 4 });
+    expect(legalActions(game, 1).map((action) => action.type)).toEqual(["fold", "call"]);
+  });
+
+  it("allows a player who checked to raise a short all-in opening bet", () => {
+    let game = dealNextStreet(createMultiwayGame(24, 3, 20, 2));
+    game = {
+      ...game,
+      players: game.players.map((player, index) => index === 2 ? { ...player, stack: 1 } : player)
+    };
+    game = applyAction(game, { type: "check" });
+    game = applyAction(game, { type: "raise", amount: 1 });
+    game = applyAction(game, { type: "call", amount: 1 });
+    expect(game.currentPlayer).toBe(1);
+    expect(legalActions(game)).toContainEqual({ type: "raise", amount: 3 });
+  });
+
   it("rejects fractional chip values", () => {
     expect(() => createHeadsUpGame(18, 5.5, 2)).toThrow();
     expect(() => createHeadsUpGame(18, 5, 2.5)).toThrow();
@@ -187,5 +257,20 @@ describe("heads-up game foundation", () => {
     expect(emittedShowdown(folded)).toEqual([1]);
     expect(() => applyEmittedAction(createEmittedHeadsUpGame(21), { type: "call", amount: 0 }))
       .toThrow("Illegal action");
+  });
+
+  it("keeps emitted JavaScript aligned for cumulative short all-ins", () => {
+    let game = createEmittedMultiwayGame(23, 4, 20, 2);
+    game = {
+      ...game,
+      players: game.players.map((player, index) =>
+        index === 1 || index === 2 ? { ...player, stack: 2 } : player
+      )
+    };
+    game = applyEmittedAction(game, { type: "call", amount: 2 });
+    game = applyEmittedAction(game, { type: "call", amount: 2 });
+    game = applyEmittedAction(game, { type: "raise", amount: 2 });
+    game = applyEmittedAction(game, { type: "raise", amount: 2 });
+    expect(emittedLegalActions(game)).toContainEqual({ type: "raise", amount: 4 });
   });
 });

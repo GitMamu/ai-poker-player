@@ -45,6 +45,10 @@ The foundation includes:
 
 The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds. It is an educational prototype, not a poker-strength system.
 
+Short all-in raises do not individually reopen betting, but cumulative short raises
+reopen it for a player who faces at least a full raise since their last action.
+A player who checked may raise a short opening all-in. The three-raise cap still applies.
+
 ## Repository map
 
 | Path | Purpose |

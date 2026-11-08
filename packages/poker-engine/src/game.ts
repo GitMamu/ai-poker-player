@@ -170,6 +170,11 @@ export function applyAction(state: GameState, action: Action): GameState {
     canRaise = state.players.map((candidate, index) =>
       index !== state.currentPlayer && !candidate.folded && candidate.stack > 0
     );
+  } else if (action.type === "raise") {
+    canRaise = state.players.map((candidate, index) =>
+      index !== state.currentPlayer && !candidate.folded && candidate.stack > 0 &&
+      (state.canRaise[index] || candidate.streetCommitted === 0 || currentBet - candidate.streetCommitted >= state.minRaise)
+    );
   } else {
     canRaise = state.canRaise.map((allowed, index) => index === state.currentPlayer ? false : allowed);
   }

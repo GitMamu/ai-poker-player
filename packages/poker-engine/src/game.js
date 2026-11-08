@@ -120,10 +120,11 @@ export function applyAction(state, action) {
         contribution = action.amount ?? 0;
         const newBet = player.streetCommitted + contribution;
         const raiseSize = newBet - currentBet;
-        if (raiseSize < minRaise)
+        if (raiseSize < minRaise && contribution !== player.stack)
             throw new Error("Raise is below the minimum");
         currentBet = newBet;
-        minRaise = raiseSize;
+        if (raiseSize >= minRaise)
+            minRaise = raiseSize;
         raisesThisRound += 1;
     }
     const players = state.players.map((candidate, index) => {
@@ -140,6 +141,10 @@ export function applyAction(state, action) {
     let canRaise;
     if (action.type === "raise" && currentBet > state.currentBet && currentBet - state.currentBet >= state.minRaise) {
         canRaise = state.players.map((candidate, index) => index !== state.currentPlayer && !candidate.folded && candidate.stack > 0);
+    }
+    else if (action.type === "raise") {
+        canRaise = state.players.map((candidate, index) => index !== state.currentPlayer && !candidate.folded && candidate.stack > 0 &&
+            (state.canRaise[index] || candidate.streetCommitted === 0 || currentBet - candidate.streetCommitted >= state.minRaise));
     }
     else {
         canRaise = state.canRaise.map((allowed, index) => index === state.currentPlayer ? false : allowed);
