@@ -29,7 +29,9 @@ function App() {
   const [botRngState, setBotRngState] = useState(42);
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
-  const [history, setHistory] = useState<GameEvent[]>([]);
+  const [history, setHistory] = useState<GameEvent[]>([
+    event("hand-started", { seed, seatCount })
+  ]);
   const [eventJson, setEventJson] = useState("");
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [benchmark, setBenchmark] = useState<SimulationBenchmark | null>(null);
@@ -38,7 +40,7 @@ function App() {
     setSeed(nextSeed);
     setSeatCount(nextSeatCount);
     setGame(createMultiwayGame(nextSeed, nextSeatCount));
-    setHistory([]);
+    setHistory([event("hand-started", { seed: nextSeed, seatCount: nextSeatCount })]);
     setEventJson("");
     setBotRngState(nextSeed);
     setSettlement(null);
@@ -59,9 +61,27 @@ function App() {
   const exportEvents = () => setEventJson(serializeEvents(history));
   const importEvents = () => {
     try {
-      setHistory([...deserializeEvents(eventJson).events]);
+      const imported = [...deserializeEvents(eventJson).events];
+      const started = imported.find((entry) => entry.type === "hand-started");
+      if (!started || !isHandStartedPayload(started.payload)) {
+        throw new Error("Replay must start with a hand-started event");
+      }
+      let replayed = createMultiwayGame(started.payload.seed, started.payload.seatCount);
+      for (const entry of imported) {
+        if (entry.type !== "action" || !isActionPayload(entry.payload)) continue;
+        if (replayed.players[replayed.currentPlayer].id !== entry.payload.playerId) {
+          throw new Error("Replay action player does not match the current player");
+        }
+        replayed = applyAction(replayed, entry.payload.action);
+        if (replayed.street !== "showdown" && isBettingRoundComplete(replayed)) {
+          replayed = dealNextStreet(replayed);
+        }
+      }
+      setGame(replayed);
+      setSettlement(null);
+      setHistory(imported);
     } catch {
-      setEventJson("Invalid event stream: expected schema version 1 JSON.");
+      setEventJson("Invalid replay: expected a version 1 hand-started stream with legal actions.");
     }
   };
   const choose = (action: Action) => {
@@ -91,6 +111,7 @@ function App() {
     if (next.street !== game.street) {
       setHistory((entries) => [...entries, event("street-dealt", { street: next.street })]);
     }
+
   }, [game, settlement]);
 
   useEffect(() => {
@@ -199,6 +220,21 @@ function App() {
       </section>
     </main>
   );
+}
+
+function isHandStartedPayload(payload: unknown): payload is { seed: number; seatCount: number } {
+  if (!payload || typeof payload !== "object") return false;
+  const value = payload as { seed?: unknown; seatCount?: unknown };
+  const seed = value.seed;
+  const seatCount = value.seatCount;
+  return Number.isInteger(seed) && Number.isInteger(seatCount)
+    && (seatCount as number) >= 2 && (seatCount as number) <= 8;
+}
+
+function isActionPayload(payload: unknown): payload is { playerId: string; action: Action } {
+  if (!payload || typeof payload !== "object") return false;
+  const value = payload as { playerId?: unknown; action?: unknown };
+  return typeof value.playerId === "string" && Boolean(value.action) && typeof value.action === "object";
 }
 
 createRoot(document.getElementById("root")!).render(
