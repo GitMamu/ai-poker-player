@@ -208,6 +208,14 @@ export function runRoundRobin(
   if (new Set(participants.map(({ name }) => name)).size !== participants.length) {
     throw new Error("Tournament participant names must be unique");
   }
+  if (!Number.isSafeInteger(dealsPerMatchup) || dealsPerMatchup < 2) {
+    throw new Error("dealsPerMatchup must be an integer of at least 2");
+  }
+  const dealCount = participants.length * (participants.length - 1) / 2 * dealsPerMatchup;
+  if (!Number.isSafeInteger(seed) || !Number.isSafeInteger(dealCount) ||
+    dealCount > SEED_PERIOD || seed > Number.MAX_SAFE_INTEGER - (dealCount - 1)) {
+    throw new Error("Tournament seed range must use distinct 32-bit deals and safe integers");
+  }
   const matches: TournamentMatch[] = [];
   const totals = new Map<string, TournamentStanding>();
   const netChipVariances = new Map<string, number>();

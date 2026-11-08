@@ -37,6 +37,21 @@ describe("round-robin tournament", () => {
     expect(() => runRoundRobin(participants, 42, 1)).toThrow("at least 2");
   });
 
+  it("uses distinct deal seeds across matchups and rejects overlapping or unsafe ranges", () => {
+    const participants = [
+      { name: "check-call", agent: checkOrCallAgent },
+      { name: "random", agent: randomAgent },
+      { name: "aggressive", agent: aggressiveAgent }
+    ];
+    const tournament = runRoundRobin(participants, 2 ** 32 - 3, 2);
+    const seeds = tournament.matches.flatMap(({ evaluation }) =>
+      Array.from({ length: evaluation.deals }, (_, index) => (evaluation.seed + index) >>> 0)
+    );
+    expect(new Set(seeds).size).toBe(seeds.length);
+    expect(() => runRoundRobin(participants, 42, 2 ** 31)).toThrow("Tournament seed range");
+    expect(() => runRoundRobin(participants, Number.MAX_SAFE_INTEGER - 4, 2)).toThrow("Tournament seed range");
+  });
+
   it("keeps mutations bounded and preserves parent lineage", () => {
     const mutated = mutateGenome(defaultHeuristicGenome, 42, 0.05);
     expect(mutated.callThreshold).toBeGreaterThanOrEqual(0);

@@ -52,8 +52,10 @@ Matchup confidence intervals use a normal approximation and require at least two
 distinct deals (four mirrored hands); small samples can still be misleading.
 Each reported deal is played twice with the agents swapping seats. Matchup wins,
 losses, and ties count the combined result of each mirrored pair, not individual hands.
-Tournament standing bounds sum the per-matchup bounds in total-chip units; they
-are a conservative summary, not a separately estimated tournament-wide interval.
+Tournament standing intervals combine matchup variance in total-chip units, assuming
+independent deal outcomes and using a normal approximation. Matchups use distinct
+32-bit seeds, but this does not prove independence; small samples and selecting
+parents based on the same estimates can make the intervals misleading.
 Evolution rejects configurations whose training and held-out deal seed ranges
 could overlap, including after the engine's 32-bit seed conversion.
 Genome parameters and mutation rates must be finite values between zero and one.
