@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { checkOrCallAgent } from "@ai-poker/agents/baseline";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SimulationBenchmark } from "@ai-poker/agents";
+import type { EvolvedGenome } from "@ai-poker/evolution";
 import { explainDecision } from "@ai-poker/explanations";
 import {
   applyAction,
   buildSidePots,
-  cardLabel,
   createMultiwayGame,
   dealNextStreet,
   deserializeEvents,
@@ -20,15 +19,39 @@ import {
   type GameState,
   type Settlement
 } from "@ai-poker/poker-engine";
-import { replayEvents } from "./replay.js";
+import { BUILT_IN_BOTS, evolvedBot, type BotInfo, type BotRef } from "./bots.js";
+import { replayEvents, type ReplayResult } from "./replay.js";
+import { Table } from "./Table.js";
+import { BotsTab } from "./tabs/BotsTab.js";
+import { EvolveTab } from "./tabs/EvolveTab.js";
+import { LearnTab } from "./tabs/LearnTab.js";
+import { ReplayTab, type ReplaySpeed } from "./tabs/ReplayTab.js";
 import "./styles.css";
 
+const TABS = [
+  { id: "play", label: "Play" },
+  { id: "bots", label: "Bots" },
+  { id: "learn", label: "Learn" },
+  { id: "evolve", label: "Evolve" },
+  { id: "replay", label: "Replay" },
+  { id: "dev", label: "Dev" }
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const MAX_SEED = Number.MAX_SAFE_INTEGER;
+
 export function App() {
+  const [tab, setTab] = useState<TabId>("play");
+  const [panelOpen, setPanelOpen] = useState(true);
   const [seed, setSeed] = useState(42);
   const [seedInput, setSeedInput] = useState("42");
   const [seedError, setSeedError] = useState(false);
   const [seatCount, setSeatCount] = useState(2);
   const [botEnabled, setBotEnabled] = useState(true);
+  const [showAllCards, setShowAllCards] = useState(false);
+  const [opponentId, setOpponentId] = useState("check-call");
+  const [evolvedBots, setEvolvedBots] = useState<readonly BotInfo[]>([]);
+  const [evolvedGenomes, setEvolvedGenomes] = useState<ReadonlyMap<string, EvolvedGenome>>(new Map());
   const [replayMode, setReplayMode] = useState(false);
   const [explanationsEnabled, setExplanationsEnabled] = useState(false);
   const [latestExplanation, setLatestExplanation] = useState<string | null>(null);
@@ -43,7 +66,14 @@ export function App() {
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [benchmark, setBenchmark] = useState<SimulationBenchmark | null>(null);
   const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
+  const [replayPosition, setReplayPosition] = useState(1);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState<ReplaySpeed>(1);
   const workerRef = useRef<Worker | null>(null);
+  const bots = useMemo(() => [...BUILT_IN_BOTS, ...evolvedBots], [evolvedBots]);
+  const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
+  const viewingReplay = tab === "replay";
+
   const stopBenchmark = () => {
     workerRef.current?.terminate();
     workerRef.current = null;
@@ -69,6 +99,8 @@ export function App() {
     setLatestExplanation(null);
     setReplayMode(false);
   };
+  /** Deals a fresh hand: the next seed gives new cards, and stays reproducible. */
+  const newHand = () => reset(seed >= MAX_SEED ? 0 : seed + 1);
   const actions = legalActions(game);
   const runBenchmark = () => {
     stopBenchmark();
@@ -151,10 +183,11 @@ export function App() {
     }, entries[0]!.eventSchemaVersion)]);
   };
   useEffect(() => {
-    if (replayMode || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
+    // Bots wait while the Replay tab is open so the live hand does not move underneath it.
+    if (replayMode || viewingReplay || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
       settlement || isBettingRoundComplete(game)) return;
     const playerIndex = game.currentPlayer;
-    const decision = checkOrCallAgent({ state: game, playerIndex, rngState: botRngState });
+    const decision = opponent.agent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
       setLatestExplanation(explainDecision({
         playerId: game.players[playerIndex].id,
@@ -171,7 +204,7 @@ export function App() {
       actor: "bot",
       action: decision.action
     }, entries[0]!.eventSchemaVersion)]);
-  }, [botEnabled, botRngState, explanationsEnabled, game, replayMode, settlement]);
+  }, [botEnabled, botRngState, explanationsEnabled, game, opponent, replayMode, settlement, viewingReplay]);
 
   useEffect(() => {
     if (replayMode || settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
@@ -210,130 +243,274 @@ export function App() {
     }
   }, [game, history, replayMode, settlement]);
 
+  // Replay tab: a read-only view rebuilt from the first `replayPosition` events.
+  const position = Math.min(Math.max(replayPosition, 1), history.length);
+  const replayView = useMemo<ReplayResult | null>(() => {
+    if (!viewingReplay) return null;
+    try {
+      return replayEvents(history.slice(0, position));
+    } catch {
+      return null;
+    }
+  }, [history, position, viewingReplay]);
+  useEffect(() => {
+    if (!viewingReplay || !replayPlaying) return;
+    if (position >= history.length) {
+      setReplayPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setReplayPosition(position + 1), 1000 / replaySpeed);
+    return () => window.clearTimeout(timer);
+  }, [history.length, position, replayPlaying, replaySpeed, viewingReplay]);
+
+  const selectTab = (next: TabId) => {
+    if (next === tab) return;
+    setReplayPlaying(false);
+    if (next === "replay") setReplayPosition(history.length);
+    setTab(next);
+  };
+  const onTabKey = (keyEvent: KeyboardEvent<HTMLDivElement>) => {
+    const offset = keyEvent.key === "ArrowRight" ? 1 : keyEvent.key === "ArrowLeft" ? -1 : 0;
+    if (!offset) return;
+    keyEvent.preventDefault();
+    const index = TABS.findIndex((item) => item.id === tab);
+    const next = TABS[(index + offset + TABS.length) % TABS.length]!.id;
+    selectTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
+  const toggleReplay = () => {
+    if (replayPlaying) {
+      setReplayPlaying(false);
+      return;
+    }
+    if (position >= history.length) setReplayPosition(1);
+    setReplayPlaying(true);
+  };
+  const playChampion = (champion: EvolvedGenome) => {
+    const bot = evolvedBot(champion.id, champion.genome);
+    setEvolvedBots((current) => [...current.filter((item) => item.id !== bot.id), bot]);
+    setEvolvedGenomes((current) => new Map(current).set(champion.id, champion));
+    setOpponentId(bot.id);
+    setBotEnabled(true);
+    selectTab("play");
+  };
+  const toRef = (id: string): BotRef => {
+    const genome = evolvedGenomes.get(id)?.genome;
+    return genome ? { id, genome } : { id };
+  };
+
+  const shownGame = replayView?.game ?? game;
+  const shownHistory = viewingReplay ? history.slice(0, position) : history;
+  const seatNames = shownGame.players.map((_, index) => !botEnabled ? `SEAT ${index}`
+    : index === 0 ? "YOU" : opponent.label.toUpperCase());
+  // You see your own cards (or, in pass-and-play, the cards of whoever is acting).
+  // Others stay face down until a contested showdown. Replay and "Show all cards" reveal everything.
+  const contested = shownGame.players.filter((player) => !player.folded).length > 1;
+  const viewer = botEnabled ? 0 : shownGame.currentPlayer;
+  const cardsVisible = shownGame.players.map((player, index) => showAllCards || viewingReplay || index === viewer ||
+    (shownGame.street === "showdown" && contested && !player.folded));
+  const yourTurn = game.street !== "showdown" && (!botEnabled || game.currentPlayer === 0);
+  const seatLabel = (index: number) => `S${index} ${botEnabled ? (index === 0 ? "YOU" : opponent.label) : `SEAT ${index}`}`;
+
   return (
-    <main className="page">
-      <header>
-        <p className="eyebrow">AI Poker Player · foundation</p>
-        <h1>Learn poker by watching the state change.</h1>
-        <p className="intro">This first table is deterministic: the same seed creates the same cards and legal actions.</p>
-      </header>
-      <section className="table" aria-label="Poker table">
-        {game.players.map((player, index) => (
-          <div className={`seat seat-${index}`} key={player.id}>
-            <strong>{player.id}{index === game.button ? " · button" : ""}</strong>
-            <span>
-              {player.stack} chips · committed {player.committed}
-              {player.folded ? " · folded" : player.stack === 0 ? " · all-in" : ""}
-            </span>
-            <div className="cards">{player.holeCards.map((card) => <span className="card" key={cardLabel(card)}>{cardLabel(card)}</span>)}</div>
-          </div>
-        ))}
-        <div className="center">
-          <span className="street">{game.street}</span>
-          <strong className="pot">Pot {game.pot}</strong>
-          <div className="board">{game.board.length === 0 ? "No community cards yet" : game.board.map(cardLabel).join(" · ")}</div>
-        </div>
-      </section>
-      <section className="controls">
-        <label>
-          Replay seed
-          <input type="number" value={seedInput} aria-invalid={seedError}
-            aria-describedby={seedError ? "seed-error" : undefined} onChange={(event) => {
-              const value = event.target.value;
-              setSeedInput(value);
-              const nextSeed = Number(value);
-              if (!value || !Number.isSafeInteger(nextSeed)) {
-                setSeedError(true);
-                return;
-              }
-              reset(nextSeed);
-            }} />
-        </label>
-        {seedError && <p id="seed-error" role="alert">Enter a whole number within JavaScript's safe integer range.</p>}
-        <label>
-          Seats
-          <select value={seatCount} onChange={(event) => reset(seed, Number(event.target.value))}>
-            {[2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count}</option>)}
-          </select>
-        </label>
-        <label className="checkbox">
-          <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
-          Bot seat
-        </label>
-        <label className="checkbox">
-          <input type="checkbox" checked={explanationsEnabled} onChange={(event) => {
-            setExplanationsEnabled(event.target.checked);
-            if (!event.target.checked) setLatestExplanation(null);
-          }} />
-          Explain decisions
-        </label>
-        <button className="secondary" onClick={runBenchmark}>Run 10,000-mirrored-hand worker benchmark</button>
-        <div>
-          {game.street === "showdown"
-            ? <p>Hand complete</p>
-            : <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>}
-          <p>Legal actions:</p>
-          <div className="action-row">
-            {actions.map((action) => (
-              <button disabled={(botEnabled && game.currentPlayer !== 0) || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
-                {action.type}{action.amount === undefined ? "" : ` ${action.amount}`}
+    <main className={panelOpen ? "app" : "app panel-closed"}>
+      <div className="stage">
+        <header className="masthead">
+          <h1>AI Poker</h1>
+        </header>
+        <Table game={shownGame} history={shownHistory} seatNames={seatNames} cardsVisible={cardsVisible}
+          mode={viewingReplay ? "replay" : "live"} seed={seed} />
+
+        {!viewingReplay && (
+          <section className="controls play-bar" aria-label="Your actions">
+            {game.street === "showdown"
+              ? <p className="turn">Hand complete</p>
+              : <p className="turn">Current player: <strong>{game.players[game.currentPlayer].id}</strong>{yourTurn ? " · your turn" : ""}</p>}
+            <div className="action-row big-actions">
+              {actions.map((action) => (
+                <button disabled={(botEnabled && game.currentPlayer !== 0) || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
+                  {action.type}{action.amount === undefined ? "" : ` ${action.amount}`}
+                </button>
+              ))}
+            </div>
+            {game.street !== "showdown" && <p className="hint">Streets deal automatically.</p>}
+            {replayMode && game.street !== "showdown" && (
+              <div className="hint">
+                <p>Replay mode is paused at the imported state.</p>
+                <button className="secondary" onClick={() => setReplayMode(false)}>Resume live play</button>
+              </div>
+            )}
+            <div className="action-row">
+              <button className={settlement ? "" : "secondary"} onClick={newHand}>New hand</button>
+              <button className="secondary" onClick={() => reset(seed)}>Reset hand</button>
+            </div>
+          </section>
+        )}
+        {settlement && !viewingReplay && (
+          <section className="history result-banner" aria-label="Settlement">
+            <h2>Result</h2>
+            <p>Winner: {showdown(game).map(seatLabel).join(", ") || "none"}</p>
+            <p>Payouts: {settlement.payouts.map((amount, index) => amount > 0 ? `${seatLabel(index)} +${amount}` : null).filter(Boolean).join(" · ")}</p>
+          </section>
+        )}
+        {explanationsEnabled && latestExplanation && (
+          <section className="history" aria-label="Decision explanation">
+            <h2>Decision explanation</h2>
+            <p>{latestExplanation}</p>
+            <p className="note">Template explanation only; it cannot change the game state.</p>
+          </section>
+        )}
+      </div>
+
+      <aside className={panelOpen ? "side" : "side collapsed"} aria-label="Side panel">
+        <button className="panel-toggle" aria-expanded={panelOpen} aria-controls="side-body"
+          aria-label={panelOpen ? "Hide panel" : "Show panel"} onClick={() => setPanelOpen((open) => !open)}>
+          {panelOpen ? "Hide »" : "« Menu"}
+        </button>
+        <div id="side-body" hidden={!panelOpen}>
+          <div className="tabs" role="tablist" aria-label="Modes" onKeyDown={onTabKey}>
+            {TABS.map((item) => (
+              <button key={item.id} id={`tab-${item.id}`} role="tab" type="button"
+                aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1}
+                className={tab === item.id ? "tab on" : "tab"} onClick={() => selectTab(item.id)}>
+                {item.label}
               </button>
             ))}
           </div>
-          {game.street !== "showdown" && <p className="hint">The next street is dealt automatically when the betting round is complete.</p>}
-          <button className="secondary" onClick={() => reset(seed)}>Reset hand</button>
+
+          <TabPanel id="play" active={tab === "play"}>
+            <div className="panel-stack">
+              <section className="panel-section">
+                <h2>Game</h2>
+                <div className="field-grid">
+                  <label className="field">
+                    <span>Players</span>
+                    <select value={seatCount} onChange={(event) => reset(seed, Number(event.target.value))}>
+                      {[2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count}</option>)}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Opponent</span>
+                    <select value={opponent.id} disabled={!botEnabled} onChange={(event) => setOpponentId(event.target.value)}>
+                      {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.label}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <label className="checkbox">
+                  <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
+                  Play against bots
+                </label>
+                <p className="note">
+                  {botEnabled ? opponent.description : "Pass-and-play: you control every seat. Only the acting seat's cards show."}
+                </p>
+                <button onClick={newHand}>New hand</button>
+              </section>
+              <section className="panel-section">
+                <h2>How to play</h2>
+                <ol className="steps">
+                  <li>When it's your turn, pick an action under the table.</li>
+                  <li>Best five-card hand wins at showdown, or be the last one in.</li>
+                  <li>Press New hand to deal again.</li>
+                </ol>
+              </section>
+            </div>
+          </TabPanel>
+
+          <TabPanel id="bots" active={tab === "bots"}>
+            <BotsTab bots={bots} toRef={toRef} />
+          </TabPanel>
+          <TabPanel id="learn" active={tab === "learn"}>
+            <LearnTab />
+          </TabPanel>
+          <TabPanel id="evolve" active={tab === "evolve"}>
+            <EvolveTab onPlayChampion={playChampion} />
+          </TabPanel>
+          <TabPanel id="replay" active={tab === "replay"}>
+            <ReplayTab history={history} position={position} playing={replayPlaying} speed={replaySpeed}
+              onSeek={(next) => { setReplayPlaying(false); setReplayPosition(next); }}
+              onTogglePlay={toggleReplay} onSpeed={setReplaySpeed} />
+          </TabPanel>
+
+          <TabPanel id="dev" active={tab === "dev"}>
+            <div className="panel-stack">
+              <section className="panel-section">
+                <h2>Developer</h2>
+                <label className="field">
+                  <span>Hand seed</span>
+                  <input id="seed-input" type="number" value={seedInput} aria-invalid={seedError}
+                    aria-describedby={seedError ? "seed-error" : undefined} onChange={(event) => {
+                      const value = event.target.value;
+                      setSeedInput(value);
+                      const nextSeed = Number(value);
+                      if (!value || !Number.isSafeInteger(nextSeed)) {
+                        setSeedError(true);
+                        return;
+                      }
+                      reset(nextSeed);
+                    }} />
+                </label>
+                {seedError && <p id="seed-error" role="alert">Enter a whole number within JavaScript's safe integer range.</p>}
+                <label className="checkbox">
+                  <input type="checkbox" checked={showAllCards} onChange={(event) => setShowAllCards(event.target.checked)} />
+                  Show all cards
+                </label>
+                <label className="checkbox">
+                  <input type="checkbox" checked={explanationsEnabled} onChange={(event) => {
+                    setExplanationsEnabled(event.target.checked);
+                    if (!event.target.checked) setLatestExplanation(null);
+                  }} />
+                  Explain decisions
+                </label>
+                <button className="secondary" onClick={runBenchmark}>Run 10,000-mirrored-hand worker benchmark</button>
+                {benchmark && (
+                  <div className="result" aria-label="Browser benchmark">
+                    <p>Seed: {benchmark.seed}</p>
+                    <p>{benchmark.mirroredHands.toLocaleString()} mirrored hands from {benchmark.deals.toLocaleString()} distinct deals in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.mirroredHandsPerSecond).toLocaleString()} mirrored hands/sec).</p>
+                    <p>{benchmark.meetsTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetMirroredHandsPerSecond.toLocaleString()} mirrored hands/sec.</p>
+                  </div>
+                )}
+                {benchmarkError && <p role="alert">{benchmarkError}</p>}
+              </section>
+              <section className="panel-section" aria-label="Replay event JSON">
+                <h2>Export / import</h2>
+                <p className="note">Export the current event stream, or paste one to restore a hand.</p>
+                <textarea value={eventJson} onChange={(input) => {
+                  setEventJson(input.target.value);
+                  setReplayError(null);
+                }} rows={5} aria-label="Replay event JSON" aria-invalid={Boolean(replayError)} aria-describedby={replayError ? "replay-error" : undefined} />
+                {replayError && <p id="replay-error" role="alert">{replayError}</p>}
+                <div className="action-row">
+                  <button className="secondary" onClick={exportEvents}>Export events</button>
+                  <button className="secondary" onClick={importEvents}>Import events</button>
+                </div>
+              </section>
+              {settlement && (
+                <section className="panel-section" aria-label="Settlement details">
+                  <h2>Settlement</h2>
+                  <p className="note">Side pots: {settlement.pots.map((pot, index) => `Pot ${index + 1}: ${pot.amount}`).join(" · ")}</p>
+                  <p className="note">Payouts: {settlement.payouts.map((amount, index) => `${game.players[index].id} ${amount}`).join(" · ")}</p>
+                </section>
+              )}
+              <section className="panel-section history-log" aria-label="Hand history">
+                <h2>Hand history</h2>
+                {history.length === 0 ? <p>No actions yet.</p> : (
+                  <ol>{history.map((entry, index) => <li key={`${entry.type}-${index}`}><code>{JSON.stringify(entry)}</code></li>)}</ol>
+                )}
+              </section>
+            </div>
+          </TabPanel>
         </div>
-      </section>
-      {benchmark && (
-        <section className="history" aria-label="Browser benchmark">
-          <h2>Browser benchmark</h2>
-          <p>Seed: {benchmark.seed}</p>
-          <p>{benchmark.mirroredHands.toLocaleString()} mirrored hands from {benchmark.deals.toLocaleString()} distinct deals in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.mirroredHandsPerSecond).toLocaleString()} mirrored hands/sec).</p>
-          <p>{benchmark.meetsTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetMirroredHandsPerSecond.toLocaleString()} mirrored hands/sec.</p>
-        </section>
-      )}
-      {benchmarkError && <p role="alert">{benchmarkError}</p>}
-      {replayMode && game.street !== "showdown" && (
-        <div className="hint">
-          <p>Replay mode is paused at the imported state.</p>
-          <button className="secondary" onClick={() => setReplayMode(false)}>Resume live play</button>
-        </div>
-      )}
-      {explanationsEnabled && latestExplanation && (
-        <section className="history" aria-label="Decision explanation">
-          <h2>Decision explanation</h2>
-          <p>{latestExplanation}</p>
-          <p className="hint">Template explanation only; it cannot change the game state.</p>
-        </section>
-      )}
-      {settlement && (
-        <section className="history" aria-label="Settlement">
-          <h2>Settlement</h2>
-          <p>Winners: {showdown(game).map((index) => game.players[index].id).join(", ") || "none"}</p>
-          <p>Side pots: {settlement.pots.map((pot, index) => `Pot ${index + 1}: ${pot.amount} chips`).join(" · ")}</p>
-          <p>Payouts: {settlement.payouts.map((amount, index) => `${game.players[index].id} ${amount}`).join(" · ")}</p>
-        </section>
-      )}
-      <section className="history" aria-label="Hand history">
-        <h2>Hand history</h2>
-        {history.length === 0 ? <p>No actions yet. Choose a legal action to start the replay.</p> : (
-          <ol>{history.map((entry, index) => <li key={`${entry.type}-${index}`}><code>{JSON.stringify(entry)}</code></li>)}</ol>
-        )}
-      </section>
-      <section className="history" aria-label="Replay event JSON">
-        <h2>Replay event JSON</h2>
-        <p>Export the current event stream, or paste a version 1 stream to restore the visible history.</p>
-        <textarea value={eventJson} onChange={(input) => {
-          setEventJson(input.target.value);
-          setReplayError(null);
-        }} rows={5} aria-label="Replay event JSON" aria-invalid={Boolean(replayError)} aria-describedby={replayError ? "replay-error" : undefined} />
-        {replayError && <p id="replay-error" role="alert">{replayError}</p>}
-        <div className="action-row">
-          <button className="secondary" onClick={exportEvents}>Export events</button>
-          <button className="secondary" onClick={importEvents}>Import events</button>
-        </div>
-      </section>
+      </aside>
     </main>
+  );
+}
+
+/** Panels stay mounted while hidden so results and running jobs survive tab switches. */
+function TabPanel({ id, active, children }: Readonly<{ id: TabId; active: boolean; children: ReactNode }>) {
+  return (
+    <section role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} hidden={!active} className="tab-panel">
+      {children}
+    </section>
   );
 }
 

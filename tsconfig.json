@@ -8,6 +8,7 @@
       "@ai-poker/agents/baseline": ["packages/agents/src/baseline.ts"],
       "@ai-poker/agents/*": ["packages/agents/src/*"]
       ,"@ai-poker/rl": ["packages/rl/src/index.ts"]
+      ,"@ai-poker/evolution": ["packages/evolution/src/index.ts"]
       ,"@ai-poker/explanations": ["packages/explanations/src/index.ts"]
     }
   },

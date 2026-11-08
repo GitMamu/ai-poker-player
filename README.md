@@ -29,9 +29,26 @@ hand, a poker glossary, and examples of working with an AI coding agent.
 
 ## What works today
 
+The browser page has six tabs in a right-hand panel, which you can hide with
+**Hide »** and reopen with **« Menu**:
+
+- **Play:** pick the number of players and your opponent bot, or turn off
+  **Play against bots** to control every seat yourself. Actions appear under the
+  table; **New hand** deals the next seed.
+- **Bots:** compare any two bots on mirrored deals.
+- **Learn:** train CFR and Q-learning on Kuhn poker and watch exploitability fall.
+- **Evolve:** run generations of heuristic bots, see who is kept or eliminated,
+  and play against the champion.
+- **Replay:** step through the current hand, or auto-play it at 1x, 4x, or 16x.
+- **Dev:** hand seed, show all cards, decision explanations, benchmark,
+  event export/import, and the raw hand history.
+
+Every run shows its seed and runs in a background Web Worker, so the page stays
+responsive.
+
 - **Poker table:** play or watch deterministic Hold'em hands with 2–8 seats,
   legal actions, community cards, side pots, hand history, and replay import/export.
-  Turn off **Bot seat** to control every seat.
+  Turn off **Play against bots** to control every seat.
 - **Simple opponents:** compare seeded rule-based bots using mirrored deals,
   action counts, chip returns, and approximate confidence intervals.
 - **Learning experiments:** explore Kuhn poker with CFR and Q-learning, or run
@@ -43,7 +60,8 @@ hand, a poker glossary, and examples of working with an AI coding agent.
   structured decision information. No external LLM provider is connected.
 
 The engine resets stacks each hand, uses fixed blinds and a three-raise cap.
-All players' cards are visible in the teaching UI. New hands award odd chips
+Opponents' cards stay face down until a contested showdown; the Replay tab and
+**Show all cards** on the Dev tab reveal them. New hands award odd chips
 starting left of the button; older version 1 replays retain their original
 button-inclusive rule. Imported hands stay paused until you choose an action or
 select **Resume live play**. See [project details](docs/project-reference.md)
