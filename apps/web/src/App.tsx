@@ -268,7 +268,9 @@ export function App() {
         </label>
         <button className="secondary" onClick={runBenchmark}>Run 10,000-mirrored-hand worker benchmark</button>
         <div>
-          <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>
+          {game.street === "showdown"
+            ? <p>Hand complete</p>
+            : <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>}
           <p>Legal actions:</p>
           <div className="action-row">
             {actions.map((action) => (

@@ -43,6 +43,19 @@ afterEach(() => {
 });
 
 describe("replay import", () => {
+  it("shows hand complete instead of a current player for an imported settled hand", () => {
+    const stream = serializeEvents([
+      event("hand-started", { seed: 42, seatCount: 2 }),
+      event("action", { playerId: "button", action: { type: "fold" } })
+    ]);
+    editReplay(stream);
+    act(() => button("Import events").click());
+    expect(container.querySelector('[aria-label="Settlement"]')).not.toBeNull();
+    expect(container.textContent).toContain("Hand complete");
+    expect(container.textContent).not.toContain("Current player:");
+    expect(container.querySelector(".controls .action-row")?.querySelectorAll("button")).toHaveLength(0);
+  });
+
   it("preserves invalid input and announces an error until the input is edited", () => {
     const invalid = '{"eventSchemaVersion":1,';
     const textarea = editReplay(invalid);
@@ -108,6 +121,18 @@ describe("replay import", () => {
 });
 
 describe("live hand progression", () => {
+  it("shows the current player during play and hand complete after a fold", () => {
+    expect(container.textContent).toContain("Current player: button");
+    act(() => button("fold").click());
+    expect(container.querySelector('[aria-label="Settlement"]')).not.toBeNull();
+    expect(container.textContent).toContain("Hand complete");
+    expect(container.textContent).not.toContain("Current player:");
+    expect(container.querySelector(".controls .action-row")?.querySelectorAll("button")).toHaveLength(0);
+    act(() => button("Reset hand").click());
+    expect(container.textContent).toContain("Current player: button");
+    expect(container.textContent).not.toContain("Hand complete");
+  });
+
   it("keeps the existing hand when the replay seed is not a safe integer", () => {
     const seedInput = container.querySelector<HTMLInputElement>('input[type="number"]')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
