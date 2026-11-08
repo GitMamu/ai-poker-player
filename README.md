@@ -8,6 +8,18 @@ Play hands in your browser, replay decisions, and run repeatable experiments.
 learning environments are intentionally simplified, and it is not intended for
 real-money play.
 
+## ▶ Open the web app
+
+**[Open AI Poker → http://localhost:5173](http://localhost:5173)**
+
+The link works on your own computer once the app is running. Start it first
+(one-time install, then `npm run dev`; see [Get started](#get-started) below),
+keep that terminal open, and click the link. No online version is published
+yet, so the link does not work for other people.
+
+Jump to: [what each tab does](#using-the-web-page) ·
+[the app's code](apps/web/src/App.tsx)
+
 ## Get started
 
 Install Node.js 22 and npm, then open a terminal in the repository folder:
