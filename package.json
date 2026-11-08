@@ -13,7 +13,7 @@
     "engine:simulate": "tsx packages/poker-engine/src/cli.ts",
     "agents:evaluate": "tsx packages/agents/src/evaluate-cli.ts",
     "agents:benchmark": "tsx packages/agents/src/benchmark-cli.ts",
-    "fixtures:generate": "tsx scripts/generate-fixtures.ts",
+    "fixtures:generate": "python3 scripts/generate_pokerkit_fixtures.py",
     "hand:simulate": "tsx packages/agents/src/simulate-cli.ts",
     "tournament:run": "tsx packages/evolution/src/tournament-cli.ts",
     "evolution:run": "tsx packages/evolution/src/evolution-cli.ts",

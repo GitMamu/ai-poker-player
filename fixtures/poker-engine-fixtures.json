@@ -1,11 +1,155 @@
 {
   "fixtureSchemaVersion": 1,
   "reference": {
-    "engine": "PokerKit",
+    "handEvaluation": "PokerKit 0.7.7",
+    "settlement": "Project-owned side-pot and clockwise odd-chip policy",
     "runtimePolicy": "Generated JSON is committed; Python/PokerKit is never a runtime dependency.",
-    "regeneration": "python scripts/generate_pokerkit_fixtures.py"
+    "regeneration": "python3 -m pip install -r scripts/requirements-fixtures.txt && npm run fixtures:generate"
   },
   "handEvaluations": [
+    {
+      "name": "high-card-kickers",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 13,
+          "suit": "diamonds"
+        },
+        {
+          "rank": 9,
+          "suit": "hearts"
+        },
+        {
+          "rank": 7,
+          "suit": "clubs"
+        },
+        {
+          "rank": 3,
+          "suit": "diamonds"
+        }
+      ],
+      "expected": {
+        "category": "high-card",
+        "score": 0,
+        "tiebreakers": [
+          14,
+          13,
+          9,
+          7,
+          3
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
+    {
+      "name": "one-pair-kickers",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 14,
+          "suit": "clubs"
+        },
+        {
+          "rank": 13,
+          "suit": "diamonds"
+        },
+        {
+          "rank": 9,
+          "suit": "hearts"
+        },
+        {
+          "rank": 3,
+          "suit": "diamonds"
+        }
+      ],
+      "expected": {
+        "category": "pair",
+        "score": 1,
+        "tiebreakers": [
+          14,
+          13,
+          9,
+          3
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
+    {
+      "name": "two-pair-kicker",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 14,
+          "suit": "clubs"
+        },
+        {
+          "rank": 13,
+          "suit": "diamonds"
+        },
+        {
+          "rank": 13,
+          "suit": "hearts"
+        },
+        {
+          "rank": 3,
+          "suit": "diamonds"
+        }
+      ],
+      "expected": {
+        "category": "two-pair",
+        "score": 2,
+        "tiebreakers": [
+          14,
+          13,
+          3
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
+    {
+      "name": "three-of-a-kind-kickers",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 14,
+          "suit": "clubs"
+        },
+        {
+          "rank": 14,
+          "suit": "diamonds"
+        },
+        {
+          "rank": 13,
+          "suit": "hearts"
+        },
+        {
+          "rank": 3,
+          "suit": "diamonds"
+        }
+      ],
+      "expected": {
+        "category": "three-of-a-kind",
+        "score": 3,
+        "tiebreakers": [
+          14,
+          13,
+          3
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
     {
       "name": "wheel-straight",
       "cards": [
@@ -36,7 +180,45 @@
         "tiebreakers": [
           5
         ]
-      }
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
+    {
+      "name": "flush-kickers",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 11,
+          "suit": "spades"
+        },
+        {
+          "rank": 9,
+          "suit": "spades"
+        },
+        {
+          "rank": 5,
+          "suit": "spades"
+        },
+        {
+          "rank": 3,
+          "suit": "spades"
+        }
+      ],
+      "expected": {
+        "category": "flush",
+        "score": 5,
+        "tiebreakers": [
+          14,
+          11,
+          9,
+          5,
+          3
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
     },
     {
       "name": "best-five-full-house",
@@ -77,7 +259,75 @@
           10,
           14
         ]
-      }
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
+    {
+      "name": "four-of-a-kind-kicker",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 14,
+          "suit": "clubs"
+        },
+        {
+          "rank": 14,
+          "suit": "diamonds"
+        },
+        {
+          "rank": 14,
+          "suit": "hearts"
+        },
+        {
+          "rank": 13,
+          "suit": "spades"
+        }
+      ],
+      "expected": {
+        "category": "four-of-a-kind",
+        "score": 7,
+        "tiebreakers": [
+          14,
+          13
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
+    },
+    {
+      "name": "straight-flush",
+      "cards": [
+        {
+          "rank": 14,
+          "suit": "spades"
+        },
+        {
+          "rank": 13,
+          "suit": "spades"
+        },
+        {
+          "rank": 12,
+          "suit": "spades"
+        },
+        {
+          "rank": 11,
+          "suit": "spades"
+        },
+        {
+          "rank": 10,
+          "suit": "spades"
+        }
+      ],
+      "expected": {
+        "category": "straight-flush",
+        "score": 8,
+        "tiebreakers": [
+          14
+        ]
+      },
+      "verifiedBy": "PokerKit 0.7.7"
     }
   ],
   "settlements": [
