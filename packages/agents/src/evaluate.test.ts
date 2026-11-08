@@ -15,6 +15,15 @@ function addTelemetry(left: DecisionTelemetry, right: DecisionTelemetry): Decisi
 }
 
 describe("mirrored matchup evaluation", () => {
+  it("requires at least two distinct deals to estimate sample variance", () => {
+    expect(() => evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 1))
+      .toThrow("deals must be an integer of at least 2");
+    const result = evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 2);
+    expect(result.mirroredHands).toBe(4);
+    expect(Number.isFinite(result.standardDeviationAgentANetChipsPerDeal)).toBe(true);
+    expect(result.confidence95AgentANetChipsPerDeal.every(Number.isFinite)).toBe(true);
+  });
+
   it("is deterministic and conserves the two-player chip result", () => {
     const first = evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 20);
     const second = evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 20);

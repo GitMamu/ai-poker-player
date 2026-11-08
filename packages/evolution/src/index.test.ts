@@ -18,6 +18,14 @@ describe("round-robin tournament", () => {
     expect(first.standings[0].name).toBeTruthy();
   });
 
+  it("rejects a tournament without enough deals to estimate variance", () => {
+    const participants = [
+      { name: "check-call", agent: checkOrCallAgent },
+      { name: "random", agent: randomAgent }
+    ];
+    expect(() => runRoundRobin(participants, 42, 1)).toThrow("at least 2");
+  });
+
   it("keeps mutations bounded and preserves parent lineage", () => {
     const mutated = mutateGenome(defaultHeuristicGenome, 42, 0.05);
     expect(mutated.callThreshold).toBeGreaterThanOrEqual(0);
@@ -48,7 +56,7 @@ describe("round-robin tournament", () => {
     ];
     const selected = selectTopKParents(genomes, {
       seed: 1,
-      dealsPerMatchup: 1,
+      dealsPerMatchup: 2,
       matches: [],
       standings: [
         { name: "wide", netChips: 100, wins: 1, losses: 0, ties: 0, confidence95Lower: -20, confidence95Upper: 220 },
@@ -72,6 +80,8 @@ describe("round-robin tournament", () => {
     };
     const first = runEvolution(population, options);
     const second = runEvolution(population, options);
+    expect(() => runEvolution(population, { ...options, dealsPerMatchup: 1 })).toThrow("at least 2");
+    expect(() => runEvolution(population, { ...options, heldOutDealsPerMatchup: 1 })).toThrow("at least 2");
     expect(first).toEqual(second);
     expect(first.steps).toHaveLength(2);
     const firstStep = first.steps[0];

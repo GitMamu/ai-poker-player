@@ -29,7 +29,6 @@ export type MatchupEvaluation = Readonly<{
 }>;
 
 function sampleStandardDeviation(values: readonly number[], mean: number): number {
-  if (values.length < 2) return 0;
   const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
   return Math.sqrt(variance);
 }
@@ -50,7 +49,7 @@ export function evaluateDecisions(agent: Agent, startSeed: number, hands: number
 }
 
 export function evaluateMirroredMatchup(agentA: Agent, agentB: Agent, startSeed: number, deals: number): MatchupEvaluation {
-  if (!Number.isInteger(deals) || deals < 1) throw new Error("deals must be a positive integer");
+  if (!Number.isInteger(deals) || deals < 2) throw new Error("deals must be an integer of at least 2");
   let agentAWins = 0;
   let agentBWins = 0;
   let ties = 0;

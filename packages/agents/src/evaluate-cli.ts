@@ -10,5 +10,5 @@ for (const [name, agent] of Object.entries(agents)) {
 
 console.log(JSON.stringify({
   matchup: "probabilityAware-vs-conservative",
-  ...evaluateMirroredMatchup(probabilityAwareAgent, conservativeAgent, 42, Math.max(1, Math.floor(hands / 2)))
+  ...evaluateMirroredMatchup(probabilityAwareAgent, conservativeAgent, 42, Math.max(2, Math.floor(hands / 2)))
 }));

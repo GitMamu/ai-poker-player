@@ -140,12 +140,12 @@ export function runEvolution(
   if (!Number.isInteger(options.eliteCount) || options.eliteCount < 1 || options.eliteCount > initialPopulation.length) {
     throw new Error("eliteCount must be between one and the initial population size");
   }
-  if (!Number.isInteger(options.dealsPerMatchup) || options.dealsPerMatchup < 1) {
-    throw new Error("dealsPerMatchup must be a positive integer");
+  if (!Number.isInteger(options.dealsPerMatchup) || options.dealsPerMatchup < 2) {
+    throw new Error("dealsPerMatchup must be an integer of at least 2");
   }
   const heldOutDealsPerMatchup = options.heldOutDealsPerMatchup ?? options.dealsPerMatchup;
-  if (!Number.isInteger(heldOutDealsPerMatchup) || heldOutDealsPerMatchup < 1) {
-    throw new Error("heldOutDealsPerMatchup must be a positive integer");
+  if (!Number.isInteger(heldOutDealsPerMatchup) || heldOutDealsPerMatchup < 2) {
+    throw new Error("heldOutDealsPerMatchup must be an integer of at least 2");
   }
   const steps: EvolutionStep[] = [];
   let population = initialPopulation;
