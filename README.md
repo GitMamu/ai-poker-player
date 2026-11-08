@@ -52,6 +52,8 @@ Each reported deal is played twice with the agents swapping seats. Matchup wins,
 losses, and ties count the combined result of each mirrored pair, not individual hands.
 Tournament standing bounds sum the per-matchup bounds in total-chip units; they
 are a conservative summary, not a separately estimated tournament-wide interval.
+Evolution rejects configurations whose training and held-out deal seed ranges
+could overlap, including after the engine's 32-bit seed conversion.
 
 Short all-in raises do not individually reopen betting, but cumulative short raises
 reopen it for a player who faces at least a full raise since their last action.

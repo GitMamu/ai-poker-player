@@ -1,6 +1,9 @@
 import { createHeuristicAgent, evaluateMirroredMatchup, type Agent, type HeuristicGenome, type MatchupEvaluation } from "@ai-poker/agents";
 import { mulberry32 } from "@ai-poker/poker-engine";
 
+const HELD_OUT_SEED_OFFSET = 1_000_000;
+const SEED_PERIOD = 2 ** 32;
+
 export type TournamentParticipant = Readonly<{
   name: string;
   agent: Agent;
@@ -140,12 +143,28 @@ export function runEvolution(
   if (!Number.isInteger(options.eliteCount) || options.eliteCount < 1 || options.eliteCount > initialPopulation.length) {
     throw new Error("eliteCount must be between one and the initial population size");
   }
+  if (!Number.isInteger(options.childrenPerParent) || options.childrenPerParent < 1) {
+    throw new Error("childrenPerParent must be a positive integer");
+  }
+  if (!Number.isSafeInteger(options.seed)) throw new Error("seed must be a safe integer");
   if (!Number.isInteger(options.dealsPerMatchup) || options.dealsPerMatchup < 2) {
     throw new Error("dealsPerMatchup must be an integer of at least 2");
   }
   const heldOutDealsPerMatchup = options.heldOutDealsPerMatchup ?? options.dealsPerMatchup;
   if (!Number.isInteger(heldOutDealsPerMatchup) || heldOutDealsPerMatchup < 2) {
     throw new Error("heldOutDealsPerMatchup must be an integer of at least 2");
+  }
+  const nextPopulationSize = options.eliteCount * (options.childrenPerParent + 1);
+  const largestTrainingPopulation = options.generations > 1
+    ? Math.max(initialPopulation.length, nextPopulationSize)
+    : initialPopulation.length;
+  const matchCount = (populationSize: number) => populationSize * (populationSize - 1) / 2;
+  const trainingSpan = options.generations - 1 + matchCount(largestTrainingPopulation) * options.dealsPerMatchup;
+  const heldOutSpan = options.generations - 1 + matchCount(nextPopulationSize) * heldOutDealsPerMatchup;
+  if (!Number.isSafeInteger(trainingSpan) || !Number.isSafeInteger(heldOutSpan) ||
+    trainingSpan > HELD_OUT_SEED_OFFSET || heldOutSpan > SEED_PERIOD - HELD_OUT_SEED_OFFSET ||
+    !Number.isSafeInteger(options.seed + HELD_OUT_SEED_OFFSET + heldOutSpan - 1)) {
+    throw new Error("Evolution seed ranges must keep training and held-out deals distinct within the 32-bit seed period");
   }
   const steps: EvolutionStep[] = [];
   let population = initialPopulation;
@@ -168,7 +187,7 @@ export function runEvolution(
     population = [...selectedParents, ...nextGeneration.children];
     const heldOutTournament = runRoundRobin(
       participantsFromGenomes(population),
-      options.seed + 1_000_000 + generation,
+      options.seed + HELD_OUT_SEED_OFFSET + generation,
       heldOutDealsPerMatchup
     );
     steps.push({ generation, population: evaluatedPopulation, tournament, heldOutTournament, selectedParents, nextGeneration });

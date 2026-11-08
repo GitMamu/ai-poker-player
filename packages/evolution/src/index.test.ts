@@ -90,6 +90,16 @@ describe("round-robin tournament", () => {
     expect(first.steps).toHaveLength(2);
     const firstStep = first.steps[0];
     expect(firstStep.heldOutTournament.seed).toBe(1_000_042);
+    const dealSeeds = (tournament: typeof firstStep.tournament) => tournament.matches.flatMap(
+      ({ evaluation }) => Array.from({ length: evaluation.deals }, (_, index) => (evaluation.seed + index) >>> 0)
+    );
+    const trainingSeeds = new Set(first.steps.flatMap(({ tournament }) => dealSeeds(tournament)));
+    const heldOutSeeds = first.steps.flatMap(({ heldOutTournament }) => dealSeeds(heldOutTournament));
+    expect(heldOutSeeds.every((seed) => !trainingSeeds.has(seed))).toBe(true);
+    const wrapped = runEvolution(population, { ...options, seed: 2 ** 32 - 3 });
+    const wrappedTraining = new Set(wrapped.steps.flatMap(({ tournament }) => dealSeeds(tournament)));
+    expect(wrapped.steps.flatMap(({ heldOutTournament }) => dealSeeds(heldOutTournament))
+      .every((seed) => !wrappedTraining.has(seed))).toBe(true);
     expect(firstStep.nextGeneration.children).toHaveLength(2);
     expect(firstStep.selectedParents[0].id).toBe(firstStep.nextGeneration.parents[0].id);
     expect(firstStep.selectedParents.map(({ id }) => id)).toEqual(
@@ -100,5 +110,21 @@ describe("round-robin tournament", () => {
     );
     expect(first.finalPopulation).toHaveLength(3);
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+
+  it("rejects configurations whose training or held-out seed ranges can overlap", () => {
+    const population = [
+      { id: "a", generation: 0, parentId: null, genome: defaultHeuristicGenome },
+      { id: "b", generation: 0, parentId: null, genome: defaultHeuristicGenome }
+    ];
+    const options = { generations: 1, eliteCount: 1, childrenPerParent: 1, dealsPerMatchup: 2, seed: 42 };
+    expect(() => runEvolution(population, { ...options, generations: 1_000_001 }))
+      .toThrow("seed ranges");
+    expect(() => runEvolution(population, { ...options, dealsPerMatchup: 1_000_001 }))
+      .toThrow("seed ranges");
+    expect(() => runEvolution(population, { ...options, heldOutDealsPerMatchup: 2 ** 32 }))
+      .toThrow("seed ranges");
+    expect(() => runEvolution(population, { ...options, seed: Number.MAX_SAFE_INTEGER }))
+      .toThrow("seed ranges");
   });
 });
