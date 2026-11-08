@@ -1,0 +1,58 @@
+# Your first poker experiment
+
+This project is a teaching prototype, not a poker-strength player. It runs locally
+and uses reproducible seeds so you can repeat an experiment and inspect what happened.
+
+## Play one hand
+
+1. Follow [the setup instructions](../README.md#start-the-browser-app), then open the local address printed in the terminal.
+2. Leave **Bot seat** checked for automatic opponents, or turn it off to choose an action for each seat.
+3. Use the displayed legal actions to fold, check, call, or raise. The amount shown is the chips you add now, not your total bet.
+4. Watch the community cards and pot change as the hand progresses. At showdown, the settlement shows each pot and each player's payout.
+5. Export the replay JSON to save the event history. Import it later to reconstruct the hand; use **Resume live play** to continue a paused replay.
+
+Changing the replay seed or seat count resets the hand. The same seed, seat count,
+and actions reproduce the same hand. Invalid seed input leaves the existing hand
+unchanged. All players' cards are visible in this educational prototype.
+
+## Poker words in the app
+
+| Term | Meaning |
+| --- | --- |
+| Button | The dealer position, used to determine blind and action order. |
+| Blind | A forced bet posted before cards are played. |
+| Street | A betting round: preflop, flop, turn, or river. |
+| Pot | The chips committed by all players in the hand. |
+| Call | Match the current bet, or contribute the remaining stack when all-in. |
+| Raise | Increase the current bet; the prototype offers a minimum raise or short all-in. |
+| All-in | A player has committed their entire remaining stack. |
+| Side pot | A separate pot formed when players contribute different amounts; only eligible players can win it. |
+| Showdown | The remaining hands are compared and the pots are settled. |
+
+The prototype resets stacks each hand, uses fixed blinds, and limits each betting
+round to three raises. It is not a full implementation of every casino rule.
+
+## Try a repeatable comparison
+
+From the repository folder, run `npm run agents:evaluate -- 1000`. Its matchup
+uses seed 42. Each distinct deal is played twice with the agents swapping seats,
+and the output reports the number of deals, mirrored hands, paired results,
+action counts, and chip outcomes. A confidence interval is an estimate based on
+the observed deals, not a guarantee of playing strength; small samples are
+particularly unreliable.
+
+The browser benchmark measures simulation throughput, not which agent plays best.
+It reports the seed, number of deals, elapsed time, and target comparison.
+
+## Learning versus evolution
+
+**Kuhn poker** is a deliberately tiny separate game used to learn about decisions
+with hidden information. The CFR and Q-learning experiments in `packages/rl`
+do not train the browser's Hold'em bots. Try `npm run rl:compare -- 1000 1000 42`
+to compare the educational approaches using an explicit seed.
+
+**Evolution** evaluates simple heuristic bots in tournaments, keeps selected
+parents, and creates children with small parameter changes. Its held-out
+tournament is for evaluation, not parent selection. Try
+`npm run evolution:run -- 2 10` for two small generations using seed 42. A small
+run is useful for understanding the output, not for proving that a bot improved.

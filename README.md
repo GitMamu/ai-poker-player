@@ -132,6 +132,9 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 
 ## Learning path
 
+Start with [Your first poker experiment](docs/getting-started.md) for a guided
+hand, a poker glossary, and an explanation of the learning and evolution examples.
+
 When importing replay JSON, validation errors are announced beside the input without
 discarding the pasted text. A successful import updates the seed and seat controls,
 so **Reset hand** starts the imported configuration again. Recorded street and
