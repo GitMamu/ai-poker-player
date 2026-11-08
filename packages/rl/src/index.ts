@@ -246,6 +246,90 @@ export function trainKuhnQLearning(
   return { seed, episodes, alpha, gamma, epsilon, qValues };
 }
 
+export type KuhnExploitabilityReport = Readonly<{
+  value: number;
+  bestResponseValuePlayer0: number;
+  bestResponseValuePlayer1: number;
+  exploitability: number;
+}>;
+
+const KUHN_DEALS: readonly [KuhnCard, KuhnCard][] = [
+  [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1]
+];
+
+function strategyProbability(
+  strategy: Readonly<Record<string, KuhnStrategy>>,
+  state: KuhnState,
+  action: KuhnAction
+): number {
+  const node = strategy[`${state.cards[state.currentPlayer]}:${state.history}`];
+  if (!node) return 1 / legalKuhnActions(state).length;
+  return node[action];
+}
+
+function exactProfileValue(
+  first: (state: KuhnState, action: KuhnAction) => number,
+  second: (state: KuhnState, action: KuhnAction) => number
+): number {
+  let total = 0;
+  for (const cards of KUHN_DEALS) {
+    const visit = (state: KuhnState): number => {
+      if (isTerminalKuhnHistory(state.history)) return kuhnUtility(state);
+      const probabilities = state.currentPlayer === 0 ? first : second;
+      return legalKuhnActions(state).reduce(
+        (value, action) => value + probabilities(state, action) * visit(applyKuhnAction(state, action)),
+        0
+      );
+    };
+    total += visit({ cards, history: "", currentPlayer: 0 });
+  }
+  return total / KUHN_DEALS.length;
+}
+
+function bestResponseValue(
+  opponent: Readonly<Record<string, KuhnStrategy>>,
+  player: 0 | 1
+): number {
+  const histories = player === 0 ? ["", "cb"] : ["c", "b"];
+  const infosets = histories.flatMap((history) => [0, 1, 2].map((card) => `${card}:${history}`));
+  const choices = infosets.map((key) => {
+    const history = key.split(":")[1]!;
+    return availableActions(history).map((action) => [key, action] as const);
+  });
+  let best = player === 0 ? -Infinity : Infinity;
+  for (let mask = 0; mask < 2 ** infosets.length; mask += 1) {
+    const response = new Map<string, KuhnAction>();
+    infosets.forEach((key, index) => response.set(key, choices[index]![((mask >> index) & 1)]![1]));
+    const responseProbability = (state: KuhnState, action: KuhnAction) =>
+      response.get(`${state.cards[state.currentPlayer]}:${state.history}`) === action ? 1 : 0;
+    const opponentProbability = (state: KuhnState, action: KuhnAction) =>
+      strategyProbability(opponent, state, action);
+    const value = player === 0
+      ? exactProfileValue(responseProbability, opponentProbability)
+      : exactProfileValue(opponentProbability, responseProbability);
+    if (player === 0) best = Math.max(best, value);
+    else best = Math.min(best, value);
+  }
+  return player === 0 ? best : -best;
+}
+
+export function evaluateKuhnExploitability(
+  strategy: Readonly<Record<string, KuhnStrategy>>
+): KuhnExploitabilityReport {
+  const value = exactProfileValue(
+    (state, action) => strategyProbability(strategy, state, action),
+    (state, action) => strategyProbability(strategy, state, action)
+  );
+  const bestResponseValuePlayer0 = bestResponseValue(strategy, 0);
+  const bestResponseValuePlayer1 = bestResponseValue(strategy, 1);
+  return {
+    value,
+    bestResponseValuePlayer0,
+    bestResponseValuePlayer1,
+    exploitability: (bestResponseValuePlayer0 - value) + (bestResponseValuePlayer1 + value)
+  };
+}
+
 export function evaluateKuhnPolicy(
   firstPlayer: KuhnPolicy,
   secondPlayer: KuhnPolicy,

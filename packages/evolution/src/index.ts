@@ -157,12 +157,7 @@ export function runEvolution(
       tournamentSeed,
       options.dealsPerMatchup
     );
-    const heldOutTournament = runRoundRobin(
-      participantsFromGenomes(population),
-      options.seed + 1_000_000 + generation,
-      heldOutDealsPerMatchup
-    );
-    const selectedParents = selectTopKParents(population, heldOutTournament, options.eliteCount);
+    const selectedParents = selectTopKParents(population, tournament, options.eliteCount);
     const nextGeneration = createNextGeneration(
       selectedParents,
       generation + 1,
@@ -171,6 +166,11 @@ export function runEvolution(
       options.mutationRate
     );
     population = [...selectedParents, ...nextGeneration.children];
+    const heldOutTournament = runRoundRobin(
+      participantsFromGenomes(population),
+      options.seed + 1_000_000 + generation,
+      heldOutDealsPerMatchup
+    );
     steps.push({ generation, population: evaluatedPopulation, tournament, heldOutTournament, selectedParents, nextGeneration });
   }
   return { seed: options.seed, steps, finalPopulation: population };

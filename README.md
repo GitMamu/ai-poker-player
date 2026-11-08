@@ -12,7 +12,7 @@ The original roadmap labels are now covered incrementally:
 | M1a | Complete | Heads-up Hold'em cards, betting, streets, showdown, legal actions, and deterministic simulation |
 | M1b | Complete | 2-8 seat setup, all-ins, side pots, odd-chip settlement, versioned events, replay reconstruction, and reference fixtures |
 | M2 | Complete | Browser table, human/bot turns, hand history, import/export, replay controls, and visible settlement |
-| M3 | Complete | Baseline agents, mirrored evaluation, 10,000-hand benchmark, and browser Web Worker batching |
+| M3 | Complete | Baseline agents, mirrored evaluation, 10,000-mirrored-hand benchmark (5,000 distinct deals), and browser Web Worker batching |
 | M4 | Complete | Educational Kuhn CFR and Q-learning contrast; CFR is checked against the known `-1/18` value |
 | M5 | Complete | Deterministic tournaments, bounded mutation, lineage, top-k diversity, and held-out confidence-aware selection |
 | M6 | Complete foundation | Provider-neutral explanation adapter and an optional browser panel; external LLM providers remain intentionally out of scope |
@@ -36,7 +36,7 @@ The foundation includes:
 - browser table controls for deterministic seed and 2-8 seat replay;
 - a first Kuhn poker CFR trainer with deterministic strategy output;
 - deterministic evaluation of the learned Kuhn policy against a fixed cautious opponent;
-- a small tabular Q-learning contrast against the same fixed opponent;
+- a small tabular Q-learning contrast trained against the fixed cautious opponent (not self-play);
 - a complete deterministic hand simulator with payouts and event history;
 - a small CLI simulation command;
 - unit tests for ranking, blind order, legal actions, and deterministic seeds.
@@ -67,7 +67,7 @@ npm test
 npm run typecheck
 npm run engine:simulate
 npm run agents:evaluate -- 1000
-npm run agents:benchmark -- 10000 42
+npm run agents:benchmark -- 5000 42
 npm run fixtures:generate
 npm run hand:simulate -- 42
 npm run tournament:run -- 10

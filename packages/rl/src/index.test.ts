@@ -3,6 +3,7 @@ import {
   applyKuhnAction,
   cautiousKuhnPolicy,
   createKuhnStrategyPolicy,
+  evaluateKuhnExploitability,
   evaluateKuhnPolicy,
   isTerminalKuhnHistory,
   kuhnUtility,
@@ -39,6 +40,15 @@ describe("Kuhn CFR", () => {
       expect(total).toBeCloseTo(1);
     }
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+
+  it("reports exact low exploitability for converged Kuhn CFR", () => {
+    const trained = trainKuhnCfr(10_000, 42);
+    const report = evaluateKuhnExploitability(trained.strategy);
+    expect(report.value).toBeCloseTo(-1 / 18, 2);
+    expect(report.exploitability).toBeLessThan(0.05);
+    expect(report.bestResponseValuePlayer0).toBeGreaterThanOrEqual(report.value);
+    expect(report.bestResponseValuePlayer1).toBeGreaterThanOrEqual(-report.value);
   });
 
   it("evaluates a learned policy against a fixed policy deterministically", () => {

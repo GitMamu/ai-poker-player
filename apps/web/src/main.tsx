@@ -62,7 +62,7 @@ function App() {
       workerRef.current = null;
     };
     workerRef.current = worker;
-    worker.postMessage({ hands: 10_000, seed });
+    worker.postMessage({ deals: 5_000, seed });
   };
   const exportEvents = () => setEventJson(serializeEvents(history));
   const importEvents = () => {
@@ -217,7 +217,7 @@ function App() {
           }} />
           Explain decisions
         </label>
-        <button className="secondary" onClick={runBenchmark}>Run 10,000-hand worker benchmark</button>
+        <button className="secondary" onClick={runBenchmark}>Run 10,000-mirrored-hand worker benchmark</button>
         <div>
           <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>
           <p>Legal actions:</p>
@@ -235,8 +235,8 @@ function App() {
       {benchmark && (
         <section className="history" aria-label="Browser benchmark">
           <h2>Browser benchmark</h2>
-          <p>{benchmark.hands.toLocaleString()} hands in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.handsPerSecond).toLocaleString()} hands/sec).</p>
-          <p>{benchmark.meetsCliTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetHandsPerSecond.toLocaleString()} hands/sec.</p>
+          <p>{benchmark.mirroredHands.toLocaleString()} mirrored hands from {benchmark.deals.toLocaleString()} distinct deals in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.mirroredHandsPerSecond).toLocaleString()} mirrored hands/sec).</p>
+          <p>{benchmark.meetsTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetMirroredHandsPerSecond.toLocaleString()} mirrored hands/sec.</p>
         </section>
       )}
       {replayMode && (

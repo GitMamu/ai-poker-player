@@ -20,9 +20,10 @@ describe("mirrored matchup evaluation", () => {
   it("benchmarks a seeded batch and reports the configured target", () => {
     const result = benchmarkHeadsUp([checkOrCallAgent, checkOrCallAgent], 10, 42, 1);
     expect(result.seed).toBe(42);
-    expect(result.hands).toBe(10);
+    expect(result.deals).toBe(10);
+    expect(result.mirroredHands).toBe(20);
     expect(result.elapsedMs).toBeGreaterThanOrEqual(0);
-    expect(result.handsPerSecond).toBeGreaterThan(0);
-    expect(result.meetsCliTarget).toBe(true);
+    expect(result.mirroredHandsPerSecond).toBeGreaterThan(0);
+    expect(result.meetsTarget).toBe(true);
   });
 });

@@ -74,9 +74,16 @@ describe("round-robin tournament", () => {
     const second = runEvolution(population, options);
     expect(first).toEqual(second);
     expect(first.steps).toHaveLength(2);
-    expect(first.steps[0].heldOutTournament.seed).toBe(1_000_042);
-    expect(first.steps[0].nextGeneration.children).toHaveLength(2);
-    expect(first.steps[0].selectedParents[0].id).toBe(first.steps[0].nextGeneration.parents[0].id);
+    const firstStep = first.steps[0];
+    expect(firstStep.heldOutTournament.seed).toBe(1_000_042);
+    expect(firstStep.nextGeneration.children).toHaveLength(2);
+    expect(firstStep.selectedParents[0].id).toBe(firstStep.nextGeneration.parents[0].id);
+    expect(firstStep.selectedParents.map(({ id }) => id)).toEqual(
+      selectTopKParents(population, firstStep.tournament, options.eliteCount).map(({ id }) => id)
+    );
+    expect(new Set(firstStep.heldOutTournament.matches.flatMap(({ agentA, agentB }) => [agentA, agentB]))).toEqual(
+      new Set([...firstStep.selectedParents, ...firstStep.nextGeneration.children].map(({ id }) => id))
+    );
     expect(first.finalPopulation).toHaveLength(3);
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
   });

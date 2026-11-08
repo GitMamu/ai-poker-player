@@ -3,34 +3,39 @@ import { simulateHand } from "./simulate.js";
 
 export type SimulationBenchmark = Readonly<{
   seed: number;
-  hands: number;
+  deals: number;
+  mirroredHands: number;
   elapsedMs: number;
-  handsPerSecond: number;
-  targetHandsPerSecond: number;
-  meetsCliTarget: boolean;
+  mirroredHandsPerSecond: number;
+  targetMirroredHandsPerSecond: number;
+  meetsTarget: boolean;
 }>;
 
 export function benchmarkHeadsUp(
   agents: readonly [Agent, Agent],
-  hands: number,
+  deals: number,
   seed: number,
-  targetHandsPerSecond = 2000
+  targetMirroredHandsPerSecond = 2000
 ): SimulationBenchmark {
-  if (!Number.isInteger(hands) || hands < 1) throw new Error("hands must be a positive integer");
+  if (!Number.isInteger(deals) || deals < 1) throw new Error("deals must be a positive integer");
   if (!Number.isInteger(seed)) throw new Error("seed must be an integer");
-  if (targetHandsPerSecond <= 0) throw new Error("targetHandsPerSecond must be positive");
+  if (targetMirroredHandsPerSecond <= 0) throw new Error("targetMirroredHandsPerSecond must be positive");
   const started = performance.now();
-  for (let offset = 0; offset < hands; offset += 1) {
-    simulateHand(agents, seed + offset);
+  for (let offset = 0; offset < deals; offset += 1) {
+    const dealSeed = seed + offset;
+    simulateHand(agents, dealSeed);
+    simulateHand([agents[1], agents[0]], dealSeed);
   }
   const elapsedMs = performance.now() - started;
-  const handsPerSecond = elapsedMs === 0 ? Infinity : hands / (elapsedMs / 1000);
+  const mirroredHands = deals * 2;
+  const mirroredHandsPerSecond = elapsedMs === 0 ? Infinity : mirroredHands / (elapsedMs / 1000);
   return {
     seed,
-    hands,
+    deals,
+    mirroredHands,
     elapsedMs,
-    handsPerSecond,
-    targetHandsPerSecond,
-    meetsCliTarget: handsPerSecond >= targetHandsPerSecond
+    mirroredHandsPerSecond,
+    targetMirroredHandsPerSecond,
+    meetsTarget: mirroredHandsPerSecond >= targetMirroredHandsPerSecond
   };
 }
