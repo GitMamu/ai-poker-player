@@ -17,6 +17,7 @@ The foundation includes:
 - bounded heuristic genomes with deterministic mutation and top-k parent selection;
 - deterministic generation runner with elite preservation and lineage records;
 - configurable deterministic 2-8 seat table setup with multiway blind/action rotation;
+- browser table controls for deterministic seed and 2-8 seat replay;
 - a first Kuhn poker CFR trainer with deterministic strategy output;
 - deterministic evaluation of the learned Kuhn policy against a fixed cautious opponent;
 - a small tabular Q-learning contrast against the same fixed opponent;

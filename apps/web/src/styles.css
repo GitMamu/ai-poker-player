@@ -18,13 +18,21 @@ h1 { max-width: 650px; font-size: clamp(2rem, 5vw, 4.5rem); line-height: .98; ma
 .board { color: #c4d2cc; font-size: .9rem; }
 .seat { position: absolute; display: grid; gap: 5px; background: #17231fdd; border: 1px solid #6aa68a; border-radius: 16px; padding: 14px; min-width: 150px; }
 .seat span { color: #b7c4bf; font-size: .85rem; }
-.seat-top { top: -25px; left: 50%; transform: translateX(-50%); }
-.seat-bottom { bottom: -25px; left: 50%; transform: translateX(-50%); }
+.seat-0 { bottom: -25px; left: 50%; transform: translateX(-50%); }
+.seat-1 { left: 7%; top: 50%; transform: translateY(-50%); }
+.seat-2 { left: 12%; top: 8%; }
+.seat-3 { top: -25px; left: 50%; transform: translateX(-50%); }
+.seat-4 { right: 12%; top: 8%; }
+.seat-5 { right: 7%; top: 50%; transform: translateY(-50%); }
+.seat-6 { right: 18%; bottom: 8%; }
+.seat-7 { left: 18%; bottom: 8%; }
+.seat-0, .seat-1, .seat-2, .seat-3, .seat-4, .seat-5, .seat-6, .seat-7 { max-width: 180px; }
 .cards { display: flex; gap: 6px; margin-top: 5px; }
 .card { background: #f7f1df !important; color: #1d2823 !important; border-radius: 6px; padding: 7px 8px; font-weight: 700; }
 .controls { display: flex; gap: 32px; align-items: end; flex-wrap: wrap; color: #b7c4bf; }
 label { display: grid; gap: 8px; }
 input { width: 120px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
+select { min-width: 90px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
 .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
 button { border: 0; border-radius: 8px; padding: 10px 14px; background: #8bd3b2; color: #10251c; font: inherit; font-weight: 700; cursor: pointer; }
 button:hover { background: #b0f0d0; }

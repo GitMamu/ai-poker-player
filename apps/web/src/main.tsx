@@ -1,15 +1,17 @@
 import { StrictMode, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { applyAction, cardLabel, createHeadsUpGame, dealNextStreet, legalActions, type Action, type GameState } from "@ai-poker/poker-engine";
+import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, legalActions, type Action, type GameState } from "@ai-poker/poker-engine";
 import "./styles.css";
 
 function App() {
   const [seed, setSeed] = useState(42);
-  const initialGame = useMemo(() => createHeadsUpGame(seed), [seed]);
+  const [seatCount, setSeatCount] = useState(2);
+  const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
-  const reset = (nextSeed: number) => {
+  const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
-    setGame(createHeadsUpGame(nextSeed));
+    setSeatCount(nextSeatCount);
+    setGame(createMultiwayGame(nextSeed, nextSeatCount));
   };
   const actions = legalActions(game);
   const choose = (action: Action) => setGame(applyAction(game, action));
@@ -23,11 +25,13 @@ function App() {
         <p className="intro">This first table is deterministic: the same seed creates the same cards and legal actions.</p>
       </header>
       <section className="table" aria-label="Poker table">
-        <div className="seat seat-top">
-          <strong>{game.players[1].id}</strong>
-          <span>{game.players[1].stack} chips</span>
-          <div className="cards">{game.players[1].holeCards.map((card) => <span className="card" key={cardLabel(card)}>{cardLabel(card)}</span>)}</div>
-        </div>
+        {game.players.map((player, index) => (
+          <div className={`seat seat-${index}`} key={player.id}>
+            <strong>{player.id}{index === game.button ? " · button" : ""}</strong>
+            <span>{player.stack} chips{player.folded ? " · folded" : ""}</span>
+            <div className="cards">{player.holeCards.map((card) => <span className="card" key={cardLabel(card)}>{cardLabel(card)}</span>)}</div>
+          </div>
+        ))}
         <div className="center">
           <span className="street">{game.street}</span>
           <strong className="pot">Pot {game.pot}</strong>
@@ -43,6 +47,12 @@ function App() {
         <label>
           Replay seed
           <input type="number" value={seed} onChange={(event) => reset(Number(event.target.value) || 0)} />
+        </label>
+        <label>
+          Seats
+          <select value={seatCount} onChange={(event) => reset(seed, Number(event.target.value))}>
+            {[2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count}</option>)}
+          </select>
         </label>
         <div>
           <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>
