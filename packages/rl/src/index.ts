@@ -211,7 +211,8 @@ export function trainKuhnQLearning(
   const alpha = options.alpha ?? 0.1;
   const gamma = options.gamma ?? 1;
   const epsilon = options.epsilon ?? 0.1;
-  if (alpha <= 0 || alpha > 1 || gamma < 0 || gamma > 1 || epsilon < 0 || epsilon > 1) {
+  if (!Number.isFinite(alpha) || !Number.isFinite(gamma) || !Number.isFinite(epsilon) ||
+      alpha <= 0 || alpha > 1 || gamma < 0 || gamma > 1 || epsilon < 0 || epsilon > 1) {
     throw new Error("alpha, gamma, and epsilon are out of range");
   }
   const table = new Map<string, Record<KuhnAction, number>>();

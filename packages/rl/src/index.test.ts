@@ -70,4 +70,16 @@ describe("Kuhn CFR", () => {
     expect(evaluation.wins + evaluation.losses + evaluation.ties).toBe(100);
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
   });
+
+  it("rejects non-finite Q-learning parameters rather than creating invalid rewards", () => {
+    for (const key of ["alpha", "gamma", "epsilon"] as const) {
+      for (const value of [NaN, Infinity, -Infinity]) {
+        expect(() => trainKuhnQLearning(2, 42, { [key]: value }))
+          .toThrow("alpha, gamma, and epsilon are out of range");
+      }
+    }
+    expect(() => trainKuhnQLearning(2, 42, { alpha: 0 })).toThrow("out of range");
+    const result = trainKuhnQLearning(2, 42, { alpha: 1, gamma: 0, epsilon: 0 });
+    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+  });
 });
