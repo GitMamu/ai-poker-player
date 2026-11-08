@@ -48,8 +48,11 @@ It reports the seed, number of deals, elapsed time, and target comparison.
 
 **Kuhn poker** is a deliberately tiny separate game used to learn about decisions
 with hidden information. The CFR and Q-learning experiments in `packages/rl`
-do not train the browser's Hold'em bots. Try `npm run rl:compare -- 1000 1000 42`
-to compare the educational approaches using an explicit seed.
+do not train the browser's Hold'em bots. Each training and evaluation hand samples
+two distinct cards uniformly, including both player orders. Q-learning trains
+against a fixed cautious opponent; it is not self-play. Try
+`npm run rl:compare -- 1000 1000 42` to compare the educational approaches using
+an explicit training seed and a separately derived evaluation seed.
 
 **Evolution** evaluates simple heuristic bots in tournaments, keeps selected
 parents, and creates children with small parameter changes. Its held-out

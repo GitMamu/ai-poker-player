@@ -3,6 +3,7 @@ import {
   applyKuhnAction,
   cautiousKuhnPolicy,
   createKuhnStrategyPolicy,
+  dealKuhnCards,
   evaluateKuhnExploitability,
   evaluateKuhnPolicy,
   isTerminalKuhnHistory,
@@ -28,6 +29,23 @@ describe("Kuhn CFR", () => {
     expect(kuhnUtility({ cards: [0, 2], history: "cc", currentPlayer: 0 })).toBe(-1);
     expect(kuhnUtility({ cards: [2, 0], history: "bf", currentPlayer: 0 })).toBe(1);
     expect(kuhnUtility({ cards: [2, 0], history: "cbf", currentPlayer: 0 })).toBe(-1);
+  });
+
+  it("samples all six ordered private-card deals without replacement", () => {
+    const randomDraws: readonly (readonly [number, number])[] = [
+      [0.1, 0.1],
+      [0.1, 0.9],
+      [0.5, 0.1],
+      [0.5, 0.9],
+      [0.9, 0.1],
+      [0.9, 0.9]
+    ];
+    const deals = randomDraws.map(([first, second]) => {
+      const draws = [first, second];
+      return dealKuhnCards(() => draws.shift()!);
+    });
+
+    expect(deals).toEqual([[0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1]]);
   });
 
   it("trains deterministically from an explicit seed", () => {
@@ -59,6 +77,23 @@ describe("Kuhn CFR", () => {
     expect(first).toEqual(second);
     expect(first.wins + first.losses + first.ties).toBe(100);
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+
+  it("evaluates all ordered deals reproducibly", () => {
+    const observedDeals = new Map<string, number>();
+    const observeDeal = (state: KuhnState) => {
+      if (state.history === "" && state.currentPlayer === 0) {
+        const key = state.cards.join(",");
+        observedDeals.set(key, (observedDeals.get(key) ?? 0) + 1);
+      }
+      return "check" as const;
+    };
+
+    const first = evaluateKuhnPolicy(observeDeal, cautiousKuhnPolicy, 600, 42);
+    const counts = [...observedDeals.values()];
+    expect(observedDeals.size).toBe(6);
+    expect(counts.every((count) => count >= 60 && count <= 140)).toBe(true);
+    expect(first).toEqual(evaluateKuhnPolicy(observeDeal, cautiousKuhnPolicy, 600, 42));
   });
 
   it("trains a deterministic tabular Q-learning contrast", () => {

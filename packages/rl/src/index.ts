@@ -165,10 +165,11 @@ export type KuhnQLearningResult = Readonly<{
   qValues: Readonly<Record<string, Readonly<Record<KuhnAction, number>>>>;
 }>;
 
-function dealKuhn(random: () => number): [KuhnCard, KuhnCard] {
+export function dealKuhnCards(random: () => number): [KuhnCard, KuhnCard] {
   const available: KuhnCard[] = [0, 1, 2];
   const first = available.splice(Math.floor(random() * available.length), 1)[0]!;
-  return [first, available[0]!];
+  const second = available.splice(Math.floor(random() * available.length), 1)[0]!;
+  return [first, second];
 }
 
 function qKey(state: KuhnState): string {
@@ -218,7 +219,7 @@ export function trainKuhnQLearning(
   const table = new Map<string, Record<KuhnAction, number>>();
   for (let episode = 0; episode < episodes; episode += 1) {
     const random = mulberry32(hashSeed(seed, `kuhn-q:${episode}`));
-    let state: KuhnState = { cards: dealKuhn(random), history: "", currentPlayer: 0 };
+    let state: KuhnState = { cards: dealKuhnCards(random), history: "", currentPlayer: 0 };
     while (true) {
       const values = qEntry(table, state);
       const actions = legalKuhnActions(state);
@@ -344,10 +345,7 @@ export function evaluateKuhnPolicy(
   let ties = 0;
   for (let hand = 0; hand < hands; hand += 1) {
     const random = mulberry32(hashSeed(seed, `kuhn-eval:${hand}`));
-    const cards: [KuhnCard, KuhnCard] = [0, 1];
-    const available: KuhnCard[] = [0, 1, 2];
-    cards[0] = available.splice(Math.floor(random() * available.length), 1)[0]!;
-    cards[1] = available[0]!;
+    const cards = dealKuhnCards(random);
     let state: KuhnState = { cards, history: "", currentPlayer: 0 };
     while (!isTerminalKuhnHistory(state.history)) {
       const policy = state.currentPlayer === 0 ? firstPlayer : secondPlayer;
