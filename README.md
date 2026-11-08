@@ -66,6 +66,8 @@ A player who checked may raise a short opening all-in. The three-raise cap still
 
 The repository is configured as a pnpm workspace. If pnpm is not installed, `npx pnpm install` works without changing the repository.
 
+Fixture regeneration is optional and is the only workflow that needs Python; install its pinned, development-only verifier before running the fixture command:
+
 ```bash
 npx pnpm install
 npm test
@@ -73,6 +75,7 @@ npm run typecheck
 npm run engine:simulate
 npm run agents:evaluate -- 1000
 npm run agents:benchmark -- 5000 42
+python3 -m pip install -r scripts/requirements-fixtures.txt
 npm run fixtures:generate
 npm run hand:simulate -- 42
 npm run tournament:run -- 10
