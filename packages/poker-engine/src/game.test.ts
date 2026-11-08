@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error Vitest executes the TypeScript source directly.
 import { applyAction, createHeadsUpGame, createMultiwayGame, dealNextStreet, legalActions, showdown } from "./game.ts";
+import {
+  applyAction as applyEmittedAction,
+  createHeadsUpGame as createEmittedHeadsUpGame,
+  showdown as emittedShowdown
+} from "./game.js";
 import type { Card } from "./cards.js";
 
 describe("heads-up game foundation", () => {
@@ -22,8 +27,6 @@ describe("heads-up game foundation", () => {
       const raise = legalActions(game).find((action) => action.type === "raise");
       expect(raise).toBeDefined();
       game = applyAction(game, raise!);
-      const call = legalActions(game).find((action) => action.type === "call");
-      if (call) game = applyAction(game, call);
     }
     expect(legalActions(game).some((action) => action.type === "raise")).toBe(false);
   });
@@ -79,6 +82,20 @@ describe("heads-up game foundation", () => {
     expect(game.players[1]?.stack).toBe(0);
     expect(game.currentBet).toBe(3);
     expect(game.minRaise).toBe(2);
+  });
+
+  it("does not reopen raising for players who already acted before a short all-in", () => {
+    let game = createMultiwayGame(19, 3, 20, 2);
+    game = {
+      ...game,
+      players: game.players.map((player, index) => index === 2 ? { ...player, stack: 3 } : player)
+    };
+    game = applyAction(game, { type: "raise", amount: 4 });
+    game = applyAction(game, { type: "call", amount: 3 });
+    game = applyAction(game, { type: "raise", amount: 3 });
+    expect(game.players[2]?.stack).toBe(0);
+    expect(game.currentBet).toBe(5);
+    expect(legalActions(game).map((action) => action.type)).toEqual(["fold", "call"]);
   });
 
   it("rejects fractional chip values", () => {
@@ -146,5 +163,20 @@ describe("heads-up game foundation", () => {
     };
     expect(showdown(state)).toEqual([0]);
     expect(showdown(state, [1, 2])).toEqual([2]);
+  });
+
+  it("ends a hand immediately when a player folds to one remaining opponent", () => {
+    const game = createHeadsUpGame(20);
+    const folded = applyAction(game, { type: "fold" });
+    expect(folded.street).toBe("showdown");
+    expect(folded.board).toHaveLength(0);
+    expect(showdown(folded)).toEqual([1]);
+  });
+
+  it("keeps the emitted JavaScript engine aligned with fold terminal behavior", () => {
+    const folded = applyEmittedAction(createEmittedHeadsUpGame(21), { type: "fold" });
+    expect(folded.street).toBe("showdown");
+    expect(folded.board).toHaveLength(0);
+    expect(emittedShowdown(folded)).toEqual([1]);
   });
 });

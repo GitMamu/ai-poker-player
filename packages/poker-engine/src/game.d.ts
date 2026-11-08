@@ -23,6 +23,7 @@ export type GameState = Readonly<{
     minRaise: number;
     raisesThisRound: number;
     actedThisRound: readonly boolean[];
+    canRaise: readonly boolean[];
     currentPlayer: number;
     button: number;
 }>;
@@ -34,6 +35,7 @@ export type GameEvent = Readonly<{
 export declare const MAX_RAISES_PER_ROUND = 3;
 export declare const DEFAULT_BIG_BLIND = 2;
 export declare const DEFAULT_STACK = 200;
+export declare function createMultiwayGame(masterSeed: number, seatCount: number, stack?: number, bigBlind?: number): GameState;
 export declare function createHeadsUpGame(masterSeed: number, stack?: number, bigBlind?: number): GameState;
 export declare function dealNextStreet(state: GameState): GameState;
 export declare function legalActions(state: GameState, playerIndex?: number): readonly Action[];

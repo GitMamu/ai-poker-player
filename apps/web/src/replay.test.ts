@@ -48,4 +48,16 @@ describe("browser replay reconstruction", () => {
       event("action", { playerId: "not-current", action })
     ])).toThrow("does not match the current player");
   });
+
+  it("settles an uncontested fold without dealing community cards", () => {
+    const result = replayEvents([
+      event("hand-started", { seed: 42, seatCount: 2 }),
+      event("action", { playerId: "button", action: { type: "fold" } })
+    ]);
+
+    expect(result.game.street).toBe("showdown");
+    expect(result.game.board).toHaveLength(0);
+    expect(result.settlement?.payouts).toEqual([0, 3]);
+    expect(result.game.players.reduce((sum, player) => sum + player.stack, 0)).toBe(400);
+  });
 });

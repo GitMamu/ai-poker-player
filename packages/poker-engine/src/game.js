@@ -16,8 +16,8 @@ export function createMultiwayGame(masterSeed, seatCount, stack = DEFAULT_STACK,
     if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 8) {
         throw new Error("seatCount must be an integer between 2 and 8");
     }
-    if (stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0) {
-        throw new Error("stack must exceed a positive even big blind");
+    if (!Number.isInteger(stack) || !Number.isInteger(bigBlind) || stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0) {
+        throw new Error("stack and bigBlind must be integers, with stack exceeding a positive even big blind");
     }
     const deck = shuffleDeck(createDeck(), hashSeed(masterSeed, "deck"));
     const smallBlind = bigBlind / 2;
@@ -54,6 +54,7 @@ export function createMultiwayGame(masterSeed, seatCount, stack = DEFAULT_STACK,
         minRaise: bigBlind,
         raisesThisRound: 0,
         actedThisRound: Array.from({ length: seatCount }, () => false),
+        canRaise: Array.from({ length: seatCount }, () => true),
         currentPlayer: seatCount === 2 ? button : 3 % seatCount,
         button
     };
@@ -79,6 +80,7 @@ export function dealNextStreet(state) {
         minRaise: state.bigBlind,
         raisesThisRound: 0,
         actedThisRound: state.players.map(() => false),
+        canRaise: state.players.map((player) => !player.folded && player.stack > 0),
         currentPlayer: nextEligiblePlayer(state.players.map((player) => ({ ...player, streetCommitted: 0 })), state.button)
     };
 }
@@ -92,7 +94,7 @@ export function legalActions(state, playerIndex = state.currentPlayer) {
         actions.push({ type: "check" });
     else
         actions.push({ type: "call", amount: Math.min(toCall, player.stack) });
-    if (state.raisesThisRound < MAX_RAISES_PER_ROUND && player.stack > toCall) {
+    if (state.canRaise[playerIndex] !== false && state.raisesThisRound < MAX_RAISES_PER_ROUND && player.stack > toCall) {
         actions.push({ type: "raise", amount: Math.min(player.stack, toCall + state.minRaise) });
     }
     return actions;
@@ -132,14 +134,23 @@ export function applyAction(state, action) {
             folded: action.type === "fold"
         };
     });
+    let canRaise;
+    if (action.type === "raise" && currentBet > state.currentBet && currentBet - state.currentBet >= state.minRaise) {
+        canRaise = state.players.map((candidate, index) => index !== state.currentPlayer && !candidate.folded && candidate.stack > 0);
+    }
+    else {
+        canRaise = state.canRaise.map((allowed, index) => index === state.currentPlayer ? false : allowed);
+    }
     return {
         ...state,
+        street: action.type === "fold" && players.filter((candidate) => !candidate.folded).length === 1 ? "showdown" : state.street,
         players,
         pot: state.pot + contribution,
         currentBet,
         minRaise,
         raisesThisRound,
         actedThisRound: state.actedThisRound.map((acted, index) => index === state.currentPlayer ? true : acted),
+        canRaise,
         currentPlayer: nextEligiblePlayer(players, state.currentPlayer)
     };
 }
@@ -151,17 +162,18 @@ export function isBettingRoundComplete(state) {
         state.actedThisRound.every((acted, index) => acted || state.players[index].folded || state.players[index].stack === 0);
 }
 export function showdown(state, eligiblePlayers) {
-    if (state.board.length !== 5)
-        throw new Error("Showdown requires a five-card board");
     const eligible = eligiblePlayers ? new Set(eligiblePlayers) : undefined;
     const active = state.players
         .map((player, index) => ({ index, player }))
         .filter(({ index, player }) => !player.folded && (!eligible || eligible.has(index)))
+    if (active.length <= 1)
+        return active.map(({ index }) => index);
+    if (state.board.length !== 5)
+        throw new Error("Showdown requires a five-card board");
+    const evaluated = active
         .map(({ index, player }) => ({ index, value: evaluateHand([...player.holeCards, ...state.board]) }));
-    if (active.length === 0)
-        return [];
-    const best = active.reduce((current, candidate) => compareHandValues(candidate.value, current.value) > 0 ? candidate : current);
-    return active.filter(({ value }) => compareHandValues(value, best.value) === 0).map(({ index }) => index);
+    const best = evaluated.reduce((current, candidate) => compareHandValues(candidate.value, current.value) > 0 ? candidate : current);
+    return evaluated.filter(({ value }) => compareHandValues(value, best.value) === 0).map(({ index }) => index);
 }
 export function event(type, payload) {
     return { eventSchemaVersion: 1, type, payload };
