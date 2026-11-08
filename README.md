@@ -8,7 +8,7 @@ Play hands in your browser, replay decisions, and run repeatable experiments.
 learning environments are intentionally simplified, and it is not intended for
 real-money play.
 
-## ▶ Open the web app
+## Open the web app
 
 **[Open AI Poker → http://localhost:5173](http://localhost:5173)**
 
