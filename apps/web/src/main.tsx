@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checkOrCallAgent } from "@ai-poker/agents/baseline";
 import type { SimulationBenchmark } from "@ai-poker/agents";
+import { explainDecision } from "@ai-poker/explanations";
 import {
   applyAction,
   buildSidePots,
@@ -26,6 +27,8 @@ function App() {
   const [seed, setSeed] = useState(42);
   const [seatCount, setSeatCount] = useState(2);
   const [botEnabled, setBotEnabled] = useState(true);
+  const [explanationsEnabled, setExplanationsEnabled] = useState(false);
+  const [latestExplanation, setLatestExplanation] = useState<string | null>(null);
   const [botRngState, setBotRngState] = useState(42);
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
@@ -45,6 +48,7 @@ function App() {
     setBotRngState(nextSeed);
     setSettlement(null);
     setBenchmark(null);
+    setLatestExplanation(null);
   };
   const actions = legalActions(game);
   const runBenchmark = () => {
@@ -85,6 +89,15 @@ function App() {
     }
   };
   const choose = (action: Action) => {
+    if (explanationsEnabled) {
+      setLatestExplanation(explainDecision({
+        playerId: game.players[game.currentPlayer].id,
+        street: game.street,
+        pot: game.pot,
+        toCall: Math.max(0, game.currentBet - game.players[game.currentPlayer].streetCommitted),
+        decision: { action: action.type }
+      }));
+    }
     setGame(applyAction(game, action));
     setHistory((entries) => [...entries, event("action", {
       playerId: game.players[game.currentPlayer].id,
@@ -95,6 +108,15 @@ function App() {
     if (!botEnabled || game.currentPlayer === 0 || game.street === "showdown" || settlement) return;
     const playerIndex = game.currentPlayer;
     const decision = checkOrCallAgent({ state: game, playerIndex, rngState: botRngState });
+    if (explanationsEnabled) {
+      setLatestExplanation(explainDecision({
+        playerId: game.players[playerIndex].id,
+        street: game.street,
+        pot: game.pot,
+        toCall: Math.max(0, game.currentBet - game.players[playerIndex].streetCommitted),
+        decision: { action: decision.action.type }
+      }));
+    }
     setGame((current) => applyAction(current, decision.action));
     setBotRngState(decision.rngState);
     setHistory((entries) => [...entries, event("action", {
@@ -102,7 +124,7 @@ function App() {
       actor: "bot",
       action: decision.action
     })]);
-  }, [botEnabled, botRngState, game, settlement]);
+  }, [botEnabled, botRngState, explanationsEnabled, game, settlement]);
 
   useEffect(() => {
     if (settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
@@ -174,6 +196,13 @@ function App() {
           <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
           Bot seat
         </label>
+        <label className="checkbox">
+          <input type="checkbox" checked={explanationsEnabled} onChange={(event) => {
+            setExplanationsEnabled(event.target.checked);
+            if (!event.target.checked) setLatestExplanation(null);
+          }} />
+          Explain decisions
+        </label>
         <button className="secondary" onClick={runBenchmark}>Run 10,000-hand worker benchmark</button>
         <div>
           <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>
@@ -194,6 +223,13 @@ function App() {
           <h2>Browser benchmark</h2>
           <p>{benchmark.hands.toLocaleString()} hands in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.handsPerSecond).toLocaleString()} hands/sec).</p>
           <p>{benchmark.meetsCliTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetHandsPerSecond.toLocaleString()} hands/sec.</p>
+        </section>
+      )}
+      {explanationsEnabled && latestExplanation && (
+        <section className="history" aria-label="Decision explanation">
+          <h2>Decision explanation</h2>
+          <p>{latestExplanation}</p>
+          <p className="hint">Template explanation only; it cannot change the game state.</p>
         </section>
       )}
       {settlement && (

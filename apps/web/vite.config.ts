@@ -17,6 +17,10 @@ export default defineConfig({
       {
         find: "@ai-poker/poker-engine",
         replacement: fileURLToPath(new URL("../../packages/poker-engine/dist/index.js", import.meta.url))
+      },
+      {
+        find: "@ai-poker/explanations",
+        replacement: fileURLToPath(new URL("../../packages/explanations/src/index.ts", import.meta.url))
       }
     ]
   }
