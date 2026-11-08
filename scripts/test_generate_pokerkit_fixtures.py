@@ -60,6 +60,9 @@ class FixtureGeneratorVerificationTest(unittest.TestCase):
             ("full-house", [10], "count"),
             ("four-of-a-kind", [14, 15], "rank"),
             ("straight-flush", [2], "straight high card"),
+            ("high-card", [14.5, 13, 9, 7, 3], "integer ranks"),
+            ("high-card", ["14", 13, 9, 7, 3], "integer ranks"),
+            ("straight", [True], "integer ranks"),
         ]
         for category, tiebreakers, message in cases:
             with self.subTest(category=category):

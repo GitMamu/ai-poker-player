@@ -205,7 +205,9 @@ def pokerkit_card(card: dict[str, object]) -> str:
 
 def canonical_cards(expected: dict[str, object]) -> list[dict[str, object]]:
     category = str(expected["category"])
-    tiebreakers = [int(rank) for rank in expected["tiebreakers"]]
+    tiebreakers = expected["tiebreakers"]
+    if not isinstance(tiebreakers, list) or any(type(rank) is not int for rank in tiebreakers):
+        raise ValueError(f"Tie-breakers must be a list of integer ranks for {category}")
     lengths = {
         "high-card": 5,
         "pair": 4,
