@@ -47,6 +47,7 @@ export type EvolutionStep = Readonly<{
   generation: number;
   population: readonly EvolvedGenome[];
   tournament: TournamentResult;
+  heldOutTournament: TournamentResult;
   selectedParents: readonly EvolvedGenome[];
   nextGeneration: GenerationResult;
 }>;
@@ -113,7 +114,8 @@ export function selectTopKParents(
 ): readonly EvolvedGenome[] {
   if (!Number.isInteger(k) || k < 1 || k > genomes.length) throw new Error("k must be between one and the population size");
   const byId = new Map(genomes.map((genome) => [genome.id, genome]));
-  return tournament.standings
+  return [...tournament.standings]
+    .sort((a, b) => b.confidence95Lower - a.confidence95Lower || b.netChips - a.netChips || a.name.localeCompare(b.name))
     .slice(0, k)
     .map((standing) => byId.get(standing.name))
     .filter((genome): genome is EvolvedGenome => genome !== undefined);
@@ -128,6 +130,7 @@ export function runEvolution(
     dealsPerMatchup: number;
     seed: number;
     mutationRate?: number;
+    heldOutDealsPerMatchup?: number;
   }>
 ): EvolutionResult {
   if (initialPopulation.length < 2) throw new Error("Evolution needs at least two individuals");
@@ -140,6 +143,10 @@ export function runEvolution(
   if (!Number.isInteger(options.dealsPerMatchup) || options.dealsPerMatchup < 1) {
     throw new Error("dealsPerMatchup must be a positive integer");
   }
+  const heldOutDealsPerMatchup = options.heldOutDealsPerMatchup ?? options.dealsPerMatchup;
+  if (!Number.isInteger(heldOutDealsPerMatchup) || heldOutDealsPerMatchup < 1) {
+    throw new Error("heldOutDealsPerMatchup must be a positive integer");
+  }
   const steps: EvolutionStep[] = [];
   let population = initialPopulation;
   for (let generation = 0; generation < options.generations; generation += 1) {
@@ -150,7 +157,12 @@ export function runEvolution(
       tournamentSeed,
       options.dealsPerMatchup
     );
-    const selectedParents = selectTopKParents(population, tournament, options.eliteCount);
+    const heldOutTournament = runRoundRobin(
+      participantsFromGenomes(population),
+      options.seed + 1_000_000 + generation,
+      heldOutDealsPerMatchup
+    );
+    const selectedParents = selectTopKParents(population, heldOutTournament, options.eliteCount);
     const nextGeneration = createNextGeneration(
       selectedParents,
       generation + 1,
@@ -159,7 +171,7 @@ export function runEvolution(
       options.mutationRate
     );
     population = [...selectedParents, ...nextGeneration.children];
-    steps.push({ generation, population: evaluatedPopulation, tournament, selectedParents, nextGeneration });
+    steps.push({ generation, population: evaluatedPopulation, tournament, heldOutTournament, selectedParents, nextGeneration });
   }
   return { seed: options.seed, steps, finalPopulation: population };
 }

@@ -41,6 +41,23 @@ describe("round-robin tournament", () => {
     expect(selectTopKParents(genomes, tournament, 2).map((parent) => parent.id)).toHaveLength(2);
   });
 
+  it("uses the conservative confidence bound before net chips", () => {
+    const genomes = [
+      { id: "wide", generation: 0, parentId: null, genome: defaultHeuristicGenome },
+      { id: "safe", generation: 0, parentId: null, genome: defaultHeuristicGenome }
+    ];
+    const selected = selectTopKParents(genomes, {
+      seed: 1,
+      dealsPerMatchup: 1,
+      matches: [],
+      standings: [
+        { name: "wide", netChips: 100, wins: 1, losses: 0, ties: 0, confidence95Lower: -20, confidence95Upper: 220 },
+        { name: "safe", netChips: 5, wins: 1, losses: 0, ties: 0, confidence95Lower: 2, confidence95Upper: 8 }
+      ]
+    }, 1);
+    expect(selected[0]?.id).toBe("safe");
+  });
+
   it("runs deterministic generations while preserving selected elites", () => {
     const population = [
       { id: "a", generation: 0, parentId: null, genome: defaultHeuristicGenome },
@@ -57,6 +74,7 @@ describe("round-robin tournament", () => {
     const second = runEvolution(population, options);
     expect(first).toEqual(second);
     expect(first.steps).toHaveLength(2);
+    expect(first.steps[0].heldOutTournament.seed).toBe(1_000_042);
     expect(first.steps[0].nextGeneration.children).toHaveLength(2);
     expect(first.steps[0].selectedParents[0].id).toBe(first.steps[0].nextGeneration.parents[0].id);
     expect(first.finalPopulation).toHaveLength(3);
