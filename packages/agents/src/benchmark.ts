@@ -17,12 +17,17 @@ export function benchmarkHeadsUp(
   seed: number,
   targetMirroredHandsPerSecond = 2000
 ): SimulationBenchmark {
-  if (!Number.isInteger(deals) || deals < 1) throw new Error("deals must be a positive integer");
-  if (!Number.isInteger(seed)) throw new Error("seed must be an integer");
-  if (targetMirroredHandsPerSecond <= 0) throw new Error("targetMirroredHandsPerSecond must be positive");
+  if (!Number.isInteger(deals) || deals < 1 || deals > 2 ** 32) {
+    throw new Error("deals must be an integer between 1 and 2^32");
+  }
+  if (!Number.isSafeInteger(seed)) throw new Error("seed must be a safe integer");
+  if (!Number.isFinite(targetMirroredHandsPerSecond) || targetMirroredHandsPerSecond <= 0) {
+    throw new Error("targetMirroredHandsPerSecond must be finite and positive");
+  }
+  const firstSeed = seed >>> 0;
   const started = performance.now();
   for (let offset = 0; offset < deals; offset += 1) {
-    const dealSeed = seed + offset;
+    const dealSeed = (firstSeed + offset) >>> 0;
     simulateHand(agents, dealSeed);
     simulateHand([agents[1], agents[0]], dealSeed);
   }

@@ -54,6 +54,8 @@ Tournament standing bounds sum the per-matchup bounds in total-chip units; they
 are a conservative summary, not a separately estimated tournament-wide interval.
 Evolution rejects configurations whose training and held-out deal seed ranges
 could overlap, including after the engine's 32-bit seed conversion.
+The benchmark uses consecutive 32-bit deal seeds, wrapping at 2^32; each deal
+is used twice for the two mirrored seat assignments.
 
 Short all-in raises do not individually reopen betting, but cumulative short raises
 reopen it for a player who faces at least a full raise since their last action.
