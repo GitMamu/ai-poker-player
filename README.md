@@ -46,6 +46,7 @@ The foundation includes:
 - a provider-neutral, deterministic explanation adapter that cannot change game state;
 
 The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds. It is an educational prototype, not a poker-strength system.
+Chip values and the total chips at a table must fit JavaScript's safe integer range.
 Matchup confidence intervals use a normal approximation and require at least two
 distinct deals (four mirrored hands); small samples can still be misleading.
 Each reported deal is played twice with the agents swapping seats. Matchup wins,

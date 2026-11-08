@@ -18,8 +18,10 @@ export function createMultiwayGame(masterSeed, seatCount, stack = DEFAULT_STACK,
     if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 8) {
         throw new Error("seatCount must be an integer between 2 and 8");
     }
-    if (!Number.isInteger(stack) || !Number.isInteger(bigBlind) || stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0) {
-        throw new Error("stack and bigBlind must be integers, with stack exceeding a positive even big blind");
+    if (!Number.isSafeInteger(stack) || !Number.isSafeInteger(bigBlind) ||
+        stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0 ||
+        stack > Math.floor(Number.MAX_SAFE_INTEGER / seatCount)) {
+        throw new Error("stack and bigBlind must be safe integers, with stack exceeding a positive even big blind and total chips within the safe integer range");
     }
     const deck = shuffleDeck(createDeck(), hashSeed(masterSeed, "deck"));
     const smallBlind = bigBlind / 2;

@@ -5,6 +5,13 @@ describe("settlement validation", () => {
   it("rejects malformed contributions and buttons", () => {
     expect(() => buildSidePots([{ amount: -1, folded: false }])).toThrow();
     expect(() => settleSidePots([{ amount: 2, folded: false }], [[0]], 2)).toThrow();
+    expect(() => buildSidePots([{ amount: Number.MAX_SAFE_INTEGER + 1, folded: false }])).toThrow("safe integers");
+    expect(() => buildSidePots([
+      { amount: Number.MAX_SAFE_INTEGER, folded: false },
+      { amount: 1, folded: false }
+    ])).toThrow("safe integers");
+    expect(buildSidePots([{ amount: Number.MAX_SAFE_INTEGER, folded: false }])[0].amount)
+      .toBe(Number.MAX_SAFE_INTEGER);
   });
 
   it("deduplicates repeated winner indexes before splitting", () => {

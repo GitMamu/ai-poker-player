@@ -181,6 +181,14 @@ describe("heads-up game foundation", () => {
     expect(() => createHeadsUpGame(18, 5, 2.5)).toThrow();
   });
 
+  it("keeps total chips within the exact integer range", () => {
+    const stack = Math.floor(Number.MAX_SAFE_INTEGER / 8);
+    const game = createMultiwayGame(29, 8, stack, 2);
+    expect(game.players.reduce((sum, player) => sum + player.stack, game.pot)).toBe(stack * 8);
+    expect(() => createMultiwayGame(29, 8, stack + 1, 2)).toThrow("total chips");
+    expect(() => createHeadsUpGame(29, Number.MAX_SAFE_INTEGER + 1, 2)).toThrow("safe integers");
+  });
+
   it("rejects non-canonical call amounts and unexpected action fields", () => {
     const game = createHeadsUpGame(22);
     expect(() => applyAction(game, { type: "call", amount: 0 })).toThrow("Illegal action");

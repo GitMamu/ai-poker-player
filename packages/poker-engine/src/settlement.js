@@ -1,8 +1,12 @@
 export function buildSidePots(contributions) {
     if (contributions.length === 0)
         throw new Error("At least one contribution is required");
-    if (contributions.some(({ amount }) => !Number.isInteger(amount) || amount < 0)) {
-        throw new Error("Contributions must be non-negative integers");
+    let total = 0;
+    for (const { amount } of contributions) {
+        if (!Number.isSafeInteger(amount) || amount < 0 || amount > Number.MAX_SAFE_INTEGER - total) {
+            throw new Error("Contributions and their total must be non-negative safe integers");
+        }
+        total += amount;
     }
     const levels = [...new Set(contributions.map(({ amount }) => amount).filter((amount) => amount > 0))].sort((a, b) => a - b);
     const pots = [];
