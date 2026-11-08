@@ -2,8 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { event, serializeEvents } from "@ai-poker/poker-engine";
+import { deserializeEvents, event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
+import { replayEvents } from "./replay.js";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -78,5 +79,29 @@ describe("replay import", () => {
     expect(container.querySelectorAll(".seat")).toHaveLength(4);
     expect(container.querySelector('[aria-label="Hand history"]')?.textContent)
       .toContain('"seed":123,"seatCount":4');
+  });
+});
+
+describe("live hand progression", () => {
+  it("deals the next street before the bot acts after the human closes a betting round", () => {
+    act(() => button("call 1").click());
+    expect(container.querySelector(".street")?.textContent).toBe("flop");
+
+    act(() => button("check").click());
+    expect(container.querySelector(".street")?.textContent).toBe("turn");
+
+    act(() => button("Export events").click());
+    const text = container.querySelector("textarea")!.value;
+    const events = deserializeEvents(text).events;
+    const replay = replayEvents(events);
+    expect(replay.game.street).toBe("turn");
+    const turnEvent = events.findIndex((entry) => entry.type === "street-dealt" &&
+      (entry.payload as { street: string }).street === "turn");
+    expect(turnEvent).toBeGreaterThan(0);
+    expect(events[turnEvent + 1]?.type).toBe("action");
+    expect(events[turnEvent + 1]?.payload).toMatchObject({
+      playerId: "seat-1",
+      action: { type: "check" }
+    });
   });
 });

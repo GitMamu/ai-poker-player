@@ -109,7 +109,8 @@ export function App() {
     })]);
   };
   useEffect(() => {
-    if (replayMode || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" || settlement) return;
+    if (replayMode || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
+      settlement || isBettingRoundComplete(game)) return;
     const playerIndex = game.currentPlayer;
     const decision = checkOrCallAgent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
