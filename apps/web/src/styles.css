@@ -35,6 +35,7 @@ h1 { max-width: 650px; font-size: clamp(2rem, 5vw, 4.5rem); line-height: .98; ma
 .history p { margin: 0; }
 .history ol { margin: 0; padding-left: 24px; }
 .history li { padding: 3px 0; }
+textarea { width: 100%; margin-top: 10px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #101413; color: #d7e8df; font: 0.85rem ui-monospace, SFMono-Regular, Menlo, monospace; }
 label { display: grid; gap: 8px; }
 .checkbox { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
 .checkbox input { width: auto; }

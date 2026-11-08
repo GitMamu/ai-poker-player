@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checkOrCallAgent } from "@ai-poker/agents/baseline";
-import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, event, legalActions, type Action, type GameEvent, type GameState } from "@ai-poker/poker-engine";
+import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, deserializeEvents, event, legalActions, serializeEvents, type Action, type GameEvent, type GameState } from "@ai-poker/poker-engine";
 import "./styles.css";
 
 function App() {
@@ -12,14 +12,24 @@ function App() {
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
   const [history, setHistory] = useState<GameEvent[]>([]);
+  const [eventJson, setEventJson] = useState("");
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
     setSeatCount(nextSeatCount);
     setGame(createMultiwayGame(nextSeed, nextSeatCount));
     setHistory([]);
+    setEventJson("");
     setBotRngState(nextSeed);
   };
   const actions = legalActions(game);
+  const exportEvents = () => setEventJson(serializeEvents(history));
+  const importEvents = () => {
+    try {
+      setHistory([...deserializeEvents(eventJson).events]);
+    } catch {
+      setEventJson("Invalid event stream: expected schema version 1 JSON.");
+    }
+  };
   const choose = (action: Action) => {
     setGame(applyAction(game, action));
     setHistory((entries) => [...entries, event("action", {
@@ -104,6 +114,15 @@ function App() {
         {history.length === 0 ? <p>No actions yet. Choose a legal action to start the replay.</p> : (
           <ol>{history.map((entry, index) => <li key={`${entry.type}-${index}`}><code>{JSON.stringify(entry)}</code></li>)}</ol>
         )}
+      </section>
+      <section className="history" aria-label="Replay event JSON">
+        <h2>Replay event JSON</h2>
+        <p>Export the current event stream, or paste a version 1 stream to restore the visible history.</p>
+        <textarea value={eventJson} onChange={(input) => setEventJson(input.target.value)} rows={5} aria-label="Replay event JSON" />
+        <div className="action-row">
+          <button className="secondary" onClick={exportEvents}>Export events</button>
+          <button className="secondary" onClick={importEvents}>Import events</button>
+        </div>
       </section>
     </main>
   );
