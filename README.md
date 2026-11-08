@@ -65,23 +65,36 @@ without further betting.
 | `packages/rl` | Separate Kuhn learning environment, CFR, and Q-learning experiments |
 | `packages/evolution` | Tournament, held-out evaluation, mutation, and lineage experiments |
 | `packages/explanations` | Optional pure explanation adapters |
-| `docs` | Beginner lessons and experiment notes |
+| `PLAN.md` | Roadmap, learning path, and experiment milestones |
 
 ## Setup
 
 The repository is configured as a pnpm workspace. If pnpm is not installed, `npx pnpm install` works without changing the repository.
 
-Fixture regeneration is optional and is the only workflow that needs Python; install its pinned, development-only verifier before running the fixture command:
+### Start the browser app
+
+From the repository folder, install dependencies and start the local development server:
 
 ```bash
 npx pnpm install
+npx pnpm dev
+```
+
+Open the **Local** address printed in the terminal (usually `http://localhost:5173`).
+Leave that terminal running while you use the app; press `Ctrl+C` there to stop it.
+The first startup builds the poker engine automatically. The server is local to your
+computer; no account or external service is required.
+
+### Tests and experiments
+
+Run these commands from another terminal in the repository folder:
+
+```bash
 npm test
 npm run typecheck
 npm run engine:simulate
 npm run agents:evaluate -- 1000
 npm run agents:benchmark -- 5000 42
-python3 -m pip install -r scripts/requirements-fixtures.txt
-npm run fixtures:generate
 npm run hand:simulate -- 42
 npm run tournament:run -- 10
 npm run evolution:run -- 2 10
@@ -89,6 +102,14 @@ npm run rl:kuhn -- 1000 42
 npm run rl:evaluate -- 1000 1000 42
 npm run rl:q-learning -- 1000 1000 42
 npm run rl:compare -- 1000 1000 42
+```
+
+Fixture regeneration is optional and is the only workflow that needs Python.
+Install its pinned, development-only verifier before running the fixture command:
+
+```bash
+python3 -m pip install -r scripts/requirements-fixtures.txt
+npm run fixtures:generate
 ```
 
 ## Learning path
