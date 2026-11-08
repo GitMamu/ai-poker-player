@@ -15,4 +15,16 @@ describe("settlement validation", () => {
     );
     expect(result.payouts).toEqual([3, 3]);
   });
+
+  it("rejects ineligible winners rather than silently changing the payout", () => {
+    const contributions = [
+      { amount: 5, folded: false },
+      { amount: 3, folded: false },
+      { amount: 3, folded: true }
+    ];
+    expect(() => settleSidePots(contributions, [[0, 2], [0]], 0)).toThrow("ineligible winner");
+    expect(() => settleSidePots(contributions, [[0, 1], [0, 1]], 0)).toThrow("ineligible winner");
+    expect(() => settleSidePots(contributions, [[0, 3], [0]], 0)).toThrow("ineligible winner");
+    expect(settleSidePots(contributions, [[0, 1], [0]], 0).payouts).toEqual([7, 4, 0]);
+  });
 });

@@ -62,7 +62,7 @@ export function simulateHand(agents: readonly [Agent, Agent], seed: number): Han
       : [];
   const contributions = state.players.map((player) => ({ amount: player.committed, folded: player.folded }));
   const payouts = winnerIndexes.length > 0
-    ? settleSidePots(contributions, buildSidePots(contributions).map(() => winnerIndexes), state.button).payouts
+    ? settleSidePots(contributions, buildSidePots(contributions).map((pot) => showdown(state, pot.eligiblePlayers)), state.button).payouts
     : state.players.map(() => 0);
   const finalStacks = state.players.map((player, index) => player.stack + payouts[index]);
   events.push(event("hand-finished", { winnerIndexes, pot: state.pot }));

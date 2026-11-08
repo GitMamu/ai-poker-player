@@ -34,7 +34,10 @@ export function settleSidePots(contributions, winnersByPot, button) {
         throw new Error("Every side pot needs a winner list");
     const payouts = Array.from({ length: contributions.length }, () => 0);
     pots.forEach((pot, potIndex) => {
-        const winners = [...new Set(winnersByPot[potIndex])].filter((winner) => pot.eligiblePlayers.includes(winner));
+        const winners = [...new Set(winnersByPot[potIndex])];
+        if (winners.some((winner) => !pot.eligiblePlayers.includes(winner))) {
+            throw new Error(`Side pot ${potIndex} has an ineligible winner`);
+        }
         if (winners.length === 0)
             throw new Error(`Side pot ${potIndex} has no eligible winner`);
         const share = Math.floor(pot.amount / winners.length);

@@ -65,7 +65,8 @@ A player who checked may raise a short opening all-in. The three-raise cap still
 All-in players and completed hands have no legal actions.
 When all remaining opponents are all-in, the last player may only fold or call
 an outstanding bet; once it is matched, the remaining community cards are dealt
-without further betting.
+without further betting. Each side pot is awarded only to eligible winners;
+invalid winner lists are rejected rather than silently adjusted.
 
 ## Repository map
 
