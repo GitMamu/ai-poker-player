@@ -180,6 +180,25 @@ describe("heads-up game foundation", () => {
     expect(() => applyAction(game, { type: "fold", extra: true } as never)).toThrow("Invalid action");
   });
 
+  it("does not offer actions to all-in players or after showdown", () => {
+    const game = createHeadsUpGame(26, 3, 2);
+    const allIn = applyAction(applyAction(game, { type: "call", amount: 1 }), { type: "raise", amount: 1 });
+    expect(legalActions(allIn, 1)).toEqual([]);
+    expect(legalActions(allIn)).toEqual([{ type: "fold" }, { type: "call", amount: 1 }]);
+
+    const finished = applyAction(createHeadsUpGame(27), { type: "fold" });
+    expect(legalActions(finished)).toEqual([]);
+    expect(legalActions(finished, 0)).toEqual([]);
+    expect(() => applyAction(finished, { type: "check" })).toThrow("Illegal action");
+
+    const allPlayersAllIn = {
+      ...allIn,
+      players: allIn.players.map((player) => ({ ...player, stack: 0 }))
+    };
+    expect(legalActions(allPlayersAllIn)).toEqual([]);
+    expect(() => applyAction(allPlayersAllIn, { type: "call", amount: 0 })).toThrow("Illegal action");
+  });
+
   it("finds the best hand rather than assuming the first active player wins", () => {
     const game = createHeadsUpGame(15);
     const board: Card[] = [
@@ -272,5 +291,14 @@ describe("heads-up game foundation", () => {
     game = applyEmittedAction(game, { type: "raise", amount: 2 });
     game = applyEmittedAction(game, { type: "raise", amount: 2 });
     expect(emittedLegalActions(game)).toContainEqual({ type: "raise", amount: 4 });
+  });
+
+  it("keeps emitted JavaScript aligned for all-in and finished hands", () => {
+    const game = createEmittedHeadsUpGame(26, 3, 2);
+    const allIn = applyEmittedAction(applyEmittedAction(game, { type: "call", amount: 1 }), { type: "raise", amount: 1 });
+    expect(emittedLegalActions(allIn, 1)).toEqual([]);
+    const finished = applyEmittedAction(createEmittedHeadsUpGame(27), { type: "fold" });
+    expect(emittedLegalActions(finished)).toEqual([]);
+    expect(() => applyEmittedAction(finished, { type: "check" })).toThrow("Illegal action");
   });
 });

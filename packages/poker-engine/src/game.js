@@ -86,7 +86,7 @@ export function dealNextStreet(state) {
 }
 export function legalActions(state, playerIndex = state.currentPlayer) {
     const player = state.players[playerIndex];
-    if (!player || player.folded || player.stack < 0)
+    if (state.street === "showdown" || !player || player.folded || player.stack <= 0)
         return [];
     const toCall = Math.max(0, state.currentBet - player.streetCommitted);
     const actions = [{ type: "fold" }];
@@ -138,7 +138,7 @@ export function applyAction(state, action) {
             folded: action.type === "fold"
         };
     });
-    let canRaise;
+    let canRaise = state.canRaise;
     if (action.type === "raise" && currentBet > state.currentBet && currentBet - state.currentBet >= state.minRaise) {
         canRaise = state.players.map((candidate, index) => index !== state.currentPlayer && !candidate.folded && candidate.stack > 0);
     }
@@ -151,7 +151,9 @@ export function applyAction(state, action) {
     }
     return {
         ...state,
-        street: action.type === "fold" && players.filter((candidate) => !candidate.folded).length === 1 ? "showdown" : state.street,
+        street: action.type === "fold" && players.filter((candidate) => !candidate.folded).length === 1
+            ? "showdown"
+            : state.street,
         players,
         pot: state.pot + contribution,
         currentBet,
@@ -173,7 +175,7 @@ export function showdown(state, eligiblePlayers) {
     const eligible = eligiblePlayers ? new Set(eligiblePlayers) : undefined;
     const active = state.players
         .map((player, index) => ({ index, player }))
-        .filter(({ index, player }) => !player.folded && (!eligible || eligible.has(index)))
+        .filter(({ index, player }) => !player.folded && (!eligible || eligible.has(index)));
     if (active.length <= 1)
         return active.map(({ index }) => index);
     if (state.board.length !== 5)
