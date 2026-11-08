@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deserializeEvents, serializeEvents } from "./events.js";
+import { deserializeEvents, migrateEventStream, serializeEvents } from "./events.js";
 import { event } from "./game.js";
 
 describe("versioned event streams", () => {
@@ -7,5 +7,12 @@ describe("versioned event streams", () => {
     const stream = deserializeEvents(serializeEvents([event("hand-started", { seed: 1 })]));
     expect(stream.eventSchemaVersion).toBe(1);
     expect(stream.events[0].type).toBe("hand-started");
+  });
+
+  it("rejects malformed or unsupported streams instead of silently defaulting", () => {
+    expect(() => deserializeEvents("{}")).toThrow("Unsupported event schema");
+    expect(() => migrateEventStream({ eventSchemaVersion: 2, events: [] })).toThrow("Unsupported event schema");
+    expect(() => migrateEventStream({ eventSchemaVersion: 1, events: "not-an-array" })).toThrow("Unsupported event schema");
+    expect(() => migrateEventStream(null)).toThrow("Invalid event stream");
   });
 });
