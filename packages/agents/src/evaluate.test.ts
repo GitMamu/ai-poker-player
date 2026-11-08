@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { benchmarkHeadsUp } from "./benchmark.js";
-import { evaluateMirroredMatchup } from "./evaluate.js";
+import { evaluateDecisions, evaluateMirroredMatchup } from "./evaluate.js";
 import { checkOrCallAgent, emptyTelemetry, randomAgent, type DecisionTelemetry } from "./index.js";
 import { simulateHand } from "./simulate.js";
 
@@ -15,6 +15,16 @@ function addTelemetry(left: DecisionTelemetry, right: DecisionTelemetry): Decisi
 }
 
 describe("mirrored matchup evaluation", () => {
+  it("rejects seed batches that lose precision or repeat 32-bit seeds", () => {
+    expect(() => evaluateMirroredMatchup(checkOrCallAgent, randomAgent, Number.MAX_SAFE_INTEGER, 2))
+      .toThrow("safe integers");
+    expect(() => evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 2 ** 32 + 1))
+      .toThrow("32-bit seed period");
+    expect(() => evaluateDecisions(checkOrCallAgent, Number.MAX_SAFE_INTEGER, 2)).toThrow("safe integers");
+    expect(() => evaluateDecisions(checkOrCallAgent, 42, 2 ** 32 + 1)).toThrow("32-bit seed period");
+    expect(evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 2 ** 32 - 1, 2).deals).toBe(2);
+  });
+
   it("requires at least two distinct deals to estimate sample variance", () => {
     expect(() => evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 1))
       .toThrow("deals must be an integer of at least 2");

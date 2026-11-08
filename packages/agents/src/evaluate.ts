@@ -34,8 +34,16 @@ function sampleStandardDeviation(values: readonly number[], mean: number): numbe
   return Math.sqrt(variance);
 }
 
+function validateSeedRange(startSeed: number, count: number): void {
+  if (!Number.isSafeInteger(startSeed) || startSeed > Number.MAX_SAFE_INTEGER - (count - 1)) {
+    throw new Error("seed range must use safe integers");
+  }
+  if (count > 2 ** 32) throw new Error("seed range cannot exceed the 32-bit seed period");
+}
+
 export function evaluateDecisions(agent: Agent, startSeed: number, hands: number): AgentEvaluation {
   if (!Number.isInteger(hands) || hands < 1) throw new Error("hands must be a positive integer");
+  validateSeedRange(startSeed, hands);
   let telemetry = emptyTelemetry();
   for (let offset = 0; offset < hands; offset += 1) {
     const state = createHeadsUpGame(startSeed + offset);
@@ -51,6 +59,7 @@ export function evaluateDecisions(agent: Agent, startSeed: number, hands: number
 
 export function evaluateMirroredMatchup(agentA: Agent, agentB: Agent, startSeed: number, deals: number): MatchupEvaluation {
   if (!Number.isInteger(deals) || deals < 2) throw new Error("deals must be an integer of at least 2");
+  validateSeedRange(startSeed, deals);
   let agentAWins = 0;
   let agentBWins = 0;
   let ties = 0;
