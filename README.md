@@ -8,6 +8,18 @@ Play hands in your browser, replay decisions, and run repeatable experiments.
 learning environments are intentionally simplified, and it is not intended for
 real-money play.
 
+## ▶ Open the web app
+
+**[Open AI Poker → http://localhost:5173](http://localhost:5173)**
+
+The link works on your own computer once the app is running. Start it first
+(one-time install, then `npm run dev`; see [Get started](#get-started) below),
+keep that terminal open, and click the link. No online version is published
+yet, so the link does not work for other people.
+
+Jump to: [what each tab does](#using-the-web-page) ·
+[the app's code](apps/web/src/App.tsx)
+
 ## Get started
 
 Install Node.js 22 and npm, then open a terminal in the repository folder:
@@ -27,23 +39,47 @@ For prerequisites and platform-specific commands, see
 Start with [Your first poker experiment](docs/getting-started.md) for a guided
 hand, a poker glossary, and examples of working with an AI coding agent.
 
+## Using the web page
+
+The page shows a poker table with a panel of six tabs on the right. Hide the
+panel with **Hide »** and bring it back with **« Menu**.
+
+| Tab | What you can do |
+| --- | --- |
+| **Play** | Choose 2–8 players and an opponent bot, then use the action buttons under the table. Turn off **Play against bots** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
+| **Bots** | See the built-in bots and compare any two on mirrored deals: net chips, deals won, a 95% range, and how often each folds, checks, calls, or raises. |
+| **Learn** | Train CFR and Q-learning on Kuhn poker, a tiny 3-card game. Watch CFR's exploitability fall, test both against a cautious opponent, and read the strategy CFR learned. |
+| **Evolve** | Run generations of heuristic bots. Each generation shows which bots were **kept** and which were **eliminated**, plus their mutated children. Then play against the champion. |
+| **Replay** | Step through the current hand or auto-play it at 1x, 4x, or 16x. Replay never changes the live hand. |
+| **Dev** | Hand seed, **Show all cards**, decision explanations, a speed benchmark, event export/import, settlement details, and the raw hand history. |
+
+Bots, Learn, and Evolve show the seed they used and run in a background Web
+Worker, so the page stays responsive. The same settings always give the same
+result.
+
+Everything runs in your browser: there is no server, account, or external
+service. `npm run build` produces static files in `apps/web/dist` that any
+static host can serve.
+
 ## What works today
 
-- **Poker table:** play or watch deterministic Hold'em hands with 2–8 seats,
-  legal actions, community cards, side pots, hand history, and replay import/export.
-  Turn off **Bot seat** to control every seat.
-- **Simple opponents:** compare seeded rule-based bots using mirrored deals,
+- **Poker table:** deterministic Hold'em hands with 2–8 seats, legal actions,
+  community cards, side pots, hand history, and replay import/export.
+- **Simple opponents:** seeded rule-based bots (check/call, random,
+  conservative, aggressive, probability-aware) compared on mirrored deals with
   action counts, chip returns, and approximate confidence intervals.
-- **Learning experiments:** explore Kuhn poker with CFR and Q-learning, or run
-  an early heads-up Hold'em Q-learning experiment against a fixed baseline.
-  The Hold'em learner is separate from the browser bots.
-- **Evolution:** run reproducible heads-up tournaments, select top parents, and
-  create mutated heuristic bots; held-out deals are used for evaluation.
+- **Learning experiments:** Kuhn poker with CFR and Q-learning in the browser
+  and from the command line, plus an early heads-up Hold'em Q-learning
+  experiment against a fixed baseline (command line only). The Hold'em learner
+  is separate from the browser bots.
+- **Evolution:** reproducible heads-up tournaments that keep the top parents and
+  create mutated heuristic bots; the champion is judged on held-out deals.
 - **Explanations:** an optional, provider-neutral explanation layer displays
   structured decision information. No external LLM provider is connected.
 
 The engine resets stacks each hand, uses fixed blinds and a three-raise cap.
-All players' cards are visible in the teaching UI. New hands award odd chips
+Opponents' cards stay face down until a contested showdown; the Replay tab and
+**Show all cards** on the Dev tab reveal them. New hands award odd chips
 starting left of the button; older version 1 replays retain their original
 button-inclusive rule. Imported hands stay paused until you choose an action or
 select **Resume live play**. See [project details](docs/project-reference.md)
@@ -80,7 +116,7 @@ needed only to regenerate PokerKit verification fixtures; see the
 
 | Path | Purpose |
 | --- | --- |
-| `apps/web` | Local browser table, replays, and benchmark |
+| `apps/web` | Browser table and tabs: play, bots, learning, evolution, replay, dev tools |
 | `packages/poker-engine` | Deterministic poker rules and settlement |
 | `packages/agents` | Baseline bots, simulations, evaluation, and Hold'em experiment |
 | `packages/rl` | Separate Kuhn poker learning experiments |
@@ -91,9 +127,15 @@ needed only to regenerate PokerKit verification fixtures; see the
 
 The original milestones establish a replayable poker engine, baseline agents,
 small learning examples, evolutionary tournaments, and an explanation
-foundation. Next steps deepen learning and evaluation without claiming a
-production-ready or strong poker player. A richer Hold'em learner, broader
-opponent evaluation, and external LLM integration remain future work.
+foundation, and the tabbed web page brings them together in one place. Next
+steps deepen learning and evaluation without claiming a production-ready or
+strong poker player:
+
+- a per-seat win-chance display on the table;
+- publishing the page as a static site (for example GitHub Pages) once the
+  repository is public, with a license so others can reuse the code;
+- a richer Hold'em learner, broader opponent evaluation, and optional external
+  LLM explanations.
 
 Read [PLAN.md](PLAN.md) for the architecture, milestones, learning path, and
 testing strategy. [AGENTS.md](AGENTS.md) describes the repository's rules for

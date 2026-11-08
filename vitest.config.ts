@@ -11,6 +11,7 @@ export default defineConfig({
       "@ai-poker/agents/evaluate": sourcePath("./packages/agents/src/evaluate.ts"),
       "@ai-poker/agents": sourcePath("./packages/agents/src/index.ts"),
       "@ai-poker/rl": sourcePath("./packages/rl/src/index.ts"),
+      "@ai-poker/evolution": sourcePath("./packages/evolution/src/index.ts"),
       "@ai-poker/explanations": sourcePath("./packages/explanations/src/index.ts")
     }
   },

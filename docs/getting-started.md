@@ -6,14 +6,15 @@ and uses reproducible seeds so you can repeat an experiment and inspect what hap
 ## Play one hand
 
 1. Follow the [Windows, macOS, or Linux setup instructions](setup.md), then open the local address printed in the terminal.
-2. Leave **Bot seat** checked for automatic opponents, or turn it off to choose an action for each seat.
-3. Use the displayed legal actions to fold, check, call, or raise. The amount shown is the chips you add now, not your total bet.
-4. Watch the community cards and pot change as the hand progresses. At showdown, the settlement shows each pot and each player's payout.
-5. Export the replay JSON to save the event history. Import it later to reconstruct the hand; use **Resume live play** to continue a paused replay.
+2. On the **Play** tab, leave **Play against bots** checked and pick an opponent, or turn it off to choose an action for each seat.
+3. Use the action buttons under the table to fold, check, call, or raise. The amount shown is the chips you add now, not your total bet.
+4. Watch the community cards and pot change as the hand progresses. At showdown, the result shows the winner and payouts. Press **New hand** to deal again.
+5. On the **Dev** tab, export the replay JSON to save the event history. Import it later to reconstruct the hand; use **Resume live play** to continue a paused replay.
 
-Changing the replay seed or seat count resets the hand. The same seed, seat count,
+Changing the hand seed (Dev tab) or player count resets the hand. The same seed, player count,
 and actions reproduce the same hand. Invalid seed input leaves the existing hand
-unchanged. All players' cards are visible in this educational prototype.
+unchanged. Opponents' cards stay hidden until a contested showdown; turn on
+**Show all cards** on the Dev tab to see every hand while learning.
 
 ## Poker words in the app
 

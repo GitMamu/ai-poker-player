@@ -75,7 +75,7 @@ describe("replay import", () => {
     editReplay(serializeEvents([event("hand-started", { seed: 5, seatCount: 2 })]));
     act(() => button("Import events").click());
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(container.querySelector('input[type="number"]')?.getAttribute("value")).toBe("5");
+    expect(container.querySelector('#seed-input')?.getAttribute("value")).toBe("5");
   });
 
   it("updates the seed and seat controls so reset reproduces the imported hand", () => {
@@ -83,7 +83,7 @@ describe("replay import", () => {
     editReplay(stream);
     act(() => button("Import events").click());
 
-    expect(container.querySelector('input[type="number"]')?.getAttribute("value")).toBe("123");
+    expect(container.querySelector('#seed-input')?.getAttribute("value")).toBe("123");
     expect(container.querySelector("select")?.value).toBe("4");
     expect(container.querySelectorAll(".seat")).toHaveLength(4);
     expect(container.textContent).toContain("Replay mode is paused");
@@ -164,7 +164,7 @@ describe("live hand progression", () => {
   });
 
   it("keeps the existing hand when the replay seed is not a safe integer", () => {
-    const seedInput = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const seedInput = container.querySelector<HTMLInputElement>('#seed-input')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     const setSeed = (value: string) => act(() => {
       setter.call(seedInput, value);

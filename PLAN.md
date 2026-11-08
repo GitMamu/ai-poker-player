@@ -30,7 +30,7 @@ The initial implementation should use pnpm workspaces with a simple Vite + React
 
 ## Architecture
 
-- `apps/web`: local browser UI, table rendering, controls, replay timeline, and hand-history panel.
+- `apps/web`: browser UI — table rendering plus a collapsible tab panel (Play, Bots, Learn, Evolve, Replay, Dev). Lab tabs call the `agents`, `rl`, and `evolution` packages through a pure, seeded runner (`lab.ts`) inside a Web Worker.
 - `packages/poker-engine`: pure deterministic Hold'em rules, cards, deck, actions, betting state, legal-action validation, hand evaluation, showdown, side pots, and seeded randomness interfaces.
 - `packages/agents`: human/manual agent, simple heuristic agents, random agent, and a pure data-in/data-out agent interface so agents can run in Web Workers later.
 - `packages/rl`: separate Kuhn/Leduc environments, observation/action encoding, reward definitions, tabular CFR/Q-learning experiments, and evaluation harness. These environments do not initially plug into the Hold'em engine.
@@ -95,6 +95,33 @@ Create reproducible heads-up round-robin tournaments of independent reset-stack 
 
 Add a provider-neutral explanation interface that reads structured decision events, probabilities, and selected actions. Keep it disabled by default, cache or mock it in tests, and never permit generated text to change game state.
 
+### M7: Tabbed browser lab
+
+Bring every milestone into one page so a visitor can play, compare bots, watch learning, and watch evolution without a terminal.
+
+- **Play:** 2–8 players, choice of opponent bot or pass-and-play, action buttons under the table, and **New hand** (next seed). Opponents' hole cards stay face down until a contested showdown; a folded-out winner never reveals.
+- **Bots:** seeded mirrored-deal comparison of any two bots, with a 95% range and action mix.
+- **Learn:** Kuhn CFR and Q-learning with an exploitability learning curve, tests against a cautious opponent on a separate evaluation seed, and the learned CFR strategy.
+- **Evolve:** generations with kept/eliminated marks, mutated children with parent lineage, and a held-out champion that can be played at the table.
+- **Replay:** read-only stepping and 1x/4x/16x auto-play over the current hand; bots pause while it is open.
+- **Dev:** seed, show all cards, explanations, benchmark, event export/import, settlement details, and raw history.
+
+Every lab run is deterministic from an explicit seed, validated against browser-size limits, and executed in a Web Worker. No engine rules, rewards, or payouts change in this milestone; tests cover tab behavior, hidden cards, replay, and the lab runners.
+
+## Status (2026-11-08)
+
+| Milestone | State |
+|---|---|
+| M0–M6 | Done |
+| M7: Tabbed browser lab | Done, in review on branch `web-tabbed-ui` |
+
+Next, in order:
+
+1. **Per-seat win chance:** show each seat's chance to win on the table. This needs a new, seeded equity calculation in a worker and its own tests; until then the UI shows no percentages.
+2. **Static hosting:** publish `apps/web/dist` (for example on GitHub Pages) with a Vite `base` path and a build-and-deploy workflow. This waits until the repository is public, and adds a license (for example MIT) so visitors may download and reuse the code.
+3. **Deeper learning:** Leduc poker, a richer Hold'em learner, and evolving learned policies alongside heuristic bots.
+4. **Optional server-side training:** only if browser runs become too slow, behind a documented narrow API; a static page cannot host it.
+
 ## RL and evolution design notes
 
 - Separate training from evaluation; never use the same random seeds or opponents for both without documenting it.
@@ -131,7 +158,7 @@ Implement ourselves: the project-specific serializable event model, educational 
 
 - Do not include the referenced personal course files or presentation in the repository; summarize only ideas that are appropriate to share.
 - Do not promise poker-strength performance. The first success criterion is a transparent, replayable educational prototype with reproducible experiments.
-- Avoid authentication, cloud deployment, distributed training, databases, and production observability until a local vertical slice proves they are needed.
+- Avoid authentication, server deployment, distributed training, databases, and production observability until a local vertical slice proves they are needed. Serving the built page as static files is fine because everything still runs in the visitor's browser.
 - The first tournament format is heads-up round-robin with a small fixed population and reset stacks; multiway evaluation and 2-8-seat tournament formats follow after the variance and side-pot behavior are trustworthy.
 - The engine's fixed money model for the MVP is 100-big-blind stacks reset every hand with fixed blinds; "tournament" initially means repeated independent matches, not elimination or bust-out play.
 - New hands award odd chips clockwise beginning with the first eligible tied winner left of the button. Version 1 event streams retain the earlier button-inclusive rule; version 2 streams use the new rule.
