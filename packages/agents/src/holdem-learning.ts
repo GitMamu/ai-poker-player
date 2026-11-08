@@ -20,6 +20,7 @@ export type HoldemLearningResult = Readonly<{
   statesLearned: number;
   qValues: Readonly<QTable>;
   evaluation: MatchupEvaluation;
+  untrainedEvaluation: MatchupEvaluation;
 }>;
 
 // This deliberately coarse abstraction is a teaching example, not poker equity.
@@ -108,8 +109,15 @@ export function runHoldemLearningExperiment(options: Readonly<{
     evaluationSeed,
     evaluationDeals
   );
+  const untrainedEvaluation = evaluateMirroredMatchup(
+    adaptObservationAgent(createHoldemQPolicy({})),
+    checkOrCallAgent,
+    evaluationSeed,
+    evaluationDeals
+  );
   return {
     trainingSeed, trainingHands, evaluationSeed, evaluationDeals, opponent: "check-or-call",
-    alpha, gamma, epsilon, trainingNetChips, statesLearned: Object.keys(qValues).length, qValues, evaluation
+    alpha, gamma, epsilon, trainingNetChips, statesLearned: Object.keys(qValues).length, qValues,
+    evaluation, untrainedEvaluation
   };
 }

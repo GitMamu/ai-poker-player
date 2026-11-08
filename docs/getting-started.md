@@ -72,7 +72,10 @@ Run `npm run agents:learn-holdem -- 1000 500 42 1000042`. This trains for
 1,000 heads-up hands from seed 42, then evaluates 500 separate deals from seed
 1000042, playing each deal twice with seats swapped. The JSON report includes
 both seeds, training net chips, learned state count, action counts, net chips,
-and an approximate confidence interval. Training and evaluation ranges must be
+and an approximate confidence interval. It also evaluates the untrained
+check-or-call fallback on those same held-out deals as a reference. These are
+separate matchup intervals, not a confidence interval for improvement.
+Training and evaluation ranges must be
 disjoint and cannot wrap around the engine's 32-bit seed space.
 
 The learner sees only its own cards and public information. It groups situations

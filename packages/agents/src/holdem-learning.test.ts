@@ -24,6 +24,10 @@ describe("educational Hold'em Q-learning", () => {
     expect(first.evaluation.deals).toBe(20);
     expect(first.evaluation.mirroredHands).toBe(40);
     expect(first.evaluation.agentANetChips + first.evaluation.agentBNetChips).toBe(0);
+    expect(first.untrainedEvaluation.seed).toBe(first.evaluation.seed);
+    expect(first.untrainedEvaluation.deals).toBe(first.evaluation.deals);
+    expect(first.untrainedEvaluation.agentANetChips).toBe(0);
+    expect(first.untrainedEvaluation.agentATelemetry.raises).toBe(0);
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
   });
 
