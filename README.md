@@ -138,6 +138,8 @@ hand, a poker glossary, and an explanation of the learning and evolution example
 When importing replay JSON, validation errors are announced beside the input without
 discarding the pasted text. A successful import updates the seed and seat controls,
 so **Reset hand** starts the imported configuration again. Recorded street and
+Imported hands remain paused when changing the bot setting; use **Resume live play**
+or choose an available action to continue. Recorded street and
 settlement events must agree with the reconstructed hand. Use **Resume live play**
 to continue a paused replay, including when a bot or automatic runout is next.
 

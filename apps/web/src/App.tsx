@@ -256,10 +256,7 @@ export function App() {
           </select>
         </label>
         <label className="checkbox">
-          <input type="checkbox" checked={botEnabled} onChange={(event) => {
-            setBotEnabled(event.target.checked);
-            setReplayMode(false);
-          }} />
+          <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
           Bot seat
         </label>
         <label className="checkbox">

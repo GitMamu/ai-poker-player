@@ -80,6 +80,31 @@ describe("replay import", () => {
     expect(container.querySelector('[aria-label="Hand history"]')?.textContent)
       .toContain('"seed":123,"seatCount":4');
   });
+
+  it("keeps an imported hand paused when the bot setting changes", () => {
+    const stream = serializeEvents([event("hand-started", { seed: 123, seatCount: 4 })]);
+    editReplay(stream);
+    act(() => button("Import events").click());
+    const history = container.querySelector('[aria-label="Hand history"]')!;
+    const initialHistory = history.textContent;
+    const botToggle = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+
+    act(() => botToggle.click());
+    expect(botToggle.checked).toBe(false);
+    expect(button("Resume live play")).toBeTruthy();
+    expect(history.textContent).toBe(initialHistory);
+
+    act(() => botToggle.click());
+    expect(botToggle.checked).toBe(true);
+    expect(button("Resume live play")).toBeTruthy();
+    expect(history.textContent).toBe(initialHistory);
+    expect(container.textContent).toContain("Current player: seat-3");
+
+    act(() => button("Resume live play").click());
+    expect(container.querySelector(".hint")?.textContent).not.toContain("Replay mode is paused");
+    expect(history.textContent).not.toBe(initialHistory);
+    expect(container.textContent).toContain("Current player: button");
+  });
 });
 
 describe("live hand progression", () => {
