@@ -1,5 +1,11 @@
 # AI Poker Player Plan
 
+**Plan date:** 2026-11-08
+
+This is the implementation plan agreed for this repository and used during
+the current coding session. Status labels below distinguish what is complete,
+what is being implemented now, and what remains upcoming.
+
 This project is an educational poker laboratory: first make the rules
 transparent and replayable, then add bots, reinforcement learning, and
 evolutionary experiments. The goal is not to hide complexity behind a black
@@ -51,14 +57,17 @@ seed derivation.
   rotation.
 - Browser controls for seed and seat count, plus a replay hand-history panel.
 
-### Next engine and browser milestones
+### In progress
 
-1. Add a human-vs-bot interaction path using the existing deterministic agent
-   contract.
-2. Expand hand history into structured, versioned events that can be copied and
+1. Human-vs-bot interaction in the browser, using the existing deterministic
+   agent contract and keeping the bot decision visible in hand history.
+
+### Upcoming engine and browser milestones
+
+1. Expand hand history into structured, versioned events that can be copied and
    replayed.
-3. Integrate multiway action and all-in settlement into complete browser hands.
-4. Add a Web Worker batch runner so larger experiments do not block the UI.
+2. Integrate multiway action and all-in settlement into complete browser hands.
+3. Add a Web Worker batch runner so larger experiments do not block the UI.
 
 ### Learning milestones
 
@@ -128,6 +137,6 @@ Every rule or learning change should add a focused test. Important invariants:
 
 The repository is a working educational prototype. The deterministic engine,
 baseline agents, evolutionary runner, Kuhn learning experiments, multiway setup,
-and browser replay UI are implemented. The next implementation target is
-human-vs-bot interaction, followed by richer event replay and complete multiway
-hands. The project is intentionally not yet a production-strength poker bot.
+and browser replay UI are implemented. Human-vs-bot interaction is in progress;
+richer event replay and complete multiway hands are upcoming. The project is
+intentionally not yet a production-strength poker bot.

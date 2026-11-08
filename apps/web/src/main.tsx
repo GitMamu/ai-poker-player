@@ -1,11 +1,14 @@
-import { StrictMode, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { checkOrCallAgent } from "@ai-poker/agents/baseline";
 import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, legalActions, type Action, type GameState } from "@ai-poker/poker-engine";
 import "./styles.css";
 
 function App() {
   const [seed, setSeed] = useState(42);
   const [seatCount, setSeatCount] = useState(2);
+  const [botEnabled, setBotEnabled] = useState(true);
+  const [botRngState, setBotRngState] = useState(42);
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
   const [history, setHistory] = useState<string[]>([]);
@@ -14,6 +17,7 @@ function App() {
     setSeatCount(nextSeatCount);
     setGame(createMultiwayGame(nextSeed, nextSeatCount));
     setHistory([]);
+    setBotRngState(nextSeed);
   };
   const actions = legalActions(game);
   const choose = (action: Action) => {
@@ -25,6 +29,13 @@ function App() {
     setGame(next);
     if (next.street !== game.street) setHistory((entries) => [...entries, `Dealer: dealt ${next.street}`]);
   };
+  useEffect(() => {
+    if (!botEnabled || seatCount !== 2 || game.currentPlayer !== 1 || game.street === "showdown") return;
+    const decision = checkOrCallAgent({ state: game, playerIndex: 1, rngState: botRngState });
+    setGame((current) => applyAction(current, decision.action));
+    setBotRngState(decision.rngState);
+    setHistory((entries) => [...entries, `big-blind (bot): ${decision.action.type}${decision.action.amount === undefined ? "" : ` ${decision.action.amount}`}`]);
+  }, [botEnabled, botRngState, game, seatCount]);
 
   return (
     <main className="page">
@@ -62,6 +73,10 @@ function App() {
           <select value={seatCount} onChange={(event) => reset(seed, Number(event.target.value))}>
             {[2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count}</option>)}
           </select>
+        </label>
+        <label className="checkbox">
+          <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
+          Bot seat
         </label>
         <div>
           <p>Current player: <strong>{game.players[game.currentPlayer].id}</strong></p>

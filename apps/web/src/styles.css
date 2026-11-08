@@ -36,6 +36,8 @@ h1 { max-width: 650px; font-size: clamp(2rem, 5vw, 4.5rem); line-height: .98; ma
 .history ol { margin: 0; padding-left: 24px; }
 .history li { padding: 3px 0; }
 label { display: grid; gap: 8px; }
+.checkbox { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+.checkbox input { width: auto; }
 input { width: 120px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
 select { min-width: 90px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
 .action-row { display: flex; gap: 8px; flex-wrap: wrap; }

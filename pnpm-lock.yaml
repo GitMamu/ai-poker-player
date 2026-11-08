@@ -41,6 +41,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@ai-poker/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
       '@ai-poker/poker-engine':
         specifier: workspace:*
         version: link:../../packages/poker-engine

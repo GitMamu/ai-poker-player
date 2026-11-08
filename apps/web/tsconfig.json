@@ -12,5 +12,8 @@
     "skipLibCheck": true
   },
   "include": ["src/**/*.tsx", "src/**/*.ts"],
-  "references": [{ "path": "../../packages/poker-engine/tsconfig.json" }]
+  "references": [
+    { "path": "../../packages/poker-engine/tsconfig.json" },
+    { "path": "../../packages/agents/tsconfig.json" }
+  ]
 }
