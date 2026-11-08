@@ -21,6 +21,7 @@ import {
   type GameState,
   type Settlement
 } from "@ai-poker/poker-engine";
+import { replayEvents } from "./replay.js";
 import "./styles.css";
 
 function App() {
@@ -68,24 +69,12 @@ function App() {
   const importEvents = () => {
     try {
       const imported = [...deserializeEvents(eventJson).events];
-      const started = imported.find((entry) => entry.type === "hand-started");
-      if (!started || !isHandStartedPayload(started.payload)) {
-        throw new Error("Replay must start with a hand-started event");
-      }
-      let replayed = createMultiwayGame(started.payload.seed, started.payload.seatCount);
-      for (const entry of imported) {
-        if (entry.type !== "action" || !isActionPayload(entry.payload)) continue;
-        if (replayed.players[replayed.currentPlayer].id !== entry.payload.playerId) {
-          throw new Error("Replay action player does not match the current player");
-        }
-        replayed = applyAction(replayed, entry.payload.action);
-        if (replayed.street !== "showdown" && isBettingRoundComplete(replayed)) {
-          replayed = dealNextStreet(replayed);
-        }
-      }
-      setGame(replayed);
-      setSettlement(null);
+      const replayed = replayEvents(imported);
+      setGame(replayed.game);
+      setSettlement(replayed.settlement);
       setHistory(imported);
+      const started = imported.find((entry) => entry.type === "hand-started");
+      if (!started || !isHandStartedPayload(started.payload)) throw new Error("Replay is missing its hand seed");
       setBotRngState(started.payload.seed);
       setLatestExplanation(null);
       setReplayMode(true);
@@ -283,12 +272,6 @@ function isHandStartedPayload(payload: unknown): payload is { seed: number; seat
   const seatCount = value.seatCount;
   return Number.isInteger(seed) && Number.isInteger(seatCount)
     && (seatCount as number) >= 2 && (seatCount as number) <= 8;
-}
-
-function isActionPayload(payload: unknown): payload is { playerId: string; action: Action } {
-  if (!payload || typeof payload !== "object") return false;
-  const value = payload as { playerId?: unknown; action?: unknown };
-  return typeof value.playerId === "string" && Boolean(value.action) && typeof value.action === "object";
 }
 
 createRoot(document.getElementById("root")!).render(

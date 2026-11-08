@@ -3,26 +3,63 @@ import { hashSeed } from "./seed.js";
 export const MAX_RAISES_PER_ROUND = 3;
 export const DEFAULT_BIG_BLIND = 2;
 export const DEFAULT_STACK = 200;
-export function createHeadsUpGame(masterSeed, stack = DEFAULT_STACK, bigBlind = DEFAULT_BIG_BLIND) {
+function nextEligiblePlayer(players, fromIndex) {
+    for (let offset = 1; offset <= players.length; offset += 1) {
+        const index = (fromIndex + offset) % players.length;
+        const player = players[index];
+        if (player && !player.folded && player.stack > 0)
+            return index;
+    }
+    return fromIndex;
+}
+export function createMultiwayGame(masterSeed, seatCount, stack = DEFAULT_STACK, bigBlind = DEFAULT_BIG_BLIND) {
+    if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 8) {
+        throw new Error("seatCount must be an integer between 2 and 8");
+    }
+    if (stack <= bigBlind || bigBlind <= 0 || bigBlind % 2 !== 0) {
+        throw new Error("stack must exceed a positive even big blind");
+    }
     const deck = shuffleDeck(createDeck(), hashSeed(masterSeed, "deck"));
     const smallBlind = bigBlind / 2;
+    const holeCards = Array.from({ length: seatCount }, () => []);
+    let dealIndex = 0;
+    for (let round = 0; round < 2; round += 1) {
+        for (let playerIndex = 0; playerIndex < seatCount; playerIndex += 1) {
+            holeCards[playerIndex].push(deck[dealIndex]);
+            dealIndex += 1;
+        }
+    }
+    const button = 0;
+    const smallBlindIndex = seatCount === 2 ? button : 1;
+    const bigBlindIndex = seatCount === 2 ? 1 : 2;
+    const players = Array.from({ length: seatCount }, (_, index) => {
+        const blind = index === smallBlindIndex ? smallBlind : index === bigBlindIndex ? bigBlind : 0;
+        return {
+            id: index === button ? "button" : `seat-${index}`,
+            stack: stack - blind,
+            committed: blind,
+            streetCommitted: blind,
+            folded: false,
+            holeCards: holeCards[index]
+        };
+    });
     return {
         street: "preflop",
-        deck: deck.slice(4),
+        deck: deck.slice(dealIndex),
         board: [],
-        players: [
-            { id: "button", stack: stack - smallBlind, committed: smallBlind, streetCommitted: smallBlind, folded: false, holeCards: [deck[0], deck[2]] },
-            { id: "big-blind", stack: stack - bigBlind, committed: bigBlind, streetCommitted: bigBlind, folded: false, holeCards: [deck[1], deck[3]] }
-        ],
+        players,
         pot: smallBlind + bigBlind,
         currentBet: bigBlind,
         bigBlind,
         minRaise: bigBlind,
         raisesThisRound: 0,
-        actedThisRound: [false, false],
-        currentPlayer: 0,
-        button: 0
+        actedThisRound: Array.from({ length: seatCount }, () => false),
+        currentPlayer: seatCount === 2 ? button : 3 % seatCount,
+        button
     };
+}
+export function createHeadsUpGame(masterSeed, stack = DEFAULT_STACK, bigBlind = DEFAULT_BIG_BLIND) {
+    return createMultiwayGame(masterSeed, 2, stack, bigBlind);
 }
 export function dealNextStreet(state) {
     const cardsToDeal = state.street === "preflop" ? 3 : state.street === "flop" || state.street === "turn" ? 1 : 0;
@@ -41,8 +78,8 @@ export function dealNextStreet(state) {
         currentBet: 0,
         minRaise: state.bigBlind,
         raisesThisRound: 0,
-        actedThisRound: [false, false],
-        currentPlayer: state.button === 0 ? 1 : 0
+        actedThisRound: state.players.map(() => false),
+        currentPlayer: nextEligiblePlayer(state.players.map((player) => ({ ...player, streetCommitted: 0 })), state.button)
     };
 }
 export function legalActions(state, playerIndex = state.currentPlayer) {
@@ -103,7 +140,7 @@ export function applyAction(state, action) {
         minRaise,
         raisesThisRound,
         actedThisRound: state.actedThisRound.map((acted, index) => index === state.currentPlayer ? true : acted),
-        currentPlayer: (state.currentPlayer + 1) % state.players.length
+        currentPlayer: nextEligiblePlayer(players, state.currentPlayer)
     };
 }
 export function isBettingRoundComplete(state) {
