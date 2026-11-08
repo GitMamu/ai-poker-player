@@ -13,8 +13,8 @@ except ModuleNotFoundError as error:
     if error.name != "pokerkit":
         raise
     raise SystemExit(
-        "PokerKit is not installed. Run: "
-        "python3 -m pip install -r scripts/requirements-fixtures.txt"
+        "PokerKit is not installed; "
+        "see the optional fixture setup in docs/setup.md."
     ) from error
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -316,8 +316,8 @@ def main() -> None:
         installed = version("pokerkit")
     except PackageNotFoundError as error:
         raise SystemExit(
-            "PokerKit is not installed. Run: "
-            "python3 -m pip install -r scripts/requirements-fixtures.txt"
+            "PokerKit is not installed; "
+            "see the optional fixture setup in docs/setup.md."
         ) from error
     if installed != PINNED_POKERKIT_VERSION:
         raise SystemExit(
@@ -331,13 +331,13 @@ def main() -> None:
             "handEvaluation": f"PokerKit {PINNED_POKERKIT_VERSION}",
             "settlement": "Project-owned side-pot and clockwise odd-chip policy",
             "runtimePolicy": "Generated JSON is committed; Python/PokerKit is never a runtime dependency.",
-            "regeneration": "python3 -m pip install -r scripts/requirements-fixtures.txt && npm run fixtures:generate",
+            "regeneration": "See the optional fixture setup in docs/setup.md, then run npm run fixtures:generate.",
         },
         "handEvaluations": [verify_and_annotate_hand(case) for case in HAND_CASES],
         "settlements": SETTLEMENT_CASES,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(f"{json.dumps(fixture, indent=2)}\n", encoding="utf-8")
+    OUTPUT.write_text(f"{json.dumps(fixture, indent=2)}\n", encoding="utf-8", newline="\n")
     print(f"Wrote {OUTPUT.relative_to(ROOT)} using PokerKit {installed}")
 
 

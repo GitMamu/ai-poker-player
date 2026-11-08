@@ -14,7 +14,7 @@
     "agents:evaluate": "tsx packages/agents/src/evaluate-cli.ts",
     "agents:benchmark": "tsx packages/agents/src/benchmark-cli.ts",
     "agents:learn-holdem": "tsx packages/agents/src/holdem-learning-cli.ts",
-    "fixtures:generate": "python3 scripts/generate_pokerkit_fixtures.py",
+    "fixtures:generate": "node scripts/run-fixture-generator.mjs",
     "hand:simulate": "tsx packages/agents/src/simulate-cli.ts",
     "tournament:run": "tsx packages/evolution/src/tournament-cli.ts",
     "evolution:run": "tsx packages/evolution/src/evolution-cli.ts",
@@ -22,8 +22,8 @@
     "rl:evaluate": "tsx packages/rl/src/evaluate-cli.ts",
     "rl:q-learning": "tsx packages/rl/src/q-learning-cli.ts",
     "rl:compare": "tsx packages/rl/src/compare-cli.ts",
-    "dev": "tsc -b packages/poker-engine/tsconfig.json && pnpm --filter @ai-poker/web dev",
-    "build": "tsc -b packages/poker-engine/tsconfig.json && pnpm --filter @ai-poker/web build"
+    "dev": "tsc -b packages/poker-engine/tsconfig.json && npm run dev --workspace @ai-poker/web",
+    "build": "tsc -b packages/poker-engine/tsconfig.json && npm run build --workspace @ai-poker/web"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

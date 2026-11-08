@@ -5,7 +5,7 @@ and uses reproducible seeds so you can repeat an experiment and inspect what hap
 
 ## Play one hand
 
-1. Follow [the setup instructions](../README.md#start-the-browser-app), then open the local address printed in the terminal.
+1. Follow the [Windows, macOS, or Linux setup instructions](setup.md), then open the local address printed in the terminal.
 2. Leave **Bot seat** checked for automatic opponents, or turn it off to choose an action for each seat.
 3. Use the displayed legal actions to fold, check, call, or raise. The amount shown is the chips you add now, not your total bet.
 4. Watch the community cards and pot change as the hand progresses. At showdown, the settlement shows each pot and each player's payout.

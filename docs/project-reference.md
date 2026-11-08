@@ -59,10 +59,5 @@ npm run rl:q-learning -- 1000 1000 42
 
 Hand-evaluation fixtures are cross-checked with pinned PokerKit; settlement
 fixtures document the project's payout policy separately. Python and PokerKit
-are development-only and are not runtime dependencies.
-
-```bash
-python3 -m pip install -r scripts/requirements-fixtures.txt
-npm run fixtures:generate
-python3 -m unittest discover -s scripts -p 'test_*.py'
-```
+are development-only and are not runtime dependencies. Follow the
+[platform-specific fixture setup](setup.md#optional-fixture-regeneration).

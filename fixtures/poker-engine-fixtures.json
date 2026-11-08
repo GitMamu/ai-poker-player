@@ -4,7 +4,7 @@
     "handEvaluation": "PokerKit 0.7.7",
     "settlement": "Project-owned side-pot and clockwise odd-chip policy",
     "runtimePolicy": "Generated JSON is committed; Python/PokerKit is never a runtime dependency.",
-    "regeneration": "python3 -m pip install -r scripts/requirements-fixtures.txt && npm run fixtures:generate"
+    "regeneration": "See the optional fixture setup in docs/setup.md, then run npm run fixtures:generate."
   },
   "handEvaluations": [
     {

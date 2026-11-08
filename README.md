@@ -10,11 +10,11 @@ real-money play.
 
 ## Get started
 
-Install Node.js and npm, then open a terminal in the repository folder:
+Install Node.js 22 and npm, then open a terminal in the repository folder:
 
 ```bash
-npx pnpm install
-npx pnpm dev
+npx --yes pnpm@10.4.1 install --frozen-lockfile
+npm run dev
 ```
 
 Open the **Local** address printed in the terminal, usually
@@ -71,12 +71,12 @@ play. Small samples and confidence intervals can be misleading. The
 ```bash
 npm test
 npm run typecheck
-npx pnpm build
+npm run build
 ```
 
 The engine is pure TypeScript and uses explicit seeds. Python is optional and
 needed only to regenerate PokerKit verification fixtures; see the
-[project reference](docs/project-reference.md#fixture-regeneration).
+[setup guide](docs/setup.md#optional-fixture-regeneration).
 
 | Path | Purpose |
 | --- | --- |

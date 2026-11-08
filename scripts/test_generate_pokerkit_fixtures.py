@@ -20,7 +20,7 @@ class FixtureGeneratorSetupTest(unittest.TestCase):
             env=environment,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("python3 -m pip install -r scripts/requirements-fixtures.txt", result.stderr)
+        self.assertIn("optional fixture setup in docs/setup.md", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
 

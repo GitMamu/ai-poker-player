@@ -1,20 +1,21 @@
 import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 
-const engineSource = new URL("./packages/poker-engine/src/index.ts", import.meta.url).pathname;
+const sourcePath = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: {
-      "@ai-poker/poker-engine": engineSource,
-      "@ai-poker/agents/baseline": new URL("./packages/agents/src/baseline.ts", import.meta.url).pathname,
-      "@ai-poker/agents/evaluate": new URL("./packages/agents/src/evaluate.ts", import.meta.url).pathname
-      ,"@ai-poker/agents": new URL("./packages/agents/src/index.ts", import.meta.url).pathname
-      ,"@ai-poker/rl": new URL("./packages/rl/src/index.ts", import.meta.url).pathname
-      ,"@ai-poker/explanations": new URL("./packages/explanations/src/index.ts", import.meta.url).pathname
+      "@ai-poker/poker-engine": sourcePath("./packages/poker-engine/src/index.ts"),
+      "@ai-poker/agents/baseline": sourcePath("./packages/agents/src/baseline.ts"),
+      "@ai-poker/agents/evaluate": sourcePath("./packages/agents/src/evaluate.ts"),
+      "@ai-poker/agents": sourcePath("./packages/agents/src/index.ts"),
+      "@ai-poker/rl": sourcePath("./packages/rl/src/index.ts"),
+      "@ai-poker/explanations": sourcePath("./packages/explanations/src/index.ts")
     }
   },
   test: {
-    include: ["packages/**/*.test.ts", "apps/web/**/*.test.{ts,tsx}"],
+    include: ["packages/**/*.test.ts", "apps/web/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     passWithNoTests: false
   }
 });
