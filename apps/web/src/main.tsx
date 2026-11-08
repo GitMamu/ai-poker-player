@@ -8,14 +8,23 @@ function App() {
   const [seatCount, setSeatCount] = useState(2);
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
+  const [history, setHistory] = useState<string[]>([]);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
     setSeatCount(nextSeatCount);
     setGame(createMultiwayGame(nextSeed, nextSeatCount));
+    setHistory([]);
   };
   const actions = legalActions(game);
-  const choose = (action: Action) => setGame(applyAction(game, action));
-  const deal = () => setGame(dealNextStreet(game));
+  const choose = (action: Action) => {
+    setGame(applyAction(game, action));
+    setHistory((entries) => [...entries, `${game.players[game.currentPlayer].id}: ${action.type}${action.amount === undefined ? "" : ` ${action.amount}`}`]);
+  };
+  const deal = () => {
+    const next = dealNextStreet(game);
+    setGame(next);
+    if (next.street !== game.street) setHistory((entries) => [...entries, `Dealer: dealt ${next.street}`]);
+  };
 
   return (
     <main className="page">
@@ -67,6 +76,12 @@ function App() {
           {game.street !== "showdown" && <button className="secondary" onClick={deal}>Deal next street</button>}
           <button className="secondary" onClick={() => reset(seed)}>Reset hand</button>
         </div>
+      </section>
+      <section className="history" aria-label="Hand history">
+        <h2>Hand history</h2>
+        {history.length === 0 ? <p>No actions yet. Choose a legal action to start the replay.</p> : (
+          <ol>{history.map((entry, index) => <li key={`${entry}-${index}`}>{entry}</li>)}</ol>
+        )}
       </section>
     </main>
   );

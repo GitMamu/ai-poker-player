@@ -30,6 +30,11 @@ h1 { max-width: 650px; font-size: clamp(2rem, 5vw, 4.5rem); line-height: .98; ma
 .cards { display: flex; gap: 6px; margin-top: 5px; }
 .card { background: #f7f1df !important; color: #1d2823 !important; border-radius: 6px; padding: 7px 8px; font-weight: 700; }
 .controls { display: flex; gap: 32px; align-items: end; flex-wrap: wrap; color: #b7c4bf; }
+.history { margin-top: 28px; border: 1px solid #2d4a3d; border-radius: 14px; padding: 18px 22px; background: #17231f; color: #b7c4bf; }
+.history h2 { margin: 0 0 10px; color: #f5f7f6; font-size: 1.1rem; }
+.history p { margin: 0; }
+.history ol { margin: 0; padding-left: 24px; }
+.history li { padding: 3px 0; }
 label { display: grid; gap: 8px; }
 input { width: 120px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
 select { min-width: 90px; border: 1px solid #557467; border-radius: 8px; padding: 10px; background: #17231f; color: #fff; font: inherit; }
