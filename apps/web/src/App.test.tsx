@@ -103,5 +103,14 @@ describe("live hand progression", () => {
       playerId: "seat-1",
       action: { type: "check" }
     });
+
+    act(() => button("check").click());
+    expect(container.querySelector(".street")?.textContent).toBe("river");
+    act(() => button("check").click());
+    expect(container.querySelector(".street")?.textContent).toBe("showdown");
+    act(() => button("Export events").click());
+    const finished = deserializeEvents(container.querySelector("textarea")!.value).events;
+    expect(finished.at(-1)?.type).toBe("settled");
+    expect(replayEvents(finished).settlement).not.toBeNull();
   });
 });

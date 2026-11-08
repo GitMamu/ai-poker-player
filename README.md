@@ -92,7 +92,8 @@ npm run rl:compare -- 1000 1000 42
 
 When importing replay JSON, validation errors are announced beside the input without
 discarding the pasted text. A successful import updates the seed and seat controls,
-so **Reset hand** starts the imported configuration again.
+so **Reset hand** starts the imported configuration again. Recorded street and
+settlement events must agree with the reconstructed hand.
 
 1. Learn the deterministic engine and replayable events.
 2. Add a visible browser table.

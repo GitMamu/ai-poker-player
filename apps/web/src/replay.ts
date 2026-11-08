@@ -27,44 +27,52 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
   }
 
   let game = createMultiwayGame(started.payload.seed, started.payload.seatCount);
+  let unannouncedStreet: GameState["street"] | null = null;
+  let settled = false;
   for (let index = 0; index < events.length; index += 1) {
     const entry = events[index]!;
     if (entry.eventSchemaVersion !== 1) throw new Error("Replay contains an unsupported event version");
     if (index > 0 && entry.type === "hand-started") throw new Error("Replay contains more than one hand-started event");
+    if (settled) throw new Error("Replay contains an event after settlement");
     if (entry.type === "action") {
       if (!isActionPayload(entry.payload)) throw new Error("Replay contains an invalid action event");
       if (game.street === "showdown") throw new Error("Replay contains an action after showdown");
       if (game.players[game.currentPlayer]?.id !== entry.payload.playerId) {
         throw new Error("Replay action player does not match the current player");
       }
+      unannouncedStreet = null;
       game = applyAction(game, entry.payload.action);
       if (game.street !== "showdown" && isBettingRoundComplete(game)) {
         game = dealNextStreet(game);
+        unannouncedStreet = game.street;
       }
       continue;
     }
     if (entry.type === "street-dealt") {
-      if (!isStreetPayload(entry.payload) || game.street !== entry.payload.street) {
+      if (!isStreetPayload(entry.payload) || unannouncedStreet !== entry.payload.street) {
         throw new Error("Replay street event does not match reconstructed state");
       }
+      unannouncedStreet = null;
       continue;
     }
-    if (entry.type === "hand-started" || entry.type === "settled") continue;
+    if (entry.type === "settled") {
+      if (game.street !== "showdown") throw new Error("Replay contains settlement before showdown");
+      const { winners, settlement } = calculateSettlement(game);
+      if (!isSettlementPayload(entry.payload) ||
+        !sameNumbers(entry.payload.winners, winners) ||
+        !sameNumbers(entry.payload.payouts, settlement.payouts)) {
+        throw new Error("Replay settlement does not match reconstructed state");
+      }
+      settled = true;
+      continue;
+    }
+    if (entry.type === "hand-started") continue;
     throw new Error(`Replay contains an unsupported event type: ${entry.type}`);
   }
 
   if (game.street !== "showdown") return { game, settlement: null };
 
-  const pots = buildSidePots(game.players.map((player) => ({
-    amount: player.committed,
-    folded: player.folded
-  })));
-  const winnersByPot = pots.map((pot) => showdown(game, pot.eligiblePlayers));
-  const settlement = settleSidePots(
-    game.players.map((player) => ({ amount: player.committed, folded: player.folded })),
-    winnersByPot,
-    game.button
-  );
+  const { settlement } = calculateSettlement(game);
   return {
     game: {
       ...game,
@@ -75,6 +83,31 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
     },
     settlement
   };
+}
+
+function calculateSettlement(game: GameState): { winners: readonly number[]; settlement: Settlement } {
+  const pots = buildSidePots(game.players.map((player) => ({
+    amount: player.committed,
+    folded: player.folded
+  })));
+  const winnersByPot = pots.map((pot) => showdown(game, pot.eligiblePlayers));
+  const settlement = settleSidePots(
+    game.players.map((player) => ({ amount: player.committed, folded: player.folded })),
+    winnersByPot,
+    game.button
+  );
+  return { winners: showdown(game), settlement };
+}
+
+function sameNumbers(actual: readonly number[], expected: readonly number[]): boolean {
+  return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+}
+
+function isSettlementPayload(payload: unknown): payload is { winners: number[]; payouts: number[] } {
+  if (!payload || typeof payload !== "object") return false;
+  const value = payload as { winners?: unknown; payouts?: unknown };
+  return Array.isArray(value.winners) && value.winners.every(Number.isInteger)
+    && Array.isArray(value.payouts) && value.payouts.every(Number.isInteger);
 }
 
 function isHandStartedPayload(payload: unknown): payload is { seed: number; seatCount: number } {

@@ -75,4 +75,27 @@ describe("browser replay reconstruction", () => {
     expect(result.settlement?.payouts).toEqual([0, 3]);
     expect(result.game.players.reduce((sum, player) => sum + player.stack, 0)).toBe(400);
   });
+
+  it("validates settlement claims against the reconstructed hand", () => {
+    const start = event("hand-started", { seed: 42, seatCount: 2 });
+    const fold = event("action", { playerId: "button", action: { type: "fold" } });
+    const settled = event("settled", { winners: [1], payouts: [0, 3] });
+    expect(replayEvents([start, fold, settled]).settlement?.payouts).toEqual([0, 3]);
+    expect(() => replayEvents([start, settled])).toThrow("settlement before showdown");
+    expect(() => replayEvents([start, fold, event("settled", { winners: [0], payouts: [3, 0] })]))
+      .toThrow("settlement does not match");
+    expect(() => replayEvents([start, fold, event("settled", {})])).toThrow("settlement does not match");
+    expect(() => replayEvents([start, fold, settled, settled])).toThrow("event after settlement");
+  });
+
+  it("accepts an optional street marker only once after the corresponding deal", () => {
+    const start = event("hand-started", { seed: 42, seatCount: 2 });
+    const call = event("action", { playerId: "button", action: { type: "call", amount: 1 } });
+    const check = event("action", { playerId: "seat-1", action: { type: "check" } });
+    const flop = event("street-dealt", { street: "flop" });
+    expect(replayEvents([start, call, check]).game.street).toBe("flop");
+    expect(replayEvents([start, call, check, flop]).game.street).toBe("flop");
+    expect(() => replayEvents([start, flop])).toThrow("street event does not match");
+    expect(() => replayEvents([start, call, check, flop, flop])).toThrow("street event does not match");
+  });
 });
