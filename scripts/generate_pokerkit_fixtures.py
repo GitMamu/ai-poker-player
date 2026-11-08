@@ -206,6 +206,30 @@ def pokerkit_card(card: dict[str, object]) -> str:
 def canonical_cards(expected: dict[str, object]) -> list[dict[str, object]]:
     category = str(expected["category"])
     tiebreakers = [int(rank) for rank in expected["tiebreakers"]]
+    lengths = {
+        "high-card": 5,
+        "pair": 4,
+        "two-pair": 3,
+        "three-of-a-kind": 3,
+        "straight": 1,
+        "flush": 5,
+        "full-house": 2,
+        "four-of-a-kind": 2,
+        "straight-flush": 1,
+    }
+    if category not in lengths or len(tiebreakers) != lengths[category]:
+        raise ValueError(f"Invalid tie-breaker count for {category}")
+    if any(rank < 2 or rank > 14 for rank in tiebreakers):
+        raise ValueError(f"Invalid tie-breaker rank for {category}")
+    descending = (
+        tiebreakers if category in ("high-card", "flush") else
+        tiebreakers[:2] if category == "two-pair" else
+        tiebreakers[1:] if category in ("pair", "three-of-a-kind") else []
+    )
+    if any(left <= right for left, right in zip(descending, descending[1:])):
+        raise ValueError(f"Tie-breakers are not in descending rank order for {category}")
+    if category in ("straight", "straight-flush") and tiebreakers[0] < 5:
+        raise ValueError(f"Invalid straight high card for {category}")
     if category == "high-card":
         ranks = tiebreakers
         suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
@@ -264,6 +288,8 @@ def verify_and_annotate_hand(case: dict[str, object]) -> dict[str, object]:
             f"{case['name']}: PokerKit classified {label!r}, "
             f"but fixture expects {expected['category']!r}"
         )
+    if expected["score"] != CATEGORY_SCORES[category]:
+        raise ValueError(f"{case['name']}: score does not match the PokerKit category")
     canonical = "".join(pokerkit_card(card) for card in canonical_cards(expected))
     expected_hand = StandardHighHand(canonical)
     # Equal lookup indexes represent the same PokerKit hand rank and tie-breakers.
