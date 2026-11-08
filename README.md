@@ -30,6 +30,7 @@ The foundation includes:
 - mirrored matchup evaluation with per-agent action-frequency counts across both seat assignments;
 - variance-aware matchup output with sample standard deviation and a 95% confidence interval;
 - a deterministic heads-up round-robin tournament runner;
+- tournament confidence intervals aggregated from matchup variance in total-chip units;
 - a seeded simulation benchmark with an explicit CLI throughput target;
 - bounded heuristic genomes with deterministic mutation and top-k parent selection;
 - deterministic generation runner with elite preservation and lineage records;

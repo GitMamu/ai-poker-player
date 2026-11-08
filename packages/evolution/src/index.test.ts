@@ -17,8 +17,15 @@ describe("round-robin tournament", () => {
     expect(first.standings.reduce((sum, standing) => sum + standing.netChips, 0)).toBe(0);
     expect(first.standings[0].name).toBeTruthy();
     for (const standing of first.standings) {
-      expect((standing.confidence95Lower + standing.confidence95Upper) / 2)
-        .toBeCloseTo(standing.netChips);
+      const varianceOfTotal = first.matches
+        .filter(({ agentA, agentB }) => agentA === standing.name || agentB === standing.name)
+        .reduce((sum, { evaluation }) => (
+          sum + evaluation.standardDeviationAgentANetChipsPerDeal ** 2 * first.dealsPerMatchup
+        ), 0);
+      const expectedStandardError = Math.sqrt(varianceOfTotal);
+      expect(standing.standardErrorNetChips).toBeCloseTo(expectedStandardError);
+      expect(standing.confidence95Lower).toBeCloseTo(standing.netChips - 1.96 * expectedStandardError);
+      expect(standing.confidence95Upper).toBeCloseTo(standing.netChips + 1.96 * expectedStandardError);
     }
   });
 
@@ -73,8 +80,8 @@ describe("round-robin tournament", () => {
       dealsPerMatchup: 2,
       matches: [],
       standings: [
-        { name: "wide", netChips: 100, wins: 1, losses: 0, ties: 0, confidence95Lower: -20, confidence95Upper: 220 },
-        { name: "safe", netChips: 5, wins: 1, losses: 0, ties: 0, confidence95Lower: 2, confidence95Upper: 8 }
+        { name: "wide", netChips: 100, wins: 1, losses: 0, ties: 0, standardErrorNetChips: 60, confidence95Lower: -20, confidence95Upper: 220 },
+        { name: "safe", netChips: 5, wins: 1, losses: 0, ties: 0, standardErrorNetChips: 2, confidence95Lower: 2, confidence95Upper: 8 }
       ]
     }, 1);
     expect(selected[0]?.id).toBe("safe");

@@ -21,6 +21,7 @@ export type TournamentStanding = Readonly<{
   wins: number;
   losses: number;
   ties: number;
+  standardErrorNetChips: number;
   confidence95Lower: number;
   confidence95Upper: number;
 }>;
@@ -209,6 +210,7 @@ export function runRoundRobin(
   }
   const matches: TournamentMatch[] = [];
   const totals = new Map<string, TournamentStanding>();
+  const netChipVariances = new Map<string, number>();
   for (const participant of participants) {
     totals.set(participant.name, {
       name: participant.name,
@@ -216,9 +218,11 @@ export function runRoundRobin(
       wins: 0,
       losses: 0,
       ties: 0,
+      standardErrorNetChips: 0,
       confidence95Lower: 0,
       confidence95Upper: 0
     });
+    netChipVariances.set(participant.name, 0);
   }
 
   for (let left = 0; left < participants.length; left += 1) {
@@ -235,18 +239,24 @@ export function runRoundRobin(
         wins: standingA.wins + evaluation.agentAWins,
         losses: standingA.losses + evaluation.agentBWins,
         ties: standingA.ties + evaluation.ties,
-        confidence95Lower: standingA.confidence95Lower + evaluation.confidence95AgentANetChipsPerDeal[0] * dealsPerMatchup,
-        confidence95Upper: standingA.confidence95Upper + evaluation.confidence95AgentANetChipsPerDeal[1] * dealsPerMatchup
       });
+      netChipVariances.set(
+        participantA.name,
+        netChipVariances.get(participantA.name)! +
+          evaluation.standardDeviationAgentANetChipsPerDeal ** 2 * dealsPerMatchup
+      );
       totals.set(participantB.name, {
         ...standingB,
         netChips: standingB.netChips + evaluation.agentBNetChips,
         wins: standingB.wins + evaluation.agentBWins,
         losses: standingB.losses + evaluation.agentAWins,
-        ties: standingB.ties + evaluation.ties,
-        confidence95Lower: standingB.confidence95Lower - evaluation.confidence95AgentANetChipsPerDeal[1] * dealsPerMatchup,
-        confidence95Upper: standingB.confidence95Upper - evaluation.confidence95AgentANetChipsPerDeal[0] * dealsPerMatchup
+        ties: standingB.ties + evaluation.ties
       });
+      netChipVariances.set(
+        participantB.name,
+        netChipVariances.get(participantB.name)! +
+          evaluation.standardDeviationAgentANetChipsPerDeal ** 2 * dealsPerMatchup
+      );
     }
   }
 
@@ -254,6 +264,16 @@ export function runRoundRobin(
     seed,
     dealsPerMatchup,
     matches,
-    standings: [...totals.values()].sort((a, b) => b.netChips - a.netChips)
+    standings: [...totals.values()]
+      .map((standing) => {
+        const standardErrorNetChips = Math.sqrt(netChipVariances.get(standing.name)!);
+        return {
+          ...standing,
+          standardErrorNetChips,
+          confidence95Lower: standing.netChips - 1.96 * standardErrorNetChips,
+          confidence95Upper: standing.netChips + 1.96 * standardErrorNetChips
+        };
+      })
+      .sort((a, b) => b.netChips - a.netChips)
   };
 }
