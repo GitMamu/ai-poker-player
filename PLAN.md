@@ -4,7 +4,7 @@
 
 ## Problem and proposed approach
 
-The repository is currently a minimal README-only project. The goal is to turn it into a beginner-friendly local browser application that demonstrates poker rules, bot decisions, reinforcement learning, and an evolutionary tournament loop without hiding the important concepts behind production-scale infrastructure.
+The goal is to turn it into a beginner-friendly local browser application that demonstrates poker rules, bot decisions, reinforcement learning, and an evolutionary tournament loop without hiding the important concepts behind production-scale infrastructure.
 
 The proposed approach is a staged TypeScript web application:
 
