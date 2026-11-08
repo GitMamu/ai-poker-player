@@ -136,5 +136,8 @@ describe("round-robin tournament", () => {
       .toThrow("seed ranges");
     expect(() => runEvolution(population, { ...options, seed: Number.MAX_SAFE_INTEGER }))
       .toThrow("seed ranges");
+    const overflowSeed = Number.MAX_SAFE_INTEGER - 1_000_000;
+    expect(() => runEvolution(population, { ...options, seed: overflowSeed }))
+      .toThrow("seed ranges");
   });
 });

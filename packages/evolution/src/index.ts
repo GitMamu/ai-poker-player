@@ -166,7 +166,7 @@ export function runEvolution(
   const heldOutSpan = options.generations - 1 + matchCount(nextPopulationSize) * heldOutDealsPerMatchup;
   if (!Number.isSafeInteger(trainingSpan) || !Number.isSafeInteger(heldOutSpan) ||
     trainingSpan > HELD_OUT_SEED_OFFSET || heldOutSpan > SEED_PERIOD - HELD_OUT_SEED_OFFSET ||
-    !Number.isSafeInteger(options.seed + HELD_OUT_SEED_OFFSET + heldOutSpan - 1)) {
+    options.seed > Number.MAX_SAFE_INTEGER - (HELD_OUT_SEED_OFFSET + heldOutSpan - 1)) {
     throw new Error("Evolution seed ranges must keep training and held-out deals distinct within the 32-bit seed period");
   }
   const steps: EvolutionStep[] = [];
