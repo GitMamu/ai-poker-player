@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checkOrCallAgent } from "@ai-poker/agents/baseline";
-import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, legalActions, type Action, type GameState } from "@ai-poker/poker-engine";
+import { applyAction, cardLabel, createMultiwayGame, dealNextStreet, event, legalActions, type Action, type GameEvent, type GameState } from "@ai-poker/poker-engine";
 import "./styles.css";
 
 function App() {
@@ -11,7 +11,7 @@ function App() {
   const [botRngState, setBotRngState] = useState(42);
   const initialGame = useMemo(() => createMultiwayGame(seed, seatCount), [seed, seatCount]);
   const [game, setGame] = useState<GameState>(initialGame);
-  const [history, setHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<GameEvent[]>([]);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     setSeed(nextSeed);
     setSeatCount(nextSeatCount);
@@ -22,19 +22,26 @@ function App() {
   const actions = legalActions(game);
   const choose = (action: Action) => {
     setGame(applyAction(game, action));
-    setHistory((entries) => [...entries, `${game.players[game.currentPlayer].id}: ${action.type}${action.amount === undefined ? "" : ` ${action.amount}`}`]);
+    setHistory((entries) => [...entries, event("action", {
+      playerId: game.players[game.currentPlayer].id,
+      action
+    })]);
   };
   const deal = () => {
     const next = dealNextStreet(game);
     setGame(next);
-    if (next.street !== game.street) setHistory((entries) => [...entries, `Dealer: dealt ${next.street}`]);
+    if (next.street !== game.street) setHistory((entries) => [...entries, event("street-dealt", { street: next.street })]);
   };
   useEffect(() => {
     if (!botEnabled || seatCount !== 2 || game.currentPlayer !== 1 || game.street === "showdown") return;
     const decision = checkOrCallAgent({ state: game, playerIndex: 1, rngState: botRngState });
     setGame((current) => applyAction(current, decision.action));
     setBotRngState(decision.rngState);
-    setHistory((entries) => [...entries, `big-blind (bot): ${decision.action.type}${decision.action.amount === undefined ? "" : ` ${decision.action.amount}`}`]);
+    setHistory((entries) => [...entries, event("action", {
+      playerId: "big-blind",
+      actor: "bot",
+      action: decision.action
+    })]);
   }, [botEnabled, botRngState, game, seatCount]);
 
   return (
@@ -95,7 +102,7 @@ function App() {
       <section className="history" aria-label="Hand history">
         <h2>Hand history</h2>
         {history.length === 0 ? <p>No actions yet. Choose a legal action to start the replay.</p> : (
-          <ol>{history.map((entry, index) => <li key={`${entry}-${index}`}>{entry}</li>)}</ol>
+          <ol>{history.map((entry, index) => <li key={`${entry.type}-${index}`}><code>{JSON.stringify(entry)}</code></li>)}</ol>
         )}
       </section>
     </main>
