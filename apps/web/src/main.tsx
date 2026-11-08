@@ -27,6 +27,7 @@ function App() {
   const [seed, setSeed] = useState(42);
   const [seatCount, setSeatCount] = useState(2);
   const [botEnabled, setBotEnabled] = useState(true);
+  const [replayMode, setReplayMode] = useState(false);
   const [explanationsEnabled, setExplanationsEnabled] = useState(false);
   const [latestExplanation, setLatestExplanation] = useState<string | null>(null);
   const [botRngState, setBotRngState] = useState(42);
@@ -49,6 +50,7 @@ function App() {
     setSettlement(null);
     setBenchmark(null);
     setLatestExplanation(null);
+    setReplayMode(false);
   };
   const actions = legalActions(game);
   const runBenchmark = () => {
@@ -84,11 +86,15 @@ function App() {
       setGame(replayed);
       setSettlement(null);
       setHistory(imported);
+      setBotRngState(started.payload.seed);
+      setLatestExplanation(null);
+      setReplayMode(true);
     } catch {
       setEventJson("Invalid replay: expected a version 1 hand-started stream with legal actions.");
     }
   };
   const choose = (action: Action) => {
+    setReplayMode(false);
     if (explanationsEnabled) {
       setLatestExplanation(explainDecision({
         playerId: game.players[game.currentPlayer].id,
@@ -105,7 +111,7 @@ function App() {
     })]);
   };
   useEffect(() => {
-    if (!botEnabled || game.currentPlayer === 0 || game.street === "showdown" || settlement) return;
+    if (replayMode || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" || settlement) return;
     const playerIndex = game.currentPlayer;
     const decision = checkOrCallAgent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
@@ -124,17 +130,17 @@ function App() {
       actor: "bot",
       action: decision.action
     })]);
-  }, [botEnabled, botRngState, explanationsEnabled, game, settlement]);
+  }, [botEnabled, botRngState, explanationsEnabled, game, replayMode, settlement]);
 
   useEffect(() => {
-    if (settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
+    if (replayMode || settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
     const next = dealNextStreet(game);
     setGame(next);
     if (next.street !== game.street) {
       setHistory((entries) => [...entries, event("street-dealt", { street: next.street })]);
     }
 
-  }, [game, settlement]);
+  }, [game, replayMode, settlement]);
 
   useEffect(() => {
     if (settlement || game.street !== "showdown") return;
@@ -157,8 +163,10 @@ function App() {
       }))
     }));
     setSettlement(result);
-    setHistory((entries) => [...entries, event("settled", { winners, payouts: result.payouts })]);
-  }, [game, settlement]);
+    if (!replayMode) {
+      setHistory((entries) => [...entries, event("settled", { winners, payouts: result.payouts })]);
+    }
+  }, [game, replayMode, settlement]);
 
   return (
     <main className="page">
@@ -193,7 +201,10 @@ function App() {
           </select>
         </label>
         <label className="checkbox">
-          <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
+          <input type="checkbox" checked={botEnabled} onChange={(event) => {
+            setBotEnabled(event.target.checked);
+            setReplayMode(false);
+          }} />
           Bot seat
         </label>
         <label className="checkbox">
@@ -224,6 +235,9 @@ function App() {
           <p>{benchmark.hands.toLocaleString()} hands in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.handsPerSecond).toLocaleString()} hands/sec).</p>
           <p>{benchmark.meetsCliTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetHandsPerSecond.toLocaleString()} hands/sec.</p>
         </section>
+      )}
+      {replayMode && (
+        <p className="hint">Replay mode is paused at the imported state. Choose an action to continue live play.</p>
       )}
       {explanationsEnabled && latestExplanation && (
         <section className="history" aria-label="Decision explanation">
