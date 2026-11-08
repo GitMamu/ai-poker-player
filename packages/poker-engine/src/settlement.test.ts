@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error Vitest executes the TypeScript source directly.
 import { applyAction, createMultiwayGame, dealNextStreet, isBettingRoundComplete, showdown } from "./game.ts";
 import { createDeck, type Card } from "./cards.js";
-import { buildSidePots, settleSidePots } from "./settlement.js";
+// @ts-expect-error Vitest executes the TypeScript source directly.
+import { buildSidePots, settleSidePots } from "./settlement.ts";
+import { settleSidePots as settleEmittedSidePots } from "./settlement.js";
 
 describe("side-pot settlement", () => {
   it("keeps all chips in the system and handles an odd chip", () => {
@@ -16,7 +18,7 @@ describe("side-pot settlement", () => {
       0
     );
     expect(result.pots.map((pot) => pot.amount)).toEqual([9, 4]);
-    expect(result.payouts).toEqual([7, 6, 0]);
+    expect(result.payouts).toEqual([6, 7, 0]);
     expect(result.payouts.reduce((sum, payout) => sum + payout, 0)).toBe(13);
   });
 
@@ -32,6 +34,17 @@ describe("side-pot settlement", () => {
     );
     expect(result.pots[0].eligiblePlayers).toEqual([1, 2]);
     expect(result.payouts).toEqual([0, 24, 0]);
+  });
+
+  it("awards odd chips left of the button, wrapping to the button last", () => {
+    const contributions = Array.from({ length: 5 }, (_, index) => ({ amount: 1, folded: index === 4 }));
+    const winners = [[0, 1, 3]];
+    const standard = settleSidePots(contributions, winners, 3);
+    expect(standard.payouts).toEqual([2, 2, 0, 1, 0]);
+    expect(settleEmittedSidePots(contributions, winners, 3)).toEqual(standard);
+    const legacy = settleSidePots(contributions, winners, 3, "button-inclusive");
+    expect(legacy.payouts).toEqual([2, 1, 0, 2, 0]);
+    expect(settleEmittedSidePots(contributions, winners, 3, "button-inclusive")).toEqual(legacy);
   });
 
   it("settles tied main and side pots independently with folded chips and a nonzero button", () => {
@@ -90,7 +103,8 @@ describe("side-pot settlement", () => {
     const winners = pots.map(({ eligiblePlayers }) => showdown(game, eligiblePlayers));
     expect(winners).toEqual([[2, 3], [0, 1]]);
     const { payouts } = settleSidePots(contributions, winners, game.button);
-    expect(payouts).toEqual([2, 2, 7, 8, 0]);
+    expect(payouts).toEqual([2, 2, 8, 7, 0]);
+    expect(settleSidePots(contributions, winners, game.button, "button-inclusive").payouts).toEqual([2, 2, 7, 8, 0]);
     expect(payouts.reduce((sum, amount) => sum + amount, 0)).toBe(game.pot);
     expect(game.players.reduce((sum, player, index) => sum + player.stack + payouts[index]!, 0)).toBe(initialTotal);
   });

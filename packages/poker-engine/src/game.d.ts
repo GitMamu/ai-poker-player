@@ -27,8 +27,9 @@ export type GameState = Readonly<{
     currentPlayer: number;
     button: number;
 }>;
+export type EventSchemaVersion = 1 | 2;
 export type GameEvent = Readonly<{
-    eventSchemaVersion: 1;
+    eventSchemaVersion: EventSchemaVersion;
     type: string;
     payload: unknown;
 }>;
@@ -42,4 +43,4 @@ export declare function legalActions(state: GameState, playerIndex?: number): re
 export declare function applyAction(state: GameState, action: Action): GameState;
 export declare function isBettingRoundComplete(state: GameState): boolean;
 export declare function showdown(state: GameState, eligiblePlayers?: readonly number[]): readonly number[];
-export declare function event(type: string, payload: unknown): GameEvent;
+export declare function event(type: string, payload: unknown, eventSchemaVersion?: EventSchemaVersion): GameEvent;

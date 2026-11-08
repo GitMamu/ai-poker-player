@@ -74,8 +74,9 @@ When all remaining opponents are all-in, the last player may only fold or call
 an outstanding bet; once it is matched, the remaining community cards are dealt
 without further betting. Each side pot is awarded only to eligible winners;
 invalid winner lists are rejected rather than silently adjusted.
-For tied pots, this project's clockwise odd-chip order starts at the button seat
-itself, then continues clockwise; this differs from rules that start left of the button.
+For tied pots, odd chips go clockwise starting with the first eligible winner left
+of the button. Version 1 replays retain the earlier button-inclusive rule; new
+version 2 replays use the left-of-button rule, including when a hand is resumed.
 
 ## Repository map
 

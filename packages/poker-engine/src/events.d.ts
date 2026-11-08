@@ -1,6 +1,6 @@
-import type { GameEvent } from "./game.js";
+import type { EventSchemaVersion, GameEvent } from "./game.js";
 export type VersionedEventStream = Readonly<{
-    eventSchemaVersion: 1;
+    eventSchemaVersion: EventSchemaVersion;
     events: readonly GameEvent[];
 }>;
 export declare function serializeEvents(events: readonly GameEvent[]): string;

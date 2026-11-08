@@ -20,7 +20,8 @@ export type GameState = Readonly<{
   button: number;
 }>;
 
-export type GameEvent = Readonly<{ eventSchemaVersion: 1; type: string; payload: unknown }>;
+export type EventSchemaVersion = 1 | 2;
+export type GameEvent = Readonly<{ eventSchemaVersion: EventSchemaVersion; type: string; payload: unknown }>;
 
 export const MAX_RAISES_PER_ROUND = 3;
 export const DEFAULT_BIG_BLIND = 2;
@@ -227,6 +228,6 @@ export function showdown(state: GameState, eligiblePlayers?: readonly number[]):
   return evaluated.filter(({ value }) => compareHandValues(value, best.value) === 0).map(({ index }) => index);
 }
 
-export function event(type: string, payload: unknown): GameEvent {
-  return { eventSchemaVersion: 1, type, payload };
+export function event(type: string, payload: unknown, eventSchemaVersion: EventSchemaVersion = 2): GameEvent {
+  return { eventSchemaVersion, type, payload };
 }

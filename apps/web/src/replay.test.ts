@@ -3,9 +3,11 @@ import {
   applyAction,
   createMultiwayGame,
   dealNextStreet,
+  deserializeEvents,
   event,
   isBettingRoundComplete,
   legalActions,
+  serializeEvents,
   type GameEvent
 } from "@ai-poker/poker-engine";
 import { replayEvents } from "./replay.js";
@@ -100,5 +102,37 @@ describe("browser replay reconstruction", () => {
     expect(replayEvents([start, call, check, flop]).game.street).toBe("flop");
     expect(() => replayEvents([start, flop])).toThrow("street event does not match");
     expect(() => replayEvents([start, call, check, flop, flop])).toThrow("street event does not match");
+  });
+
+  it("preserves versioned odd-chip payouts for recorded and reconstructed settlements", () => {
+    const makeEvents = (version: 1 | 2): GameEvent[] => {
+      const entries: GameEvent[] = [event("hand-started", { seed: 22, seatCount: 3 }, version)];
+      const actions = [
+        ["button", { type: "call", amount: 2 }],
+        ["seat-1", { type: "fold" }],
+        ["seat-2", { type: "check" }],
+        ["seat-2", { type: "check" }],
+        ["button", { type: "check" }],
+        ["seat-2", { type: "check" }],
+        ["button", { type: "check" }],
+        ["seat-2", { type: "check" }],
+        ["button", { type: "check" }]
+      ] as const;
+      return [...entries, ...actions.map(([playerId, action]) => event("action", { playerId, action }, version))];
+    };
+
+    for (const [version, payouts] of [[1, [3, 0, 2]], [2, [2, 0, 3]]] as const) {
+      const entries = makeEvents(version);
+      expect(replayEvents(entries.slice(0, -1)).game.street).toBe("river");
+      expect(replayEvents(entries).settlement?.payouts).toEqual(payouts);
+      const recorded = event("settled", { winners: [0, 2], payouts }, version);
+      const restored = deserializeEvents(serializeEvents([...entries, recorded]));
+      expect(restored.eventSchemaVersion).toBe(version);
+      expect(replayEvents(restored.events).settlement?.payouts).toEqual(payouts);
+      const wrong = event("settled", { winners: [0, 2], payouts: version === 1 ? [2, 0, 3] : [3, 0, 2] }, version);
+      expect(() => replayEvents([...entries, wrong])).toThrow("settlement does not match");
+    }
+    expect(() => replayEvents([...makeEvents(1), event("settled", { winners: [0, 2], payouts: [3, 0, 2] }, 2)]))
+      .toThrow("mixed event version");
   });
 });

@@ -196,6 +196,6 @@ export function showdown(state, eligiblePlayers) {
     const best = evaluated.reduce((current, candidate) => compareHandValues(candidate.value, current.value) > 0 ? candidate : current);
     return evaluated.filter(({ value }) => compareHandValues(value, best.value) === 0).map(({ index }) => index);
 }
-export function event(type, payload) {
-    return { eventSchemaVersion: 1, type, payload };
+export function event(type, payload, eventSchemaVersion = 2) {
+    return { eventSchemaVersion, type, payload };
 }

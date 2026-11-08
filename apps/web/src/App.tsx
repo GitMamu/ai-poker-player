@@ -148,7 +148,7 @@ export function App() {
     setHistory((entries) => [...entries, event("action", {
       playerId: game.players[game.currentPlayer].id,
       action
-    })]);
+    }, entries[0]!.eventSchemaVersion)]);
   };
   useEffect(() => {
     if (replayMode || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
@@ -170,7 +170,7 @@ export function App() {
       playerId: game.players[playerIndex].id,
       actor: "bot",
       action: decision.action
-    })]);
+    }, entries[0]!.eventSchemaVersion)]);
   }, [botEnabled, botRngState, explanationsEnabled, game, replayMode, settlement]);
 
   useEffect(() => {
@@ -178,7 +178,7 @@ export function App() {
     const next = dealNextStreet(game);
     setGame(next);
     if (next.street !== game.street) {
-      setHistory((entries) => [...entries, event("street-dealt", { street: next.street })]);
+      setHistory((entries) => [...entries, event("street-dealt", { street: next.street }, entries[0]!.eventSchemaVersion)]);
     }
 
   }, [game, replayMode, settlement]);
@@ -194,7 +194,8 @@ export function App() {
     const result = settleSidePots(
       game.players.map((player) => ({ amount: player.committed, folded: player.folded })),
       winnersByPot,
-      game.button
+      game.button,
+      history[0]?.eventSchemaVersion === 1 ? "button-inclusive" : "left-of-button"
     );
     setGame((current) => ({
       ...current,
@@ -205,9 +206,9 @@ export function App() {
     }));
     setSettlement(result);
     if (!replayMode) {
-      setHistory((entries) => [...entries, event("settled", { winners, payouts: result.payouts })]);
+      setHistory((entries) => [...entries, event("settled", { winners, payouts: result.payouts }, entries[0]!.eventSchemaVersion)]);
     }
-  }, [game, replayMode, settlement]);
+  }, [game, history, replayMode, settlement]);
 
   return (
     <main className="page">

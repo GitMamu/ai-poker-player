@@ -179,7 +179,7 @@ SETTLEMENT_CASES = [
             {"amount": 9, "eligiblePlayers": [0, 1, 2]},
             {"amount": 4, "eligiblePlayers": [0, 1]},
         ],
-        "expectedPayouts": [7, 6, 0],
+        "expectedPayouts": [6, 7, 0],
     },
     {
         "name": "folded-contribution-remains-in-pot",

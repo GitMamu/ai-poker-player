@@ -13,6 +13,8 @@ export type Settlement = Readonly<{
   payouts: readonly number[];
 }>;
 
+export type OddChipRule = "left-of-button" | "button-inclusive";
+
 export function buildSidePots(contributions: readonly Contribution[]): readonly SidePot[] {
   if (contributions.length === 0) throw new Error("At least one contribution is required");
   let total = 0;
@@ -41,18 +43,21 @@ export function buildSidePots(contributions: readonly Contribution[]): readonly 
   return pots;
 }
 
-function clockwiseOrder(playerCount: number, button: number): number[] {
-  return Array.from({ length: playerCount }, (_, offset) => (button + offset) % playerCount);
+function clockwiseOrder(playerCount: number, button: number, oddChipRule: OddChipRule): number[] {
+  const firstOffset = oddChipRule === "left-of-button" ? 1 : 0;
+  return Array.from({ length: playerCount }, (_, offset) => (button + firstOffset + offset) % playerCount);
 }
 
 export function settleSidePots(
   contributions: readonly Contribution[],
   winnersByPot: readonly (readonly number[])[],
-  button: number
+  button: number,
+  oddChipRule: OddChipRule = "left-of-button"
 ): Settlement {
   if (!Number.isInteger(button) || button < 0 || button >= contributions.length) {
     throw new Error("Button must identify a player");
   }
+  if (oddChipRule !== "left-of-button" && oddChipRule !== "button-inclusive") throw new Error("Unsupported odd-chip rule");
   const pots = buildSidePots(contributions);
   if (pots.length !== winnersByPot.length) throw new Error("Every side pot needs a winner list");
   const payouts = Array.from({ length: contributions.length }, () => 0);
@@ -66,7 +71,7 @@ export function settleSidePots(
     const share = Math.floor(pot.amount / winners.length);
     let remainder = pot.amount - share * winners.length;
     for (const winner of winners) payouts[winner] += share;
-    for (const player of clockwiseOrder(contributions.length, button)) {
+    for (const player of clockwiseOrder(contributions.length, button, oddChipRule)) {
       if (remainder === 0) break;
       if (winners.includes(player)) {
         payouts[player] += 1;

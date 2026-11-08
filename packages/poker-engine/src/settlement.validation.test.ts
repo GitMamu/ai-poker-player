@@ -32,6 +32,6 @@ describe("settlement validation", () => {
     expect(() => settleSidePots(contributions, [[0, 2], [0]], 0)).toThrow("ineligible winner");
     expect(() => settleSidePots(contributions, [[0, 1], [0, 1]], 0)).toThrow("ineligible winner");
     expect(() => settleSidePots(contributions, [[0, 3], [0]], 0)).toThrow("ineligible winner");
-    expect(settleSidePots(contributions, [[0, 1], [0]], 0).payouts).toEqual([7, 4, 0]);
+    expect(settleSidePots(contributions, [[0, 1], [0]], 0).payouts).toEqual([6, 5, 0]);
   });
 });

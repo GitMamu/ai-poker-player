@@ -118,6 +118,36 @@ describe("replay import", () => {
     expect(history.textContent).not.toBe(initialHistory);
     expect(container.textContent).toContain("Current player: button");
   });
+
+  it.each([
+    [1, [3, 0, 2]],
+    [2, [2, 0, 3]]
+  ] as const)("resumes a version %i replay with its own odd-chip rule and schema", (version, payouts) => {
+    const actions = [
+      ["button", { type: "call", amount: 2 }],
+      ["seat-1", { type: "fold" }],
+      ["seat-2", { type: "check" }],
+      ["seat-2", { type: "check" }],
+      ["button", { type: "check" }],
+      ["seat-2", { type: "check" }],
+      ["button", { type: "check" }],
+      ["seat-2", { type: "check" }]
+    ] as const;
+    const entries = [
+      event("hand-started", { seed: 22, seatCount: 3 }, version),
+      ...actions.map(([playerId, action]) => event("action", { playerId, action }, version))
+    ];
+    editReplay(serializeEvents(entries));
+    act(() => button("Import events").click());
+    act(() => button("Resume live play").click());
+    act(() => button("check").click());
+    act(() => button("Export events").click());
+    const stream = deserializeEvents(container.querySelector("textarea")!.value);
+    expect(stream.eventSchemaVersion).toBe(version);
+    expect(stream.events.every((entry) => entry.eventSchemaVersion === version)).toBe(true);
+    expect(stream.events.at(-1)?.payload).toMatchObject({ winners: [0, 2], payouts });
+    expect(replayEvents(stream.events).settlement?.payouts).toEqual(payouts);
+  });
 });
 
 describe("live hand progression", () => {

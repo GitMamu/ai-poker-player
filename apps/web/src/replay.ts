@@ -25,13 +25,15 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
   if (!started || !isHandStartedPayload(started.payload)) {
     throw new Error("Replay must start with a hand-started event");
   }
+  const version = started.eventSchemaVersion;
+  if (version !== 1 && version !== 2) throw new Error("Replay contains an unsupported event version");
 
   let game = createMultiwayGame(started.payload.seed, started.payload.seatCount);
   let unannouncedStreet: GameState["street"] | null = null;
   let settled = false;
   for (let index = 0; index < events.length; index += 1) {
     const entry = events[index]!;
-    if (entry.eventSchemaVersion !== 1) throw new Error("Replay contains an unsupported event version");
+    if (entry.eventSchemaVersion !== version) throw new Error("Replay contains a mixed event version");
     if (index > 0 && entry.type === "hand-started") throw new Error("Replay contains more than one hand-started event");
     if (settled) throw new Error("Replay contains an event after settlement");
     if (entry.type === "action") {
@@ -62,7 +64,7 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
     }
     if (entry.type === "settled") {
       if (game.street !== "showdown") throw new Error("Replay contains settlement before showdown");
-      const { winners, settlement } = calculateSettlement(game);
+      const { winners, settlement } = calculateSettlement(game, version);
       if (!isSettlementPayload(entry.payload) ||
         !sameNumbers(entry.payload.winners, winners) ||
         !sameNumbers(entry.payload.payouts, settlement.payouts)) {
@@ -77,7 +79,7 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
 
   if (game.street !== "showdown") return { game, settlement: null };
 
-  const { settlement } = calculateSettlement(game);
+  const { settlement } = calculateSettlement(game, version);
   return {
     game: {
       ...game,
@@ -90,7 +92,7 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
   };
 }
 
-function calculateSettlement(game: GameState): { winners: readonly number[]; settlement: Settlement } {
+function calculateSettlement(game: GameState, version: 1 | 2): { winners: readonly number[]; settlement: Settlement } {
   const pots = buildSidePots(game.players.map((player) => ({
     amount: player.committed,
     folded: player.folded
@@ -99,7 +101,8 @@ function calculateSettlement(game: GameState): { winners: readonly number[]; set
   const settlement = settleSidePots(
     game.players.map((player) => ({ amount: player.committed, folded: player.folded })),
     winnersByPot,
-    game.button
+    game.button,
+    version === 1 ? "button-inclusive" : "left-of-button"
   );
   return { winners: showdown(game), settlement };
 }

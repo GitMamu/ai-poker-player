@@ -26,13 +26,16 @@ export function buildSidePots(contributions) {
     }
     return pots;
 }
-function clockwiseOrder(playerCount, button) {
-    return Array.from({ length: playerCount }, (_, offset) => (button + offset) % playerCount);
+function clockwiseOrder(playerCount, button, oddChipRule) {
+    const firstOffset = oddChipRule === "left-of-button" ? 1 : 0;
+    return Array.from({ length: playerCount }, (_, offset) => (button + firstOffset + offset) % playerCount);
 }
-export function settleSidePots(contributions, winnersByPot, button) {
+export function settleSidePots(contributions, winnersByPot, button, oddChipRule = "left-of-button") {
     if (!Number.isInteger(button) || button < 0 || button >= contributions.length) {
         throw new Error("Button must identify a player");
     }
+    if (oddChipRule !== "left-of-button" && oddChipRule !== "button-inclusive")
+        throw new Error("Unsupported odd-chip rule");
     const pots = buildSidePots(contributions);
     if (pots.length !== winnersByPot.length)
         throw new Error("Every side pot needs a winner list");
@@ -48,7 +51,7 @@ export function settleSidePots(contributions, winnersByPot, button) {
         let remainder = pot.amount - share * winners.length;
         for (const winner of winners)
             payouts[winner] += share;
-        for (const player of clockwiseOrder(contributions.length, button)) {
+        for (const player of clockwiseOrder(contributions.length, button, oddChipRule)) {
             if (remainder === 0)
                 break;
             if (winners.includes(player)) {

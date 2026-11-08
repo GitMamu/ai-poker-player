@@ -134,5 +134,5 @@ Implement ourselves: the project-specific serializable event model, educational 
 - Avoid authentication, cloud deployment, distributed training, databases, and production observability until a local vertical slice proves they are needed.
 - The first tournament format is heads-up round-robin with a small fixed population and reset stacks; multiway evaluation and 2-8-seat tournament formats follow after the variance and side-pot behavior are trustworthy.
 - The engine's fixed money model for the MVP is 100-big-blind stacks reset every hand with fixed blinds; "tournament" initially means repeated independent matches, not elimination or bust-out play.
-- The odd-chip rule is clockwise from the button among eligible tied winners; this is part of the serialized settlement contract.
+- New hands award odd chips clockwise beginning with the first eligible tied winner left of the button. Version 1 event streams retain the earlier button-inclusive rule; version 2 streams use the new rule.
 - Performance targets refer to mirrored hands: 10,000 mirrored hands means 5,000 distinct deals, and population/runtime estimates must state both numbers.
