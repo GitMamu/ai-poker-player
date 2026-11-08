@@ -84,6 +84,10 @@ npm run rl:compare -- 1000 1000 42
 
 ## Learning path
 
+When importing replay JSON, validation errors are announced beside the input without
+discarding the pasted text. A successful import updates the seed and seat controls,
+so **Reset hand** starts the imported configuration again.
+
 1. Learn the deterministic engine and replayable events.
 2. Add a visible browser table.
 3. Compare simple rule-based opponents.
