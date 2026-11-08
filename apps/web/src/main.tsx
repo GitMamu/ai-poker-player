@@ -106,6 +106,13 @@ function App() {
       winnersByPot,
       game.button
     );
+    setGame((current) => ({
+      ...current,
+      players: current.players.map((player, index) => ({
+        ...player,
+        stack: player.stack + (result.payouts[index] ?? 0)
+      }))
+    }));
     setSettlement(result);
     setHistory((entries) => [...entries, event("settled", { winners, payouts: result.payouts })]);
   }, [game, settlement]);
