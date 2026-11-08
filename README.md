@@ -2,7 +2,22 @@
 
 An educational, local browser poker project. The project starts with a transparent poker engine and grows toward baseline bots, reinforcement learning, and evolutionary generations.
 
-## Current milestone
+## Current milestone status
+
+The original roadmap labels are now covered incrementally:
+
+| Milestone | Status | What is present |
+| --- | --- | --- |
+| M0 | Complete | pnpm/Vite/React/TypeScript foundation, repository guidance, tests, and deterministic seed utilities |
+| M1a | Complete | Heads-up Hold'em cards, betting, streets, showdown, legal actions, and deterministic simulation |
+| M1b | Complete | 2-8 seat setup, all-ins, side pots, odd-chip settlement, versioned events, replay reconstruction, and reference fixtures |
+| M2 | Complete | Browser table, human/bot turns, hand history, import/export, replay controls, and visible settlement |
+| M3 | Complete | Baseline agents, mirrored evaluation, 10,000-hand benchmark, and browser Web Worker batching |
+| M4 | Complete | Educational Kuhn CFR and Q-learning contrast; CFR is checked against the known `-1/18` value |
+| M5 | Complete | Deterministic tournaments, bounded mutation, lineage, top-k diversity, and held-out confidence-aware selection |
+| M6 | Complete foundation | Provider-neutral explanation adapter and an optional browser panel; external LLM providers remain intentionally out of scope |
+
+The project is still educational rather than poker-strength. The next improvements should deepen validation and teaching material before adding production infrastructure.
 
 The foundation includes:
 
