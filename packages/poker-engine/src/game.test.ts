@@ -17,6 +17,14 @@ describe("heads-up game foundation", () => {
     expect(createHeadsUpGame(123)).not.toEqual(createHeadsUpGame(124));
   });
 
+  it("rejects seeds that cannot be represented as exact integers", () => {
+    for (const seed of [NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => createHeadsUpGame(seed)).toThrow("masterSeed must be a safe integer");
+      expect(() => createEmittedHeadsUpGame(seed)).toThrow("masterSeed must be a safe integer");
+    }
+    expect(createHeadsUpGame(-42)).toEqual(createHeadsUpGame(-42));
+  });
+
   it("starts with the button acting first preflop and the blind amounts posted", () => {
     const game = createHeadsUpGame(1);
     expect(game.currentPlayer).toBe(0);

@@ -13,6 +13,8 @@ function nextEligiblePlayer(players, fromIndex) {
     return fromIndex;
 }
 export function createMultiwayGame(masterSeed, seatCount, stack = DEFAULT_STACK, bigBlind = DEFAULT_BIG_BLIND) {
+    if (!Number.isSafeInteger(masterSeed))
+        throw new Error("masterSeed must be a safe integer");
     if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 8) {
         throw new Error("seatCount must be an integer between 2 and 8");
     }
