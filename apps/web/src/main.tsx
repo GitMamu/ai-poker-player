@@ -143,7 +143,7 @@ function App() {
       amount: player.committed,
       folded: player.folded
     })));
-    const winnersByPot = pots.map((pot) => winners.filter((winner) => pot.eligiblePlayers.includes(winner)));
+    const winnersByPot = pots.map((pot) => showdown(game, pot.eligiblePlayers));
     const result = settleSidePots(
       game.players.map((player) => ({ amount: player.committed, folded: player.folded })),
       winnersByPot,

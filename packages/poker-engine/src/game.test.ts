@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error Vitest executes the TypeScript source directly.
-import { applyAction, createHeadsUpGame, createMultiwayGame, dealNextStreet, legalActions } from "./game.ts";
+import { applyAction, createHeadsUpGame, createMultiwayGame, dealNextStreet, legalActions, showdown } from "./game.ts";
+import type { Card } from "./cards.js";
 
 describe("heads-up game foundation", () => {
   it("is deterministic for the same master seed", () => {
@@ -68,5 +69,67 @@ describe("heads-up game foundation", () => {
     };
     game = applyAction(game, { type: "fold" });
     expect(game.currentPlayer).toBe(2);
+  });
+
+  it("finds the best hand rather than assuming the first active player wins", () => {
+    const game = createHeadsUpGame(15);
+    const board: Card[] = [
+      { rank: 2, suit: "clubs" },
+      { rank: 7, suit: "diamonds" },
+      { rank: 9, suit: "hearts" },
+      { rank: 11, suit: "spades" },
+      { rank: 13, suit: "clubs" }
+    ];
+    const firstHole: Card[] = [
+      { rank: 2, suit: "diamonds" },
+      { rank: 3, suit: "clubs" }
+    ];
+    const secondHole: Card[] = [
+      { rank: 14, suit: "hearts" },
+      { rank: 14, suit: "clubs" }
+    ];
+    const state = {
+      ...game,
+      board,
+      players: [
+        { ...game.players[0], holeCards: firstHole },
+        { ...game.players[1], holeCards: secondHole }
+      ]
+    };
+    expect(showdown(state)).toEqual([1]);
+  });
+
+  it("selects side-pot winners only from eligible players", () => {
+    const game = createMultiwayGame(16, 3);
+    const board: Card[] = [
+      { rank: 2, suit: "clubs" },
+      { rank: 7, suit: "diamonds" },
+      { rank: 9, suit: "hearts" },
+      { rank: 11, suit: "spades" },
+      { rank: 13, suit: "clubs" }
+    ];
+    const strongestHole: Card[] = [
+      { rank: 14, suit: "hearts" },
+      { rank: 14, suit: "clubs" }
+    ];
+    const firstEligibleHole: Card[] = [
+      { rank: 2, suit: "diamonds" },
+      { rank: 3, suit: "clubs" }
+    ];
+    const secondEligibleHole: Card[] = [
+      { rank: 4, suit: "hearts" },
+      { rank: 4, suit: "clubs" }
+    ];
+    const state = {
+      ...game,
+      board,
+      players: [
+        { ...game.players[0], holeCards: strongestHole },
+        { ...game.players[1], holeCards: firstEligibleHole },
+        { ...game.players[2], holeCards: secondEligibleHole }
+      ]
+    };
+    expect(showdown(state)).toEqual([0]);
+    expect(showdown(state, [1, 2])).toEqual([2]);
   });
 });
