@@ -49,11 +49,11 @@ The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds
 
 | Path | Purpose |
 | --- | --- |
-| `apps/web` | Browser table UI (next milestone) |
+| `apps/web` | Browser table UI, replay controls, benchmark, and optional explanations |
 | `packages/poker-engine` | Pure deterministic Hold'em rules |
-| `packages/agents` | Serializable bot policies (next milestone) |
-| `packages/rl` | Separate Kuhn/Leduc learning environments (later milestone) |
-| `packages/evolution` | Tournament and mutation experiments (later milestone) |
+| `packages/agents` | Serializable bot policies, simulation, evaluation, and benchmark |
+| `packages/rl` | Separate Kuhn learning environment, CFR, and Q-learning experiments |
+| `packages/evolution` | Tournament, held-out evaluation, mutation, and lineage experiments |
 | `packages/explanations` | Optional pure explanation adapters |
 | `docs` | Beginner lessons and experiment notes |
 

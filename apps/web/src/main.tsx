@@ -179,7 +179,10 @@ function App() {
         {game.players.map((player, index) => (
           <div className={`seat seat-${index}`} key={player.id}>
             <strong>{player.id}{index === game.button ? " · button" : ""}</strong>
-            <span>{player.stack} chips{player.folded ? " · folded" : ""}</span>
+            <span>
+              {player.stack} chips · committed {player.committed}
+              {player.folded ? " · folded" : player.stack === 0 ? " · all-in" : ""}
+            </span>
             <div className="cards">{player.holeCards.map((card) => <span className="card" key={cardLabel(card)}>{cardLabel(card)}</span>)}</div>
           </div>
         ))}
@@ -250,6 +253,7 @@ function App() {
         <section className="history" aria-label="Settlement">
           <h2>Settlement</h2>
           <p>Winners: {showdown(game).map((index) => game.players[index].id).join(", ") || "none"}</p>
+          <p>Side pots: {settlement.pots.map((pot, index) => `Pot ${index + 1}: ${pot.amount} chips`).join(" · ")}</p>
           <p>Payouts: {settlement.payouts.map((amount, index) => `${game.players[index].id} ${amount}`).join(" · ")}</p>
         </section>
       )}
