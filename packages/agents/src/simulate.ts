@@ -54,6 +54,9 @@ export function simulateHand(agents: readonly [Agent, Agent], seed: number): Han
     }
   }
 
+  if (state.street !== "showdown") {
+    throw new Error(`Hand simulation exceeded the action limit for seed ${seed}`);
+  }
   const foldedIndex = state.players.findIndex((player) => player.folded);
   const winnerIndexes = foldedIndex >= 0
     ? [foldedIndex === 0 ? 1 : 0]
