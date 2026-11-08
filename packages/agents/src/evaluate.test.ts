@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { benchmarkHeadsUp } from "./benchmark.js";
 import { evaluateMirroredMatchup } from "./evaluate.js";
 import { checkOrCallAgent, randomAgent } from "./index.js";
 
@@ -14,5 +15,14 @@ describe("mirrored matchup evaluation", () => {
     expect(first.standardDeviationAgentANetChipsPerDeal).toBeGreaterThanOrEqual(0);
     expect(first.confidence95AgentANetChipsPerDeal[0]).toBeLessThanOrEqual(first.meanAgentANetChipsPerDeal);
     expect(first.confidence95AgentANetChipsPerDeal[1]).toBeGreaterThanOrEqual(first.meanAgentANetChipsPerDeal);
+  });
+
+  it("benchmarks a seeded batch and reports the configured target", () => {
+    const result = benchmarkHeadsUp([checkOrCallAgent, checkOrCallAgent], 10, 42, 1);
+    expect(result.seed).toBe(42);
+    expect(result.hands).toBe(10);
+    expect(result.elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(result.handsPerSecond).toBeGreaterThan(0);
+    expect(result.meetsCliTarget).toBe(true);
   });
 });

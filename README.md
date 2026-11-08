@@ -14,6 +14,7 @@ The foundation includes:
 - mirrored-seat matchup evaluation that reports wins, ties, chip return, and average pot;
 - variance-aware matchup output with sample standard deviation and a 95% confidence interval;
 - a deterministic heads-up round-robin tournament runner;
+- a seeded simulation benchmark with an explicit CLI throughput target;
 - bounded heuristic genomes with deterministic mutation and top-k parent selection;
 - deterministic generation runner with elite preservation and lineage records;
 - configurable deterministic 2-8 seat table setup with multiway blind/action rotation;
@@ -48,6 +49,7 @@ npm test
 npm run typecheck
 npm run engine:simulate
 npm run agents:evaluate -- 1000
+npm run agents:benchmark -- 10000 42
 npm run hand:simulate -- 42
 npm run tournament:run -- 10
 npm run evolution:run -- 2 10

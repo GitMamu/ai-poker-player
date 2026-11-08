@@ -155,3 +155,5 @@ export function recordDecision(telemetry: DecisionTelemetry, action: Action): De
 
 export { evaluateDecisions, evaluateMirroredMatchup } from "./evaluate.js";
 export type { AgentEvaluation, MatchupEvaluation } from "./evaluate.js";
+export { benchmarkHeadsUp } from "./benchmark.js";
+export type { SimulationBenchmark } from "./benchmark.js";
