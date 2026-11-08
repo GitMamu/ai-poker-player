@@ -25,6 +25,7 @@ The foundation includes:
 - a complete deterministic hand simulator with payouts and event history;
 - a small CLI simulation command;
 - unit tests for ranking, blind order, legal actions, and deterministic seeds.
+- committed hand-evaluation and settlement fixtures with an optional PokerKit regeneration boundary;
 
 The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds. It is an educational prototype, not a poker-strength system.
 
@@ -50,6 +51,7 @@ npm run typecheck
 npm run engine:simulate
 npm run agents:evaluate -- 1000
 npm run agents:benchmark -- 10000 42
+npm run fixtures:generate
 npm run hand:simulate -- 42
 npm run tournament:run -- 10
 npm run evolution:run -- 2 10
