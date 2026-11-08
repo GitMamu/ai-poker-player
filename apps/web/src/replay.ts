@@ -18,22 +18,39 @@ export type ReplayResult = Readonly<{
 }>;
 
 export function replayEvents(events: readonly GameEvent[]): ReplayResult {
-  const started = events.find((entry) => entry.type === "hand-started");
+  if (events.length === 0 || events[0]?.type !== "hand-started") {
+    throw new Error("Replay must begin with a hand-started event");
+  }
+  const started = events[0];
   if (!started || !isHandStartedPayload(started.payload)) {
     throw new Error("Replay must start with a hand-started event");
   }
 
   let game = createMultiwayGame(started.payload.seed, started.payload.seatCount);
-  for (const entry of events) {
-    if (entry.type !== "action" || !isActionPayload(entry.payload)) continue;
-    if (game.street === "showdown") throw new Error("Replay contains an action after showdown");
-    if (game.players[game.currentPlayer]?.id !== entry.payload.playerId) {
-      throw new Error("Replay action player does not match the current player");
+  for (let index = 0; index < events.length; index += 1) {
+    const entry = events[index]!;
+    if (entry.eventSchemaVersion !== 1) throw new Error("Replay contains an unsupported event version");
+    if (index > 0 && entry.type === "hand-started") throw new Error("Replay contains more than one hand-started event");
+    if (entry.type === "action") {
+      if (!isActionPayload(entry.payload)) throw new Error("Replay contains an invalid action event");
+      if (game.street === "showdown") throw new Error("Replay contains an action after showdown");
+      if (game.players[game.currentPlayer]?.id !== entry.payload.playerId) {
+        throw new Error("Replay action player does not match the current player");
+      }
+      game = applyAction(game, entry.payload.action);
+      if (game.street !== "showdown" && isBettingRoundComplete(game)) {
+        game = dealNextStreet(game);
+      }
+      continue;
     }
-    game = applyAction(game, entry.payload.action);
-    if (game.street !== "showdown" && isBettingRoundComplete(game)) {
-      game = dealNextStreet(game);
+    if (entry.type === "street-dealt") {
+      if (!isStreetPayload(entry.payload) || game.street !== entry.payload.street) {
+        throw new Error("Replay street event does not match reconstructed state");
+      }
+      continue;
     }
+    if (entry.type === "hand-started" || entry.type === "settled") continue;
+    throw new Error(`Replay contains an unsupported event type: ${entry.type}`);
   }
 
   if (game.street !== "showdown") return { game, settlement: null };
@@ -72,7 +89,17 @@ function isHandStartedPayload(payload: unknown): payload is { seed: number; seat
 function isActionPayload(payload: unknown): payload is { playerId: string; action: Action } {
   if (!payload || typeof payload !== "object") return false;
   const value = payload as { playerId?: unknown; action?: unknown };
-  return typeof value.playerId === "string"
-    && Boolean(value.action)
-    && typeof value.action === "object";
+  if (typeof value.playerId !== "string" || !value.playerId || !value.action || typeof value.action !== "object") return false;
+  const action = value.action as { type?: unknown; amount?: unknown };
+  if (Object.keys(action).some((key) => key !== "type" && key !== "amount")) return false;
+  if (action.type === "fold" || action.type === "check") return action.amount === undefined;
+  return (action.type === "call" || action.type === "raise")
+    && Number.isInteger(action.amount)
+    && (action.amount as number) > 0;
+}
+
+function isStreetPayload(payload: unknown): payload is { street: GameState["street"] } {
+  if (!payload || typeof payload !== "object") return false;
+  const street = (payload as { street?: unknown }).street;
+  return street === "preflop" || street === "flop" || street === "turn" || street === "river" || street === "showdown";
 }

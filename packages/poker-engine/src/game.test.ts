@@ -103,6 +103,13 @@ describe("heads-up game foundation", () => {
     expect(() => createHeadsUpGame(18, 5, 2.5)).toThrow();
   });
 
+  it("rejects non-canonical call amounts and unexpected action fields", () => {
+    const game = createHeadsUpGame(22);
+    expect(() => applyAction(game, { type: "call", amount: 0 })).toThrow("Illegal action");
+    expect(() => applyAction(game, { type: "fold", amount: 1 })).toThrow("Illegal action");
+    expect(() => applyAction(game, { type: "fold", extra: true } as never)).toThrow("Invalid action");
+  });
+
   it("finds the best hand rather than assuming the first active player wins", () => {
     const game = createHeadsUpGame(15);
     const board: Card[] = [
@@ -178,5 +185,7 @@ describe("heads-up game foundation", () => {
     expect(folded.street).toBe("showdown");
     expect(folded.board).toHaveLength(0);
     expect(emittedShowdown(folded)).toEqual([1]);
+    expect(() => applyEmittedAction(createEmittedHeadsUpGame(21), { type: "call", amount: 0 }))
+      .toThrow("Illegal action");
   });
 });

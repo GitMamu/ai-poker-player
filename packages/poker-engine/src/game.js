@@ -100,10 +100,13 @@ export function legalActions(state, playerIndex = state.currentPlayer) {
     return actions;
 }
 export function applyAction(state, action) {
+    if (!action || typeof action !== "object" || Object.keys(action).some((key) => key !== "type" && key !== "amount")) {
+        throw new Error("Invalid action");
+    }
     const player = state.players[state.currentPlayer];
     if (!player)
         throw new Error("No current player");
-    const legal = legalActions(state).some((candidate) => candidate.type === action.type && (candidate.type !== "raise" || candidate.amount === action.amount));
+    const legal = legalActions(state).some((candidate) => candidate.type === action.type && candidate.amount === action.amount);
     if (!legal)
         throw new Error(`Illegal action: ${action.type}`);
     const toCall = Math.max(0, state.currentBet - player.streetCommitted);

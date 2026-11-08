@@ -49,6 +49,21 @@ describe("browser replay reconstruction", () => {
     ])).toThrow("does not match the current player");
   });
 
+  it("rejects malformed or unsupported replay events", () => {
+    expect(() => replayEvents([
+      event("action", { playerId: "button", action: { type: "fold" } }),
+      event("hand-started", { seed: 42, seatCount: 2 })
+    ])).toThrow("begin with a hand-started");
+    expect(() => replayEvents([
+      event("hand-started", { seed: 42, seatCount: 2 }),
+      event("action", { playerId: "button" })
+    ])).toThrow("invalid action event");
+    expect(() => replayEvents([
+      event("hand-started", { seed: 42, seatCount: 2 }),
+      event("unexpected", {})
+    ])).toThrow("unsupported event type");
+  });
+
   it("settles an uncontested fold without dealing community cards", () => {
     const result = replayEvents([
       event("hand-started", { seed: 42, seatCount: 2 }),
