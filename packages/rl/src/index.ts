@@ -126,7 +126,10 @@ function cfr(
   ));
   const nodeValue = strategy[0] * values[0] + strategy[1] * values[1];
   for (let index = 0; index < 2; index += 1) {
-    regretEntry[index] += (values[index] - nodeValue) * (state.currentPlayer === 0 ? reach1 : reach0);
+    const regret = state.currentPlayer === 0
+      ? values[index] - nodeValue
+      : nodeValue - values[index];
+    regretEntry[index] += regret * (state.currentPlayer === 0 ? reach1 : reach0);
   }
   return nodeValue;
 }

@@ -30,11 +30,10 @@ describe("Kuhn CFR", () => {
   });
 
   it("trains deterministically from an explicit seed", () => {
-    const first = trainKuhnCfr(200, 42);
-    const second = trainKuhnCfr(200, 42);
+    const first = trainKuhnCfr(10_000, 42);
+    const second = trainKuhnCfr(10_000, 42);
     expect(first).toEqual(second);
-    expect(first.averageUtility).toBeGreaterThan(-1);
-    expect(first.averageUtility).toBeLessThan(2);
+    expect(first.averageUtility).toBeCloseTo(-1 / 18, 2);
     for (const strategy of Object.values(first.strategy)) {
       const total = strategy.check + strategy.bet + strategy.call + strategy.fold;
       expect(total).toBeCloseTo(1);
@@ -43,7 +42,7 @@ describe("Kuhn CFR", () => {
   });
 
   it("evaluates a learned policy against a fixed policy deterministically", () => {
-    const trained = trainKuhnCfr(200, 42);
+    const trained = trainKuhnCfr(10_000, 42);
     const learned = createKuhnStrategyPolicy(trained.strategy);
     const first = evaluateKuhnPolicy(learned, cautiousKuhnPolicy, 100, 42);
     const second = evaluateKuhnPolicy(learned, cautiousKuhnPolicy, 100, 42);
