@@ -27,6 +27,7 @@ The foundation includes:
 - deterministic random, conservative, aggressive, and probability-aware baseline agents;
 - decision telemetry and a reproducible agent evaluation CLI;
 - mirrored-seat matchup evaluation that reports wins, ties, chip return, and average pot;
+- mirrored matchup evaluation with per-agent action-frequency counts across both seat assignments;
 - variance-aware matchup output with sample standard deviation and a 95% confidence interval;
 - a deterministic heads-up round-robin tournament runner;
 - a seeded simulation benchmark with an explicit CLI throughput target;

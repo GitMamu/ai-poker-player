@@ -1,5 +1,10 @@
 import { createHeadsUpGame, legalActions } from "@ai-poker/poker-engine";
-import { emptyTelemetry, recordDecision, type Agent, type DecisionTelemetry } from "./index.js";
+import {
+  emptyTelemetry,
+  recordDecision,
+  type Agent,
+  type DecisionTelemetry
+} from "./index.js";
 import { simulateHand } from "./simulate.js";
 
 export type AgentEvaluation = Readonly<{
@@ -16,6 +21,8 @@ export type MatchupEvaluation = Readonly<{
   agentANetChips: number;
   agentBNetChips: number;
   averagePot: number;
+  agentATelemetry: DecisionTelemetry;
+  agentBTelemetry: DecisionTelemetry;
   meanAgentANetChipsPerDeal: number;
   standardDeviationAgentANetChipsPerDeal: number;
   confidence95AgentANetChipsPerDeal: readonly [number, number];
@@ -50,6 +57,8 @@ export function evaluateMirroredMatchup(agentA: Agent, agentB: Agent, startSeed:
   let agentANetChips = 0;
   let agentBNetChips = 0;
   let totalPot = 0;
+  let agentATelemetry = emptyTelemetry();
+  let agentBTelemetry = emptyTelemetry();
   const netChipSamples: number[] = [];
 
   for (let offset = 0; offset < deals; offset += 1) {
@@ -58,6 +67,10 @@ export function evaluateMirroredMatchup(agentA: Agent, agentB: Agent, startSeed:
     const second = simulateHand([agentB, agentA], seed);
     const dealANetChips = (first.finalStacks[0] - 200) + (second.finalStacks[1] - 200);
     const dealBNetChips = (first.finalStacks[1] - 200) + (second.finalStacks[0] - 200);
+    agentATelemetry = addTelemetry(agentATelemetry, first.telemetry[0]!);
+    agentATelemetry = addTelemetry(agentATelemetry, second.telemetry[1]!);
+    agentBTelemetry = addTelemetry(agentBTelemetry, first.telemetry[1]!);
+    agentBTelemetry = addTelemetry(agentBTelemetry, second.telemetry[0]!);
     agentANetChips += dealANetChips;
     agentBNetChips += dealBNetChips;
     netChipSamples.push(dealANetChips);
@@ -80,8 +93,20 @@ export function evaluateMirroredMatchup(agentA: Agent, agentB: Agent, startSeed:
     agentANetChips,
     agentBNetChips,
     averagePot: totalPot / (deals * 2),
+    agentATelemetry,
+    agentBTelemetry,
     meanAgentANetChipsPerDeal,
     standardDeviationAgentANetChipsPerDeal,
     confidence95AgentANetChipsPerDeal: [meanAgentANetChipsPerDeal - margin, meanAgentANetChipsPerDeal + margin]
+  };
+}
+
+function addTelemetry(left: DecisionTelemetry, right: DecisionTelemetry): DecisionTelemetry {
+  return {
+    decisions: left.decisions + right.decisions,
+    folds: left.folds + right.folds,
+    checks: left.checks + right.checks,
+    calls: left.calls + right.calls,
+    raises: left.raises + right.raises
   };
 }

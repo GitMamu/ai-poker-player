@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { benchmarkHeadsUp } from "./benchmark.js";
 import { evaluateMirroredMatchup } from "./evaluate.js";
-import { checkOrCallAgent, randomAgent } from "./index.js";
+import { checkOrCallAgent, emptyTelemetry, randomAgent, type DecisionTelemetry } from "./index.js";
+import { simulateHand } from "./simulate.js";
+
+function addTelemetry(left: DecisionTelemetry, right: DecisionTelemetry): DecisionTelemetry {
+  return {
+    decisions: left.decisions + right.decisions,
+    folds: left.folds + right.folds,
+    checks: left.checks + right.checks,
+    calls: left.calls + right.calls,
+    raises: left.raises + right.raises
+  };
+}
 
 describe("mirrored matchup evaluation", () => {
   it("is deterministic and conserves the two-player chip result", () => {
@@ -15,6 +26,29 @@ describe("mirrored matchup evaluation", () => {
     expect(first.standardDeviationAgentANetChipsPerDeal).toBeGreaterThanOrEqual(0);
     expect(first.confidence95AgentANetChipsPerDeal[0]).toBeLessThanOrEqual(first.meanAgentANetChipsPerDeal);
     expect(first.confidence95AgentANetChipsPerDeal[1]).toBeGreaterThanOrEqual(first.meanAgentANetChipsPerDeal);
+  });
+
+  it("attributes action telemetry to each agent across mirrored seats", () => {
+    const result = evaluateMirroredMatchup(checkOrCallAgent, randomAgent, 42, 10);
+    let expectedA = emptyTelemetry();
+    let expectedB = emptyTelemetry();
+    for (let offset = 0; offset < 10; offset += 1) {
+      const first = simulateHand([checkOrCallAgent, randomAgent], 42 + offset);
+      const second = simulateHand([randomAgent, checkOrCallAgent], 42 + offset);
+      expectedA = addTelemetry(addTelemetry(expectedA, first.telemetry[0]!), second.telemetry[1]!);
+      expectedB = addTelemetry(addTelemetry(expectedB, first.telemetry[1]!), second.telemetry[0]!);
+    }
+
+    expect(result.agentATelemetry).toEqual(expectedA);
+    expect(result.agentBTelemetry).toEqual(expectedB);
+    expect(result.agentATelemetry.decisions).toBe(
+      result.agentATelemetry.folds + result.agentATelemetry.checks +
+      result.agentATelemetry.calls + result.agentATelemetry.raises
+    );
+    expect(result.agentBTelemetry.decisions).toBe(
+      result.agentBTelemetry.folds + result.agentBTelemetry.checks +
+      result.agentBTelemetry.calls + result.agentBTelemetry.raises
+    );
   });
 
   it("benchmarks a seeded batch and reports the configured target", () => {
