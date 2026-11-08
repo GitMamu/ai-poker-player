@@ -14,6 +14,7 @@ export type AgentEvaluation = Readonly<{
 
 export type MatchupEvaluation = Readonly<{
   seed: number;
+  deals: number;
   mirroredHands: number;
   agentAWins: number;
   agentBWins: number;
@@ -85,6 +86,7 @@ export function evaluateMirroredMatchup(agentA: Agent, agentB: Agent, startSeed:
   const margin = 1.96 * standardDeviationAgentANetChipsPerDeal / Math.sqrt(deals);
   return {
     seed: startSeed,
+    deals,
     mirroredHands: deals * 2,
     agentAWins,
     agentBWins,
