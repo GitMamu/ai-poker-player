@@ -56,3 +56,21 @@ parents, and creates children with small parameter changes. Its held-out
 tournament is for evaluation, not parent selection. Try
 `npm run evolution:run -- 2 10` for two small generations using seed 42. A small
 run is useful for understanding the output, not for proving that a bot improved.
+
+## Work with an AI coding agent
+
+Give the agent one small goal at a time, and ask it to explain the change in
+beginner-friendly language. For example:
+
+> Read `AGENTS.md` and the existing tests. Add a test explaining one poker rule,
+> then run `npm test` and `npm run typecheck`. Tell me what changed and why.
+
+Before accepting a change, review the files and ask questions about anything you
+do not understand. In a terminal, `git status` lists changed files and
+`git diff` shows unstaged edits. An agent's explanation is not proof that the
+rules are correct: check its test results and try the behavior in the app.
+For an experiment, keep the command and seed with the result so it can be repeated.
+
+For your own changes, a GitHub branch and pull request provide a place to review
+the diff before merging into `main`. Never paste passwords or access tokens into
+prompts, commits, or issues.
