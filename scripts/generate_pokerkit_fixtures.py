@@ -195,6 +195,51 @@ def pokerkit_card(card: dict[str, object]) -> str:
     return f"{RANK_LABELS[int(card['rank'])]}{SUIT_LABELS[str(card['suit'])]}"
 
 
+def canonical_cards(expected: dict[str, object]) -> list[dict[str, object]]:
+    category = str(expected["category"])
+    tiebreakers = [int(rank) for rank in expected["tiebreakers"]]
+    if category == "high-card":
+        ranks = tiebreakers
+        suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
+    elif category == "pair":
+        pair, *kickers = tiebreakers
+        ranks = [pair, pair, *kickers]
+        suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
+    elif category == "two-pair":
+        high_pair, low_pair, kicker = tiebreakers
+        ranks = [high_pair, high_pair, low_pair, low_pair, kicker]
+        suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
+    elif category == "three-of-a-kind":
+        trips, *kickers = tiebreakers
+        ranks = [trips, trips, trips, *kickers]
+        suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
+    elif category in ("straight", "straight-flush"):
+        high_card = tiebreakers[0]
+        ranks = (
+            [14, 2, 3, 4, 5]
+            if high_card == 5
+            else list(range(high_card - 4, high_card + 1))
+        )
+        suits = ["spades"] * 5 if category == "straight-flush" else [
+            "clubs", "diamonds", "hearts", "spades", "clubs"
+        ]
+    elif category == "flush":
+        ranks = tiebreakers
+        suits = ["spades"] * 5
+    elif category == "full-house":
+        trips, pair = tiebreakers
+        ranks = [trips, trips, trips, pair, pair]
+        suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
+    elif category == "four-of-a-kind":
+        quads, kicker = tiebreakers
+        ranks = [quads, quads, quads, quads, kicker]
+        suits = ["clubs", "diamonds", "hearts", "spades", "clubs"]
+    else:
+        raise ValueError(f"Unsupported fixture hand category: {category}")
+
+    return [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, suits, strict=True)]
+
+
 def verify_and_annotate_hand(case: dict[str, object]) -> dict[str, object]:
     cards = case["cards"]
     expected = case["expected"]
@@ -210,6 +255,14 @@ def verify_and_annotate_hand(case: dict[str, object]) -> dict[str, object]:
         raise ValueError(
             f"{case['name']}: PokerKit classified {label!r}, "
             f"but fixture expects {expected['category']!r}"
+        )
+    canonical = "".join(pokerkit_card(card) for card in canonical_cards(expected))
+    expected_hand = StandardHighHand(canonical)
+    # Equal lookup indexes represent the same PokerKit hand rank and tie-breakers.
+    if hand.entry.index != expected_hand.entry.index:
+        raise ValueError(
+            f"{case['name']}: PokerKit rank does not match the fixture's "
+            f"tie-breakers {expected['tiebreakers']!r}"
         )
     return {
         **case,

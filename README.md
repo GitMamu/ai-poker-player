@@ -41,7 +41,8 @@ The foundation includes:
 - a complete deterministic hand simulator with payouts and event history;
 - a small CLI simulation command;
 - unit tests for ranking, blind order, legal actions, and deterministic seeds.
-- committed hand-evaluation and settlement fixtures with an optional PokerKit regeneration boundary;
+- committed hand-evaluation fixtures cross-checked with PokerKit, plus separate
+  settlement fixtures for the project's side-pot and odd-chip policy;
 - a provider-neutral, deterministic explanation adapter that cannot change game state;
 
 The first engine uses reset-every-hand stacks of 100 big blinds and fixed blinds. It is an educational prototype, not a poker-strength system.
