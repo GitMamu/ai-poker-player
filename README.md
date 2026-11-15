@@ -10,12 +10,11 @@ real-money play.
 
 ## Open the web app
 
-**[Open AI Poker → http://localhost:5173](http://localhost:5173)**
+**[Play AI Poker → ai-poker-player.vercel.app](https://ai-poker-player.vercel.app)**
 
-The link works on your own computer once the app is running. Start it first
-(one-time install, then `npm run dev`; see [Get started](#get-started) below),
-keep that terminal open, and click the link. No online version is published
-yet, so the link does not work for other people.
+The app is published online, so the link works for anyone in any browser, with
+no install. It updates automatically whenever `main` changes. To run it on your
+own computer instead, see [Get started](#get-started) below.
 
 Jump to: [what each tab does](#using-the-web-page) ·
 [the app's code](apps/web/src/App.tsx)
