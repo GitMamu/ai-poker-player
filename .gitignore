@@ -5,3 +5,5 @@ coverage
 *.tsbuildinfo
 .venv/
 __pycache__/
+.vercel
+.env*
