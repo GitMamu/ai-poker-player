@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Onboarding: 8-bit arcade poker cabinet. Coin → slot → screen deals → dive in.
+   ========================================================================== */
+.intro {
+  position: fixed; inset: 0; z-index: 900;
+  display: grid; place-items: center; padding: 16px; overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 35%, rgba(255, 61, 139, .18), rgba(0, 0, 0, 0) 70%),
+    radial-gradient(ellipse 80% 70% at 50% 60%, rgba(79, 214, 200, .10), rgba(0, 0, 0, 0) 70%),
+    repeating-linear-gradient(0deg, #070818 0 4px, #0a0c1f 4px 8px);
+}
+
+.cabinet {
+  --cab: #2a1f6b; --cab-hi: #4b3bb0; --cab-lo: #150f3c;
+  position: relative;
+  height: min(92dvh, 720px); aspect-ratio: 5 / 8; max-width: calc(100vw - 32px);
+  display: grid; grid-template-rows: 13% 1fr auto 22%; gap: 3%;
+  padding: 4% 6% 5%;
+  background: linear-gradient(90deg, var(--cab-lo) 0 6%, var(--cab) 6% 94%, var(--cab-lo) 94%);
+  border: var(--px) solid var(--ink);
+  box-shadow: inset 0 0 0 4px var(--cab-hi), 10px 10px 0 rgba(0, 0, 0, .6);
+  transform-origin: 50% 37%;
+}
+@media (max-aspect-ratio: 5 / 8) {
+  .cabinet { height: auto; width: calc(100vw - 32px); }
+}
+
+/* Marquee: glowing title box on top of the cabinet. */
+.marquee {
+  display: grid; place-items: center;
+  background: repeating-linear-gradient(90deg, #ff3d8b 0 8px, #e02a76 8px 16px);
+  border: var(--px) solid var(--ink);
+  box-shadow: inset 0 0 0 3px #ffc0d9, 0 0 24px rgba(255, 61, 139, .55);
+}
+.marquee span {
+  font-family: var(--font-pixel); font-size: clamp(.9rem, 4.2vh, 1.9rem); letter-spacing: .1em; color: var(--yellow);
+  text-shadow: 3px 3px 0 #7a4b00, 0 0 12px rgba(255, 217, 59, .7);
+}
+
+/* Screen in a thick black bezel. */
+.bezel {
+  min-height: 0; padding: 6%;
+  background: #05060f; border: var(--px) solid var(--ink);
+  box-shadow: inset 0 0 0 4px #1d2147, inset 0 0 0 10px #05060f;
+}
+.screen {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%;
+  text-align: center; overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .35) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    radial-gradient(ellipse at 50% 45%, #10204a, #050816 75%);
+  border-radius: 10px / 14px;
+  box-shadow: inset 0 0 30px rgba(79, 214, 200, .25);
+}
+.screen p { margin: 0; font-family: var(--font-pixel); }
+.screen-logo { font-size: clamp(.8rem, 3vh, 1.4rem); letter-spacing: .3em; color: var(--cream); }
+.screen-logo { text-shadow: 2px 2px 0 var(--card-red); }
+.screen-blink { font-size: clamp(.6rem, 2.4vh, 1.05rem); color: var(--cyan); text-shadow: 0 0 8px var(--cyan); animation: blink 1s steps(2) infinite; }
+.screen-small { font-family: var(--font-term) !important; font-size: clamp(.9rem, 2.4vh, 1.2rem); color: var(--grey); }
+.screen-credit { font-size: clamp(.6rem, 2.4vh, 1.05rem); color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+
+/* The screen deals a tiny table after the coin drops. */
+.mini-table {
+  position: relative; width: 78%; aspect-ratio: 2 / 1; border-radius: 999px;
+  background: repeating-linear-gradient(45deg, var(--felt) 0 3px, var(--felt-2) 3px 6px);
+  border: 6px solid var(--rail); box-shadow: inset 0 0 0 2px var(--rail-hi);
+  display: flex; align-items: center; justify-content: center; gap: 6%;
+}
+.mini-card {
+  width: 22%; aspect-ratio: 5 / 7; display: grid; place-items: center;
+  font-family: var(--font-pixel); font-size: clamp(.45rem, 1.7vh, .8rem); color: var(--card-black);
+  background: var(--cream); border: 3px solid var(--ink); box-shadow: 3px 3px 0 rgba(0, 0, 0, .5);
+  animation: deal .45s steps(5) both;
+}
+.mini-card.red { color: var(--card-red); }
+.mini-card:nth-child(2) { animation-delay: .25s; }
+.mini-chip {
+  position: absolute; bottom: 12%; right: 16%; width: 9%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--pink); border: 3px dashed var(--cream); animation: deal .4s .5s steps(4) both;
+}
+@keyframes deal { from { transform: translateY(-160%) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Control deck: joystick + three buttons, decoration only. */
+.deck {
+  display: flex; align-items: center; justify-content: center; gap: 8%; padding: 4% 0;
+  background: linear-gradient(180deg, var(--cab-hi), var(--cab)); border: var(--px) solid var(--ink);
+}
+.stick { width: 9%; aspect-ratio: 1; border-radius: 50%; background: var(--card-red); border: 3px solid var(--ink); box-shadow: 0 8px 0 -2px #222, inset -3px -3px 0 rgba(0, 0, 0, .3); }
+.knob { width: 8%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ink); box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .3); }
+.k1 { background: var(--yellow); } .k2 { background: var(--cyan); } .k3 { background: var(--green); }
+
+/* Coin door with the slot; the coin floats to its right. */
+.coin-door {
+  position: relative; display: grid; place-items: center;
+  background: var(--cab-lo); border: var(--px) solid var(--ink); box-shadow: inset 0 0 0 3px #0b0826;
+}
+.slot-plate {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px;
+  background: linear-gradient(180deg, #c9c9d9, #8d8da6); border: 3px solid var(--ink);
+  box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #5a5a70;
+}
+.slot-led {
+  font-family: var(--font-pixel); font-size: .5rem; color: var(--led-red); background: #1a0004;
+  padding: 3px 6px; border: 2px solid var(--ink); text-shadow: 0 0 6px var(--led-red);
+}
+.phase-idle .slot-led { animation: blink 1s steps(2) infinite; }
+.phase-credit .slot-led, .phase-opening .slot-led { color: var(--green); text-shadow: 0 0 6px var(--green); background: #001a06; }
+.slot { width: 6px; height: clamp(26px, 5vh, 40px); background: #000; border: 2px solid #3b3b4d; box-shadow: 0 0 0 2px #e9e9f2; }
+
+/* The coin: a chunky gold pixel coin. Click → slides to the slot, turns edge-on, drops in. */
+button.coin {
+  --size: clamp(44px, 8vh, 64px);
+  position: absolute; left: calc(50% - var(--size) / 2); top: calc(50% - var(--size) / 2);
+  width: var(--size); height: var(--size); padding: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--font-pixel); font-size: calc(var(--size) * .38); color: #7a4b00;
+  background: radial-gradient(circle at 35% 30%, #fff6b0 0 12%, #ffd93b 13% 60%, #e0a800 61%);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 4px #ffeb80, inset -4px -4px 0 #b07800, 0 0 18px rgba(255, 217, 59, .55);
+  cursor: pointer; transform: translate(170%, 0);
+  animation: coin-bob 1.4s ease-in-out infinite;
+  filter: none; opacity: 1;
+}
+button.coin:hover:not(:disabled) { filter: brightness(1.12); box-shadow: inset 0 0 0 4px #ffeb80, inset -4px -4px 0 #b07800, 0 0 28px rgba(255, 217, 59, .9); }
+button.coin:active:not(:disabled) { transform: translate(170%, 2px); }
+button.coin:disabled { opacity: 1; filter: none; cursor: default; }
+@keyframes coin-bob {
+  0%, 100% { transform: translate(170%, 0) rotate(-6deg); }
+  50% { transform: translate(170%, -14%) rotate(6deg); }
+}
+.phase-inserting button.coin { animation: coin-insert .9s steps(12) forwards; }
+.phase-credit button.coin, .phase-opening button.coin { visibility: hidden; }
+@keyframes coin-insert {
+  0%   { transform: translate(170%, 0); }
+  45%  { transform: translate(0, -55%) scaleX(1); }
+  65%  { transform: translate(0, -55%) scaleX(.12); }
+  100% { transform: translate(0, 20%) scaleX(.12) scaleY(.2); opacity: 0; }
+}
+
+/* Dive into the screen, then fade to the app underneath. */
+.phase-opening .cabinet { animation: dive 1s cubic-bezier(.6, 0, .9, .4) forwards; }
+.phase-opening { animation: intro-fade 1s forwards; }
+@keyframes dive { to { transform: scale(7); } }
+@keyframes intro-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.phase-opening .screen { animation: screen-flash .3s steps(2) 2; }
+@keyframes screen-flash { 50% { filter: brightness(2.2); } }
+
+.intro-skip { position: absolute; right: 16px; bottom: 16px; font-size: .5rem; padding: 8px 12px; }
+.phase-opening .intro-skip { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro *, .intro { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+}
