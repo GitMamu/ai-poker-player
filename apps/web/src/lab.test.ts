@@ -8,7 +8,7 @@ describe("bot registry", () => {
   it("resolves every built-in bot and rejects unknown ids", () => {
     for (const bot of BUILT_IN_BOTS) expect(resolveBot({ id: bot.id })).toBe(bot);
     expect(() => resolveBot({ id: "nope" })).toThrow("Unknown bot");
-    expect(resolveBot({ id: "g1", genome: EVOLUTION_SEED_POPULATION[0]!.genome }).label).toBe("Gezüchtet g1");
+    expect(resolveBot({ id: "g1", genome: EVOLUTION_SEED_POPULATION[0]!.genome }).label).toBe("Evolved g1");
   });
 });
 
@@ -20,7 +20,7 @@ describe("matchup lab", () => {
     expect(JSON.stringify(runMatchupLab(request))).toBe(JSON.stringify(first));
     expect(first.evaluation.mirroredHands).toBe(100);
     expect(first.evaluation.agentANetChips + first.evaluation.agentBNetChips).toBe(0);
-    expect(first.labelA).toBe("Angriffig");
+    expect(first.labelA).toBe("Aggressive");
   });
 
   it("rejects out-of-range requests instead of freezing the worker", () => {

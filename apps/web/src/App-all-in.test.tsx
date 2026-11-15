@@ -30,7 +30,7 @@ it("automatically deals and replays an all-in hand", () => {
     act(() => raise!.click());
     expect(container.querySelector(".street")?.textContent).toBe("showdown");
     expect(container.querySelector('[aria-label="Settlement"]')).not.toBeNull();
-    const exportButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Speichern");
+    const exportButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save");
     expect(exportButton).toBeDefined();
     act(() => exportButton!.click());
     const events = deserializeEvents(container.querySelector("textarea")!.value).events;
@@ -61,7 +61,7 @@ it("resumes a paused all-in replay that needs no player action", () => {
       setter.call(textarea, stream);
       textarea.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    const importButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Laden");
+    const importButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Load");
     act(() => importButton!.click());
     expect(container.querySelector(".street")?.textContent).toBe("flop");
     const resume = [...container.querySelectorAll("button")].find((button) => button.textContent === "Resume live play");
@@ -69,7 +69,7 @@ it("resumes a paused all-in replay that needs no player action", () => {
     act(() => resume!.click());
     expect(container.querySelector(".street")?.textContent).toBe("showdown");
     expect(container.querySelector('[aria-label="Settlement"]')).not.toBeNull();
-    const exportButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Speichern");
+    const exportButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save");
     act(() => exportButton!.click());
     expect(replayEvents(deserializeEvents(textarea.value).events).game.board).toHaveLength(5);
   } finally {

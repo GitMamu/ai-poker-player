@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.js";
+import { detectLang } from "./i18n.js";
 import { runEvolveLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
 
@@ -30,6 +31,12 @@ class MockWorker {
 }
 
 beforeEach(() => {
+  // A fresh in-memory store per test, so a chosen language never leaks into the next test.
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value)
+  });
   vi.mocked(randomSeed).mockReset().mockReturnValueOnce(42).mockReturnValue(43);
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
@@ -48,10 +55,10 @@ afterEach(() => {
 describe("mode tabs", () => {
   it("starts on Play and shows exactly one panel at a time", () => {
     const tabs = [...container.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Spiel", "Bots", "Lernen", "Zucht", "Replay", "Technik"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Game", "Bots", "Learn", "Evolve", "Replay", "Tech"]);
     expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
     expect(panel("play").hidden).toBe(false);
-    openTab("Lernen");
+    openTab("Learn");
     expect(panel("play").hidden).toBe(true);
     expect(panel("learn").hidden).toBe(false);
     expect(tabs[2]!.getAttribute("aria-selected")).toBe("true");
@@ -62,7 +69,7 @@ describe("mode tabs", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     act(() => toggle.click());
     expect(container.querySelector<HTMLElement>("#side-body")!.hidden).toBe(true);
-    expect(toggle.getAttribute("aria-label")).toBe("Menü öffnen");
+    expect(toggle.getAttribute("aria-label")).toBe("Open menu");
     act(() => toggle.click());
     expect(container.querySelector<HTMLElement>("#side-body")!.hidden).toBe(false);
   });
@@ -81,10 +88,10 @@ describe("mode tabs", () => {
       opponent.dispatchEvent(new Event("change", { bubbles: true }));
     });
     const seats = () => [...container.querySelectorAll(".seat strong")].map((seat) => seat.textContent);
-    expect(seats()).toEqual(["S0 YOU (D)", "S1 ANGRIFFIG"]);
+    expect(seats()).toEqual(["S0 YOU (D)", "S1 AGGRESSIVE"]);
     act(() => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     expect(seats()).toEqual(["S0 SEAT 0 (D)", "S1 SEAT 1"]);
-    expect(container.textContent).toContain("Du spielst alle Plätze selbst");
+    expect(container.textContent).toContain("You play every seat yourself");
   });
 });
 
@@ -95,7 +102,7 @@ describe("hidden cards", () => {
     expect(hidden(0)).toBe(0);
     expect(hidden(1)).toBe(2);
     const showAll = [...panel("dev").querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-      .find((input) => input.parentElement?.textContent?.includes("Alle Karten zeigen"))!;
+      .find((input) => input.parentElement?.textContent?.includes("Show all cards"))!;
     act(() => showAll.click());
     expect(hidden(1)).toBe(0);
     act(() => showAll.click());
@@ -143,12 +150,12 @@ describe("replay tab", () => {
     expect(liveStreet).toBe("flop");
     openTab("Replay");
     expect(container.querySelector(".hud")!.textContent).toContain("REPLAY");
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Zum Anfang"]')!.click());
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="To the start"]')!.click());
     expect(container.querySelector(".street")).toBeNull();
-    expect(panel("replay").textContent).toContain("Hand hat begonnen");
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Einen Schritt vor"]')!.click());
+    expect(panel("replay").textContent).toContain("The hand started");
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="One step forward"]')!.click());
     expect(panel("replay").textContent).toContain("button: call 1");
-    openTab("Spiel");
+    openTab("Game");
     expect(container.querySelector(".street")!.textContent).toBe(liveStreet);
     expect(container.querySelector(".hud")!.textContent).toContain("LIVE");
   });
@@ -158,14 +165,14 @@ describe("replay tab", () => {
     act(() => button("call 1").click());
     openTab("Replay");
     act(() => button("16x").click());
-    act(() => button("Abspielen").click());
+    act(() => button("Play").click());
     expect(container.querySelector(".street")).toBeNull();
     expect(button("Pause")).toBeTruthy();
     // 16x = one event every 62.5 ms; step so React can schedule each next tick.
     for (let tick = 0; tick < 10; tick += 1) act(() => { vi.advanceTimersByTime(100); });
-    expect(button("Abspielen")).toBeTruthy();
+    expect(button("Play")).toBeTruthy();
     expect(container.querySelector(".street")!.textContent).toBe("flop");
-    expect(container.querySelector('[aria-label="Zum Ende"]')!.hasAttribute("disabled")).toBe(true);
+    expect(container.querySelector('[aria-label="To the end"]')!.hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -173,38 +180,75 @@ describe("lab tabs", () => {
   it("sends a seeded bot comparison to a worker and shows the result", () => {
     vi.stubGlobal("Worker", MockWorker);
     openTab("Bots");
-    act(() => button("Vergleich starten").click());
+    act(() => button("Start comparison").click());
     const request = MockWorker.latest.postMessage.mock.calls[0]![0];
     expect(request).toEqual({
       kind: "matchup", botA: { id: "probability" }, botB: { id: "check-call" }, deals: 1_000, seed: 42
     });
-    expect(button("Abbrechen", panel("bots"))).toBeTruthy();
+    expect(button("Cancel", panel("bots"))).toBeTruthy();
     const result = runMatchupLab({ ...request, deals: 20 });
     act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
     expect(MockWorker.latest.terminated).toBe(true);
-    expect(panel("bots").querySelector('[aria-label="Bot comparison result"]')?.textContent).toContain("Rechner");
+    expect(panel("bots").querySelector('[aria-label="Bot comparison result"]')?.textContent).toContain("Calculator");
   });
 
   it("shows worker errors as alerts", () => {
     vi.stubGlobal("Worker", MockWorker);
-    openTab("Lernen");
-    act(() => button("Trainieren").click());
+    openTab("Learn");
+    act(() => button("Train").click());
     act(() => MockWorker.latest.onmessage?.({ data: { ok: false, error: "iterations must be a whole number" } } as MessageEvent));
     expect(panel("learn").querySelector('[role="alert"]')?.textContent).toContain("iterations must be");
   });
 
   it("marks kept and eliminated bots, then lets you play the champion", () => {
     vi.stubGlobal("Worker", MockWorker);
-    openTab("Zucht");
-    act(() => button("Zucht starten").click());
+    openTab("Evolve");
+    act(() => button("Start breeding").click());
     const request = MockWorker.latest.postMessage.mock.calls[0]![0];
     expect(request).toMatchObject({ kind: "evolve", generations: 4, eliteCount: 2, seed: 42 });
     const result = runEvolveLab({ ...request, generations: 1, dealsPerMatchup: 10 });
     act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
     expect(panel("evolve").querySelectorAll("tr.kept")).toHaveLength(2);
     expect(panel("evolve").querySelectorAll("tr.eliminated")).toHaveLength(1);
-    act(() => button("Gegen den Champion spielen").click());
+    act(() => button("Play against the champion").click());
     expect(panel("play").hidden).toBe(false);
-    expect(container.querySelector(".seat-1 strong")!.textContent).toBe(`S1 GEZÜCHTET ${result.champion.id.toUpperCase()}`);
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe(`S1 EVOLVED ${result.champion.id.toUpperCase()}`);
+  });
+});
+
+describe("languages", () => {
+  const langButton = (name: string) => container.querySelector<HTMLButtonElement>(`.lang-switch [aria-label="${name}"]`)!;
+
+  it("switches every part of the page between English, German, French and Italian", () => {
+    expect(document.documentElement.lang).toBe("en");
+    act(() => langButton("Deutsch").click());
+    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent))
+      .toEqual(["Spiel", "Bots", "Lernen", "Zucht", "Replay", "Technik"]);
+    expect(container.querySelector(".board-empty")!.textContent).toBe("Noch keine gemeinsamen Karten");
+    expect(button("Neue Hand", panel("play"))).toBeTruthy();
+    expect(document.documentElement.lang).toBe("de");
+    expect(langButton("Deutsch").getAttribute("aria-pressed")).toBe("true");
+
+    act(() => langButton("Français").click());
+    expect(container.querySelector(".hud")!.textContent).toContain("MAIN 000042");
+    expect(container.querySelector(".seat-0 strong")!.textContent).toBe("S0 TOI (D)");
+
+    act(() => langButton("Italiano").click());
+    expect(container.querySelector(".pot-label")!.textContent).toBe("Piatto");
+    expect(panel("play").textContent).toContain("Come si gioca");
+  });
+
+  it("remembers the chosen language for the next visit", () => {
+    act(() => langButton("Italiano").click());
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+    expect(container.querySelector('[role="tab"]')!.textContent).toBe("Gioco");
+  });
+
+  it("picks the first supported browser language, English otherwise", () => {
+    expect(detectLang(["fr-CH", "de"])).toBe("fr");
+    expect(detectLang(["es-ES", "it-IT"])).toBe("it");
+    expect(detectLang(["ja"])).toBe("en");
   });
 });

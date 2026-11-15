@@ -1,10 +1,11 @@
 import type { EvolutionStep, EvolvedGenome } from "@ai-poker/evolution";
-import { describeGenome } from "../bots.js";
-import { NumberInput, SEED_LIMITS, formatNumber, useNumberField } from "../fields.js";
+import { NumberInput, SEED_LIMITS, useNumberField } from "../fields.js";
+import { useI18n } from "../i18n.js";
 import { LAB_LIMITS, type EvolveLabResult } from "../lab.js";
 import { useLabJob } from "../useLabJob.js";
 
 export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champion: EvolvedGenome) => void }>) {
+  const t = useI18n();
   const generations = useNumberField(4, LAB_LIMITS.evolveGenerations);
   const elite = useNumberField(2, LAB_LIMITS.evolveEliteCount);
   const children = useNumberField(2, LAB_LIMITS.evolveChildrenPerParent);
@@ -18,18 +19,15 @@ export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champi
   return (
     <div className="panel-stack">
       <section className="panel-section">
-        <h2>Bots züchten</h2>
-        <p className="note">
-          Wie in der Natur: Alle Bots spielen gegeneinander. Die besten überleben, die anderen fliegen raus.
-          Jeder Überlebende bekommt Kinder, die ein bisschen anders spielen. Am Schluss wird der Champion mit neuen Karten getestet, damit es fair ist.
-        </p>
+        <h2>{t.evolveTitle}</h2>
+        <p className="note">{t.evolveIntro}</p>
         <div className="field-grid">
-          <NumberInput label="Generationen" field={generations} />
-          <NumberInput label="Überlebende" field={elite} />
-          <NumberInput label="Kinder pro Bot" field={children} />
-          <NumberInput label="Runden pro Duell" field={deals} />
-          <NumberInput label="Veränderung" field={mutation} />
-          <NumberInput label="Startzahl" field={seed} />
+          <NumberInput label={t.generations} field={generations} />
+          <NumberInput label={t.survivors} field={elite} />
+          <NumberInput label={t.childrenPerBot} field={children} />
+          <NumberInput label={t.roundsPerDuel} field={deals} />
+          <NumberInput label={t.mutation} field={mutation} />
+          <NumberInput label={t.startNumber} field={seed} />
         </div>
         <div className="action-row">
           <button disabled={!valid || job.state.status === "running"} onClick={() => job.run({
@@ -40,10 +38,10 @@ export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champi
             dealsPerMatchup: deals.value,
             mutationRate: mutation.value,
             seed: seed.value
-          })}>Zucht starten</button>
-          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Abbrechen</button>}
+          })}>{t.startEvolve}</button>
+          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>{t.cancel}</button>}
         </div>
-        {job.state.status === "running" && <p className="note" aria-live="polite">Turniere laufen im Hintergrund …</p>}
+        {job.state.status === "running" && <p className="note" aria-live="polite">{t.tournamentsBackground}</p>}
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
       </section>
       {result && <EvolveResult result={result} onPlayChampion={onPlayChampion} />}
@@ -55,14 +53,15 @@ function EvolveResult({ result, onPlayChampion }: Readonly<{
   result: EvolveLabResult;
   onPlayChampion: (champion: EvolvedGenome) => void;
 }>) {
+  const t = useI18n();
   const { champion, evolution } = result;
   return (
     <>
       <section className="panel-section champion" aria-label="Champion">
-        <h2>Champion: {champion.id}</h2>
-        <p className="note">{describeGenome(champion.genome)} · geboren in Generation {champion.generation}{champion.parentId ? `, Elternteil ${champion.parentId}` : ""}</p>
-        <p className="note">Startzahl {evolution.seed}. Gleiche Einstellungen ergeben immer den gleichen Champion.</p>
-        <button onClick={() => onPlayChampion(champion)}>Gegen den Champion spielen</button>
+        <h2>{t.champion(champion.id)}</h2>
+        <p className="note">{t.describeGenome(champion.genome)} · {t.bornIn(champion.generation, champion.parentId)}</p>
+        <p className="note">{t.championSeed(evolution.seed)}</p>
+        <button onClick={() => onPlayChampion(champion)}>{t.playChampion}</button>
       </section>
       {evolution.steps.map((step) => <GenerationCard key={step.generation} step={step} />)}
     </>
@@ -70,25 +69,26 @@ function EvolveResult({ result, onPlayChampion }: Readonly<{
 }
 
 function GenerationCard({ step }: Readonly<{ step: EvolutionStep }>) {
+  const t = useI18n();
   const kept = new Set(step.selectedParents.map((parent) => parent.id));
   const genomes = new Map(step.population.map((genome) => [genome.id, genome]));
   const standings = [...step.tournament.standings].sort((a, b) => b.netChips - a.netChips);
   return (
     <section className="panel-section" aria-label={`Generation ${step.generation}`}>
-      <h2>Generation {step.generation}</h2>
+      <h2>{t.generation(step.generation)}</h2>
       <div className="table-scroll">
         <table>
-          <thead><tr><th>Bot</th><th>Chips</th><th>± Unsicherheit</th><th>Ergebnis</th></tr></thead>
+          <thead><tr><th>{t.colBot}</th><th>{t.colChips}</th><th>{t.colUncertainty}</th><th>{t.colResult}</th></tr></thead>
           <tbody>
             {standings.map((standing) => {
               const survived = kept.has(standing.name);
               const genome = genomes.get(standing.name);
               return (
                 <tr key={standing.name} className={survived ? "kept" : "eliminated"}>
-                  <td title={genome ? describeGenome(genome.genome) : undefined}>{standing.name}</td>
-                  <td>{standing.netChips.toLocaleString()}</td>
-                  <td>{formatNumber((standing.confidence95Upper - standing.confidence95Lower) / 2, 0)}</td>
-                  <td>{survived ? "BLEIBT" : "RAUS"}</td>
+                  <td title={genome ? t.describeGenome(genome.genome) : undefined}>{standing.name}</td>
+                  <td>{t.num(standing.netChips)}</td>
+                  <td>{t.num((standing.confidence95Upper - standing.confidence95Lower) / 2, 0)}</td>
+                  <td>{survived ? t.stays : t.out}</td>
                 </tr>
               );
             })}
@@ -96,7 +96,7 @@ function GenerationCard({ step }: Readonly<{ step: EvolutionStep }>) {
         </table>
       </div>
       <p className="note">
-        Neue Kinder: {step.nextGeneration.children.map((child) => `${child.id} (von ${child.parentId})`).join(", ")}
+        {t.newChildren(step.nextGeneration.children.map((child) => t.childOf(child.id, child.parentId ?? "")).join(", "))}
       </p>
     </section>
   );

@@ -342,9 +342,10 @@ button.next-hand { --btn: var(--card-red); --btn-ink: var(--yellow); }
 .result-banner p { font-size: 1.15rem; }
 
 /* ---------- Tabs ---------- */
-.tabs { display: grid; grid-template-columns: repeat(6, 1fr); position: sticky; top: 0; background: var(--ink); z-index: 1; border-bottom: 2px solid var(--panel-line); }
+/* Tabs share the row by word length and wrap to a second row if a language needs it. */
+.tabs { display: flex; flex-wrap: wrap; position: sticky; top: 0; background: var(--ink); z-index: 1; border-bottom: 2px solid var(--panel-line); }
 .tab {
-  border: 0; border-right: 2px solid var(--panel-line); padding: 12px 2px; box-shadow: none;
+  flex: 1 1 auto; border: 0; border-right: 2px solid var(--panel-line); padding: 12px 5px; box-shadow: none;
   background: var(--ink); color: var(--muted); font-size: .45rem; letter-spacing: .04em;
 }
 .tab:last-child { border-right: 0; }
@@ -415,3 +416,12 @@ tr.kept td:last-child { color: var(--green); }
 .bars li { display: grid; grid-template-columns: 64px 1fr 56px; gap: 8px; align-items: center; }
 .bar { height: 12px; background: var(--ink); border: 2px solid var(--panel-line); }
 .bar span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--yellow) 0 6px, #c89a00 6px 8px); }
+
+/* ---------- Language switch ---------- */
+.lang-switch { display: flex; gap: 4px; margin-left: auto; }
+.lang-switch .lang {
+  --btn: var(--panel-2); --btn-ink: var(--muted);
+  padding: 5px 7px; font-size: .45rem; letter-spacing: .08em;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .12), inset -2px -2px 0 rgba(0, 0, 0, .35), 0 3px 0 #000;
+}
+.lang-switch .lang.on { --btn: var(--yellow); --btn-ink: var(--ink); }

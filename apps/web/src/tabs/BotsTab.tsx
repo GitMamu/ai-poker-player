@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { BotInfo, BotRef } from "../bots.js";
-import { NumberInput, SEED_LIMITS, formatNumber, percent, useNumberField } from "../fields.js";
+import { NumberInput, SEED_LIMITS, percent, useNumberField } from "../fields.js";
+import { useI18n } from "../i18n.js";
 import { LAB_LIMITS, type MatchupLabResult } from "../lab.js";
 import { useLabJob } from "../useLabJob.js";
 
@@ -8,6 +9,7 @@ export function BotsTab({ bots, toRef }: Readonly<{
   bots: readonly BotInfo[];
   toRef: (id: string) => BotRef;
 }>) {
+  const t = useI18n();
   const [botA, setBotA] = useState("probability");
   const [botB, setBotB] = useState("check-call");
   const deals = useNumberField(1_000, LAB_LIMITS.matchupDeals);
@@ -19,39 +21,39 @@ export function BotsTab({ bots, toRef }: Readonly<{
   return (
     <div className="panel-stack">
       <section className="panel-section">
-        <h2>Die Computer-Gegner</h2>
+        <h2>{t.botsTitle}</h2>
         <ul className="bot-list">
-          {bots.map((bot) => <li key={bot.id}><strong>{bot.label}</strong> <span className="note">{bot.description}</span></li>)}
+          {bots.map((bot) => <li key={bot.id}><strong>{t.botLabel(bot.id)}</strong> <span className="note">{bot.genome ? t.evolvedDescription(t.describeGenome(bot.genome)) : t.botDescription(bot.id)}</span></li>)}
         </ul>
-        <p className="note">Deinen Gegner am Tisch wählst du im Tab «Spiel».</p>
+        <p className="note">{t.botsPickNote}</p>
       </section>
 
       <section className="panel-section">
-        <h2>Zwei Bots vergleichen</h2>
-        <p className="note">Jede Runde wird zweimal gespielt, mit getauschten Plätzen. So zählt Kartenglück fast nicht.</p>
+        <h2>{t.compareTitle}</h2>
+        <p className="note">{t.compareNote}</p>
         <div className="field-grid">
           <label className="field">
             <span>Bot A</span>
             <select value={botA} onChange={(event) => setBotA(event.target.value)}>
-              {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.label}</option>)}
+              {bots.map((bot) => <option key={bot.id} value={bot.id}>{t.botLabel(bot.id)}</option>)}
             </select>
           </label>
           <label className="field">
             <span>Bot B</span>
             <select value={botB} onChange={(event) => setBotB(event.target.value)}>
-              {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.label}</option>)}
+              {bots.map((bot) => <option key={bot.id} value={bot.id}>{t.botLabel(bot.id)}</option>)}
             </select>
           </label>
-          <NumberInput label="Runden" field={deals} />
-          <NumberInput label="Startzahl" field={seed} />
+          <NumberInput label={t.rounds} field={deals} />
+          <NumberInput label={t.startNumber} field={seed} />
         </div>
         <div className="action-row">
           <button disabled={!valid || job.state.status === "running"} onClick={() => job.run({
             kind: "matchup", botA: toRef(botA), botB: toRef(botB), deals: deals.value, seed: seed.value
-          })}>Vergleich starten</button>
-          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Abbrechen</button>}
+          })}>{t.startCompare}</button>
+          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>{t.cancel}</button>}
         </div>
-        {job.state.status === "running" && <p className="note" aria-live="polite">Läuft im Hintergrund …</p>}
+        {job.state.status === "running" && <p className="note" aria-live="polite">{t.runningBackground}</p>}
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
         {result && <MatchupResult result={result} />}
       </section>
@@ -60,10 +62,12 @@ export function BotsTab({ bots, toRef }: Readonly<{
 }
 
 function MatchupResult({ result }: Readonly<{ result: MatchupLabResult }>) {
-  const { evaluation: e, labelA, labelB } = result;
+  const t = useI18n();
+  const { evaluation: e } = result;
+  const labelA = t.botLabel(result.request.botA.id);
+  const labelB = t.botLabel(result.request.botB.id);
   const [low, high] = e.confidence95AgentANetChipsPerDeal;
-  const verdict = low > 0 ? `${labelA} ist besser.` : high < 0 ? `${labelB} ist besser.`
-    : "Kein klarer Sieger. Probier es mit mehr Runden.";
+  const verdict = low > 0 ? t.isBetter(labelA) : high < 0 ? t.isBetter(labelB) : t.noClearWinner;
   const rows = [
     { label: labelA, net: e.agentANetChips, wins: e.agentAWins, telemetry: e.agentATelemetry },
     { label: labelB, net: e.agentBNetChips, wins: e.agentBWins, telemetry: e.agentBTelemetry }
@@ -72,18 +76,18 @@ function MatchupResult({ result }: Readonly<{ result: MatchupLabResult }>) {
     <div className="result" aria-label="Bot comparison result">
       <p><strong>{verdict}</strong></p>
       <p className="note">
-        {e.deals.toLocaleString()} Runden · {e.mirroredHands.toLocaleString()} Hände · Startzahl {e.seed} · unentschieden {e.ties.toLocaleString()}
+        {t.matchupSummary(t.num(e.deals), t.num(e.mirroredHands), e.seed, t.num(e.ties))}
       </p>
-      <p>{labelA} gewinnt pro Runde im Schnitt {formatNumber(e.meanAgentANetChipsPerDeal)} Chips (ziemlich sicher zwischen {formatNumber(low)} und {formatNumber(high)}).</p>
+      <p>{t.matchupMean(labelA, t.num(e.meanAgentANetChipsPerDeal, 2), t.num(low, 2), t.num(high, 2))}</p>
       <div className="table-scroll">
         <table>
-          <thead><tr><th>Bot</th><th>Chips</th><th>Gewonnen</th><th>Fold</th><th>Check</th><th>Call</th><th>Raise</th></tr></thead>
+          <thead><tr><th>{t.colBot}</th><th>{t.colChips}</th><th>{t.colWon}</th><th>Fold</th><th>Check</th><th>Call</th><th>Raise</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.label}>
                 <td>{row.label}</td>
-                <td>{row.net.toLocaleString()}</td>
-                <td>{row.wins.toLocaleString()}</td>
+                <td>{t.num(row.net)}</td>
+                <td>{t.num(row.wins)}</td>
                 <td>{percent(row.telemetry.folds, row.telemetry.decisions)}</td>
                 <td>{percent(row.telemetry.checks, row.telemetry.decisions)}</td>
                 <td>{percent(row.telemetry.calls, row.telemetry.decisions)}</td>

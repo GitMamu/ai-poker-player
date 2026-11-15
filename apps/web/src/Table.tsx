@@ -1,4 +1,5 @@
 import { cardLabel, type Card, type GameEvent, type GameState } from "@ai-poker/poker-engine";
+import { useI18n } from "./i18n.js";
 
 /** 9x9 pixel bitmaps for the suits, drawn as crisp SVG squares. */
 const SUIT_PIXELS: Record<Card["suit"], readonly string[]> = {
@@ -99,7 +100,8 @@ function seatPosition(index: number, count: number) {
 }
 
 export function HiddenCard() {
-  return <span className="card back" role="img" aria-label="Hidden card" />;
+  const t = useI18n();
+  return <span className="card back" role="img" aria-label={t.hiddenCard} />;
 }
 
 /** Seven-segment style counter: unused leading digits glow faintly, like an arcade LED. */
@@ -128,13 +130,14 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
   mode: "live" | "replay";
   seed: number;
 }>) {
+  const t = useI18n();
   const actions = lastActions(history);
   const handOver = game.street === "showdown";
   return (
-    <section className="table-area" aria-label="Poker table">
+    <section className="table-area" aria-label={t.pokerTable}>
       <div className="hud">
-        <span className="hud-mode">{mode === "replay" ? "REPLAY" : "LIVE"}</span>
-        <span>HAND {String(seed).padStart(6, "0")} · BLINDS {game.bigBlind / 2}/{game.bigBlind}</span>
+        <span className="hud-mode">{mode === "replay" ? t.replayMode : t.live}</span>
+        <span>{t.hand} {String(seed).padStart(6, "0")} · {t.blinds} {game.bigBlind / 2}/{game.bigBlind}</span>
         {game.street !== "preflop" && <span className="hud-street">{game.street}</span>}
       </div>
       <div className="table-wrap">
@@ -150,22 +153,22 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
                 ? <PlayingCard card={card} key={cardLabel(card)} />
                 : <HiddenCard key={cardLabel(card)} />)}</div>
               <strong>S{index} {seatNames[index]}{index === game.button ? " (D)" : ""}</strong>
-              <span className="seat-stack">{player.stack.toLocaleString()} · in {player.committed}</span>
+              <span className="seat-stack">{t.num(player.stack)} · in {player.committed}</span>
               <span className="seat-bar" aria-hidden="true" />
               <span className={`seat-status tone-${statusTone(status)}`}>{status}</span>
             </div>
           );
         })}
         <div className="center">
-          <div className="board" aria-label="Community cards">
+          <div className="board" aria-label={t.communityCards}>
             {game.board.length === 0
-              ? <span className="board-empty">No community cards yet</span>
+              ? <span className="board-empty">{t.noCommunity}</span>
               : game.board.map((card) => <PlayingCard card={card} key={cardLabel(card)} />)}
             {Array.from({ length: game.board.length === 0 ? 0 : 5 - game.board.length }, (_, slot) =>
               <span className="card slot" aria-hidden="true" key={`slot-${slot}`} />)}
           </div>
-          <strong className="pot" aria-label={`Pot ${game.pot.toLocaleString()}`}>
-            <span className="pot-label">Pot</span>
+          <strong className="pot" aria-label={`${t.pot} ${t.num(game.pot)}`}>
+            <span className="pot-label">{t.pot}</span>
             <LedCounter value={game.pot} />
           </strong>
           {game.street !== "preflop" && <span className="street">{game.street}</span>}

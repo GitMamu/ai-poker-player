@@ -54,7 +54,7 @@ describe("replay import", () => {
       event("action", { playerId: "button", action: { type: "fold" } })
     ]);
     editReplay(stream);
-    act(() => button("Laden").click());
+    act(() => button("Load").click());
     expect(container.querySelector('[aria-label="Settlement"]')).not.toBeNull();
     expect(container.textContent).toContain("Hand complete");
     expect(container.textContent).not.toContain("Current player:");
@@ -64,12 +64,12 @@ describe("replay import", () => {
   it("preserves invalid input and announces an error until the input is edited", () => {
     const invalid = '{"eventSchemaVersion":1,';
     const textarea = editReplay(invalid);
-    act(() => button("Laden").click());
+    act(() => button("Load").click());
 
     expect(textarea.value).toBe(invalid);
     expect(textarea.getAttribute("aria-invalid")).toBe("true");
     const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Text ungültig:");
+    expect(alert?.textContent).toContain("Invalid text:");
     expect(textarea.getAttribute("aria-describedby")).toBe(alert?.id);
     expect(container.querySelectorAll(".seat")).toHaveLength(2);
 
@@ -78,7 +78,7 @@ describe("replay import", () => {
     expect(textarea.getAttribute("aria-invalid")).toBe("false");
 
     editReplay(serializeEvents([event("hand-started", { seed: 5, seatCount: 2 })]));
-    act(() => button("Laden").click());
+    act(() => button("Load").click());
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(container.querySelector('#seed-input')?.getAttribute("value")).toBe("5");
   });
@@ -86,7 +86,7 @@ describe("replay import", () => {
   it("updates the seed and seat controls so reset reproduces the imported hand", () => {
     const stream = serializeEvents([event("hand-started", { seed: 123, seatCount: 4 })]);
     editReplay(stream);
-    act(() => button("Laden").click());
+    act(() => button("Load").click());
 
     expect(container.querySelector('#seed-input')?.getAttribute("value")).toBe("123");
     expect(container.querySelector("select")?.value).toBe("4");
@@ -102,7 +102,7 @@ describe("replay import", () => {
   it("keeps an imported hand paused when the bot setting changes", () => {
     const stream = serializeEvents([event("hand-started", { seed: 123, seatCount: 4 })]);
     editReplay(stream);
-    act(() => button("Laden").click());
+    act(() => button("Load").click());
     const history = container.querySelector('[aria-label="Hand history"]')!;
     const initialHistory = history.textContent;
     const botToggle = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
@@ -143,10 +143,10 @@ describe("replay import", () => {
       ...actions.map(([playerId, action]) => event("action", { playerId, action }, version))
     ];
     editReplay(serializeEvents(entries));
-    act(() => button("Laden").click());
+    act(() => button("Load").click());
     act(() => button("Resume live play").click());
     act(() => button("check").click());
-    act(() => button("Speichern").click());
+    act(() => button("Save").click());
     const stream = deserializeEvents(container.querySelector("textarea")!.value);
     expect(stream.eventSchemaVersion).toBe(version);
     expect(stream.events.every((entry) => entry.eventSchemaVersion === version)).toBe(true);
@@ -178,9 +178,9 @@ describe("live hand progression", () => {
 
     setSeed("1.5");
     expect(seedInput.getAttribute("aria-invalid")).toBe("true");
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("ganze Zahl");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("whole number");
     expect(container.querySelector('[aria-label="Hand history"]')?.textContent).toContain('"seed":42');
-    act(() => button("Speichern").click());
+    act(() => button("Save").click());
     expect(replayEvents(deserializeEvents(container.querySelector("textarea")!.value).events).game.street)
       .toBe("preflop");
 
@@ -206,7 +206,7 @@ describe("live hand progression", () => {
     expect(container.textContent).toContain("Current player: seat-1");
     act(() => button("check").click());
     expect(container.textContent).toContain("Current player: button");
-    act(() => button("Speichern").click());
+    act(() => button("Save").click());
     const events = deserializeEvents(container.querySelector("textarea")!.value).events;
     expect(replayEvents(events).game.currentPlayer).toBe(0);
   });
@@ -218,7 +218,7 @@ describe("live hand progression", () => {
     act(() => button("check").click());
     expect(container.querySelector(".street")?.textContent).toBe("turn");
 
-    act(() => button("Speichern").click());
+    act(() => button("Save").click());
     const text = container.querySelector("textarea")!.value;
     const events = deserializeEvents(text).events;
     const replay = replayEvents(events);
@@ -236,7 +236,7 @@ describe("live hand progression", () => {
     expect(container.querySelector(".street")?.textContent).toBe("river");
     act(() => button("check").click());
     expect(container.querySelector(".street")?.textContent).toBe("showdown");
-    act(() => button("Speichern").click());
+    act(() => button("Save").click());
     const finished = deserializeEvents(container.querySelector("textarea")!.value).events;
     expect(finished.at(-1)?.type).toBe("settled");
     expect(replayEvents(finished).settlement).not.toBeNull();
@@ -257,14 +257,14 @@ describe("browser benchmark", () => {
     }
     vi.stubGlobal("Worker", MockWorker);
     try {
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       const worker = MockWorker.latest;
       expect(worker.postMessage).toHaveBeenCalledWith({ deals: 5_000, seed: 42 });
       act(() => button("Reset hand").click());
       expect(worker.terminated).toBe(true);
       act(() => worker.onmessage?.({ data: { mirroredHands: 10_000 } } as MessageEvent));
       expect(container.querySelector('[aria-label="Browser benchmark"]')).toBeNull();
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       const failedWorker = MockWorker.latest;
       act(() => failedWorker.onerror?.(new ErrorEvent("error", { message: "Calculation failed" })));
       expect(failedWorker.terminated).toBe(true);
@@ -281,9 +281,9 @@ describe("browser benchmark", () => {
       constructor() { throw new Error("Worker unavailable"); }
     });
     try {
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       expect(container.querySelector('[role="alert"]')?.textContent)
-        .toContain("Tempo-Test konnte nicht starten: Worker unavailable");
+        .toContain("Speed test could not start: Worker unavailable");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -300,9 +300,9 @@ describe("browser benchmark", () => {
     }
     vi.stubGlobal("Worker", MockWorker);
     try {
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       const first = MockWorker.latest;
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       const second = MockWorker.latest;
       expect(first.terminated).toBe(true);
       act(() => second.onmessage?.({ data: {
@@ -313,10 +313,10 @@ describe("browser benchmark", () => {
       expect(container.querySelector('[aria-label="Browser benchmark"]')?.textContent)
         .toContain("Seed: 42");
 
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       const third = MockWorker.latest;
       editReplay(serializeEvents([event("hand-started", { seed: 123, seatCount: 2 })]));
-      act(() => button("Laden").click());
+      act(() => button("Load").click());
       expect(third.terminated).toBe(true);
       expect(container.querySelector('[aria-label="Browser benchmark"]')).toBeNull();
     } finally {
@@ -334,7 +334,7 @@ describe("browser benchmark", () => {
     }
     vi.stubGlobal("Worker", MockWorker);
     try {
-      act(() => button("Tempo-Test: 10'000 Hände").click());
+      act(() => button("Speed test: 10,000 hands").click());
       expect(MockWorker.latest.terminated).toBe(true);
       expect(container.querySelector('[role="alert"]')?.textContent).toContain("Cannot send request");
     } finally {
