@@ -108,17 +108,19 @@ Bring every milestone into one page so a visitor can play, compare bots, watch l
 
 Every lab run is deterministic from an explicit seed, validated against browser-size limits, and executed in a Web Worker. No engine rules, rewards, or payouts change in this milestone; tests cover tab behavior, hidden cards, replay, and the lab runners.
 
-## Status (2026-11-08)
+## Status (2026-11-15)
 
 | Milestone | State |
 |---|---|
 | M0–M6 | Done |
-| M7: Tabbed browser lab | Done, in review on branch `web-tabbed-ui` |
+| M7: Tabbed browser lab | Done, merged into `main` |
+| Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
+| Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian, coin-machine intro |
 
 Next, in order:
 
 1. **Per-seat win chance:** show each seat's chance to win on the table. This needs a new, seeded equity calculation in a worker and its own tests; until then the UI shows no percentages.
-2. **Static hosting:** publish `apps/web/dist` (for example on GitHub Pages) with a Vite `base` path and a build-and-deploy workflow. This waits until the repository is public, and adds a license (for example MIT) so visitors may download and reuse the code.
+2. **License:** add a license (for example MIT) so visitors may download and reuse the code.
 3. **Deeper learning:** Leduc poker, a richer Hold'em learner, and evolving learned policies alongside heuristic bots.
 4. **Optional server-side training:** only if browser runs become too slow, behind a documented narrow API; a static page cannot host it.
 

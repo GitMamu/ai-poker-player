@@ -40,17 +40,25 @@ hand, a poker glossary, and examples of working with an AI coding agent.
 
 ## Using the web page
 
-The page shows a poker table with a panel of six tabs on the right. Hide the
-panel with **Hide »** and bring it back with **« Menu**.
+New visitors first see an 8-bit arcade poker machine: click the coin, it drops
+into the slot, the machine's screen deals a small table, and the view dives
+into the game. The intro plays once per browser session; **Skip »** or `Esc`
+skips it, and adding `?intro` to the address shows it again.
+
+The page then shows a poker table with a panel of six tabs on the right. Hide
+the panel with **Hide »** and bring it back with **« Menu**. The buttons at the
+top switch the language between English, German, French, and Italian; poker
+words such as fold, call, raise, flop, and river stay in English, as at real
+tables. The app remembers your choice.
 
 | Tab | What you can do |
 | --- | --- |
-| **Play** | Choose 2–8 players and an opponent bot, then use the action buttons under the table. Turn off **Play against bots** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
+| **Game** | Choose 2–8 players and an opponent bot, then use the action buttons under the table. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
 | **Bots** | See the built-in bots and compare any two on mirrored deals: net chips, deals won, a 95% range, and how often each folds, checks, calls, or raises. |
 | **Learn** | Train CFR and Q-learning on Kuhn poker, a tiny 3-card game. Watch CFR's exploitability fall, test both against a cautious opponent, and read the strategy CFR learned. |
 | **Evolve** | Run generations of heuristic bots. Each generation shows which bots were **kept** and which were **eliminated**, plus their mutated children. Then play against the champion. |
 | **Replay** | Step through the current hand or auto-play it at 1x, 4x, or 16x. Replay never changes the live hand. |
-| **Dev** | Hand seed, **Show all cards**, decision explanations, a speed benchmark, event export/import, settlement details, and the raw hand history. |
+| **Tech** | Hand seed, **Show all cards**, decision explanations, a speed test, event export/import, settlement details, and the raw hand history. |
 
 Bots, Learn, and Evolve show the seed they used and run in a background Web
 Worker, so the page stays responsive. The same settings always give the same
@@ -62,6 +70,9 @@ static host can serve.
 
 ## What works today
 
+- **Web app:** an 8-bit arcade look that fits the window on laptops and
+  desktops, a coin-machine intro, and four languages (English, German, French,
+  Italian).
 - **Poker table:** deterministic Hold'em hands with 2–8 seats, legal actions,
   community cards, side pots, hand history, and replay import/export.
 - **Simple opponents:** seeded rule-based bots (check/call, random,
@@ -78,7 +89,7 @@ static host can serve.
 
 The engine resets stacks each hand, uses fixed blinds and a three-raise cap.
 Opponents' cards stay face down until a contested showdown; the Replay tab and
-**Show all cards** on the Dev tab reveal them. New hands award odd chips
+**Show all cards** on the Tech tab reveal them. New hands award odd chips
 starting left of the button; older version 1 replays retain their original
 button-inclusive rule. Imported hands stay paused until you choose an action or
 select **Resume live play**. See [project details](docs/project-reference.md)
@@ -126,15 +137,15 @@ needed only to regenerate PokerKit verification fixtures; see the
 
 The original milestones establish a replayable poker engine, baseline agents,
 small learning examples, evolutionary tournaments, and an explanation
-foundation, and the tabbed web page brings them together in one place. Next
-steps deepen learning and evaluation without claiming a production-ready or
-strong poker player:
+foundation, and the tabbed web page brings them together in one place. All
+of these milestones are done, and the page is published on Vercel. Next steps
+deepen learning and evaluation without claiming a production-ready or strong
+poker player:
 
 - a per-seat win-chance display on the table;
-- publishing the page as a static site (for example GitHub Pages) once the
-  repository is public, with a license so others can reuse the code;
-- a richer Hold'em learner, broader opponent evaluation, and optional external
-  LLM explanations.
+- a license (for example MIT) so others may reuse the code;
+- Leduc poker, a richer Hold'em learner, broader opponent evaluation, and
+  optional external LLM explanations.
 
 Read [PLAN.md](PLAN.md) for the architecture, milestones, learning path, and
 testing strategy. [AGENTS.md](AGENTS.md) describes the repository's rules for
