@@ -115,7 +115,8 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | M0–M6 | Done |
 | M7: Tabbed browser lab | Done, merged into `main` |
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
-| Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian, coin-machine intro |
+| Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian |
+| Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 Next, in order:

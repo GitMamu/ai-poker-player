@@ -40,10 +40,13 @@ hand, a poker glossary, and examples of working with an AI coding agent.
 
 ## Using the web page
 
-New visitors first see an 8-bit arcade poker machine: click the coin, it drops
-into the slot, the machine's screen deals a small table, and the view dives
-into the game. The intro plays once per browser session; **Skip »** or `Esc`
-skips it, and adding `?intro` to the address shows it again.
+New visitors first see an 8-bit arcade poker machine. Click the coin, or drag
+it into the slot with the mouse or a finger: it turns edge-on, drops in with a
+short coin chime, the slot lights up green, the machine's screen deals a small
+table, and the view dives into the game. The machine scales to any screen, from
+phones to large monitors. The intro plays once per browser session; **Skip »**
+or `Esc` skips it, and adding `?intro` to the address shows it again. With
+reduced motion turned on in the system settings, it finishes almost at once.
 
 The page then shows a poker table with a panel of six tabs on the right. Hide
 the panel with **Hide »** and bring it back with **« Menu**. The buttons at the
@@ -79,8 +82,8 @@ static host can serve.
 ## What works today
 
 - **Web app:** an 8-bit arcade look that fits the window on laptops and
-  desktops, a coin-machine intro, and four languages (English, German, French,
-  Italian).
+  desktops, a coin-machine intro (click or drag the coin; scales to any
+  screen), and four languages (English, German, French, Italian).
 - **Odds:** the Joker helper and per-seat win chances, estimated from 3,000
   seeded simulated deals in a background Web Worker.
 - **Poker table:** deterministic Hold'em hands with 2–8 seats, legal actions,
