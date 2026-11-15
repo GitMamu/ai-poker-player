@@ -16,7 +16,7 @@ const en = {
   tabs: { play: "Game", bots: "Bots", learn: "Learn", evolve: "Evolve", replay: "Replay", dev: "Tech" },
   language: "Language",
   tagline: "Insert coin · Texas Hold'em",
-  intro: { machine: "Poker machine", insertCoin: "INSERT COIN", coin: "Insert the coin", hint: "Click the coin", credit: "CREDIT 01", opening: "OPENING TABLE…", skip: "Skip »" },
+  intro: { machine: "Poker machine", insertCoin: "INSERT COIN", coin: "Insert the coin", hint: "Click the coin or drag it into the slot", credit: "CREDIT 01", opening: "OPENING TABLE…", skip: "Skip »" },
   handNames: { "high-card": "High card", pair: "Pair", "two-pair": "Two pair", "three-of-a-kind": "Three of a kind", straight: "Straight", flush: "Flush", "full-house": "Full house", "four-of-a-kind": "Four of a kind", "straight-flush": "Straight flush" },
   seatWin: "chance to win",
   helper: {
@@ -135,7 +135,7 @@ const de: Dict = {
   tabs: { play: "Spiel", bots: "Bots", learn: "Lernen", evolve: "Zucht", replay: "Replay", dev: "Technik" },
   language: "Sprache",
   tagline: "Münze einwerfen · Texas Hold'em",
-  intro: { machine: "Poker-Automat", insertCoin: "MÜNZE EINWERFEN", coin: "Münze einwerfen", hint: "Klick auf die Münze", credit: "KREDIT 01", opening: "TISCH ÖFFNET…", skip: "Weiter »" },
+  intro: { machine: "Poker-Automat", insertCoin: "MÜNZE EINWERFEN", coin: "Münze einwerfen", hint: "Klick auf die Münze oder zieh sie in den Schlitz", credit: "KREDIT 01", opening: "TISCH ÖFFNET…", skip: "Weiter »" },
   handNames: { "high-card": "Höchste Karte", pair: "Paar", "two-pair": "Zwei Paare", "three-of-a-kind": "Drilling", straight: "Straße", flush: "Flush", "full-house": "Full House", "four-of-a-kind": "Vierling", "straight-flush": "Straight Flush" },
   seatWin: "Gewinnchance",
   helper: {
@@ -241,7 +241,7 @@ const fr: Dict = {
   tabs: { play: "Jeu", bots: "Bots", learn: "Apprendre", evolve: "Élevage", replay: "Replay", dev: "Technique" },
   language: "Langue",
   tagline: "Insérez une pièce · Texas Hold'em",
-  intro: { machine: "Machine de poker", insertCoin: "INSÉREZ PIÈCE", coin: "Insérer la pièce", hint: "Cliquez sur la pièce", credit: "CRÉDIT 01", opening: "OUVERTURE…", skip: "Passer »" },
+  intro: { machine: "Machine de poker", insertCoin: "INSÉREZ PIÈCE", coin: "Insérer la pièce", hint: "Cliquez sur la pièce ou glissez-la dans la fente", credit: "CRÉDIT 01", opening: "OUVERTURE…", skip: "Passer »" },
   handNames: { "high-card": "Carte haute", pair: "Paire", "two-pair": "Deux paires", "three-of-a-kind": "Brelan", straight: "Quinte", flush: "Couleur", "full-house": "Full", "four-of-a-kind": "Carré", "straight-flush": "Quinte flush" },
   seatWin: "chance de gagner",
   helper: {
@@ -347,7 +347,7 @@ const it: Dict = {
   tabs: { play: "Gioco", bots: "Bot", learn: "Imparare", evolve: "Selezione", replay: "Replay", dev: "Tecnica" },
   language: "Lingua",
   tagline: "Inserisci moneta · Texas Hold'em",
-  intro: { machine: "Macchina da poker", insertCoin: "INSERISCI MONETA", coin: "Inserisci la moneta", hint: "Clicca sulla moneta", credit: "CREDITO 01", opening: "APERTURA TAVOLO…", skip: "Salta »" },
+  intro: { machine: "Macchina da poker", insertCoin: "INSERISCI MONETA", coin: "Inserisci la moneta", hint: "Clicca sulla moneta o trascinala nella fessura", credit: "CREDITO 01", opening: "APERTURA TAVOLO…", skip: "Salta »" },
   handNames: { "high-card": "Carta alta", pair: "Coppia", "two-pair": "Doppia coppia", "three-of-a-kind": "Tris", straight: "Scala", flush: "Colore", "full-house": "Full", "four-of-a-kind": "Poker", "straight-flush": "Scala colore" },
   seatWin: "probabilità di vincere",
   helper: {
