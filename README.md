@@ -1,6 +1,6 @@
 # AI Poker Player
 
-A local, educational poker project for learning how a game engine, simple
+An educational poker project for learning how a game engine, simple
 opponents, reinforcement learning, and evolutionary experiments fit together.
 Play hands in your browser, replay decisions, and run repeatable experiments.
 
@@ -14,13 +14,14 @@ real-money play.
 
 The app is published online, so the link works for anyone in any browser, with
 no install. It updates automatically whenever `main` changes. To run it on your
-own computer instead, see [Get started](#get-started) below.
+own computer for development, see [Run it yourself](#run-it-yourself-for-development) below.
 
 Jump to: [what each tab does](#using-the-web-page) ·
 [the app's code](apps/web/src/App.tsx)
 
-## Get started
+## Run it yourself (for development)
 
+You only need this to change the code; to play, use the link above.
 Install Node.js 22 and npm, then open a terminal in the repository folder:
 
 ```bash
@@ -28,10 +29,9 @@ npx --yes pnpm@10.4.1 install --frozen-lockfile
 npm run dev
 ```
 
-Open the **Local** address printed in the terminal, usually
-`http://localhost:5173`. Keep the terminal open while using the app; press
-`Ctrl+C` to stop it. The first startup builds the poker engine automatically.
-Everything runs locally without an account or external service.
+Open the address printed in the terminal. Keep the terminal open while using
+the app; press `Ctrl+C` to stop it. The first startup builds the poker engine
+automatically. No account or external service is needed.
 For prerequisites and platform-specific commands, see
 [Windows, macOS, and Linux setup](docs/setup.md).
 

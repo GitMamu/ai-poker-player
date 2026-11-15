@@ -32,7 +32,8 @@ npx --yes pnpm@10.4.1 install --frozen-lockfile
 npm run dev
 ```
 
-Open the **Local** address printed in the terminal (usually `http://localhost:5173`).
+Open the address printed in the terminal. To just play, use
+[ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) instead.
 Leave the terminal running while you use the app; press `Ctrl+C` there to stop it.
 The startup command builds the poker engine automatically. No account or external
 service is needed to play locally.
