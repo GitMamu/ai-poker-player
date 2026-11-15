@@ -116,13 +116,13 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | M7: Tabbed browser lab | Done, merged into `main` |
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
 | Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian, coin-machine intro |
+| Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 Next, in order:
 
-1. **Per-seat win chance:** show each seat's chance to win on the table. This needs a new, seeded equity calculation in a worker and its own tests; until then the UI shows no percentages.
-2. **License:** add a license (for example MIT) so visitors may download and reuse the code.
-3. **Deeper learning:** Leduc poker, a richer Hold'em learner, and evolving learned policies alongside heuristic bots.
-4. **Optional server-side training:** only if browser runs become too slow, behind a documented narrow API; a static page cannot host it.
+1. **License:** add a license (for example MIT) so visitors may download and reuse the code.
+2. **Deeper learning:** Leduc poker, a richer Hold'em learner, and evolving learned policies alongside heuristic bots.
+3. **Optional server-side training:** only if browser runs become too slow, behind a documented narrow API; a static page cannot host it.
 
 ## RL and evolution design notes
 

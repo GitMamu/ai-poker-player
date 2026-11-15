@@ -51,6 +51,14 @@ top switch the language between English, German, French, and Italian; poker
 words such as fold, call, raise, flop, and river stay in English, as at real
 tables. The app remembers your choice.
 
+The **Joker** card on the left edge opens the poker helper. It shows your cards,
+the hand you have right now, your chance to win against the players still in
+the hand, how likely each hand is by the river (pair, two pair, straight, …),
+and, when you face a bet, whether calling pays off in the long run (pot odds).
+The helper only uses your own cards and the board; it never looks at other
+players' cards. With **Show all cards** on (Tech tab) or in Replay, each seat
+also shows its chance to win on the table.
+
 | Tab | What you can do |
 | --- | --- |
 | **Game** | Choose 2–8 players and an opponent bot, then use the action buttons under the table. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
@@ -73,6 +81,8 @@ static host can serve.
 - **Web app:** an 8-bit arcade look that fits the window on laptops and
   desktops, a coin-machine intro, and four languages (English, German, French,
   Italian).
+- **Odds:** the Joker helper and per-seat win chances, estimated from 3,000
+  seeded simulated deals in a background Web Worker.
 - **Poker table:** deterministic Hold'em hands with 2–8 seats, legal actions,
   community cards, side pots, hand history, and replay import/export.
 - **Simple opponents:** seeded rule-based bots (check/call, random,
@@ -142,7 +152,6 @@ of these milestones are done, and the page is published on Vercel. Next steps
 deepen learning and evaluation without claiming a production-ready or strong
 poker player:
 
-- a per-seat win-chance display on the table;
 - a license (for example MIT) so others may reuse the code;
 - Leduc poker, a richer Hold'em learner, broader opponent evaluation, and
   optional external LLM explanations.

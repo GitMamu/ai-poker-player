@@ -23,7 +23,9 @@ import { BUILT_IN_BOTS, evolvedBot, type BotInfo, type BotRef } from "./bots.js"
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
+import { Helper } from "./Helper.js";
 import { Table } from "./Table.js";
+import { useOdds } from "./useOdds.js";
 import { BotsTab } from "./tabs/BotsTab.js";
 import { EvolveTab } from "./tabs/EvolveTab.js";
 import { LearnTab } from "./tabs/LearnTab.js";
@@ -311,6 +313,11 @@ export function App() {
   const viewer = botEnabled ? 0 : shownGame.currentPlayer;
   const cardsVisible = shownGame.players.map((player, index) => showAllCards || viewingReplay || index === viewer ||
     (shownGame.street === "showdown" && contested && !player.folded));
+  // Seat win chances use real hole cards, so they appear only when every live seat is face up.
+  const allLiveVisible = shownGame.players.every((player, index) => player.folded || cardsVisible[index]);
+  const seatOdds = useOdds(allLiveVisible && contested && shownGame.street !== "showdown"
+    ? { kind: "seats" as const, input: { players: shownGame.players.map(({ holeCards, folded }) => ({ holeCards, folded })), board: shownGame.board, seed } }
+    : null);
   const yourTurn = game.street !== "showdown" && (!botEnabled || game.currentPlayer === 0);
   const seatLabel = (index: number) => `S${index} ${botEnabled ? (index === 0 ? t.you : opponentLabel) : `${t.seat} ${index}`}`;
 
@@ -329,7 +336,8 @@ export function App() {
           </div>
         </header>
         <Table game={shownGame} history={shownHistory} seatNames={seatNames} cardsVisible={cardsVisible}
-          mode={viewingReplay ? "replay" : "live"} seed={seed} />
+          mode={viewingReplay ? "replay" : "live"} seed={seed} winChances={seatOdds} />
+        <Helper game={shownGame} viewer={viewer} seed={seed} />
 
         {!viewingReplay && (
           <section className="controls play-bar" aria-label={t.yourActions}>

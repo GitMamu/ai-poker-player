@@ -425,3 +425,85 @@ tr.kept td:last-child { color: var(--green); }
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .12), inset -2px -2px 0 rgba(0, 0, 0, .35), 0 3px 0 #000;
 }
 .lang-switch .lang.on { --btn: var(--yellow); --btn-ink: var(--ink); }
+
+/* ---------- Win chance badge on each seat (only when all live cards are face up) ---------- */
+.seat-win {
+  position: absolute; top: calc(var(--u) * -1.6); right: calc(var(--u) * -1.6);
+  font-family: var(--font-pixel); font-size: max(8px, calc(var(--u) * 1.4)); line-height: 1;
+  padding: calc(var(--u) * .7) calc(var(--u) * .8); color: var(--ink); background: var(--cyan);
+  border: 3px solid var(--ink); box-shadow: 3px 3px 0 rgba(0, 0, 0, .55);
+}
+
+/* ---------- Joker helper: a card on the left edge that opens the odds panel ---------- */
+button.joker {
+  --btn: var(--cream);
+  position: fixed; left: 0; top: 50%; z-index: 60;
+  width: 64px; aspect-ratio: 5 / 7; padding: 0;
+  display: grid; place-items: center; align-content: center; gap: 4px;
+  color: var(--pink);
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 90, 40, .07) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    var(--cream);
+  border: 3px solid var(--ink); border-left: 0;
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--pink), 4px 4px 0 rgba(0, 0, 0, .55);
+  transform: translate(-4px, -50%) rotate(-4deg);
+  transition: transform .15s steps(3);
+}
+button.joker:hover:not(:disabled), button.joker.on, button.joker:focus-visible {
+  transform: translate(0, -50%) rotate(0); filter: none;
+}
+button.joker:active:not(:disabled) { transform: translate(0, calc(-50% + 3px)); }
+.joker-hat { width: 34px; height: 34px; }
+.joker-word { font-family: var(--font-pixel); font-size: 8px; letter-spacing: .08em; color: var(--card-black); }
+.joker-corner { position: absolute; top: 4px; left: 6px; font-size: 12px; color: var(--yellow); text-shadow: 1px 1px 0 var(--ink); }
+
+.helper {
+  position: fixed; left: 0; top: 0; bottom: 0; z-index: 70;
+  width: min(360px, calc(100vw - 64px)); overflow: auto; padding: 14px 16px 20px;
+  background: var(--panel);
+  border-right: var(--px) solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--panel-line), 8px 0 0 rgba(0, 0, 0, .45);
+  animation: helper-in .18s steps(4);
+}
+@keyframes helper-in { from { transform: translateX(-100%); } }
+.helper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.helper h2 { margin: 0; font-family: var(--font-pixel); font-size: .7rem; font-weight: 400; color: var(--pink); letter-spacing: .08em; text-transform: uppercase; }
+.helper h3 { margin: 12px 0 6px; font-family: var(--font-pixel); font-size: .5rem; font-weight: 400; color: var(--yellow); letter-spacing: .08em; text-transform: uppercase; }
+.helper p { margin: 6px 0; }
+.helper-close { padding: 4px 10px; font-size: .7rem; }
+.helper-cards { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.mini-row { display: flex; gap: 4px; }
+.helper .card { width: 38px; font-size: 9px; }
+.helper .corner.bottom { display: none; }
+.helper-wait { color: var(--cyan); animation: blink 1s steps(2) infinite; }
+.helper-now { font-size: 1.15rem; }
+.helper-now strong { color: var(--yellow); }
+.helper-win {
+  display: grid; gap: 4px; margin: 10px 0; padding: 10px 12px;
+  background: var(--ink); border: 2px solid var(--panel-line);
+}
+.helper-label { font-family: var(--font-pixel); font-size: .45rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.helper-big { font-family: var(--font-pixel); font-size: 1.4rem; font-weight: 400; color: var(--cyan); text-shadow: 0 0 8px rgba(79, 214, 200, .6); }
+.helper-sub { color: var(--grey); }
+.meter, .helper-chances .bar { display: block; height: 10px; background: var(--panel-2); box-shadow: inset 0 0 0 2px var(--ink); }
+.meter > span, .helper-chances .bar > span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, #2aa89c 6px 8px); }
+.helper-advice { padding: 8px 10px; border: 2px solid var(--ink); border-left-width: 6px; background: var(--panel-2); }
+.helper-advice.good { border-left-color: var(--green); }
+.helper-advice.bad { border-left-color: var(--danger); }
+.helper-advice p { margin: 2px 0; }
+.helper-chances { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.helper-chances li { display: grid; grid-template-columns: 8.5em 1fr 3.4em; align-items: center; gap: 8px; }
+.helper-chances .value { text-align: right; color: var(--cream); }
+.helper-chances li.now .name { color: var(--yellow); }
+.helper-chances li.now .name::before { content: "▶ "; }
+.helper-chances li .bar > span { background: repeating-linear-gradient(90deg, var(--pink) 0 6px, #c42c6b 6px 8px); }
+.helper-chances li.now .bar > span { background: repeating-linear-gradient(90deg, var(--yellow) 0 6px, #b88f00 6px 8px); }
+.helper-note { font-size: .9rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .helper, .helper-wait { animation: none; } button.joker { transition: none; } }
+
+/* Wide screens: the open helper pushes the app aside instead of covering the table. */
+@media (min-width: 1001px) {
+  .app:has(.helper) { padding-left: calc(min(360px, 100vw - 64px) + 16px); max-width: none; }
+}
+/* While open, the Joker rides on the panel's right edge so it can close it again. */
+button.joker.on { left: min(360px, 100vw - 64px); z-index: 75; border-left: 3px solid var(--ink); }

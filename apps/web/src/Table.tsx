@@ -121,7 +121,7 @@ function statusTone(status: string) {
   return ["fold", "check", "call", "bet", "raise", "all-in"].includes(verb) ? verb : "idle";
 }
 
-export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Readonly<{
+export function Table({ game, history, seatNames, cardsVisible, mode, seed, winChances = null }: Readonly<{
   game: GameState;
   history: readonly GameEvent[];
   seatNames: readonly string[];
@@ -129,6 +129,8 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
   cardsVisible: readonly boolean[];
   mode: "live" | "replay";
   seed: number;
+  /** Each seat's chance to win from here, shown only when every live seat's cards are face up. */
+  winChances?: readonly number[] | null;
 }>) {
   const t = useI18n();
   const actions = lastActions(history);
@@ -156,6 +158,11 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
               <span className="seat-stack">{t.num(player.stack)} · in {player.committed}</span>
               <span className="seat-bar" aria-hidden="true" />
               <span className={`seat-status tone-${statusTone(status)}`}>{status}</span>
+              {winChances && !player.folded && (
+                <span className="seat-win" aria-label={`${t.num(winChances[index]! * 100, 0)}% ${t.seatWin}`}>
+                  {t.num(winChances[index]! * 100, 0)}%
+                </span>
+              )}
             </div>
           );
         })}
