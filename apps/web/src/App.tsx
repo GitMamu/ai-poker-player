@@ -318,6 +318,7 @@ export function App() {
       <div className="stage">
         <header className="masthead">
           <h1>AI Poker</h1>
+          <p className="tagline">Insert coin · Texas Hold'em</p>
         </header>
         <Table game={shownGame} history={shownHistory} seatNames={seatNames} cardsVisible={cardsVisible}
           mode={viewingReplay ? "replay" : "live"} seed={seed} />
@@ -329,7 +330,7 @@ export function App() {
               : <p className="turn">Current player: <strong>{game.players[game.currentPlayer].id}</strong>{yourTurn ? " · your turn" : ""}</p>}
             <div className="action-row big-actions">
               {actions.map((action) => (
-                <button disabled={(botEnabled && game.currentPlayer !== 0) || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
+                <button className={`act act-${action.type}`} disabled={(botEnabled && game.currentPlayer !== 0) || Boolean(settlement)} key={`${action.type}-${action.amount ?? ""}`} onClick={() => choose(action)}>
                   {action.type}{action.amount === undefined ? "" : ` ${action.amount}`}
                 </button>
               ))}
@@ -342,7 +343,7 @@ export function App() {
               </div>
             )}
             <div className="action-row">
-              <button className={settlement ? "" : "secondary"} onClick={newHand}>New hand</button>
+              <button className={settlement ? "next-hand" : "secondary"} onClick={newHand}>New hand</button>
               <button className="secondary" onClick={() => reset(seed)}>Reset hand</button>
             </div>
           </section>

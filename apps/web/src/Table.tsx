@@ -1,13 +1,77 @@
 import { cardLabel, type Card, type GameEvent, type GameState } from "@ai-poker/poker-engine";
 
-const SUIT_SYMBOLS: Record<Card["suit"], string> = { clubs: "♣", diamonds: "♦", hearts: "♥", spades: "♠" };
+/** 9x9 pixel bitmaps for the suits, drawn as crisp SVG squares. */
+const SUIT_PIXELS: Record<Card["suit"], readonly string[]> = {
+  hearts: [
+    ".##...##.",
+    "####.####",
+    "#########",
+    "#########",
+    ".#######.",
+    "..#####..",
+    "...###...",
+    "....#....",
+    ".........",
+  ],
+  diamonds: [
+    "....#....",
+    "...###...",
+    "..#####..",
+    ".#######.",
+    "#########",
+    ".#######.",
+    "..#####..",
+    "...###...",
+    "....#....",
+  ],
+  spades: [
+    "....#....",
+    "...###...",
+    "..#####..",
+    ".#######.",
+    "#########",
+    "#########",
+    ".##.#.##.",
+    "....#....",
+    "..#####..",
+  ],
+  clubs: [
+    "...###...",
+    "..#####..",
+    "..#####..",
+    "##.###.##",
+    "#########",
+    "#########",
+    "##..#..##",
+    "....#....",
+    "..#####..",
+  ],
+};
+
+const SUIT_PATHS = Object.fromEntries(Object.entries(SUIT_PIXELS).map(([suit, rows]) => [suit,
+  rows.flatMap((row, y) => [...row].map((cell, x) => cell === "#" ? `M${x} ${y}h1v1h-1z` : "")).join("")])) as Record<Card["suit"], string>;
+
+export function SuitIcon({ suit, className }: Readonly<{ suit: Card["suit"]; className?: string }>) {
+  return (
+    <svg className={className} viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+      <path d={SUIT_PATHS[suit]} fill="currentColor" />
+    </svg>
+  );
+}
+
+const COURT = new Set(["J", "Q", "K"]);
 
 export function PlayingCard({ card }: Readonly<{ card: Card }>) {
   const label = cardLabel(card);
+  const rank = label.slice(0, -1);
+  const red = card.suit === "hearts" || card.suit === "diamonds";
   return (
-    <span className="card" aria-label={label} title={label}>
-      <b aria-hidden="true">{label.slice(0, -1)}</b>
-      <span aria-hidden="true">{SUIT_SYMBOLS[card.suit]}</span>
+    <span className={`card face ${red ? "red" : "black"}`} aria-label={label} title={label}>
+      <span className="corner top" aria-hidden="true"><b>{rank}</b><SuitIcon suit={card.suit} /></span>
+      {COURT.has(rank)
+        ? <span className="court" aria-hidden="true"><b>{rank}</b><SuitIcon suit={card.suit} /></span>
+        : <SuitIcon suit={card.suit} className="pip" />}
+      <span className="corner bottom" aria-hidden="true"><b>{rank}</b><SuitIcon suit={card.suit} /></span>
     </span>
   );
 }
@@ -29,11 +93,30 @@ export function lastActions(history: readonly GameEvent[]): ReadonlyMap<string, 
 /** Seats sit on an ellipse, starting at the bottom (you) and going clockwise. */
 function seatPosition(index: number, count: number) {
   const angle = Math.PI / 2 + (index * 2 * Math.PI) / count;
-  return { left: `${50 + 47 * Math.cos(angle)}%`, top: `${50 + 46 * Math.sin(angle)}%` };
+  const sin = Math.sin(angle);
+  // Pull top seats up and bottom seats down so the panels hang off the rail, not over the board.
+  return { left: `${50 + 47 * Math.cos(angle)}%`, top: `${50 + 46 * sin}%`, transform: `translate(-50%, ${-50 + 38 * sin}%)` };
 }
 
 export function HiddenCard() {
   return <span className="card back" role="img" aria-label="Hidden card" />;
+}
+
+/** Seven-segment style counter: unused leading digits glow faintly, like an arcade LED. */
+export function LedCounter({ value, digits = 5, tone = "amber" }: Readonly<{ value: number; digits?: number; tone?: "amber" | "red" }>) {
+  const text = String(Math.max(0, Math.round(value)));
+  const ghost = "8".repeat(Math.max(0, digits - text.length));
+  return (
+    <span className={`led led-${tone}`} aria-hidden="true">
+      <span className="led-ghost">{ghost}</span>{text}
+    </span>
+  );
+}
+
+/** Colour tag for the latest action, like the CHECK / BET chips under each seat. */
+function statusTone(status: string) {
+  const verb = status.split(" ")[0];
+  return ["fold", "check", "call", "bet", "raise", "all-in"].includes(verb) ? verb : "idle";
 }
 
 export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Readonly<{
@@ -50,7 +133,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
   return (
     <section className="table-area" aria-label="Poker table">
       <div className="hud">
-        <span>{mode === "replay" ? "REPLAY" : "LIVE"}</span>
+        <span className="hud-mode">{mode === "replay" ? "REPLAY" : "LIVE"}</span>
         <span>HAND {String(seed).padStart(6, "0")} · BLINDS {game.bigBlind / 2}/{game.bigBlind}</span>
         {game.street !== "preflop" && <span className="hud-street">{game.street}</span>}
       </div>
@@ -66,9 +149,9 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
                 ? <PlayingCard card={card} key={cardLabel(card)} />
                 : <HiddenCard key={cardLabel(card)} />)}</div>
               <strong>S{index} {seatNames[index]}{index === game.button ? " (D)" : ""}</strong>
-              <span>{player.stack.toLocaleString()} · in {player.committed}</span>
+              <span className="seat-stack">{player.stack.toLocaleString()} · in {player.committed}</span>
               <span className="seat-bar" aria-hidden="true" />
-              <span className="seat-status">{status}</span>
+              <span className={`seat-status tone-${statusTone(status)}`}>{status}</span>
             </div>
           );
         })}
@@ -77,8 +160,13 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
             {game.board.length === 0
               ? <span className="board-empty">No community cards yet</span>
               : game.board.map((card) => <PlayingCard card={card} key={cardLabel(card)} />)}
+            {Array.from({ length: game.board.length === 0 ? 0 : 5 - game.board.length }, (_, slot) =>
+              <span className="card slot" aria-hidden="true" key={`slot-${slot}`} />)}
           </div>
-          <strong className="pot">Pot {game.pot.toLocaleString()}</strong>
+          <strong className="pot" aria-label={`Pot ${game.pot.toLocaleString()}`}>
+            <span className="pot-label">Pot</span>
+            <LedCounter value={game.pot} />
+          </strong>
           {game.street !== "preflop" && <span className="street">{game.street}</span>}
         </div>
       </div>
