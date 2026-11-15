@@ -19,16 +19,16 @@ export function BotsTab({ bots, toRef }: Readonly<{
   return (
     <div className="panel-stack">
       <section className="panel-section">
-        <h2>Bots</h2>
+        <h2>Die Computer-Gegner</h2>
         <ul className="bot-list">
           {bots.map((bot) => <li key={bot.id}><strong>{bot.label}</strong> <span className="note">{bot.description}</span></li>)}
         </ul>
-        <p className="note">Pick your table opponent on the Play tab.</p>
+        <p className="note">Deinen Gegner am Tisch wählst du im Tab «Spiel».</p>
       </section>
 
       <section className="panel-section">
-        <h2>Compare two bots</h2>
-        <p className="note">Each deal is played twice with seats swapped, so luck of the cards mostly cancels out.</p>
+        <h2>Zwei Bots vergleichen</h2>
+        <p className="note">Jede Runde wird zweimal gespielt, mit getauschten Plätzen. So zählt Kartenglück fast nicht.</p>
         <div className="field-grid">
           <label className="field">
             <span>Bot A</span>
@@ -42,16 +42,16 @@ export function BotsTab({ bots, toRef }: Readonly<{
               {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.label}</option>)}
             </select>
           </label>
-          <NumberInput label="Deals" field={deals} />
-          <NumberInput label="Seed" field={seed} />
+          <NumberInput label="Runden" field={deals} />
+          <NumberInput label="Startzahl" field={seed} />
         </div>
         <div className="action-row">
           <button disabled={!valid || job.state.status === "running"} onClick={() => job.run({
             kind: "matchup", botA: toRef(botA), botB: toRef(botB), deals: deals.value, seed: seed.value
-          })}>Run comparison</button>
-          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Cancel</button>}
+          })}>Vergleich starten</button>
+          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Abbrechen</button>}
         </div>
-        {job.state.status === "running" && <p className="note" aria-live="polite">Running in the background…</p>}
+        {job.state.status === "running" && <p className="note" aria-live="polite">Läuft im Hintergrund …</p>}
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
         {result && <MatchupResult result={result} />}
       </section>
@@ -62,8 +62,8 @@ export function BotsTab({ bots, toRef }: Readonly<{
 function MatchupResult({ result }: Readonly<{ result: MatchupLabResult }>) {
   const { evaluation: e, labelA, labelB } = result;
   const [low, high] = e.confidence95AgentANetChipsPerDeal;
-  const verdict = low > 0 ? `${labelA} is ahead.` : high < 0 ? `${labelB} is ahead.`
-    : "No clear winner: the 95% range includes 0. Try more deals.";
+  const verdict = low > 0 ? `${labelA} ist besser.` : high < 0 ? `${labelB} ist besser.`
+    : "Kein klarer Sieger. Probier es mit mehr Runden.";
   const rows = [
     { label: labelA, net: e.agentANetChips, wins: e.agentAWins, telemetry: e.agentATelemetry },
     { label: labelB, net: e.agentBNetChips, wins: e.agentBWins, telemetry: e.agentBTelemetry }
@@ -72,12 +72,12 @@ function MatchupResult({ result }: Readonly<{ result: MatchupLabResult }>) {
     <div className="result" aria-label="Bot comparison result">
       <p><strong>{verdict}</strong></p>
       <p className="note">
-        {e.deals.toLocaleString()} deals · {e.mirroredHands.toLocaleString()} hands · seed {e.seed} · ties {e.ties.toLocaleString()}
+        {e.deals.toLocaleString()} Runden · {e.mirroredHands.toLocaleString()} Hände · Startzahl {e.seed} · unentschieden {e.ties.toLocaleString()}
       </p>
-      <p>{labelA} per deal: {formatNumber(e.meanAgentANetChipsPerDeal)} chips (95% range {formatNumber(low)} to {formatNumber(high)})</p>
+      <p>{labelA} gewinnt pro Runde im Schnitt {formatNumber(e.meanAgentANetChipsPerDeal)} Chips (ziemlich sicher zwischen {formatNumber(low)} und {formatNumber(high)}).</p>
       <div className="table-scroll">
         <table>
-          <thead><tr><th>Bot</th><th>Net chips</th><th>Deals won</th><th>Fold</th><th>Check</th><th>Call</th><th>Raise</th></tr></thead>
+          <thead><tr><th>Bot</th><th>Chips</th><th>Gewonnen</th><th>Fold</th><th>Check</th><th>Call</th><th>Raise</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.label}>

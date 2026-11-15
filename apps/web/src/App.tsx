@@ -30,12 +30,12 @@ import { ReplayTab, type ReplaySpeed } from "./tabs/ReplayTab.js";
 import "./styles.css";
 
 const TABS = [
-  { id: "play", label: "Play" },
+  { id: "play", label: "Spiel" },
   { id: "bots", label: "Bots" },
-  { id: "learn", label: "Learn" },
-  { id: "evolve", label: "Evolve" },
+  { id: "learn", label: "Lernen" },
+  { id: "evolve", label: "Zucht" },
   { id: "replay", label: "Replay" },
-  { id: "dev", label: "Dev" }
+  { id: "dev", label: "Technik" }
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -111,7 +111,7 @@ export function App() {
     try {
       worker = new Worker(new URL("./simulation.worker.ts", import.meta.url), { type: "module" });
     } catch (error) {
-      setBenchmarkError(`Benchmark failed to start: ${error instanceof Error ? error.message : "Unknown error"}`);
+      setBenchmarkError(`Tempo-Test konnte nicht starten: ${error instanceof Error ? error.message : "Unbekannter Fehler"}`);
       return;
     }
     workerRef.current = worker;
@@ -122,18 +122,18 @@ export function App() {
     };
     worker.onerror = (error) => {
       if (workerRef.current !== worker) return;
-      setBenchmarkError(`Benchmark failed: ${error.message || "Worker error"}`);
+      setBenchmarkError(`Tempo-Test fehlgeschlagen: ${error.message || "Hintergrund-Fehler"}`);
       stopBenchmark();
     };
     worker.onmessageerror = () => {
       if (workerRef.current !== worker) return;
-      setBenchmarkError("Benchmark failed: could not read the worker response");
+      setBenchmarkError("Tempo-Test fehlgeschlagen: Antwort nicht lesbar");
       stopBenchmark();
     };
     try {
       worker.postMessage({ deals: 5_000, seed });
     } catch (error) {
-      setBenchmarkError(`Benchmark failed to start: ${error instanceof Error ? error.message : "Unknown error"}`);
+      setBenchmarkError(`Tempo-Test konnte nicht starten: ${error instanceof Error ? error.message : "Unbekannter Fehler"}`);
       stopBenchmark();
     }
   };
@@ -163,7 +163,7 @@ export function App() {
       setReplayError(null);
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Unknown error";
-      setReplayError(`Invalid replay: ${detail}`);
+      setReplayError(`Text ungültig: ${detail}`);
     }
   };
   const choose = (action: Action) => {
@@ -366,8 +366,8 @@ export function App() {
 
       <aside className={panelOpen ? "side" : "side collapsed"} aria-label="Side panel">
         <button className="panel-toggle" aria-expanded={panelOpen} aria-controls="side-body"
-          aria-label={panelOpen ? "Hide panel" : "Show panel"} onClick={() => setPanelOpen((open) => !open)}>
-          {panelOpen ? "Hide »" : "« Menu"}
+          aria-label={panelOpen ? "Menü zuklappen" : "Menü öffnen"} onClick={() => setPanelOpen((open) => !open)}>
+          {panelOpen ? "Zuklappen »" : "« Menü"}
         </button>
         <div id="side-body" hidden={!panelOpen}>
           <div className="tabs" role="tablist" aria-label="Modes" onKeyDown={onTabKey}>
@@ -383,16 +383,16 @@ export function App() {
           <TabPanel id="play" active={tab === "play"}>
             <div className="panel-stack">
               <section className="panel-section">
-                <h2>Game</h2>
+                <h2>Einstellungen</h2>
                 <div className="field-grid">
                   <label className="field">
-                    <span>Players</span>
+                    <span>Spieler</span>
                     <select value={seatCount} onChange={(event) => reset(seed, Number(event.target.value))}>
                       {[2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count}</option>)}
                     </select>
                   </label>
                   <label className="field">
-                    <span>Opponent</span>
+                    <span>Gegner</span>
                     <select value={opponent.id} disabled={!botEnabled} onChange={(event) => setOpponentId(event.target.value)}>
                       {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.label}</option>)}
                     </select>
@@ -400,19 +400,19 @@ export function App() {
                 </div>
                 <label className="checkbox">
                   <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
-                  Play against bots
+                  Gegen den Computer spielen
                 </label>
                 <p className="note">
-                  {botEnabled ? opponent.description : "Pass-and-play: you control every seat. Only the acting seat's cards show."}
+                  {botEnabled ? opponent.description : "Du spielst alle Plätze selbst. Man sieht nur die Karten von dem, der gerade dran ist."}
                 </p>
-                <button onClick={newHand}>New hand</button>
+                <button onClick={newHand}>Neue Hand</button>
               </section>
               <section className="panel-section">
-                <h2>How to play</h2>
+                <h2>So geht's</h2>
                 <ol className="steps">
-                  <li>When it's your turn, pick an action under the table.</li>
-                  <li>Best five-card hand wins at showdown, or be the last one in.</li>
-                  <li>Press New hand to deal again.</li>
+                  <li>Wenn du dran bist, klickst du unter dem Tisch auf einen Knopf: <b>Fold</b> = aufgeben, <b>Check</b> = abwarten, <b>Call</b> = mitgehen, <b>Raise</b> = erhöhen.</li>
+                  <li>Am Ende gewinnt, wer die besten 5 Karten hat. Oder wer als Letzter noch dabei ist.</li>
+                  <li>Mit <b>Neue Hand</b> gibt es neue Karten.</li>
                 </ol>
               </section>
             </div>
@@ -436,9 +436,9 @@ export function App() {
           <TabPanel id="dev" active={tab === "dev"}>
             <div className="panel-stack">
               <section className="panel-section">
-                <h2>Developer</h2>
+                <h2>Für Tüftler</h2>
                 <label className="field">
-                  <span>Hand seed</span>
+                  <span>Startzahl der Hand (Seed)</span>
                   <input id="seed-input" type="number" value={seedInput} aria-invalid={seedError}
                     aria-describedby={seedError ? "seed-error" : undefined} onChange={(event) => {
                       const value = event.target.value;
@@ -451,51 +451,51 @@ export function App() {
                       reset(nextSeed);
                     }} />
                 </label>
-                {seedError && <p id="seed-error" role="alert">Enter a whole number within JavaScript's safe integer range.</p>}
+                {seedError && <p id="seed-error" role="alert">Bitte eine ganze Zahl eingeben. Die gleiche Zahl gibt immer die gleichen Karten.</p>}
                 <label className="checkbox">
                   <input type="checkbox" checked={showAllCards} onChange={(event) => setShowAllCards(event.target.checked)} />
-                  Show all cards
+                  Alle Karten zeigen
                 </label>
                 <label className="checkbox">
                   <input type="checkbox" checked={explanationsEnabled} onChange={(event) => {
                     setExplanationsEnabled(event.target.checked);
                     if (!event.target.checked) setLatestExplanation(null);
                   }} />
-                  Explain decisions
+                  Züge der Bots erklären
                 </label>
-                <button className="secondary" onClick={runBenchmark}>Run 10,000-mirrored-hand worker benchmark</button>
+                <button className="secondary" onClick={runBenchmark}>Tempo-Test: 10'000 Hände</button>
                 {benchmark && (
                   <div className="result" aria-label="Browser benchmark">
                     <p>Seed: {benchmark.seed}</p>
-                    <p>{benchmark.mirroredHands.toLocaleString()} mirrored hands from {benchmark.deals.toLocaleString()} distinct deals in {benchmark.elapsedMs.toFixed(1)} ms ({Math.round(benchmark.mirroredHandsPerSecond).toLocaleString()} mirrored hands/sec).</p>
-                    <p>{benchmark.meetsTarget ? "Meets" : "Does not meet"} the configured throughput target of {benchmark.targetMirroredHandsPerSecond.toLocaleString()} mirrored hands/sec.</p>
+                    <p>{benchmark.mirroredHands.toLocaleString()} Hände ({benchmark.deals.toLocaleString()} Austeilungen, je zweimal) in {benchmark.elapsedMs.toFixed(1)} ms. Das sind {Math.round(benchmark.mirroredHandsPerSecond).toLocaleString()} Hände pro Sekunde.</p>
+                    <p>{benchmark.meetsTarget ? "Ziel erreicht" : "Ziel nicht erreicht"}: {benchmark.targetMirroredHandsPerSecond.toLocaleString()} Hände pro Sekunde.</p>
                   </div>
                 )}
                 {benchmarkError && <p role="alert">{benchmarkError}</p>}
               </section>
               <section className="panel-section" aria-label="Replay event JSON">
-                <h2>Export / import</h2>
-                <p className="note">Export the current event stream, or paste one to restore a hand.</p>
+                <h2>Speichern / Laden</h2>
+                <p className="note">Speichere diese Hand als Text. Oder füge so einen Text ein, um eine Hand zurückzuholen.</p>
                 <textarea value={eventJson} onChange={(input) => {
                   setEventJson(input.target.value);
                   setReplayError(null);
                 }} rows={5} aria-label="Replay event JSON" aria-invalid={Boolean(replayError)} aria-describedby={replayError ? "replay-error" : undefined} />
                 {replayError && <p id="replay-error" role="alert">{replayError}</p>}
                 <div className="action-row">
-                  <button className="secondary" onClick={exportEvents}>Export events</button>
-                  <button className="secondary" onClick={importEvents}>Import events</button>
+                  <button className="secondary" onClick={exportEvents}>Speichern</button>
+                  <button className="secondary" onClick={importEvents}>Laden</button>
                 </div>
               </section>
               {settlement && (
                 <section className="panel-section" aria-label="Settlement details">
-                  <h2>Settlement</h2>
-                  <p className="note">Side pots: {settlement.pots.map((pot, index) => `Pot ${index + 1}: ${pot.amount}`).join(" · ")}</p>
-                  <p className="note">Payouts: {settlement.payouts.map((amount, index) => `${game.players[index].id} ${amount}`).join(" · ")}</p>
+                  <h2>Auszahlung</h2>
+                  <p className="note">Töpfe: {settlement.pots.map((pot, index) => `Topf ${index + 1}: ${pot.amount}`).join(" · ")}</p>
+                  <p className="note">Gewinne: {settlement.payouts.map((amount, index) => `${game.players[index].id} ${amount}`).join(" · ")}</p>
                 </section>
               )}
               <section className="panel-section history-log" aria-label="Hand history">
-                <h2>Hand history</h2>
-                {history.length === 0 ? <p>No actions yet.</p> : (
+                <h2>Spielverlauf (Rohdaten)</h2>
+                {history.length === 0 ? <p>Noch keine Züge.</p> : (
                   <ol>{history.map((entry, index) => <li key={`${entry.type}-${index}`}><code>{JSON.stringify(entry)}</code></li>)}</ol>
                 )}
               </section>

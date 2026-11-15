@@ -18,18 +18,18 @@ export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champi
   return (
     <div className="panel-stack">
       <section className="panel-section">
-        <h2>Evolve bots</h2>
+        <h2>Bots züchten</h2>
         <p className="note">
-          Each generation, every bot plays every other bot. The best survive, the rest are eliminated, and each survivor
-          gets slightly mutated children. Survivors are chosen on training deals; the champion is judged on separate held-out deals.
+          Wie in der Natur: Alle Bots spielen gegeneinander. Die besten überleben, die anderen fliegen raus.
+          Jeder Überlebende bekommt Kinder, die ein bisschen anders spielen. Am Schluss wird der Champion mit neuen Karten getestet, damit es fair ist.
         </p>
         <div className="field-grid">
-          <NumberInput label="Generations" field={generations} />
-          <NumberInput label="Survivors" field={elite} />
-          <NumberInput label="Children each" field={children} />
-          <NumberInput label="Deals per match" field={deals} />
-          <NumberInput label="Mutation" field={mutation} />
-          <NumberInput label="Seed" field={seed} />
+          <NumberInput label="Generationen" field={generations} />
+          <NumberInput label="Überlebende" field={elite} />
+          <NumberInput label="Kinder pro Bot" field={children} />
+          <NumberInput label="Runden pro Duell" field={deals} />
+          <NumberInput label="Veränderung" field={mutation} />
+          <NumberInput label="Startzahl" field={seed} />
         </div>
         <div className="action-row">
           <button disabled={!valid || job.state.status === "running"} onClick={() => job.run({
@@ -40,10 +40,10 @@ export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champi
             dealsPerMatchup: deals.value,
             mutationRate: mutation.value,
             seed: seed.value
-          })}>Run evolution</button>
-          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Cancel</button>}
+          })}>Zucht starten</button>
+          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Abbrechen</button>}
         </div>
-        {job.state.status === "running" && <p className="note" aria-live="polite">Running tournaments in the background…</p>}
+        {job.state.status === "running" && <p className="note" aria-live="polite">Turniere laufen im Hintergrund …</p>}
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
       </section>
       {result && <EvolveResult result={result} onPlayChampion={onPlayChampion} />}
@@ -60,9 +60,9 @@ function EvolveResult({ result, onPlayChampion }: Readonly<{
     <>
       <section className="panel-section champion" aria-label="Champion">
         <h2>Champion: {champion.id}</h2>
-        <p className="note">{describeGenome(champion.genome)} · born in generation {champion.generation}{champion.parentId ? ` from ${champion.parentId}` : ""}</p>
-        <p className="note">Seed {evolution.seed}. The same settings always produce the same champion.</p>
-        <button onClick={() => onPlayChampion(champion)}>Play against champion</button>
+        <p className="note">{describeGenome(champion.genome)} · geboren in Generation {champion.generation}{champion.parentId ? `, Elternteil ${champion.parentId}` : ""}</p>
+        <p className="note">Startzahl {evolution.seed}. Gleiche Einstellungen ergeben immer den gleichen Champion.</p>
+        <button onClick={() => onPlayChampion(champion)}>Gegen den Champion spielen</button>
       </section>
       {evolution.steps.map((step) => <GenerationCard key={step.generation} step={step} />)}
     </>
@@ -78,7 +78,7 @@ function GenerationCard({ step }: Readonly<{ step: EvolutionStep }>) {
       <h2>Generation {step.generation}</h2>
       <div className="table-scroll">
         <table>
-          <thead><tr><th>Bot</th><th>Net chips</th><th>± 95%</th><th>Result</th></tr></thead>
+          <thead><tr><th>Bot</th><th>Chips</th><th>± Unsicherheit</th><th>Ergebnis</th></tr></thead>
           <tbody>
             {standings.map((standing) => {
               const survived = kept.has(standing.name);
@@ -88,7 +88,7 @@ function GenerationCard({ step }: Readonly<{ step: EvolutionStep }>) {
                   <td title={genome ? describeGenome(genome.genome) : undefined}>{standing.name}</td>
                   <td>{standing.netChips.toLocaleString()}</td>
                   <td>{formatNumber((standing.confidence95Upper - standing.confidence95Lower) / 2, 0)}</td>
-                  <td>{survived ? "KEPT" : "ELIMINATED"}</td>
+                  <td>{survived ? "BLEIBT" : "RAUS"}</td>
                 </tr>
               );
             })}
@@ -96,7 +96,7 @@ function GenerationCard({ step }: Readonly<{ step: EvolutionStep }>) {
         </table>
       </div>
       <p className="note">
-        New children: {step.nextGeneration.children.map((child) => `${child.id} (from ${child.parentId})`).join(", ")}
+        Neue Kinder: {step.nextGeneration.children.map((child) => `${child.id} (von ${child.parentId})`).join(", ")}
       </p>
     </section>
   );

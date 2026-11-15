@@ -4,10 +4,10 @@ import { useLabJob } from "../useLabJob.js";
 
 const KUHN_CARDS = ["J", "Q", "K"];
 const HISTORY_LABELS: Record<string, string> = {
-  "": "acts first",
-  c: "after a check",
-  b: "facing a bet",
-  cb: "checked, then facing a bet"
+  "": "ist zuerst dran",
+  c: "nach einem Check",
+  b: "Gegner hat gesetzt",
+  cb: "erst Check, dann setzt der Gegner"
 };
 
 export function LearnTab() {
@@ -21,23 +21,24 @@ export function LearnTab() {
   return (
     <div className="panel-stack">
       <section className="panel-section">
-        <h2>Watch a bot learn</h2>
+        <h2>Schau einem Bot beim Lernen zu</h2>
         <p className="note">
-          Kuhn poker is a tiny 3-card game (J, Q, K) used to show learning clearly. It is separate from the Hold'em table.
-          CFR learns by reviewing its regrets; Q-learning learns from rewards against a fixed cautious opponent.
+          Hier lernt ein Bot ein Mini-Poker mit nur 3 Karten (J, Q, K). Das hat nichts mit dem Tisch links zu tun.
+          Zwei Arten zu lernen: CFR schaut zurück und merkt sich, was es besser hätte machen sollen.
+          Q-Learning lernt durch Belohnung: gewinnen ist gut, verlieren ist schlecht.
         </p>
         <div className="field-grid">
-          <NumberInput label="Training rounds" field={iterations} />
-          <NumberInput label="Test hands" field={hands} />
-          <NumberInput label="Seed" field={seed} />
+          <NumberInput label="Übungsrunden" field={iterations} />
+          <NumberInput label="Testspiele" field={hands} />
+          <NumberInput label="Startzahl" field={seed} />
         </div>
         <div className="action-row">
           <button disabled={!valid || job.state.status === "running"} onClick={() => job.run({
             kind: "kuhn", iterations: iterations.value, evaluationHands: hands.value, seed: seed.value
-          })}>Train</button>
-          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Cancel</button>}
+          })}>Trainieren</button>
+          {job.state.status === "running" && <button className="secondary" onClick={job.cancel}>Abbrechen</button>}
         </div>
-        {job.state.status === "running" && <p className="note" aria-live="polite">Training in the background…</p>}
+        {job.state.status === "running" && <p className="note" aria-live="polite">Trainiert im Hintergrund …</p>}
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
       </section>
       {result && <KuhnResult result={result} />}
@@ -52,8 +53,8 @@ function KuhnResult({ result }: Readonly<{ result: KuhnLabResult }>) {
   return (
     <>
       <section className="panel-section" aria-label="Learning curve">
-        <h2>Learning curve (CFR)</h2>
-        <p className="note">Exploitability = how much a perfect opponent could win against it. Lower is better; 0 is unbeatable.</p>
+        <h2>Lernkurve (CFR)</h2>
+        <p className="note">Die Zahl zeigt, wie viel ein perfekter Gegner gegen den Bot gewinnen könnte. Je kleiner, desto besser. 0 heisst: nicht zu schlagen.</p>
         <ol className="bars">
           {result.checkpoints.map((point) => (
             <li key={point.iterations}>
@@ -64,19 +65,19 @@ function KuhnResult({ result }: Readonly<{ result: KuhnLabResult }>) {
           ))}
         </ol>
         <p className="note">
-          Game value for the first player: {formatNumber(result.cfrExploitability.value, 4)} (theory: {formatNumber(KUHN_GAME_VALUE, 4)}).
+          Erwarteter Gewinn für den ersten Spieler: {formatNumber(result.cfrExploitability.value, 4)} (laut Theorie: {formatNumber(KUHN_GAME_VALUE, 4)}).
         </p>
       </section>
       <section className="panel-section" aria-label="Test results">
-        <h2>Test vs cautious opponent</h2>
+        <h2>Test gegen einen vorsichtigen Gegner</h2>
         <p className="note">
-          {result.request.evaluationHands.toLocaleString()} hands as first player · training seed {result.request.seed} · test seed {result.evaluationSeed}
+          {result.request.evaluationHands.toLocaleString()} Spiele als erster Spieler · Startzahl Übung {result.request.seed} · Startzahl Test {result.evaluationSeed}
         </p>
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Policy</th><th>Chips / hand</th><th>W</th><th>L</th></tr></thead>
+            <thead><tr><th>Bot</th><th>Chips pro Spiel</th><th>Gew.</th><th>Verl.</th></tr></thead>
             <tbody>
-              {([["Untrained", untrained], ["Q-learning", qLearning], ["CFR", cfr]] as const).map(([label, value]) => (
+              {([["Ungeübt", untrained], ["Q-learning", qLearning], ["CFR", cfr]] as const).map(([label, value]) => (
                 <tr key={label}>
                   <td>{label}</td>
                   <td>{formatNumber(value.utility, 3)}</td>
@@ -87,13 +88,13 @@ function KuhnResult({ result }: Readonly<{ result: KuhnLabResult }>) {
             </tbody>
           </table>
         </div>
-        <p className="note">Beating one fixed opponent is not the same as being unbeatable — compare with exploitability above.</p>
+        <p className="note">Einen bestimmten Gegner zu schlagen heisst noch nicht, unschlagbar zu sein. Dafür zählt die Lernkurve oben.</p>
       </section>
       <section className="panel-section" aria-label="Learned strategy">
-        <h2>What CFR learned</h2>
+        <h2>Was CFR gelernt hat</h2>
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Card</th><th>Situation</th><th>Bet / call</th></tr></thead>
+            <thead><tr><th>Karte</th><th>Situation</th><th>Setzen / Mitgehen</th></tr></thead>
             <tbody>
               {strategyRows.map(([key, strategy]) => {
                 const [card, history = ""] = key.split(":");
@@ -102,7 +103,7 @@ function KuhnResult({ result }: Readonly<{ result: KuhnLabResult }>) {
                   <tr key={key}>
                     <td>{KUHN_CARDS[Number(card)] ?? card}</td>
                     <td>{HISTORY_LABELS[history] ?? history}</td>
-                    <td>{(aggressive * 100).toFixed(0)}% {history === "" || history === "c" ? "bet" : "call"}</td>
+                    <td>{(aggressive * 100).toFixed(0)}% {history === "" || history === "c" ? "setzen" : "mitgehen"}</td>
                   </tr>
                 );
               })}

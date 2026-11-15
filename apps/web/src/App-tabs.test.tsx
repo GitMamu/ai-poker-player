@@ -48,10 +48,10 @@ afterEach(() => {
 describe("mode tabs", () => {
   it("starts on Play and shows exactly one panel at a time", () => {
     const tabs = [...container.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Play", "Bots", "Learn", "Evolve", "Replay", "Dev"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Spiel", "Bots", "Lernen", "Zucht", "Replay", "Technik"]);
     expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
     expect(panel("play").hidden).toBe(false);
-    openTab("Learn");
+    openTab("Lernen");
     expect(panel("play").hidden).toBe(true);
     expect(panel("learn").hidden).toBe(false);
     expect(tabs[2]!.getAttribute("aria-selected")).toBe("true");
@@ -62,7 +62,7 @@ describe("mode tabs", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     act(() => toggle.click());
     expect(container.querySelector<HTMLElement>("#side-body")!.hidden).toBe(true);
-    expect(toggle.getAttribute("aria-label")).toBe("Show panel");
+    expect(toggle.getAttribute("aria-label")).toBe("Menü öffnen");
     act(() => toggle.click());
     expect(container.querySelector<HTMLElement>("#side-body")!.hidden).toBe(false);
   });
@@ -81,10 +81,10 @@ describe("mode tabs", () => {
       opponent.dispatchEvent(new Event("change", { bubbles: true }));
     });
     const seats = () => [...container.querySelectorAll(".seat strong")].map((seat) => seat.textContent);
-    expect(seats()).toEqual(["S0 YOU (D)", "S1 AGGRESSIVE"]);
+    expect(seats()).toEqual(["S0 YOU (D)", "S1 ANGRIFFIG"]);
     act(() => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     expect(seats()).toEqual(["S0 SEAT 0 (D)", "S1 SEAT 1"]);
-    expect(container.textContent).toContain("you control every seat");
+    expect(container.textContent).toContain("Du spielst alle Plätze selbst");
   });
 });
 
@@ -95,7 +95,7 @@ describe("hidden cards", () => {
     expect(hidden(0)).toBe(0);
     expect(hidden(1)).toBe(2);
     const showAll = [...panel("dev").querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-      .find((input) => input.parentElement?.textContent?.includes("Show all cards"))!;
+      .find((input) => input.parentElement?.textContent?.includes("Alle Karten zeigen"))!;
     act(() => showAll.click());
     expect(hidden(1)).toBe(0);
     act(() => showAll.click());
@@ -143,12 +143,12 @@ describe("replay tab", () => {
     expect(liveStreet).toBe("flop");
     openTab("Replay");
     expect(container.querySelector(".hud")!.textContent).toContain("REPLAY");
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Go to start"]')!.click());
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Zum Anfang"]')!.click());
     expect(container.querySelector(".street")).toBeNull();
-    expect(panel("replay").textContent).toContain("Hand started");
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Step forward"]')!.click());
+    expect(panel("replay").textContent).toContain("Hand hat begonnen");
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Einen Schritt vor"]')!.click());
     expect(panel("replay").textContent).toContain("button: call 1");
-    openTab("Play");
+    openTab("Spiel");
     expect(container.querySelector(".street")!.textContent).toBe(liveStreet);
     expect(container.querySelector(".hud")!.textContent).toContain("LIVE");
   });
@@ -158,14 +158,14 @@ describe("replay tab", () => {
     act(() => button("call 1").click());
     openTab("Replay");
     act(() => button("16x").click());
-    act(() => button("Auto-play").click());
+    act(() => button("Abspielen").click());
     expect(container.querySelector(".street")).toBeNull();
     expect(button("Pause")).toBeTruthy();
     // 16x = one event every 62.5 ms; step so React can schedule each next tick.
     for (let tick = 0; tick < 10; tick += 1) act(() => { vi.advanceTimersByTime(100); });
-    expect(button("Auto-play")).toBeTruthy();
+    expect(button("Abspielen")).toBeTruthy();
     expect(container.querySelector(".street")!.textContent).toBe("flop");
-    expect(container.querySelector('[aria-label="Go to end"]')!.hasAttribute("disabled")).toBe(true);
+    expect(container.querySelector('[aria-label="Zum Ende"]')!.hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -173,38 +173,38 @@ describe("lab tabs", () => {
   it("sends a seeded bot comparison to a worker and shows the result", () => {
     vi.stubGlobal("Worker", MockWorker);
     openTab("Bots");
-    act(() => button("Run comparison").click());
+    act(() => button("Vergleich starten").click());
     const request = MockWorker.latest.postMessage.mock.calls[0]![0];
     expect(request).toEqual({
       kind: "matchup", botA: { id: "probability" }, botB: { id: "check-call" }, deals: 1_000, seed: 42
     });
-    expect(button("Cancel", panel("bots"))).toBeTruthy();
+    expect(button("Abbrechen", panel("bots"))).toBeTruthy();
     const result = runMatchupLab({ ...request, deals: 20 });
     act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
     expect(MockWorker.latest.terminated).toBe(true);
-    expect(panel("bots").querySelector('[aria-label="Bot comparison result"]')?.textContent).toContain("Probability-aware");
+    expect(panel("bots").querySelector('[aria-label="Bot comparison result"]')?.textContent).toContain("Rechner");
   });
 
   it("shows worker errors as alerts", () => {
     vi.stubGlobal("Worker", MockWorker);
-    openTab("Learn");
-    act(() => button("Train").click());
+    openTab("Lernen");
+    act(() => button("Trainieren").click());
     act(() => MockWorker.latest.onmessage?.({ data: { ok: false, error: "iterations must be a whole number" } } as MessageEvent));
     expect(panel("learn").querySelector('[role="alert"]')?.textContent).toContain("iterations must be");
   });
 
   it("marks kept and eliminated bots, then lets you play the champion", () => {
     vi.stubGlobal("Worker", MockWorker);
-    openTab("Evolve");
-    act(() => button("Run evolution").click());
+    openTab("Zucht");
+    act(() => button("Zucht starten").click());
     const request = MockWorker.latest.postMessage.mock.calls[0]![0];
     expect(request).toMatchObject({ kind: "evolve", generations: 4, eliteCount: 2, seed: 42 });
     const result = runEvolveLab({ ...request, generations: 1, dealsPerMatchup: 10 });
     act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
     expect(panel("evolve").querySelectorAll("tr.kept")).toHaveLength(2);
     expect(panel("evolve").querySelectorAll("tr.eliminated")).toHaveLength(1);
-    act(() => button("Play against champion").click());
+    act(() => button("Gegen den Champion spielen").click());
     expect(panel("play").hidden).toBe(false);
-    expect(container.querySelector(".seat-1 strong")!.textContent).toBe(`S1 EVOLVED ${result.champion.id.toUpperCase()}`);
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe(`S1 GEZÜCHTET ${result.champion.id.toUpperCase()}`);
   });
 });

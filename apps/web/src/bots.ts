@@ -22,45 +22,45 @@ export type BotInfo = Readonly<{
 export const BUILT_IN_BOTS: readonly BotInfo[] = [
   {
     id: "check-call",
-    label: "Check / Call",
-    description: "Never folds or raises. Checks when it can, otherwise calls.",
+    label: "Mitgeher",
+    description: "Gibt nie auf und erhöht nie. Wartet ab, wenn es geht, sonst geht er mit.",
     agent: checkOrCallAgent
   },
   {
     id: "random",
-    label: "Random",
-    description: "Picks any legal action with equal probability.",
+    label: "Zufall",
+    description: "Wählt jeden erlaubten Zug rein zufällig.",
     agent: randomAgent
   },
   {
     id: "conservative",
-    label: "Conservative",
-    description: "Folds weak hands when facing a bet; otherwise checks or calls.",
+    label: "Vorsichtig",
+    description: "Gibt schwache Karten auf, wenn jemand setzt. Sonst wartet er ab oder geht mit.",
     agent: conservativeAgent
   },
   {
     id: "aggressive",
-    label: "Aggressive",
-    description: "Raises whenever its hand is at least medium strength.",
+    label: "Angriffig",
+    description: "Erhöht, sobald seine Karten mindestens mittelgut sind.",
     agent: aggressiveAgent
   },
   {
     id: "probability",
-    label: "Probability-aware",
-    description: "Raises strong hands, calls medium ones, folds weak ones, and bluffs 12% of the time.",
+    label: "Rechner",
+    description: "Erhöht mit starken Karten, geht mit mittleren mit, gibt schwache auf und blufft in 12 % der Fälle.",
     agent: probabilityAwareAgent
   }
 ];
 
 export function describeGenome(genome: HeuristicGenome): string {
-  return `call ≥ ${genome.callThreshold.toFixed(2)} · raise ≥ ${genome.raiseThreshold.toFixed(2)} · bluff ${(genome.bluffFrequency * 100).toFixed(0)}%`;
+  return `geht mit ab ${genome.callThreshold.toFixed(2)} · erhöht ab ${genome.raiseThreshold.toFixed(2)} · blufft ${(genome.bluffFrequency * 100).toFixed(0)} %`;
 }
 
 export function evolvedBot(id: string, genome: HeuristicGenome): BotInfo {
   return {
     id,
-    label: `Evolved ${id}`,
-    description: `Evolved heuristic bot: ${describeGenome(genome)}.`,
+    label: `Gezüchtet ${id}`,
+    description: `Gezüchteter Bot: ${describeGenome(genome)}.`,
     agent: createHeuristicAgent(genome)
   };
 }

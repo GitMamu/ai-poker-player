@@ -137,6 +137,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
         <span>HAND {String(seed).padStart(6, "0")} · BLINDS {game.bigBlind / 2}/{game.bigBlind}</span>
         {game.street !== "preflop" && <span className="hud-street">{game.street}</span>}
       </div>
+      <div className="table-wrap">
       <div className="table">
         {game.players.map((player, index) => {
           const status = player.folded ? "fold" : player.stack === 0 && !handOver ? "all-in" : actions.get(player.id) ?? "—";
@@ -169,6 +170,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed }: Re
           </strong>
           {game.street !== "preflop" && <span className="street">{game.street}</span>}
         </div>
+      </div>
       </div>
     </section>
   );
