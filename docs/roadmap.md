@@ -1,0 +1,382 @@
+# Roadmap: beyond M7
+
+This page plans the work after the tabbed browser lab ([PLAN.md](../PLAN.md),
+M0–M7, all done). It is a plan, not a promise: each phase ships on its own, and
+the order can change when something turns out to be harder than expected.
+
+**How to read it**
+
+- A **phase** is a theme that can ship on its own.
+- Every feature has a number (`1.4` = Phase 1, feature 4). Numbers are in build
+  order and are used in the [coverage checklist](#coverage-checklist).
+- Every phase has the same parts: **Goal**, **Depends on**, **Features**,
+  **Done when**.
+
+## Contents
+
+1. [Goals](#goals)
+2. [Principles for every phase](#principles-for-every-phase)
+3. [Phase map](#phase-map)
+4. [Phase 0: Baseline and housekeeping](#phase-0-baseline-and-housekeeping)
+5. [Phase 1: Product features on the current bots](#phase-1-product-features-on-the-current-bots)
+6. [Phase 2: Smarter agents and analysis](#phase-2-smarter-agents-and-analysis)
+7. [Phase 3: A learned policy network](#phase-3-a-learned-policy-network)
+8. [Phase 4: League, hall of fame, and autonomous training](#phase-4-league-hall-of-fame-and-autonomous-training)
+9. [Phase 5: Language model](#phase-5-language-model)
+10. [Phase 6: Online play and shared data](#phase-6-online-play-and-shared-data)
+11. [Decided](#decided) · [Open questions](#open-questions)
+12. [Coverage checklist](#coverage-checklist)
+
+## Goals
+
+1. **A better product:** review, coaching, stats, and daily challenges.
+2. **A stronger bot that learns:** a small learned policy that improves through
+   imitation, self-play, and league training, and only ships when it beats the
+   current champion on held-out deals.
+3. **Bots that adapt and explain:** opponents that profile the human player
+   after about ten hands, adjust, and can say why they acted.
+4. **Online play:** multiplayer tables and shared data, once the single-player
+   product is solid.
+
+This stays an educational project. Do not claim production-ready or strong
+poker play; every strength claim needs a held-out evaluation with a seed and a
+confidence interval.
+
+## Principles for every phase
+
+- **The engine stays pure.** `packages/poker-engine` keeps no DOM, React,
+  `Math.random()`, or network calls. Everything new calls the engine; the engine
+  never calls it. See [AGENTS.md](../AGENTS.md).
+- **Determinism.** Every simulation, training run, daily challenge, and bot
+  decision is reproducible from an explicit seed. A neural-network bot receives
+  its RNG state as input and returns it as output, like the existing agents, so
+  a replay always gives the same hand.
+- **Models and generated text never change game state.** A model proposes an
+  action; the engine validates it against the legal actions. Explanations, coach
+  messages, and table talk read recorded decision data and never write to it.
+- **Ship on evidence.** A new model, bot, or setting replaces the current one
+  only if it wins on held-out seeds that never influenced training or selection
+  (the M5 rule, extended). The decision and its numbers are logged.
+- **Data stays in the browser by default.** Profiles, stats, and settings live in
+  `localStorage`. Anything sent anywhere is opt-in, anonymous, and documented
+  before it is built. Stored formats are versioned, like `eventSchemaVersion`.
+- **All new machine learning is written in Python** (PyTorch and the usual
+  ecosystem), under a top-level `ml/` folder with its own pinned requirements
+  and tests. Existing TypeScript learning code (Kuhn CFR, Q-learning, evolution
+  of heuristic bots) stays as it is. Browsers load finished, exported model
+  files and never train. Python is a development tool, like the PokerKit fixture
+  generator, and is not needed to play, build, or run `npm test`.
+- **The TypeScript engine is the authority.** Python training code must agree
+  with it. Any rules logic used on the Python side is verified against fixtures
+  generated from the TypeScript engine, and every promotion decision is measured
+  in the TypeScript engine, not in Python.
+- **Secrets stay out of git.** See the secrets rules in [AGENTS.md](../AGENTS.md).
+
+## Phase map
+
+| Phase | Theme | Needs a server? | State |
+|---|---|---|---|
+| 0 | Baseline and housekeeping | No | In progress |
+| 1 | Product features on the current bots | No | **Next** |
+| 2 | Smarter agents and analysis | No | Planned |
+| 3 | A learned policy network (Python) | No (offline training) | Planned |
+| 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
+| 5 | Language model, up to 1B parameters | No (static model file) | Planned |
+| 6 | Online play and shared data | **Yes** | Planned |
+
+```text
+Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 4
+                          │          │
+                          │          └────► Phase 5
+                          └──────────────► Phase 6 (also needs Phase 1 stats and Phase 3/4 bots)
+```
+
+Phases 1–5 run entirely in the browser and deploy as static files, as today.
+Phase 6 introduces the project's first server component.
+
+---
+
+## Phase 0: Baseline and housekeeping
+
+**Goal:** record what exists, and finish the small items that should come before
+any new feature.
+
+**Depends on:** nothing.
+
+**Already built (the starting point)**
+
+| Area | What exists |
+|---|---|
+| Engine | Deterministic Texas Hold'em, 2–8 seats, side pots, three-raise cap, versioned event logs |
+| Browser | Table, replay, import/export, odds helper, four languages, arcade intro |
+| Bots | Check/call, random, conservative, aggressive, probability-aware heuristic bots |
+| Learning | Kuhn CFR and Q-learning, a Hold'em Q-learning experiment (command line) |
+| Evolution | Heads-up tournaments, top-k selection, mutation, lineage, held-out champion |
+| Explanations | A provider-neutral explanation package, no model connected |
+| Hosting | Static build on Vercel, deployed automatically from `main` |
+
+**Features**
+
+| # | Feature | Notes |
+|---|---|---|
+| 0.1 | License | For example MIT, so visitors may reuse the code. Already in PLAN.md "Next". |
+| 0.2 | Secret scan | Run `gitleaks detect` on the full history before any visibility change; rotate any key that was ever committed. |
+
+**Done when:** a license file exists and a clean `gitleaks detect` result has
+been recorded.
+
+---
+
+## Phase 1: Product features on the current bots
+
+**Goal:** make the existing app worth coming back to, with no new model.
+
+**Depends on:** Phase 0. Builds on the engine, bots, replay format, odds worker,
+and explanation package.
+
+**Features, in build order**
+
+| # | Feature | What it does | Builds on |
+|---|---|---|---|
+| 1.1 | **Hand review** | Step through any past hand with win odds at every decision and why the bot acted. | Replay tab, `replay.ts`, `odds.ts`, `packages/explanations` |
+| 1.2 | **Difficulty levels** | Pick opponents from beginner to the evolved champion. | Baseline bots, Evolve champion |
+| 1.3 | **Stats dashboard** | Your win rate, how often you fold, call, raise, and bluff, and your biggest mistakes. Local only. | Event log, `localStorage` |
+| 1.4 | **Coach mode** | After each hand, says whether you misplayed, from pot odds and equity. | Odds worker, helper |
+| 1.5 | **Opponent profile and "Exploit me" report** | After about 10 hands the bot profiles you (how often you play, raise, fold) and adjusts; a report shows what it learned. Kept in `localStorage`, no backend. | Stats (1.3), bot parameters |
+| 1.6 | **Daily challenge** | The same seeded hand (or session) for everyone, so scores compare. | Deterministic engine, seed derivation |
+| 1.7 | **Share a hand** | A link that replays one hand, with the hand encoded in the URL. No server. | Serializable replays |
+| 1.8 | **Bot builder** | Set aggression, bluff rate, and tightness, then play or test the bot against others. | Evolve genome parameters |
+| 1.9 | **Tutorial hands** | Guided hands for beginners. | Seeded hands, helper, coach (1.4) |
+| 1.10 | **Bot-vs-bot arena** | Pit the evolved champion against older bots or against CFR. | Bots tab, lab worker, Learn tab |
+| 1.11 | **Live evolution page** | Shows generations, the champion's win rate, and strategy changes as a run progresses. | Evolve tab, lab worker |
+
+**Rules for this phase**
+
+- Coach and review figures come from recorded numbers (equity, pot odds), never
+  from free-form generation.
+- The opponent profile needs a minimum sample before it changes bot behaviour,
+  and the report states how few hands it is based on.
+
+**Done when:** each feature has tests for its core logic (profile math, stats
+from a fixed event log, the daily seed being identical for everyone on a given
+date, a share-link round trip), and all features work in the deployed app.
+
+---
+
+## Phase 2: Smarter agents and analysis
+
+**Goal:** bots that think before they act, watch the player, and can justify
+what they did.
+
+**Depends on:** Phase 1 (stats and profile). All agents are pure data-in/data-out
+agents in `packages/agents`, runnable in a Web Worker.
+
+| # | Feature | What it does |
+|---|---|---|
+| 2.1 | **Strategy-search agent** | Before big decisions, simulates thousands of seeded random outcomes (Monte Carlo) with the engine to estimate odds. Has an iteration budget and a fixed seed so it stays deterministic. |
+| 2.2 | **Opponent-modelling agent** | Watches a player live and tells the bot, for example, "this player bluffs the river too often". Extends the 1.5 profile. |
+| 2.3 | **Explain agent** | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Builds on `packages/explanations`. |
+| 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. |
+| 2.5 | **Ask the coach** | A chat about a hand, with answers tied to real equity and pot-odds numbers. |
+| 2.6 | **Strategy visualiser** | Hand charts showing which hands a bot raises or folds from each position. |
+| 2.7 | **Exploitability meter** | A score for how easily a bot can be beaten, which should fall as bots improve. Exact on Kuhn first; Hold'em uses an approximation with a clearly labelled method. |
+
+**Done when:** each agent is covered by seeded tests, and the explain agent and
+the coach chat are shown to use only recorded numbers (a test that fails if an
+answer cites a figure not in the decision record).
+
+---
+
+## Phase 3: A learned policy network
+
+**Goal:** the main bot is a tiny learned network, under 20 MB, running in a
+browser worker. Training is written in Python (PyTorch) in `ml/`.
+
+**Depends on:** Phase 2 (search and critique supply data and baselines).
+
+| # | Feature | What it does |
+|---|---|---|
+| 3.1 | **Observation and action spec** | A versioned, written spec for Hold'em encoding (reusing the legal-action masking approach from `packages/rl`) that both Python and TypeScript implement, with a test that both produce identical encodings on shared fixtures. |
+| 3.2 | **Python training environment** | A fast Hold'em simulator for training, kept consistent with the TypeScript engine (see [Open questions](#open-questions)). |
+| 3.3 | **Imitation training** | Train the network to copy the best heuristic bot or a CFR-derived strategy. Gives a working baseline and checks the pipeline end to end. |
+| 3.4 | **Self-play fine-tuning** | Continue training against past champions and fixed baselines, never only against itself. |
+| 3.5 | **ONNX export and browser agent** | Export to ONNX and run it in a worker behind the same pure agent interface as every other bot. A parity test checks browser output against PyTorch on fixed inputs within a stated tolerance. |
+| 3.6 | **Promotion gate** | A new model ships only if it beats the current champion on held-out mirrored deals, measured in the TypeScript engine, with a stated confidence interval. The model file is versioned, with its training seed, data, and result recorded next to it. |
+| 3.7 | **Top difficulty level** | The shipped network becomes the strongest opponent in the app (extends 1.2). |
+
+**Done when:** the network beats the best heuristic bot on held-out deals with a
+recorded interval, loads in under the size target, and a replay of any hand
+against it is reproducible from its seed.
+
+---
+
+## Phase 4: League, hall of fame, and autonomous training
+
+**Goal:** keep improving the network without it getting stuck or regressing.
+
+**Depends on:** Phase 3.
+
+| # | Feature | What it does |
+|---|---|---|
+| 4.1 | **Hall of fame** | Keeps past champions; every new candidate is evaluated against them so strength cannot quietly regress. |
+| 4.2 | **Evolve network weights** | Agents play each other, the worst are removed, and the best survive, applied to network weights or fine-tuned copies. Kept/eliminated and lineage tracking carry over from the heuristic evolution. |
+| 4.3 | **League mode** | Agents with different styles (tight, loose, bluffer, exploiter) compete. The exploiter's job is to find weaknesses in the current champion. |
+| 4.4 | **Autonomous training loop** | A Python script runs the whole cycle (generate data, train, tournament, ship only if better) with readable logs. The tournament step runs in the TypeScript engine on the exported model, so the gate measures exactly what ships. Each run records seeds, parameters, and the decision. |
+| 4.5 | **Critique feedback** | Mistakes flagged by the self-critique agent (2.4) become training data for the next round. |
+
+**Done when:** one full loop has run end to end, logged, and either promoted a
+new champion or recorded why not.
+
+---
+
+## Phase 5: Language model
+
+**Goal:** give bots a voice and make explanations read naturally, without
+letting a language model touch decisions.
+
+**Depends on:** Phase 3 (a policy network for the model to talk about) and the
+explain agent (2.3).
+
+| # | Feature | What it does |
+|---|---|---|
+| 5.1 | **Model choice and hosting** | At most 1B parameters, ideally right at 1B. The model file is hosted statically (for example on Hugging Face). Fine-tuning and export are done in Python. |
+| 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. |
+| 5.3 | **Table-talk personalities** | Each bot gets a voice and style (tight, bluffer, and so on). |
+| 5.4 | **Natural wording for explanations and coaching** | The model rephrases recorded decision data for the explain agent (2.3) and coach chat (2.5). It does not decide actions or invent numbers. |
+
+**Done when:** the app works fully with the model turned off, tests use a mock
+model through the existing provider-neutral interface, and a test confirms the
+model's text never changes game state.
+
+---
+
+## Phase 6: Online play and shared data
+
+**Goal:** play with other people, and learn from how people play.
+
+**Depends on:** Phases 1–4. This is the first phase that needs something beyond
+static files, because the static host cannot hold long-lived WebSocket
+connections. It needs a small realtime service. Candidates include Cloudflare
+Durable Objects and PartyKit. Because the engine is pure TypeScript, the same
+code can run inside the service.
+
+**Design rules**
+
+- **Server-authoritative tables:** the server runs the engine, validates every
+  action, and deals from a server-held seed. Clients only send intended actions.
+- **Play money only.** No real-money features.
+- **Rooms by code**, so friends can join without accounts. Nicknames are
+  anonymous.
+- **Keep the service small and replaceable:** the message protocol and event
+  schema version are documented, so the provider can change without touching the
+  engine or the UI.
+- **Before building:** write down what is stored, for how long, how a player
+  opts out and deletes their data, how nicknames are moderated, and how rate
+  limiting works. Keep keys and tokens in environment variables, never in the
+  repository.
+
+| # | Feature | Notes |
+|---|---|---|
+| 6.1 | **Realtime service and protocol** | The foundation for everything below. |
+| 6.2 | **Multiplayer rooms** | Room codes, 2–8 seats matching the engine, bots fill empty seats. |
+| 6.3 | **Spectator mode** | Read-only view of bots or friends playing, with hole cards hidden. |
+| 6.4 | **Tournaments** | Sit-and-go first, then scheduled events, with bots filling seats. |
+| 6.5 | **Leaderboard** | Anonymous nicknames and play-money rankings, with basic abuse limits. |
+| 6.6 | **Crowd data** | Opt-in, anonymous hand logs. The server replays each hand through the engine and rejects any that do not verify, which blocks poisoned data. |
+| 6.7 | **Human-vs-AI counter** | Public count of hands played against the model and who is winning. |
+| 6.8 | **Human-style opponents** | Built from the crowd data, with retraining done offline in Python. |
+| 6.9 | **Human-vs-AI study** | Publish what players got wrong most often. |
+| 6.10 | **Collusion checks** | Needed as soon as real multiplayer is live, not before. |
+
+**Done when:** a full table of humans and bots plays a hand to settlement with
+every chip accounted for, a poisoned log is rejected in a test, and the data
+policy is written and linked from the app.
+
+---
+
+## Suggested order of work
+
+1. Phase 0, then Phase 1 in numbered order (1.1 first).
+2. Phase 2, starting with 2.1 and 2.3 (they reuse the odds code and recorded
+   decisions).
+3. Phase 3 and Phase 4 together: the promotion gate (3.6) and hall of fame
+   (4.1) should exist before the first network is trained for real.
+4. Phase 5 once there is a policy network to talk about.
+5. Phase 6 once there is a bot and a product worth playing online.
+
+## Decided
+
+- All new machine learning is written in Python (`ml/`).
+- Online tables support 2–8 seats.
+- The language model is at most 1B parameters, ideally 1B.
+- Phases, not milestones, structure this roadmap.
+
+## Open questions
+
+These need a decision before the phase that depends on them starts.
+
+- **Simulator for Python training (Phase 3, feature 3.2):** the engine is
+  TypeScript. Options: (a) a Python port of the engine, verified against
+  fixtures generated from the TypeScript engine, which is fast for training and
+  keeps the TypeScript engine authoritative; (b) calling the TypeScript engine
+  from Python through a Node process, which avoids a second implementation but is
+  slower and more fragile; (c) PokerKit as the simulator, which is already used
+  for fixtures but follows different conventions (raise cap, odd-chip rule).
+  Recommended: (a).
+- **Network size and input (Phase 3):** which observation features, and does the
+  under-20 MB target still hold for the first version?
+- **Daily challenge shape (feature 1.6):** a single hand, or a short fixed
+  session scored on net chips?
+- **Realtime provider (Phase 6):** Cloudflare or PartyKit, and how nicknames,
+  rate limits, and data deletion are handled.
+- **Language model choice (feature 5.1):** which 1B-class model, how it is
+  fine-tuned in Python, and where its file is hosted.
+
+## Coverage checklist
+
+Every item from the original feature lists, mapped to where it lives. `exists`
+means it is already built (Phase 0 baseline).
+
+| Original item | Where |
+|---|---|
+| Texas Hold'em engine, side pots, deterministic | exists (note: 2–8 seats, not 2–4) |
+| Browser table, replay, heuristic bots | exists |
+| Evolution and RL experiments (tournaments, mutation, Q-learning, CFR) | exists |
+| Hosting on Vercel as static files | exists |
+| Tiny policy network, under 20 MB, ONNX, browser worker | 3.5 |
+| Fine-tuning: imitate best bot or CFR, then self-play | 3.3, 3.4 |
+| Optional 1B LLM (Hugging Face, WebGPU) for table talk and explanations | 5.1–5.4 |
+| Agents play each other, worst die, best survive (network weights) | 4.2 |
+| Hall of fame of past champions | 4.1 |
+| League mode with an exploiter agent | 4.3 |
+| Training offline; a new model ships only if it beats the champion | 3.6 and the "ship on evidence" principle |
+| Autonomous training loop | 4.4 |
+| Profile after about 10 hands, adjusts; kept in `localStorage` | 1.5 |
+| Opponent-modelling agent that points out habits | 2.2 |
+| "Exploit me" report / play the AI's style | 1.5 |
+| Monte Carlo simulation before big decisions | 2.1 |
+| Self-critique agent | 2.4, 4.5 |
+| Strategy visualiser (hand charts by position) | 2.6 |
+| Exploitability meter | 2.7 |
+| Multiplayer: room codes, server-authoritative, bots fill seats, play money | 6.1, 6.2 |
+| Crowd data: opt-in, anonymous, replay-verified | 6.6 |
+| Human-style opponents from crowd data | 6.8 |
+| Public counter of human vs AI hands / human vs AI score | 6.7 |
+| Human vs AI study | 6.9 |
+| Coach mode | 1.4 |
+| Explain agent ("why did you fold?") | 2.3 (wording: 5.4) |
+| Ask-the-coach chat | 2.5 (wording: 5.4) |
+| Tutorial hands | 1.9 |
+| Hand replay and review | 1.1 |
+| Difficulty levels | 1.2, 3.7 |
+| Stats dashboard | 1.3 |
+| Daily seeded challenge | 1.6 |
+| Bot builder | 1.8 |
+| Live evolution page | 1.11 |
+| Bot-vs-bot arena (champion vs older bots or CFR) | 1.10 |
+| Leaderboard with nicknames | 6.5 |
+| Tournaments (sit-and-go, scheduled) | 6.4 |
+| Spectator mode (bots or friends) | 6.3 |
+| Share-a-hand links | 1.7 |
+| Collusion checks | 6.10 |
+| Table-talk personalities | 5.3 |

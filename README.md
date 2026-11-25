@@ -133,8 +133,9 @@ npm run typecheck
 npm run build
 ```
 
-The engine is pure TypeScript and uses explicit seeds. Python is optional and
-needed only to regenerate PokerKit verification fixtures; see the
+The engine is pure TypeScript and uses explicit seeds. Python is optional: it
+regenerates PokerKit verification fixtures, and it is where new machine-learning
+work will live (see the [roadmap](docs/roadmap.md)); see the
 [setup guide](docs/setup.md#optional-fixture-regeneration).
 
 | Path | Purpose |
@@ -156,8 +157,15 @@ deepen learning and evaluation without claiming a production-ready or strong
 poker player:
 
 - a license (for example MIT) so others may reuse the code;
-- Leduc poker, a richer Hold'em learner, broader opponent evaluation, and
-  optional external LLM explanations.
+- hand review, difficulty levels, a stats dashboard, coach mode, bots that
+  profile your play after about 10 hands, and a daily challenge;
+- smarter agents (opponent modelling, Monte Carlo search, self-critique);
+- Leduc poker, a small learned policy network, league training, and optional
+  language-model table talk;
+- online play (multiplayer rooms, leaderboard, opt-in shared hand data).
+
+The [roadmap](docs/roadmap.md) lays out each phase, its rules, and the open
+questions.
 
 Read [PLAN.md](PLAN.md) for the architecture, milestones, learning path, and
 testing strategy. [AGENTS.md](AGENTS.md) describes the repository's rules for
