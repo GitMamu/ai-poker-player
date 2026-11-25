@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
+import { dailyChallenge } from "./daily.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang } from "./i18n.js";
@@ -757,6 +758,270 @@ describe("Exploit me report and the Adaptive bot", () => {
     expect(statsText()).toContain("Nutz mich aus");
     expect(statsText()).toContain("Du gibst bei 100% der Einsätze auf");
     expect(statsText()).toContain("Der anpassende Bot blufft jetzt in 27% der Fälle (normal: 12%).");
+  });
+});
+
+describe("daily challenge", () => {
+  const DAY = "2026-11-25";
+  const BOT_NAMES: Record<string, string> = {
+    random: "Random", conservative: "Careful", "check-call": "Caller", aggressive: "Aggressive", probability: "Calculator", champion: "Champion"
+  };
+  const LEVEL_NAMES: Record<string, string> = { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", champion: "Champion" };
+  const today = dailyChallenge(DAY);
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  /** Sets the clock (only the date is faked) and reloads the page, as if it were opened at that moment. */
+  const clockAt = (iso: string) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(iso));
+    remount();
+  };
+  const daily = () => container.querySelector<HTMLElement>(".daily")!;
+  const stored = () => JSON.parse(store.get("ai-poker-daily") ?? '{"results":[]}').results as { dateKey: string; seed: number; opponentId: string; netChips: number }[];
+  const opponentValue = () => [...panel("play").querySelectorAll("label.field")]
+    .find((label) => label.querySelector("span")?.textContent === "Opponent")!.querySelector<HTMLSelectElement>("select")!.value;
+  beforeEach(() => clockAt(`${DAY}T12:00:00Z`));
+
+  it("shows today's fixed hand, who it is against, and when the next one comes", () => {
+    expect(daily().textContent).toContain(`Today (${DAY}): one fixed hand against ${BOT_NAMES[today.opponentId]} (${LEVEL_NAMES[today.level]}).`);
+    expect(daily().textContent).toContain("Everyone gets the same cards, so scores compare.");
+    expect(daily().textContent).toContain("A new hand every day at 00:00 UTC (");
+    expect(daily().textContent).toContain("Your first try of the day counts");
+    expect(button("Play today's hand", daily())).toBeTruthy();
+  });
+
+  it("deals the hand of the day against the opponent of the day", () => {
+    act(() => button("Play today's hand", daily()).click());
+    expect(daily().textContent).toContain("Today's hand is in progress.");
+    expect(opponentValue()).toBe(today.opponentId);
+    openTab("Tech");
+    expect(container.querySelector<HTMLInputElement>("#seed-input")!.value).toBe(String(today.seed));
+    expect(container.querySelector('[aria-label="Hand history"]')!.textContent).toContain(`"seed":${today.seed}`);
+  });
+
+  it("deals the same hand every time you start it, so everyone faces the same cards", () => {
+    const cards = () => [...container.querySelectorAll(".seat-0 .card")].map((card) => card.textContent);
+    act(() => button("Play today's hand", daily()).click());
+    const first = cards();
+    expect(first.length).toBe(2);
+    act(() => button("New hand").click());
+    act(() => button("Play today's hand", daily()).click());
+    expect(cards()).toEqual(first);
+  });
+
+  it("records your score when you finish, and offers it to share", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    expect(stored()).toEqual([{ dateKey: DAY, seed: today.seed, opponentId: today.opponentId, netChips: -1, playedAt: expect.any(Number) }]);
+    expect(JSON.parse(store.get("ai-poker-daily")!).version).toBe(1);
+    expect(daily().textContent).toContain("Your score today: -1 chips");
+    expect(daily().querySelector(".share-text")!.textContent)
+      .toBe(`AI Poker Daily ${DAY} · vs ${BOT_NAMES[today.opponentId]} · -1 chips · https://ai-poker-player.vercel.app`);
+    expect(daily().textContent).toContain("Streak: 1 day in a row");
+    expect(daily().textContent).toContain("1 day played · 0 won · -1 chips in total");
+    expect(button("Copy result", daily())).toBeTruthy();
+    expect(button("Play again (practice, does not count)", daily())).toBeTruthy();
+  });
+
+  it("also saves the daily hand with your other hands", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    const hands = JSON.parse(store.get("ai-poker-hands")!).hands as { opponentId: string }[];
+    expect(hands.map((hand) => hand.opponentId)).toEqual([today.opponentId]);
+  });
+
+  it("counts only your first try of the day: later tries are practice", () => {
+    store.set("ai-poker-daily", JSON.stringify({ version: 1, results: [{ dateKey: DAY, seed: today.seed, opponentId: today.opponentId, netChips: 99, playedAt: 1 }] }));
+    remount();
+    expect(daily().textContent).toContain("Your score today: +99 chips");
+    act(() => button("Play again (practice, does not count)", daily()).click());
+    act(() => button("fold").click());
+    expect(stored()).toHaveLength(1);
+    expect(stored()[0]!.netChips).toBe(99);
+    expect(daily().textContent).toContain("Your score today: +99 chips");
+  });
+
+  it("does not count a hand where you changed the opponent or turned the computer off", () => {
+    act(() => button("Play today's hand", daily()).click());
+    const other = today.level === "hard" ? "Easy" : "Hard";
+    act(() => button(other, panel("play")).click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(daily().querySelector('[role="alert"]')!.textContent).toContain("This try does not count");
+
+    act(() => button("Play today's hand", daily()).click());
+    expect(daily().querySelector('[role="alert"]')).toBeNull();
+    act(() => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(daily().querySelector('[role="alert"]')!.textContent).toContain("This try does not count");
+  });
+
+  it("does not count a restart of the hand as a daily try", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("Reset hand").click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(button("Play today's hand", daily())).toBeTruthy();
+  });
+
+  it("does not count a hand played with the opponent's cards revealed", () => {
+    const showAll = () => [...panel("dev").querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+      .find((box) => box.closest("label")?.textContent?.includes("Show all cards"))!;
+    // Turning on Show all cards during the hand voids it.
+    act(() => button("Play today's hand", daily()).click());
+    act(() => showAll().click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(daily().querySelector('[role="alert"]')!.textContent).toContain("cards were revealed");
+    // It is already on when the next hand starts: voided from the first move.
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    act(() => showAll().click());
+    // Opening the Replay tab during the hand shows every card, so it voids too.
+    act(() => button("Play today's hand", daily()).click());
+    openTab("Replay");
+    openTab("Game");
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(daily().querySelector('[role="alert"]')).not.toBeNull();
+    // A clean try after all of that still counts.
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    expect(stored()).toHaveLength(1);
+  });
+
+  it("gives you back your own opponent, seats and computer setting after the daily hand", () => {
+    const players = () => [...panel("play").querySelectorAll("label.field")]
+      .find((label) => label.querySelector("span")?.textContent === "Players")!.querySelector<HTMLSelectElement>("select")!;
+    const computerBox = () => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const setPlayers = (count: string) => act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(players(), count);
+      players().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const mine = today.level === "easy" ? "Hard" : "Easy";
+    const mineId = today.level === "easy" ? "aggressive" : "conservative";
+    act(() => button(mine, panel("play")).click());
+    setPlayers("4");
+    act(() => button("Play today's hand", daily()).click());
+    expect(players().value).toBe("2");
+    expect(opponentValue()).toBe(today.opponentId);
+    act(() => button("fold").click());
+    // Restarting the same hand keeps what the daily set; a new deal goes back to yours.
+    act(() => button("Reset hand").click());
+    expect(players().value).toBe("2");
+    act(() => button("New hand").click());
+    expect(players().value).toBe("4");
+    expect(opponentValue()).toBe(mineId);
+    expect(computerBox().checked).toBe(true);
+    // Pass-and-play before the daily comes back as pass-and-play.
+    act(() => computerBox().click());
+    act(() => button("Play again (practice, does not count)", daily()).click());
+    expect(computerBox().checked).toBe(true);
+    act(() => button("fold").click());
+    act(() => button("New hand").click());
+    expect(computerBox().checked).toBe(false);
+    expect(players().value).toBe("4");
+  });
+
+  it("keeps a change you made yourself after the daily hand", () => {
+    const players = () => [...panel("play").querySelectorAll("label.field")]
+      .find((label) => label.querySelector("span")?.textContent === "Players")!.querySelector<HTMLSelectElement>("select")!;
+    act(() => button("Hard", panel("play")).click());
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    act(() => button("Beginner", panel("play")).click());
+    act(() => button("New hand").click());
+    expect(opponentValue()).toBe("random");
+    expect(players().value).toBe("2");
+  });
+
+  it("deals the new day's hand if you click on a card from before midnight", () => {
+    vi.setSystemTime(new Date("2026-11-26T00:00:05Z"));
+    // No focus event yet: the card still shows yesterday.
+    expect(daily().textContent).toContain(`Today (${DAY})`);
+    act(() => button("Play today's hand", daily()).click());
+    const tomorrow = dailyChallenge("2026-11-26");
+    expect(daily().textContent).toContain("Today (2026-11-26)");
+    expect(opponentValue()).toBe(tomorrow.opponentId);
+    openTab("Tech");
+    expect(container.querySelector<HTMLInputElement>("#seed-input")!.value).toBe(String(tomorrow.seed));
+    openTab("Game");
+    act(() => button("fold").click());
+    expect(stored()).toEqual([expect.objectContaining({ dateKey: "2026-11-26", seed: tomorrow.seed })]);
+  });
+
+  it("follows what another open tab saves or deletes", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    expect(daily().textContent).toContain("Your score today");
+    // Another tab clears the daily history: this one follows, and does not write the old results back.
+    store.delete("ai-poker-daily");
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-daily" })); });
+    expect(daily().textContent).not.toContain("Your score today");
+    expect(button("Play today's hand", daily())).toBeTruthy();
+    // Another tab clears the saved hands: Stats follows.
+    expect(JSON.parse(store.get("ai-poker-hands")!).hands).toHaveLength(1);
+    store.delete("ai-poker-hands");
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-hands" })); });
+    openTab("Stats");
+    expect(panel("stats").textContent).toContain("No finished hands yet");
+    // Another tab saves a day: this one shows it.
+    store.set("ai-poker-daily", JSON.stringify({ version: 1, results: [{ dateKey: DAY, seed: today.seed, opponentId: today.opponentId, netChips: 7, playedAt: 1 }] }));
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-daily" })); });
+    openTab("Game");
+    expect(daily().textContent).toContain("Your score today: +7 chips");
+    // Changes to other keys are ignored.
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "something-else" })); });
+    expect(daily().textContent).toContain("Your score today: +7 chips");
+  });
+
+  it("keeps your results for the next visit", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    remount();
+    expect(daily().textContent).toContain("Your score today: -1 chips");
+  });
+
+  it("starts a new challenge at 00:00 UTC, also in a page left open, and keeps yesterday in the history and the streak", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    vi.setSystemTime(new Date("2026-11-26T00:00:05Z"));
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    const tomorrow = dailyChallenge("2026-11-26");
+    expect(daily().textContent).toContain(`Today (2026-11-26): one fixed hand against ${BOT_NAMES[tomorrow.opponentId]}`);
+    expect(daily().textContent).not.toContain("Your score today");
+    expect(button("Play today's hand", daily())).toBeTruthy();
+    expect(daily().textContent).toContain("Streak: 1 day in a row");
+    expect(daily().querySelector(".decision-list")!.textContent).toContain(`${DAY} · vs ${BOT_NAMES[today.opponentId]} · -1`);
+    expect(tomorrow.seed).not.toBe(today.seed);
+  });
+
+  it("asks before deleting the daily history", () => {
+    act(() => button("Play today's hand", daily()).click());
+    act(() => button("fold").click());
+    act(() => button("Clear daily history", daily()).click());
+    expect(daily().querySelector('[role="alert"]')!.textContent).toContain("Delete all 1 daily result from this browser?");
+    act(() => button("Cancel", daily()).click());
+    expect(store.has("ai-poker-daily")).toBe(true);
+    act(() => button("Clear daily history", daily()).click());
+    act(() => button("Yes, delete", daily()).click());
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(button("Play today's hand", daily())).toBeTruthy();
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    expect(daily().textContent).toContain("Tagesaufgabe");
+    expect(daily().textContent).toContain(`Heute (${DAY}): eine feste Hand gegen`);
+    act(() => button("Heutige Hand spielen", daily()).click());
+    act(() => button("fold").click());
+    expect(daily().textContent).toContain("Dein Ergebnis heute: -1 Chips");
+    expect(daily().querySelector(".share-text")!.textContent).toContain("AI Poker Tagesaufgabe");
   });
 });
 

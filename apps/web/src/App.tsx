@@ -25,12 +25,14 @@ import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
-import { addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, withEquities, type ArchivedHand } from "./handArchive.js";
+import { ARCHIVE_KEY, addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, withEquities, type ArchivedHand } from "./handArchive.js";
 import { decisionAt, reviewHand } from "./review.js";
 import { coachedHand } from "./handAnalysis.js";
 import { MIN_PROFILE_HANDS, adaptGenome, buildProfile, findLeaks } from "./profile.js";
 import { computeStats } from "./stats.js";
 import { CoachPanel } from "./CoachPanel.js";
+import { DAILY_KEY, DAILY_SEATS, addDailyResult, clearDaily, dailyChallenge, dateKey, loadDaily, mergeDailyResults, saveDaily, type DailyChallenge, type DailyResult } from "./daily.js";
+import { DailySection } from "./DailySection.js";
 import { useCoachQueue } from "./useCoachQueue.js";
 import { Helper } from "./Helper.js";
 import { Table } from "./Table.js";
@@ -87,6 +89,37 @@ export function App() {
   // Who the current hand is against, and whether it may be saved: only a hand dealt here, played
   // from its first move against one computer opponent. Switching the opponent or turning the
   // computer off mid-hand, or loading a hand from text, makes the hand ineligible until the next deal.
+  // The daily challenge: today's fixed hand (the date is UTC, so it is the same for everyone), your saved
+  // results, and the run being played now. `dailyVoid` marks a daily hand that did not count.
+  const [today, setToday] = useState(() => dateKey(new Date()));
+  const challenge = useMemo(() => dailyChallenge(today), [today]);
+  const [dailyResults, setDailyResults] = useState<readonly DailyResult[]>(loadDaily);
+  const dailyRef = useRef<readonly DailyResult[]>(dailyResults);
+  const [dailyRun, setDailyRun] = useState<DailyChallenge | null>(null);
+  const [dailyVoid, setDailyVoid] = useState(false);
+  const dailyRecordedFor = useRef<readonly GameEvent[] | null>(null);
+  // False once the cards were revealed during a daily hand, which voids the try.
+  const dailyClean = useRef(true);
+  // Your opponent, seats and computer setting from before a daily hand, to go back to afterwards.
+  const dailyBackup = useRef<Readonly<{
+    before: Readonly<{ opponentId: string; botEnabled: boolean; seatCount: number }>;
+    during: Readonly<{ opponentId: string }>;
+  }> | null>(null);
+  useEffect(() => {
+    // A new day starts at 00:00 UTC, also for a page that has been left open.
+    const refresh = () => setToday((current) => {
+      const next = dateKey(new Date());
+      return next === current ? current : next;
+    });
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const [coachMode, setCoachMode] = useState(readCoachMode);
   const [lastArchivedId, setLastArchivedId] = useState<string | null>(null);
   const handMeta = useRef({ opponentId: "check-call", eligible: true });
@@ -117,8 +150,33 @@ export function App() {
     workerRef.current?.terminate();
     workerRef.current = null;
   }, []);
-  const reset = (nextSeed: number, nextSeatCount = seatCount) => {
-    handMeta.current = { opponentId: opponent.id, eligible: botEnabled };
+  const reset = (nextSeed: number, requestedSeatCount?: number, daily?: DailyChallenge) => {
+    // A daily hand is always against the opponent of the day, with the computer on, heads-up. It borrows
+    // your settings: the next hand that is not a daily one goes back to what you had, unless you changed
+    // them in the meantime.
+    const backup = dailyBackup.current;
+    const untouched = backup !== null && opponent.id === backup.during.opponentId && botEnabled && seatCount === DAILY_SEATS;
+    // Only a new deal goes back to your settings; restarting the same hand keeps them as they are.
+    const newDeal = nextSeed !== seed;
+    const restore = !daily && untouched && newDeal ? backup.before : null;
+    dailyBackup.current = daily
+      ? { before: untouched ? backup.before : { opponentId, botEnabled, seatCount }, during: { opponentId: daily.opponentId } }
+      : newDeal ? null : backup;
+    const nextSeatCount = requestedSeatCount ?? restore?.seatCount ?? seatCount;
+    handMeta.current = {
+      opponentId: daily?.opponentId ?? restore?.opponentId ?? opponent.id,
+      eligible: daily ? true : restore ? restore.botEnabled : botEnabled
+    };
+    if (daily) {
+      setOpponentId(daily.opponentId);
+      setBotEnabled(true);
+    } else if (restore) {
+      setOpponentId(restore.opponentId);
+      setBotEnabled(restore.botEnabled);
+    }
+    dailyClean.current = true;
+    setDailyRun(daily ?? null);
+    setDailyVoid(false);
     adaptiveAtDeal.current = adaptive;
     setLastArchivedId(null);
     stopBenchmark();
@@ -139,6 +197,18 @@ export function App() {
   };
   /** Deals a fresh hand from a new random seed; the seed is shown, so the hand stays reproducible. */
   const newHand = () => reset(randomSeed());
+  /** Deals today's fixed hand against today's opponent. Only your first finished try of the day counts. */
+  const startDaily = () => {
+    // Read the date again: the card may be from before midnight UTC if the page has been idle.
+    const fresh = dailyChallenge(dateKey(new Date()));
+    setToday(fresh.dateKey);
+    reset(fresh.seed, DAILY_SEATS, fresh);
+  };
+  const clearDailyResults = () => {
+    clearDaily();
+    dailyRef.current = [];
+    setDailyResults([]);
+  };
   const actions = legalActions(game);
   const runBenchmark = () => {
     stopBenchmark();
@@ -185,6 +255,8 @@ export function App() {
       const started = imported[0];
       if (!started || !isHandStartedPayload(started.payload)) throw new Error("Replay is missing its hand seed");
       handMeta.current = { ...handMeta.current, eligible: false };
+      setDailyRun(null);
+      setDailyVoid(false);
       setLastArchivedId(null);
       stopBenchmark();
       setSeed(started.payload.seed);
@@ -302,6 +374,50 @@ export function App() {
     setLastArchivedId(hand.id);
     setStorageBlocked(!saveArchive(next));
   }, [history, replayMode, settlement]);
+  // Seeing the opponent's cards (Show all cards, or the Replay tab) during a daily hand voids the try.
+  useEffect(() => {
+    if (dailyRun && !settlement && (showAllCards || viewingReplay)) dailyClean.current = false;
+  }, [dailyRun, settlement, showAllCards, viewingReplay]);
+  // Another open tab saved or deleted hands or daily results: pick up what is stored now.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === DAILY_KEY) {
+        const next = loadDaily();
+        dailyRef.current = next;
+        setDailyResults(next);
+      }
+      if (event.key === null || event.key === ARCHIVE_KEY) {
+        const next = loadArchive();
+        archiveRef.current = next;
+        setArchive(next);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  // The first finished try of the day counts, if the whole hand was played against the opponent of the day.
+  useEffect(() => {
+    if (replayMode || !settlement || history[history.length - 1]?.type !== "settled") return;
+    if (dailyRecordedFor.current === history) return;
+    dailyRecordedFor.current = history;
+    const started = history[0]?.payload as { seed?: number } | undefined;
+    if (!dailyRun || started?.seed !== dailyRun.seed) return;
+    if (!handMeta.current.eligible || !dailyClean.current) {
+      setDailyVoid(true);
+      return;
+    }
+    const entry: DailyResult = {
+      dateKey: dailyRun.dateKey,
+      seed: dailyRun.seed,
+      opponentId: dailyRun.opponentId,
+      netChips: (settlement.payouts[0] ?? 0) - game.players[0]!.committed,
+      playedAt: Date.now()
+    };
+    const next = addDailyResult(mergeDailyResults(loadDaily(), dailyRef.current), entry);
+    dailyRef.current = next;
+    setDailyResults(next);
+    if (!saveDaily(next)) setStorageBlocked(true);
+  }, [dailyRun, game, history, replayMode, settlement]);
   // Works out your chance to win at each decision of every saved hand, for the coach and the Stats tab.
   useCoachQueue(archive, (handId, equities) => {
     const merged = mergeArchives(loadArchive(), withEquities(archiveRef.current, handId, equities));
@@ -504,6 +620,8 @@ export function App() {
           <TabPanel id="play" active={tab === "play"}>
             <div className="panel-stack">
               {coachMode && settlement && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode} />}
+              <DailySection challenge={challenge} results={dailyResults} running={dailyRun !== null && !settlement} voided={dailyVoid}
+                onPlay={startDaily} onClear={clearDailyResults} />
               <section className="panel-section">
                 <h2>{t.settings}</h2>
                 <div className="field" role="group" aria-label={t.difficulty}>

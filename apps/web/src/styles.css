@@ -367,6 +367,8 @@ button.next-hand { --btn: var(--card-red); --btn-ink: var(--yellow); }
 .decision-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
 .decision-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .decision-list li > button:only-child { width: 100%; text-align: left; }
+.share-text { margin: 8px 0 !important; }
+.share-text code { font-family: var(--font-term); font-size: .95rem; color: var(--green); word-break: break-word; }
 .coach-list { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; }
 .coach-list li { padding-left: 4px; border-left: 4px solid var(--panel-line); }
 .coach-list .coach-mistake { border-left-color: var(--card-red); }

@@ -143,7 +143,7 @@ and explanation package.
 | 1.3 | **Stats dashboard** (done) | Win rate, chips, how often you fold, check, call, and raise, preflop habits, results per opponent, bluff rate, and your biggest mistakes, from hands saved in your browser. | Event log, `localStorage`, coach (1.4) |
 | 1.4 | **Coach mode** (done) | After each hand, says whether each decision was fine or a mistake, from pot odds and equity, and prices mistakes in chips. Also feeds the Stats coach section. | Odds worker, helper |
 | 1.5 | **Opponent profile and "Exploit me" report** (done) | After 10 hands the Adaptive bot profiles you (how often you fold to bets and raise before the flop) and changes its bluff rate; the Stats tab report shows what it learned and how it would beat you. Built from the saved hands in `localStorage`, no backend. Only the bluff rate adapts, because it is the one change shown to help. | Stats (1.3), bot parameters |
-| 1.6 | **Daily challenge** | The same seeded hand (or session) for everyone, so scores compare. | Deterministic engine, seed derivation |
+| 1.6 | **Daily challenge** (done) | One fixed hand a day, the same cards for everyone, against an opponent that cycles through the six levels. Your first try counts; you copy your score to share. No server: the seed comes from the UTC date. | Deterministic engine, seed derivation |
 | 1.7 | **Share a hand** | A link that replays one hand, with the hand encoded in the URL. No server. | Serializable replays |
 | 1.8 | **Bot builder** | Set aggression, bluff rate, and tightness, then play or test the bot against others. | Evolve genome parameters |
 | 1.9 | **Tutorial hands** | Guided hands for beginners. | Seeded hands, helper, coach (1.4) |
@@ -310,6 +310,9 @@ policy is written and linked from the app.
 - Online tables support 2–8 seats.
 - The language model is at most 1B parameters, ideally 1B.
 - Phases, not milestones, structure this roadmap.
+- The daily challenge is one fixed hand a day, scored in chips (the first try
+  counts). A short session per day stays possible later if one hand proves too
+  luck-driven to compare.
 
 ## Open questions
 
@@ -325,8 +328,6 @@ These need a decision before the phase that depends on them starts.
   Recommended: (a).
 - **Network size and input (Phase 3):** which observation features, and does the
   under-20 MB target still hold for the first version?
-- **Daily challenge shape (feature 1.6):** a single hand, or a short fixed
-  session scored on net chips?
 - **Realtime provider (Phase 6):** Cloudflare or PartyKit, and how nicknames,
   rate limits, and data deletion are handled.
 - **Language model choice (feature 5.1):** which 1B-class model, how it is

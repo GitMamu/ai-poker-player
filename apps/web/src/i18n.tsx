@@ -134,6 +134,27 @@ const en = {
   backToLive: "Back to the live hand",
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  daily: {
+    title: "Daily challenge",
+    today: (date: string, opponent: string, level: string) => `Today (${date}): one fixed hand against ${opponent} (${level}). Everyone gets the same cards, so scores compare.`,
+    rule: "Your first try of the day counts, if you play the whole hand against today's opponent from the first move. Later tries are practice.",
+    resets: (time: string) => `A new hand every day at 00:00 UTC (${time} your time).`,
+    play: "Play today's hand",
+    practice: "Play again (practice, does not count)",
+    inProgress: "Today's hand is in progress.",
+    score: (net: string) => `Your score today: ${net} chips`,
+    notCounted: "This try does not count, because the opponent or the computer was changed, or the cards were revealed, during the hand.",
+    streak: (n: number) => `Streak: ${n} ${n === 1 ? "day" : "days"} in a row`,
+    best: (net: string, date: string) => `Best day: ${net} chips (${date})`,
+    totals: (played: number, wins: number, net: string) => `${played} ${played === 1 ? "day" : "days"} played · ${wins} won · ${net} chips in total`,
+    historyTitle: "Recent days",
+    historyLine: (date: string, opponent: string, net: string) => `${date} · vs ${opponent} · ${net}`,
+    share: (date: string, opponent: string, net: string) => `AI Poker Daily ${date} · vs ${opponent} · ${net} chips · https://ai-poker-player.vercel.app`,
+    copy: "Copy result", copied: "Copied",
+    clear: "Clear daily history",
+    clearAsk: (n: number) => `Delete all ${n} daily ${n === 1 ? "result" : "results"} from this browser? This cannot be undone.`,
+    clearYes: "Yes, delete", clearNo: "Cancel"
+  },
   exploit: {
     title: "Exploit me",
     intro: "What a smart opponent has learned about you, and how it would beat you.",
@@ -324,6 +345,27 @@ const de: Dict = {
   backToLive: "Zurück zur laufenden Hand",
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  daily: {
+    title: "Tagesaufgabe",
+    today: (date, opponent, level) => `Heute (${date}): eine feste Hand gegen ${opponent} (${level}). Alle bekommen dieselben Karten, die Ergebnisse sind also vergleichbar.`,
+    rule: "Dein erster Versuch des Tages zählt, wenn du die ganze Hand von der ersten Aktion an gegen den heutigen Gegner spielst. Weitere Versuche sind Übung.",
+    resets: (time) => `Jeden Tag um 00:00 UTC kommt eine neue Hand (${time} deiner Zeit).`,
+    play: "Heutige Hand spielen",
+    practice: "Nochmal spielen (Übung, zählt nicht)",
+    inProgress: "Die heutige Hand läuft.",
+    score: (net) => `Dein Ergebnis heute: ${net} Chips`,
+    notCounted: "Dieser Versuch zählt nicht, weil der Gegner oder der Computer geändert oder die Karten aufgedeckt wurden, während die Hand lief.",
+    streak: (n) => `Serie: ${n} ${n === 1 ? "Tag" : "Tage"} in Folge`,
+    best: (net, date) => `Bester Tag: ${net} Chips (${date})`,
+    totals: (played, wins, net) => `${played} ${played === 1 ? "Tag" : "Tage"} gespielt · ${wins} gewonnen · ${net} Chips gesamt`,
+    historyTitle: "Letzte Tage",
+    historyLine: (date, opponent, net) => `${date} · gegen ${opponent} · ${net}`,
+    share: (date, opponent, net) => `AI Poker Tagesaufgabe ${date} · gegen ${opponent} · ${net} Chips · https://ai-poker-player.vercel.app`,
+    copy: "Ergebnis kopieren", copied: "Kopiert",
+    clear: "Tagesverlauf löschen",
+    clearAsk: (n) => `${n === 1 ? "Das gespeicherte Tagesergebnis" : `Alle ${n} gespeicherten Tagesergebnisse`} aus diesem Browser löschen? Das lässt sich nicht rückgängig machen.`,
+    clearYes: "Ja, löschen", clearNo: "Abbrechen"
+  },
   exploit: {
     title: "Nutz mich aus",
     intro: "Was ein cleverer Gegner über dich gelernt hat und wie er dich schlagen würde.",
@@ -512,6 +554,27 @@ const fr: Dict = {
   backToLive: "Retour à la main en cours",
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  daily: {
+    title: "Défi du jour",
+    today: (date, opponent, level) => `Aujourd'hui (${date}) : une main fixe contre ${opponent} (${level}). Tout le monde reçoit les mêmes cartes, les scores sont donc comparables.`,
+    rule: "Ton premier essai du jour compte, si tu joues toute la main contre l'adversaire du jour dès le premier coup. Les essais suivants sont de l'entraînement.",
+    resets: (time) => `Une nouvelle main chaque jour à 00:00 UTC (${time} chez toi).`,
+    play: "Jouer la main du jour",
+    practice: "Rejouer (entraînement, ne compte pas)",
+    inProgress: "La main du jour est en cours.",
+    score: (net) => `Ton score aujourd'hui : ${net} jetons`,
+    notCounted: "Cet essai ne compte pas, car l'adversaire ou l'ordinateur a été changé, ou les cartes ont été révélées, pendant la main.",
+    streak: (n) => `Série : ${n} ${n === 1 ? "jour" : "jours"} de suite`,
+    best: (net, date) => `Meilleur jour : ${net} jetons (${date})`,
+    totals: (played, wins, net) => `${played} ${played === 1 ? "jour joué" : "jours joués"} · ${wins} ${wins === 1 ? "gagné" : "gagnés"} · ${net} jetons au total`,
+    historyTitle: "Derniers jours",
+    historyLine: (date, opponent, net) => `${date} · contre ${opponent} · ${net}`,
+    share: (date, opponent, net) => `AI Poker Défi du jour ${date} · contre ${opponent} · ${net} jetons · https://ai-poker-player.vercel.app`,
+    copy: "Copier le résultat", copied: "Copié",
+    clear: "Effacer l'historique du jour",
+    clearAsk: (n) => `Supprimer ${n === 1 ? "le résultat enregistré" : `les ${n} résultats enregistrés`} de ce navigateur ? Impossible d'annuler.`,
+    clearYes: "Oui, supprimer", clearNo: "Annuler"
+  },
   exploit: {
     title: "Exploite-moi",
     intro: "Ce qu'un adversaire malin a appris sur toi, et comment il te battrait.",
@@ -701,6 +764,27 @@ const it: Dict = {
   backToLive: "Torna alla mano in corso",
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  daily: {
+    title: "Sfida del giorno",
+    today: (date, opponent, level) => `Oggi (${date}): una mano fissa contro ${opponent} (${level}). Tutti ricevono le stesse carte, quindi i punteggi sono confrontabili.`,
+    rule: "Il tuo primo tentativo del giorno conta, se giochi tutta la mano contro l'avversario di oggi fin dalla prima mossa. I tentativi successivi sono allenamento.",
+    resets: (time) => `Una nuova mano ogni giorno alle 00:00 UTC (${time} da te).`,
+    play: "Gioca la mano di oggi",
+    practice: "Gioca di nuovo (allenamento, non conta)",
+    inProgress: "La mano di oggi è in corso.",
+    score: (net) => `Il tuo punteggio di oggi: ${net} fiches`,
+    notCounted: "Questo tentativo non conta, perché l'avversario o il computer è stato cambiato, o le carte sono state rivelate, durante la mano.",
+    streak: (n) => `Serie: ${n} ${n === 1 ? "giorno" : "giorni"} di fila`,
+    best: (net, date) => `Giorno migliore: ${net} fiches (${date})`,
+    totals: (played, wins, net) => `${played} ${played === 1 ? "giorno giocato" : "giorni giocati"} · ${wins} ${wins === 1 ? "vinto" : "vinti"} · ${net} fiches in totale`,
+    historyTitle: "Ultimi giorni",
+    historyLine: (date, opponent, net) => `${date} · contro ${opponent} · ${net}`,
+    share: (date, opponent, net) => `AI Poker Sfida del giorno ${date} · contro ${opponent} · ${net} fiches · https://ai-poker-player.vercel.app`,
+    copy: "Copia il risultato", copied: "Copiato",
+    clear: "Cancella lo storico giornaliero",
+    clearAsk: (n) => `Eliminare ${n === 1 ? "il risultato salvato" : `tutti i ${n} risultati salvati`} da questo browser? Non si può annullare.`,
+    clearYes: "Sì, elimina", clearNo: "Annulla"
+  },
   exploit: {
     title: "Sfruttami",
     intro: "Cosa ha imparato su di te un avversario furbo e come ti batterebbe.",
@@ -785,6 +869,8 @@ export type I18n = Dict & {
   num: (value: number, digits?: number) => string;
   /** Short date and time in the chosen language. */
   date: (milliseconds: number) => string;
+  /** Short time of day in the chosen language. */
+  time: (milliseconds: number) => string;
   botLabel: (id: string) => string;
   botDescription: (id: string) => string;
   /** A bot's description: the written one for built-in and Adaptive bots, the genome for ones you bred. */
@@ -799,6 +885,7 @@ export function makeI18n(lang: Lang): I18n {
     ? value.toLocaleString(locale)
     : value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const date = (milliseconds: number) => new Date(milliseconds).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
+  const time = (milliseconds: number) => new Date(milliseconds).toLocaleTimeString(locale, { timeStyle: "short" });
   const describeGenome = (genome: HeuristicGenome) =>
     dict.genome(genome.callThreshold.toFixed(2), genome.raiseThreshold.toFixed(2), (genome.bluffFrequency * 100).toFixed(0));
   return {
@@ -806,6 +893,7 @@ export function makeI18n(lang: Lang): I18n {
     lang,
     num,
     date,
+    time,
     describeGenome,
     // Evolved bots are named after their id; built-in bots have translated names.
     botLabel: (id) => dict.botLabels[id] ?? dict.evolvedLabel(id),

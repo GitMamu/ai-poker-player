@@ -48,6 +48,36 @@ folds divided by the decisions where an opponent had really bet or raised (owing
 blind before the flop is not a bet, so it is not counted); "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
 
+## Daily challenge
+
+One fixed hand a day, the same for everyone, so scores compare. The Game tab shows today's hand,
+who it is against, your score, your streak, and the latest days (`daily.ts`).
+
+- **The hand:** heads-up, dealt from `hashSeed(DAILY_MASTER_SEED, "daily/<UTC date>")`. The date is
+  UTC, so it is the same string for everyone at the same moment, and a new hand starts at 00:00 UTC,
+  also in a page left open (it checks every minute and when the page gets focus). The seed is a pure
+  function of the date, so anyone can work out any day's hand.
+- **The opponent:** one of the six difficulty levels, chosen by the day number, so it cycles through
+  Beginner to Champion and starts over after six days. Bots are deterministic from the seed, so the
+  same actions always give the same score, for anyone.
+- **The score:** chips won or lost in the hand. Only your first finished try of a day counts; later
+  tries are practice. The try counts only if you play the whole hand against the day's opponent with
+  the computer on, from the first move, without seeing the opponent's cards: changing the opponent,
+  turning the computer off, turning on **Show all cards**, or opening the Replay tab during the hand
+  voids it (and the card says so). Restarting the hand with **Reset hand** is not a try.
+- **Honor system:** there is no server to check anything, and the seed is a pure function of the date, so
+  nothing stops someone from working out the cards or editing their own browser storage. The daily
+  challenge is for friendly comparison, not a ranking.
+- **Your settings:** a daily hand is always heads-up against the day's opponent with the computer on,
+  so it borrows your settings. The next new deal goes back to your opponent, seats and computer
+  setting, unless you changed them in the meantime.
+- **Sharing:** there is no server, so people compare by copying a line such as
+  `AI Poker Daily 2026-11-25 · vs Calculator · +4 chips · https://ai-poker-player.vercel.app`.
+- **Storage:** results are kept in this browser (`localStorage`, key `ai-poker-daily`, versioned,
+  merged across tabs, newest 365 days). Hands and daily results follow changes made in another
+  open tab, including deleting them. **Clear daily history** asks before deleting. The daily hand is
+  also saved with your other hands, so the coach and Stats count it.
+
 ## Exploit me and the Adaptive bot
 
 After 10 saved hands the Stats tab builds a profile of you (`profile.ts`) from the same saved hands:
