@@ -1,4 +1,5 @@
 import { serializeEvents, type GameEvent } from "@ai-poker/poker-engine";
+import { cleanName } from "./customBots.js";
 
 /**
  * Finished hands kept in this browser only (localStorage), so you can review any of them later
@@ -21,6 +22,11 @@ export type ArchivedHand = Readonly<{
   savedAt: number;
   /** The computer opponent for this hand (a bot id such as "aggressive"). */
   opponentId: string;
+  /**
+   * The name of the opponent when it was a bot you built, kept so the hand still names it after the
+   * bot is deleted. Missing for the built-in bots, which have names of their own.
+   */
+  opponentName?: string;
   /** The hand's event log as JSON text, in the same format as Tech tab save and load. */
   events: string;
   /**
@@ -50,9 +56,9 @@ export function handId(events: string): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-export function archiveHand(events: readonly GameEvent[], opponentId: string, savedAt: number): ArchivedHand {
+export function archiveHand(events: readonly GameEvent[], opponentId: string, savedAt: number, opponentName?: string): ArchivedHand {
   const text = serializeEvents(events);
-  return { id: handId(text), savedAt, opponentId, events: text };
+  return { id: handId(text), savedAt, opponentId, ...(opponentName === undefined ? {} : { opponentName: cleanName(opponentName) }), events: text };
 }
 
 function isArchivedHand(value: unknown): value is ArchivedHand {
@@ -66,11 +72,21 @@ function isEquities(value: unknown): value is readonly number[] {
   return Array.isArray(value) && value.every((item) => typeof item === "number" && Number.isFinite(item) && item >= 0 && item <= 1);
 }
 
-/** Keeps the hand but drops an equities list that is not a list of chances between zero and one. */
+/** Keeps the hand but drops what is not usable: an equities list that is not chances between zero and one, or a name that is not text. */
 function sanitize(hand: ArchivedHand): ArchivedHand {
-  if (hand.equities === undefined || isEquities(hand.equities)) return hand;
-  const { equities: _dropped, ...rest } = hand;
-  return rest;
+  let clean: ArchivedHand = hand;
+  if (clean.equities !== undefined && !isEquities(clean.equities)) {
+    const { equities: _dropped, ...rest } = clean;
+    clean = rest;
+  }
+  if (clean.opponentName !== undefined) {
+    if (typeof clean.opponentName !== "string") {
+      const { opponentName: _dropped, ...rest } = clean;
+      return rest;
+    }
+    return { ...clean, opponentName: cleanName(clean.opponentName) };
+  }
+  return clean;
 }
 
 /** The same archive with the equities of one hand filled in. */

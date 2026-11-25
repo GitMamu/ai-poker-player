@@ -4,12 +4,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
+import { DEFAULT_SETTINGS, settingsToGenome } from "./builder.js";
 import { dailyChallenge } from "./daily.js";
 import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
-import { detectLang } from "./i18n.js";
-import { runEvolveLab, runMatchupLab } from "./lab.js";
+import { detectLang, makeI18n } from "./i18n.js";
+import { runEvolveLab, runGauntletLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
 
 // The app picks a random seed on load and for each new hand; tests pin it so hands are known.
@@ -1173,6 +1174,353 @@ describe("share a hand", () => {
     act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
     expect(panel("replay").textContent).toContain("Du siehst eine geteilte Hand.");
     expect(panel("replay").textContent).toContain("Zurück zu meinem Spiel");
+  });
+});
+
+describe("bot builder", () => {
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  const en = makeI18n("en");
+  const builder = () => panel("bots").querySelector<HTMLElement>('section[aria-label="Build your own bot"]')!;
+  const setInput = (element: HTMLInputElement | HTMLSelectElement, value: string, event = "input") => act(() => {
+    const prototype = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(element, value);
+    element.dispatchEvent(new Event(event, { bubbles: true }));
+  });
+  const slider = (label: string) => builder().querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`)!;
+  const nameBox = () => builder().querySelector<HTMLInputElement>('input[type="text"]')!;
+  const saved = () => (JSON.parse(store.get("ai-poker-bots") ?? '{"bots":[]}').bots as { id: string; name: string; settings: Record<string, number> }[]);
+  const opponentNames = () => [...panel("play").querySelectorAll("label.field")]
+    .find((label) => label.querySelector("span")?.textContent === "Opponent")!.querySelectorAll("option");
+  const build = (name = "Sly Fox") => {
+    openTab("Bots");
+    setInput(nameBox(), name);
+    act(() => button("Save this bot", builder()).click());
+  };
+
+  it("has three sliders that describe themselves in words, and a preview of what they set", () => {
+    openTab("Bots");
+    expect(builder().textContent).toContain("Tightness: balanced (55)");
+    expect(builder().textContent).toContain("Aggression: balanced (47)");
+    expect(builder().textContent).toContain("Bluff rate: rarely (24)");
+    expect(builder().textContent).toContain(en.builder.preview(en.describeGenome(settingsToGenome(DEFAULT_SETTINGS))));
+    setInput(slider("Tightness"), "90");
+    setInput(slider("Aggression"), "5");
+    setInput(slider("Bluff rate"), "100");
+    expect(builder().textContent).toContain("Tightness: very tight (90)");
+    expect(builder().textContent).toContain("Aggression: very passive (5)");
+    expect(builder().textContent).toContain("Bluff rate: very often (100)");
+    expect(builder().textContent).toContain(en.builder.preview(en.describeGenome(settingsToGenome({ tightness: 90, aggression: 5, bluff: 100 }))));
+  });
+
+  it("saves a bot under the name you gave it, tidied, and offers it everywhere bots are chosen", () => {
+    openTab("Bots");
+    setInput(slider("Tightness"), "70");
+    build("  Sly   Fox ");
+    expect(saved()).toEqual([{ id: "custom-1", name: "Sly Fox", settings: { tightness: 70, aggression: 47, bluff: 24 } }]);
+    expect(JSON.parse(store.get("ai-poker-bots")!).version).toBe(1);
+    expect(builder().textContent).toContain("Sly Fox");
+    expect([...opponentNames()].map((option) => option.textContent)).toContain("Sly Fox");
+    const botA = [...panel("bots").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Bot A")!;
+    expect([...botA.querySelectorAll("option")].map((option) => option.textContent)).toContain("Sly Fox");
+  });
+
+  it("gives an empty name the default name", () => {
+    build("   ");
+    expect(saved()[0]!.name).toBe("My bot");
+  });
+
+  it("lets you play against it, named and described as yours", () => {
+    build();
+    act(() => button("Play against it", builder()).click());
+    expect(panel("play").hidden).toBe(false);
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 SLY FOX");
+    expect(panel("play").textContent).toContain(`Your bot: ${en.describeGenome(settingsToGenome(DEFAULT_SETTINGS))}.`);
+    const select = [...panel("play").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Opponent")!.querySelector("select")!;
+    expect(select.value).toBe("custom-1");
+  });
+
+  it("counts hands against it under its name in Stats, and keeps that name after you delete the bot", () => {
+    build();
+    act(() => button("Play against it", builder()).click());
+    // Changing the opponent in the middle of a hand keeps that hand out of your saved hands; deal a new one.
+    act(() => button("New hand").click());
+    act(() => button("fold").click());
+    openTab("Stats");
+    expect(panel("stats").textContent).toContain("Sly Fox");
+    openTab("Bots");
+    act(() => button("Delete", builder()).click());
+    act(() => button("Really delete?", builder()).click());
+    openTab("Stats");
+    // The hand remembers the name, so it is still "Sly Fox" and not a nameless "Custom bot".
+    expect(panel("stats").textContent).toContain("Sly Fox");
+    expect(panel("stats").textContent).not.toContain("Custom bot");
+  });
+
+  it("never gives a deleted bot's id to a new bot, so old hands keep their own bot's name", () => {
+    build("Sly Fox");
+    act(() => button("Play against it", builder()).click());
+    act(() => button("New hand").click());
+    act(() => button("fold").click());
+    openTab("Bots");
+    act(() => button("Delete", builder()).click());
+    act(() => button("Really delete?", builder()).click());
+    setInput(nameBox(), "Newcomer");
+    act(() => button("Save this bot", builder()).click());
+    expect(saved().map((bot) => [bot.id, bot.name])).toEqual([["custom-2", "Newcomer"]]);
+    openTab("Stats");
+    expect(panel("stats").textContent).toContain("Sly Fox");
+    expect(panel("stats").textContent).not.toContain("Newcomer");
+    const row = [...panel("stats").querySelectorAll("tbody tr")].find((entry) => entry.textContent!.includes("Sly Fox"))!;
+    expect(row.textContent).toContain("Sly Fox10-1");
+  });
+
+  it("tests the bot you are building against every built-in bot, and the result goes away when you change a slider", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    setInput(slider("Aggression"), "80");
+    act(() => button("Test it against the built-in bots", builder()).click());
+    const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "gauntlet")![0];
+    expect(request).toEqual({ kind: "gauntlet", bot: { id: "custom-draft", genome: settingsToGenome({ ...DEFAULT_SETTINGS, aggression: 80 }) }, deals: 300, seed: 4242 });
+    expect(builder().textContent).toContain("Testing in the background");
+    const result = runGauntletLab({ ...request, deals: 20 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    const betterThan = result.rows.filter((row) => row.evaluation.confidence95AgentANetChipsPerDeal[0] > 0).length;
+    expect(builder().textContent).toContain(`Your bot beats ${betterThan} of 6 built-in bots.`);
+    const rows = [...builder().querySelectorAll("tbody tr")];
+    expect(rows.map((row) => row.querySelector("td")!.textContent)).toEqual([
+      "Caller (Medium)", "Random (Beginner)", "Careful (Easy)", "Aggressive (Hard)", "Calculator (Expert)", "Champion (Champion)"
+    ]);
+    expect(builder().textContent).toContain("Each built-in bot plays 20 deals against it, every deal twice with the seats swapped. Seed 4242");
+    for (const row of rows) {
+      expect(row.querySelectorAll("td")[1]!.textContent).toMatch(/^-?\d+\.\d{2} \(-?\d+\.\d{2} … -?\d+\.\d{2}\)$/);
+      expect(["Better", "Worse", "No clear winner"]).toContain(row.querySelectorAll("td")[2]!.textContent);
+    }
+    setInput(slider("Bluff rate"), "10");
+    expect(builder().querySelector("tbody")).toBeNull();
+  });
+
+  it("sends the genome you built to the worker when you compare it with another bot", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    build();
+    const botA = [...panel("bots").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Bot A")!.querySelector("select")!;
+    setInput(botA, "custom-1", "change");
+    act(() => button("Start comparison").click());
+    const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "matchup")![0];
+    expect(request.botA).toEqual({ id: "custom-1", genome: settingsToGenome(DEFAULT_SETTINGS) });
+  });
+
+  it("edits a saved bot in place, keeping its id", () => {
+    build("First");
+    act(() => button("Edit", builder()).click());
+    expect(builder().textContent).toContain("Editing First.");
+    expect(nameBox().value).toBe("First");
+    setInput(nameBox(), "Second");
+    setInput(slider("Bluff rate"), "90");
+    act(() => button("Save changes", builder()).click());
+    expect(saved()).toEqual([{ id: "custom-1", name: "Second", settings: { ...DEFAULT_SETTINGS, bluff: 90 } }]);
+    expect(builder().textContent).toContain("Saved as Second. Changes you make now update this bot.");
+    // It stays open for editing: saving again changes it, it does not make a copy.
+    expect(builder().textContent).toContain("Editing Second.");
+    act(() => button("Save changes", builder()).click());
+    expect(saved()).toHaveLength(1);
+    act(() => button("Stop editing", builder()).click());
+    expect(builder().textContent).not.toContain("Editing");
+    expect(button("Save this bot", builder())).toBeTruthy();
+  });
+
+  it("does not make a copy when you press Save twice by accident", () => {
+    openTab("Bots");
+    setInput(nameBox(), "Twice");
+    act(() => button("Save this bot", builder()).click());
+    expect(builder().textContent).toContain("Saved as Twice.");
+    act(() => button("Save changes", builder()).click());
+    act(() => button("Save changes", builder()).click());
+    expect(saved().map((bot) => bot.name)).toEqual(["Twice"]);
+  });
+
+  it("keeps what you typed as a new bot if the bot you were editing was deleted in another tab", () => {
+    build("Gone soon");
+    act(() => button("Edit", builder()).click());
+    setInput(nameBox(), "My edit");
+    setInput(slider("Bluff rate"), "77");
+    store.delete("ai-poker-bots");
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-bots" })); });
+    expect(builder().textContent).not.toContain("Editing");
+    act(() => button("Save this bot", builder()).click());
+    // Nothing is lost: the edit becomes a new bot, and the old id is not reused.
+    expect(saved()).toEqual([{ id: "custom-2", name: "My edit", settings: { ...DEFAULT_SETTINGS, bluff: 77 } }]);
+  });
+
+  it("keeps an id out of reach if a saved hand names it, even when the list of bots was lost", () => {
+    // A hand saved against custom-5 (named Old Friend); the saved bots are gone, and so is their counter.
+    const events = playHand(5, 2, foldWhenPossible);
+    store.set("ai-poker-hands", JSON.stringify({ version: 1, hands: [archiveHand(events, "custom-5", 5, "Old Friend")] }));
+    store.delete("ai-poker-bots");
+    remount();
+    openTab("Bots");
+    act(() => button("Save this bot", builder()).click());
+    expect(saved().map((bot) => bot.id)).toEqual(["custom-6"]);
+    openTab("Stats");
+    expect(panel("stats").textContent).toContain("Old Friend");
+  });
+
+  it("stops you saving a new bot when another tab has filled the list", () => {
+    const bots = Array.from({ length: 10 }, (_, index) => ({ id: `custom-${index + 1}`, name: `Bot ${index + 1}`, settings: DEFAULT_SETTINGS }));
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, next: 11, bots }));
+    remount();
+    openTab("Bots");
+    act(() => button("Edit", builder()).click());
+    // Another tab deletes the bot and fills the list again before you save.
+    const others = bots.slice(1).concat([{ id: "custom-11", name: "Bot 11", settings: DEFAULT_SETTINGS }]);
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, next: 12, bots: others }));
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-bots" })); });
+    expect(button("Save this bot", builder()).disabled).toBe(true);
+  });
+
+  it("does not bring a deleted bot back when the browser could not store the deletion", () => {
+    const bots = [{ id: "custom-1", name: "Deleted", settings: DEFAULT_SETTINGS }, { id: "custom-2", name: "Kept", settings: DEFAULT_SETTINGS }];
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, next: 3, bots }));
+    remount();
+    // Reading still works, but writing fails (the browser's storage is full).
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => { throw new Error("quota"); },
+      removeItem: () => undefined
+    });
+    openTab("Bots");
+    act(() => button("Delete", builder()).click());
+    act(() => button("Really delete?", builder()).click());
+    setInput(nameBox(), "Fresh");
+    act(() => button("Save this bot", builder()).click());
+    const names = [...builder().querySelectorAll("li strong")].map((entry) => entry.textContent);
+    expect(names).toEqual(["Kept", "Fresh"]);
+  });
+
+  it("compares with a bot that exists when the bot you picked was deleted", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    build("Doomed");
+    const field = (label: string) => [...panel("bots").querySelectorAll("label.field")].find((entry) => entry.querySelector("span")?.textContent === label)!.querySelector("select")!;
+    setInput(field("Bot A"), "custom-1", "change");
+    expect(field("Bot A").value).toBe("custom-1");
+    act(() => button("Delete", builder()).click());
+    act(() => button("Really delete?", builder()).click());
+    // The page shows the bot it will really use, and the request names it.
+    expect(field("Bot A").value).toBe("probability");
+    act(() => button("Start comparison").click());
+    const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "matchup")![0];
+    expect(request.botA).toEqual({ id: "probability" });
+    expect(request.botB).toEqual({ id: "check-call" });
+  });
+
+  it("plays a hand the way the bot was when it was dealt, even if you edit the bot in the middle of it", () => {
+    // Tight and passive: with nothing to call it checks. Edited to loose, aggressive and bluffing: it would raise.
+    openTab("Bots");
+    setInput(slider("Tightness"), "100");
+    setInput(slider("Aggression"), "0");
+    setInput(slider("Bluff rate"), "0");
+    build("Shifty");
+    act(() => button("Play against it", builder()).click());
+    // Seed 100: after you call, the loose bot raises and the tight one checks.
+    openTab("Tech");
+    setInput(container.querySelector<HTMLInputElement>("#seed-input")!, "100");
+    openTab("Bots");
+    act(() => button("Edit", builder()).click());
+    setInput(slider("Tightness"), "0");
+    setInput(slider("Aggression"), "100");
+    setInput(slider("Bluff rate"), "100");
+    act(() => button("Save changes", builder()).click());
+    expect(saved()[0]!.settings).toEqual({ tightness: 0, aggression: 100, bluff: 100 });
+    openTab("Game");
+    act(() => button("call 1").click());
+    const history = container.querySelector('[aria-label="Hand history"]')!.textContent!;
+    expect(history).toContain('"actor":"bot","action":{"type":"check"}');
+    expect(history).not.toContain('"actor":"bot","action":{"type":"raise"');
+    // The next hand is dealt with the edited bot.
+    act(() => button("New hand").click());
+    expect(button("call 1")).toBeTruthy();
+  });
+
+  it("asks before deleting, and goes back to the Caller if you delete the bot you are playing against", () => {
+    build();
+    act(() => button("Play against it", builder()).click());
+    openTab("Bots");
+    act(() => button("Delete", builder()).click());
+    expect(builder().textContent).toContain("Really delete?");
+    act(() => button("Cancel", builder()).click());
+    expect(saved()).toHaveLength(1);
+    act(() => button("Delete", builder()).click());
+    act(() => button("Really delete?", builder()).click());
+    expect(saved()).toEqual([]);
+    expect(builder().textContent).toContain("You have not saved a bot yet.");
+    const select = [...panel("play").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Opponent")!.querySelector("select")!;
+    expect(select.value).toBe("check-call");
+    // The next bot you save takes the freed id. It must not quietly become your opponent.
+    act(() => button("Save this bot", builder()).click());
+    expect(saved().map((bot) => bot.id)).toEqual(["custom-2"]);
+    expect(select.value).toBe("check-call");
+    act(() => button("New hand").click());
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 CALLER");
+  });
+
+  it("holds ten bots and says so", () => {
+    const bots = Array.from({ length: 10 }, (_, index) => ({ id: `custom-${index + 1}`, name: `Bot ${index + 1}`, settings: DEFAULT_SETTINGS }));
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, bots }));
+    remount();
+    openTab("Bots");
+    expect(button("Save this bot", builder()).disabled).toBe(true);
+    expect(builder().textContent).toContain("You can keep 10 bots. Delete one to save another.");
+    act(() => button("Delete", builder()).click());
+    act(() => button("Really delete?", builder()).click());
+    expect(button("Save this bot", builder()).disabled).toBe(false);
+    act(() => button("Save this bot", builder()).click());
+    // The id of the deleted bot is not given out again.
+    expect(saved().map((bot) => bot.id)).not.toContain("custom-1");
+    expect(saved().map((bot) => bot.id)).toContain("custom-11");
+    expect(saved()).toHaveLength(10);
+  });
+
+  it("keeps your bots for the next visit, and ignores stored data it cannot use", () => {
+    build();
+    remount();
+    openTab("Bots");
+    expect(builder().textContent).toContain("Sly Fox");
+    store.set("ai-poker-bots", "{broken");
+    remount();
+    openTab("Bots");
+    expect(builder().textContent).toContain("You have not saved a bot yet.");
+  });
+
+  it("follows bots saved or deleted in another open tab", () => {
+    openTab("Bots");
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, bots: [{ id: "custom-1", name: "From a tab", settings: DEFAULT_SETTINGS }] }));
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-bots" })); });
+    expect(builder().textContent).toContain("From a tab");
+    expect([...opponentNames()].map((option) => option.textContent)).toContain("From a tab");
+    store.delete("ai-poker-bots");
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-bots" })); });
+    expect(builder().textContent).toContain("You have not saved a bot yet.");
+  });
+
+  it("shows a name as plain text, even if it looks like markup", () => {
+    build("<b>bold</b> <img src=x>");
+    expect(builder().querySelector("img")).toBeNull();
+    // The name is exactly 24 characters, so it is kept whole, as text.
+    expect(builder().querySelector("li strong")!.textContent).toBe("<b>bold</b> <img src=x>");
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    openTab("Bots");
+    const german = panel("bots").querySelector<HTMLElement>('section[aria-label="Bau deinen eigenen Bot"]')!;
+    expect(german.textContent).toContain("Strenge: ausgewogen (55)");
+    expect(german.textContent).toContain("Angriffslust: ausgewogen (47)");
+    expect(german.textContent).toContain("Bluff-Rate: selten (24)");
+    expect(german.textContent).toContain("Du hast noch keinen Bot gespeichert.");
+    expect(german.textContent).toContain("Gegen die eingebauten Bots testen");
   });
 });
 

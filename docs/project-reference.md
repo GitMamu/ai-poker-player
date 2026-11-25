@@ -48,6 +48,49 @@ folds divided by the decisions where an opponent had really bet or raised (owing
 blind before the flop is not a bet, so it is not counted); "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
 
+## Bot builder
+
+The Bots tab lets you build bots with three sliders, each a whole number from 0 to 100 (`builder.ts`).
+Every bot is a heuristic genome, like the evolved bots, so the sliders set the same three numbers:
+
+- **Tightness** sets the call threshold, from 0.05 (plays almost everything) to 0.60 (plays only
+  strong hands). Tight bots fold more.
+- **Aggression** sets the raise threshold, from 0.90 (rarely raises) down to 0.30 (raises with medium
+  hands), never below the call threshold. Aggressive bots raise more.
+- **Bluff rate** sets how often it raises with weak cards, from 0% to 50%.
+
+Tests check that each slider really does what its label says: measured on mirrored deals, a more
+aggressive bot raises more, a tighter one folds more, and a bluffier one raises more with weak cards.
+
+**Test it against the built-in bots** plays 300 mirrored deals against each of the six built-in bots
+in a background worker (seed 4,242, shown on the page, so a result can be repeated) and says for each
+whether your bot is better, worse, or has no clear winner, using the 95% range. Moving a slider clears
+the result, because it would no longer describe the bot on screen.
+
+Saved bots (up to ten) live in this browser (`localStorage`, key `ai-poker-bots`, versioned, following
+changes in other open tabs). A bot is stored as its name and slider values, not as a genome, so what a
+setting means can improve later without breaking a saved bot. Names are tidied (control characters
+removed, one space between words, at most 24 characters, "My bot" if empty; the name box cuts at 24
+characters as you type) and always shown as plain text.
+
+A saved bot can be played against, compared with other bots in the Bots tab, edited in place, or deleted
+after a confirmation. Saving a new bot leaves it open for editing, so pressing Save again changes it
+instead of making a copy. If the bot you picked in the compare list is deleted (here or in another tab),
+the list falls back to a bot that exists.
+
+**Ids are never reused.** Saved hands name their opponent by id, so a recycled id would hand an old bot's
+history to a new bot. A counter that only goes up is saved with the list, kept when another tab clears
+it, and kept above every bot id a saved hand mentions. A hand against a bot you built also remembers the
+bot's name, so after you delete the bot its hands still show under that name in Stats and Replay (a
+renamed bot shows its current name).
+
+**A hand is played with the bot as it was when the hand was dealt**: editing the bot in the Bots tab
+during a hand changes the next hand, not the rest of this one (picking another opponent partway still
+switches who plays, as it always did, and keeps the hand out of your saved hands). A bot deleted in this
+tab does not come back from an older stored copy if the browser could not store the deletion. The
+test against the built-in bots needs the genome of the bot it tests, so a bot name alone cannot select a
+built-in bot to pit against itself.
+
 ## Share a hand
 
 The Replay tab shows a link to the hand you are watching. The engine is deterministic, so a whole hand

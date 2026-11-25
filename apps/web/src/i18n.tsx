@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { HeuristicGenome } from "@ai-poker/agents";
+import { isCustomId } from "./customBots.js";
 
 /**
  * UI translations. Poker action words (fold, check, call, raise) and street names
@@ -83,6 +84,8 @@ const en = {
   difficulty: "Difficulty",
   levels: { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", champion: "Champion" },
   customOpponent: "Custom opponent: pick a level or keep your choice below.",
+  customLabel: "Custom bot",
+  customDescription: (genome: string) => `Your bot: ${genome}.`,
   evolvedLabel: (id: string) => `Evolved ${id}`,
   evolvedDescription: (genome: string) => `Evolved bot: ${genome}.`,
   genome: (call: string, raise: string, bluff: string) => `calls from ${call} · raises from ${raise} · bluffs ${bluff}%`,
@@ -134,6 +137,32 @@ const en = {
   backToLive: "Back to the live hand",
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  builder: {
+    title: "Build your own bot",
+    intro: "Set how your bot plays, test it against the built-in bots, then play against it.",
+    name: "Name", namePlaceholder: "My bot",
+    tightness: "Tightness", tightnessHint: "How strong a hand must be before it plays. Tight bots fold more.",
+    aggression: "Aggression", aggressionHint: "How readily it raises instead of just calling.",
+    bluff: "Bluff rate", bluffHint: "How often it raises with weak cards, to make you fold.",
+    steps: {
+      tightness: ["very loose", "loose", "balanced", "tight", "very tight"],
+      aggression: ["very passive", "passive", "balanced", "aggressive", "very aggressive"],
+      bluff: ["never", "rarely", "sometimes", "often", "very often"]
+    } as Record<string, readonly string[]>,
+    preview: (genome: string) => `This bot: ${genome}.`,
+    test: "Test it against the built-in bots", testing: "Testing in the background …",
+    testNote: (deals: number, seed: number) => `Each built-in bot plays ${deals} deals against it, every deal twice with the seats swapped. Seed ${seed}: the same settings always give the same result.`,
+    colBot: "Opponent", colChips: "Chips per deal (95% range)", colVerdict: "Verdict",
+    better: "Better", worse: "Worse", even: "No clear winner",
+    summary: (better: number, total: number) => `Your bot beats ${better} of ${total} built-in bots.`,
+    save: "Save this bot", saveChanges: "Save changes", stopEditing: "Stop editing",
+    savedAs: (name: string) => `Saved as ${name}. Changes you make now update this bot.`,
+    notSaved: "Nothing was saved: the bot you were editing is gone (deleted in another tab), or there is no room for another.",
+    full: (max: number) => `You can keep ${max} bots. Delete one to save another.`,
+    yours: "Your bots", none: "You have not saved a bot yet.",
+    play: "Play against it", edit: "Edit", remove: "Delete", sure: "Really delete?", cancel: "Cancel",
+    editing: (name: string) => `Editing ${name}.`
+  },
   share: {
     title: "Share this hand",
     note: "The link holds the whole hand: both players' cards and every move. It also holds the seed, which fixes the cards still to come, so share a hand that is still being played only if you do not mind that. Nothing is sent to a server, because everything after the # stays in the browser. Anyone who opens the link watches the hand replayed in their own browser.",
@@ -320,6 +349,8 @@ const de: Dict = {
   difficulty: "Schwierigkeit",
   levels: { beginner: "Anfänger", easy: "Leicht", medium: "Mittel", hard: "Schwer", expert: "Experte", champion: "Champion" },
   customOpponent: "Eigener Gegner: wähle eine Stufe oder behalte deine Wahl unten.",
+  customLabel: "Eigener Bot",
+  customDescription: (genome) => `Dein Bot: ${genome}.`,
   evolvedLabel: (id) => `Gezüchtet ${id}`,
   evolvedDescription: (genome) => `Gezüchteter Bot: ${genome}.`,
   genome: (call, raise, bluff) => `geht mit ab ${call} · erhöht ab ${raise} · blufft ${bluff} %`,
@@ -365,6 +396,32 @@ const de: Dict = {
   backToLive: "Zurück zur laufenden Hand",
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  builder: {
+    title: "Bau deinen eigenen Bot",
+    intro: "Stell ein, wie dein Bot spielt, teste ihn gegen die eingebauten Bots und spiel dann gegen ihn.",
+    name: "Name", namePlaceholder: "Mein Bot",
+    tightness: "Strenge", tightnessHint: "Wie stark eine Hand sein muss, damit er mitspielt. Strenge Bots geben öfter auf.",
+    aggression: "Angriffslust", aggressionHint: "Wie bereitwillig er erhöht, statt nur mitzugehen.",
+    bluff: "Bluff-Rate", bluffHint: "Wie oft er mit schwachen Karten erhöht, damit du aufgibst.",
+    steps: {
+      tightness: ["sehr locker", "locker", "ausgewogen", "streng", "sehr streng"],
+      aggression: ["sehr passiv", "passiv", "ausgewogen", "angriffig", "sehr angriffig"],
+      bluff: ["nie", "selten", "manchmal", "oft", "sehr oft"]
+    },
+    preview: (genome) => `Dieser Bot: ${genome}.`,
+    test: "Gegen die eingebauten Bots testen", testing: "Test läuft im Hintergrund …",
+    testNote: (deals, seed) => `Jeder eingebaute Bot spielt ${deals} Austeilungen gegen ihn, jede zweimal mit getauschten Plätzen. Startzahl ${seed}: gleiche Einstellungen ergeben immer das gleiche Ergebnis.`,
+    colBot: "Gegner", colChips: "Chips pro Austeilung (95%-Bereich)", colVerdict: "Urteil",
+    better: "Besser", worse: "Schlechter", even: "Kein klarer Sieger",
+    summary: (better, total) => `Dein Bot schlägt ${better} von ${total} eingebauten Bots.`,
+    save: "Diesen Bot speichern", saveChanges: "Änderungen speichern", stopEditing: "Bearbeiten beenden",
+    savedAs: (name) => `Gespeichert als ${name}. Änderungen, die du jetzt machst, aktualisieren diesen Bot.`,
+    notSaved: "Es wurde nichts gespeichert: Der Bot, den du bearbeitet hast, existiert nicht mehr (in einem anderen Tab gelöscht), oder es ist kein Platz für einen weiteren.",
+    full: (max) => `Du kannst ${max} Bots behalten. Lösche einen, um einen weiteren zu speichern.`,
+    yours: "Deine Bots", none: "Du hast noch keinen Bot gespeichert.",
+    play: "Gegen ihn spielen", edit: "Bearbeiten", remove: "Löschen", sure: "Wirklich löschen?", cancel: "Abbrechen",
+    editing: (name) => `Du bearbeitest ${name}.`
+  },
   share: {
     title: "Diese Hand teilen",
     note: "Der Link enthält die ganze Hand: die Karten beider Spieler und jeden Zug. Er enthält auch die Startzahl, die die noch kommenden Karten festlegt. Teile eine Hand, die noch läuft, also nur, wenn dich das nicht stört. Es wird nichts an einen Server geschickt, denn alles nach dem # bleibt im Browser. Wer den Link öffnet, sieht die Hand in seinem eigenen Browser abgespielt.",
@@ -549,6 +606,8 @@ const fr: Dict = {
   difficulty: "Difficulté",
   levels: { beginner: "Débutant", easy: "Facile", medium: "Moyen", hard: "Difficile", expert: "Expert", champion: "Champion" },
   customOpponent: "Adversaire personnalisé : choisis un niveau ou garde ton choix plus bas.",
+  customLabel: "Bot perso",
+  customDescription: (genome) => `Ton bot : ${genome}.`,
   evolvedLabel: (id) => `Élevé ${id}`,
   evolvedDescription: (genome) => `Bot élevé : ${genome}.`,
   genome: (call, raise, bluff) => `suit dès ${call} · relance dès ${raise} · bluffe ${bluff} %`,
@@ -594,6 +653,32 @@ const fr: Dict = {
   backToLive: "Retour à la main en cours",
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  builder: {
+    title: "Construis ton propre bot",
+    intro: "Règle sa façon de jouer, teste-le contre les bots intégrés, puis joue contre lui.",
+    name: "Nom", namePlaceholder: "Mon bot",
+    tightness: "Sélectivité", tightnessHint: "Quelle force doit avoir une main pour qu'il la joue. Les bots sélectifs abandonnent plus.",
+    aggression: "Agressivité", aggressionHint: "Avec quelle facilité il relance au lieu de simplement suivre.",
+    bluff: "Taux de bluff", bluffHint: "À quelle fréquence il relance avec de mauvaises cartes pour te faire abandonner.",
+    steps: {
+      tightness: ["très large", "large", "équilibré", "sélectif", "très sélectif"],
+      aggression: ["très passif", "passif", "équilibré", "agressif", "très agressif"],
+      bluff: ["jamais", "rarement", "parfois", "souvent", "très souvent"]
+    },
+    preview: (genome) => `Ce bot : ${genome}.`,
+    test: "Le tester contre les bots intégrés", testing: "Test en cours en arrière-plan …",
+    testNote: (deals, seed) => `Chaque bot intégré joue ${deals} donnes contre lui, chaque donne deux fois avec les places échangées. Numéro de départ ${seed} : les mêmes réglages donnent toujours le même résultat.`,
+    colBot: "Adversaire", colChips: "Jetons par donne (plage à 95 %)", colVerdict: "Verdict",
+    better: "Meilleur", worse: "Moins bon", even: "Pas de vainqueur net",
+    summary: (better, total) => `Ton bot bat ${better} bots intégrés sur ${total}.`,
+    save: "Enregistrer ce bot", saveChanges: "Enregistrer les changements", stopEditing: "Arrêter la modification",
+    savedAs: (name) => `Enregistré sous ${name}. Les changements que tu fais maintenant mettent ce bot à jour.`,
+    notSaved: "Rien n'a été enregistré : le bot que tu modifiais n'existe plus (supprimé dans un autre onglet), ou il n'y a plus de place pour un autre.",
+    full: (max) => `Tu peux garder ${max} bots. Supprime-en un pour en enregistrer un autre.`,
+    yours: "Tes bots", none: "Tu n'as pas encore enregistré de bot.",
+    play: "Jouer contre lui", edit: "Modifier", remove: "Supprimer", sure: "Vraiment supprimer ?", cancel: "Annuler",
+    editing: (name) => `Tu modifies ${name}.`
+  },
   share: {
     title: "Partager cette main",
     note: "Le lien contient toute la main : les cartes des deux joueurs et chaque coup. Il contient aussi le numéro de départ, qui fixe les cartes à venir : ne partage une main encore en cours que si cela ne te dérange pas. Rien n'est envoyé à un serveur, car tout ce qui suit le # reste dans le navigateur. Celui qui ouvre le lien voit la main rejouée dans son propre navigateur.",
@@ -778,6 +863,8 @@ const it: Dict = {
   difficulty: "Difficoltà",
   levels: { beginner: "Principiante", easy: "Facile", medium: "Medio", hard: "Difficile", expert: "Esperto", champion: "Campione" },
   customOpponent: "Avversario personalizzato: scegli un livello o tieni la tua scelta qui sotto.",
+  customLabel: "Bot personalizzato",
+  customDescription: (genome) => `Il tuo bot: ${genome}.`,
   evolvedLabel: (id) => `Selezionato ${id}`,
   evolvedDescription: (genome) => `Bot selezionato: ${genome}.`,
   genome: (call, raise, bluff) => `vede da ${call} · rilancia da ${raise} · bluffa ${bluff} %`,
@@ -824,6 +911,32 @@ const it: Dict = {
   backToLive: "Torna alla mano in corso",
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  builder: {
+    title: "Costruisci il tuo bot",
+    intro: "Imposta come gioca, provalo contro i bot integrati e poi gioca contro di lui.",
+    name: "Nome", namePlaceholder: "Il mio bot",
+    tightness: "Selettività", tightnessHint: "Quanto deve essere forte una mano perché la giochi. I bot selettivi lasciano di più.",
+    aggression: "Aggressività", aggressionHint: "Con quanta facilità rilancia invece di limitarsi a vedere.",
+    bluff: "Frequenza di bluff", bluffHint: "Quanto spesso rilancia con carte deboli per farti lasciare.",
+    steps: {
+      tightness: ["molto largo", "largo", "equilibrato", "selettivo", "molto selettivo"],
+      aggression: ["molto passivo", "passivo", "equilibrato", "aggressivo", "molto aggressivo"],
+      bluff: ["mai", "raramente", "a volte", "spesso", "molto spesso"]
+    },
+    preview: (genome) => `Questo bot: ${genome}.`,
+    test: "Provalo contro i bot integrati", testing: "Test in corso in background …",
+    testNote: (deals, seed) => `Ogni bot integrato gioca ${deals} distribuzioni contro di lui, ognuna due volte con i posti scambiati. Numero iniziale ${seed}: le stesse impostazioni danno sempre lo stesso risultato.`,
+    colBot: "Avversario", colChips: "Fiches per distribuzione (intervallo al 95 %)", colVerdict: "Verdetto",
+    better: "Meglio", worse: "Peggio", even: "Nessun vincitore chiaro",
+    summary: (better, total) => `Il tuo bot batte ${better} bot integrati su ${total}.`,
+    save: "Salva questo bot", saveChanges: "Salva le modifiche", stopEditing: "Smetti di modificare",
+    savedAs: (name) => `Salvato come ${name}. Le modifiche che fai ora aggiornano questo bot.`,
+    notSaved: "Non è stato salvato nulla: il bot che stavi modificando non esiste più (eliminato in un'altra scheda), oppure non c'è posto per un altro.",
+    full: (max) => `Puoi tenere ${max} bot. Eliminane uno per salvarne un altro.`,
+    yours: "I tuoi bot", none: "Non hai ancora salvato un bot.",
+    play: "Gioca contro di lui", edit: "Modifica", remove: "Elimina", sure: "Eliminare davvero?", cancel: "Annulla",
+    editing: (name) => `Stai modificando ${name}.`
+  },
   share: {
     title: "Condividi questa mano",
     note: "Il link contiene tutta la mano: le carte di entrambi i giocatori e ogni mossa. Contiene anche il numero iniziale, che fissa le carte ancora da venire: condividi una mano ancora in corso solo se non ti dispiace. Non viene inviato nulla a un server, perché tutto ciò che segue il # resta nel browser. Chi apre il link vede la mano riprodotta nel proprio browser.",
@@ -958,7 +1071,8 @@ export type I18n = Dict & {
   describeGenome: (genome: HeuristicGenome) => string;
 };
 
-export function makeI18n(lang: Lang): I18n {
+/** `botNames` gives the names you chose for the bots you built, by id. */
+export function makeI18n(lang: Lang, botNames: Readonly<Record<string, string>> = {}): I18n {
   const dict = DICTS[lang];
   const locale = LOCALES[lang];
   const num = (value: number, digits?: number) => digits === undefined
@@ -976,9 +1090,10 @@ export function makeI18n(lang: Lang): I18n {
     time,
     describeGenome,
     // Evolved bots are named after their id; built-in bots have translated names.
-    botLabel: (id) => dict.botLabels[id] ?? dict.evolvedLabel(id),
+    botLabel: (id) => botNames[id] ?? dict.botLabels[id] ?? (isCustomId(id) ? dict.customLabel : dict.evolvedLabel(id)),
     botDescription: (id) => dict.botDescriptions[id] ?? id,
-    describeBot: (bot) => dict.botDescriptions[bot.id] ?? (bot.genome ? dict.evolvedDescription(describeGenome(bot.genome)) : bot.id)
+    describeBot: (bot) => dict.botDescriptions[bot.id]
+      ?? (bot.genome ? (isCustomId(bot.id) ? dict.customDescription : dict.evolvedDescription)(describeGenome(bot.genome)) : bot.id)
   };
 }
 

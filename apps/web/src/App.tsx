@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SimulationBenchmark } from "@ai-poker/agents";
-import { defaultHeuristicGenome } from "@ai-poker/agents";
+import { defaultHeuristicGenome, type Agent } from "@ai-poker/agents";
 import type { EvolvedGenome } from "@ai-poker/evolution";
 import { explainDecision } from "@ai-poker/explanations";
 import {
@@ -34,6 +34,11 @@ import { CoachPanel } from "./CoachPanel.js";
 import { DAILY_KEY, DAILY_SEATS, addDailyResult, clearDaily, dailyChallenge, dateKey, loadDaily, mergeDailyResults, saveDaily, type DailyChallenge, type DailyResult } from "./daily.js";
 import { DailySection } from "./DailySection.js";
 import { SharePanel } from "./SharePanel.js";
+import type { BotSettings } from "./builder.js";
+import {
+  CUSTOM_KEY, addCustomBot, counterAbove, customBotInfo, deleteCustomBot, isCustomId, loadCustomBots, mergeCustomBots, saveCustomBots, updateCustomBot,
+  type CustomBotsState
+} from "./customBots.js";
 import { SHARE_PREFIX, readSharedHand, shareUrl, type ShareErrorCode } from "./shareHand.js";
 import { useCoachQueue } from "./useCoachQueue.js";
 import { Helper } from "./Helper.js";
@@ -51,7 +56,19 @@ type TabId = (typeof TABS)[number];
 
 export function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
-  const t = useMemo(() => makeI18n(lang), [lang]);
+  const [archive, setArchive] = useState<readonly ArchivedHand[]>(loadArchive);
+  const archiveRef = useRef<readonly ArchivedHand[]>(archive);
+  // The bots you built with the bot builder: kept in this browser, named as you named them. Ids of deleted
+  // bots are never reused, and hands remember the name of a bot you built, so a deleted bot keeps its name.
+  const [customState, setCustomState] = useState<CustomBotsState>(loadCustomBots);
+  const customRef = useRef<CustomBotsState>(customState);
+  const removedBots = useRef(new Set<string>());
+  const customBots = customState.bots;
+  const botNames = useMemo(() => ({
+    ...Object.fromEntries(archive.flatMap((hand) => (hand.opponentName ? [[hand.opponentId, hand.opponentName] as const] : []))),
+    ...Object.fromEntries(customBots.map((bot) => [bot.id, bot.name]))
+  }), [archive, customBots]);
+  const t = useMemo(() => makeI18n(lang, botNames), [lang, botNames]);
   useEffect(() => {
     document.documentElement.lang = lang;
     saveLang(lang);
@@ -92,8 +109,6 @@ export function App() {
   const [replayPosition, setReplayPosition] = useState(sharedAtStart?.length ?? 1);
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState<ReplaySpeed>(1);
-  const [archive, setArchive] = useState<readonly ArchivedHand[]>(loadArchive);
-  const archiveRef = useRef<readonly ArchivedHand[]>(archive);
   // Who the current hand is against, and whether it may be saved: only a hand dealt here, played
   // from its first move against one computer opponent. Switching the opponent or turning the
   // computer off mid-hand, or loading a hand from text, makes the hand ineligible until the next deal.
@@ -145,10 +160,13 @@ export function App() {
   const profile = useMemo(() => buildProfile(computeStats(archive.filter((hand) => hand.opponentId !== ADAPTIVE_ID))), [archive]);
   const adaptiveGenomeText = JSON.stringify(adaptGenome(profile));
   const adaptive = useMemo(() => adaptiveBot(JSON.parse(adaptiveGenomeText)), [adaptiveGenomeText]);
-  // The Adaptive bot plays a whole hand with the genome it had when the hand was dealt.
-  const adaptiveAtDeal = useRef(adaptive);
-  const bots = useMemo(() => [...BUILT_IN_BOTS, adaptive, ...evolvedBots], [adaptive, evolvedBots]);
+  const customInfos = useMemo(() => customBots.map(customBotInfo), [customBots]);
+  const bots = useMemo(() => [...BUILT_IN_BOTS, adaptive, ...customInfos, ...evolvedBots], [adaptive, customInfos, evolvedBots]);
   const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
+  // The opponent plays a whole hand as it was when the hand was dealt: the Adaptive bot with the genome it had
+  // then, and a bot you built as it was even if you edit it in the Bots tab meanwhile. (Choosing another opponent
+  // in the middle of a hand still changes who plays, as it always did.)
+  const agentAtDeal = useRef<{ id: string; agent: Agent }>({ id: opponent.id, agent: opponent.agent });
   const viewingReplay = tab === "replay";
 
   const stopBenchmark = () => {
@@ -186,7 +204,9 @@ export function App() {
     dailyClean.current = true;
     setDailyRun(daily ?? null);
     setDailyVoid(false);
-    adaptiveAtDeal.current = adaptive;
+    const dealtAgainst = daily?.opponentId ?? restore?.opponentId ?? opponent.id;
+    const dealt = bots.find((bot) => bot.id === dealtAgainst) ?? opponent;
+    agentAtDeal.current = { id: dealt.id, agent: dealt.agent };
     setLastArchivedId(null);
     stopBenchmark();
     setSeed(nextSeed);
@@ -308,7 +328,7 @@ export function App() {
     if (replayMode || viewingReplay || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
       settlement || isBettingRoundComplete(game)) return;
     const playerIndex = game.currentPlayer;
-    const agent = opponent.id === ADAPTIVE_ID ? adaptiveAtDeal.current.agent : opponent.agent;
+    const agent = agentAtDeal.current.id === opponent.id ? agentAtDeal.current.agent : opponent.agent;
     const decision = agent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
       setLatestExplanation(explainDecision({
@@ -375,7 +395,8 @@ export function App() {
     if (archivedHistory.current === history) return;
     archivedHistory.current = history;
     if (!handMeta.current.eligible) return;
-    const hand = archiveHand(history, handMeta.current.opponentId, Date.now());
+    const builtBy = handMeta.current.opponentId;
+    const hand = archiveHand(history, builtBy, Date.now(), isCustomId(builtBy) ? customRef.current.bots.find((bot) => bot.id === builtBy)?.name : undefined);
     // Merge with what is stored now, so a second open tab does not wipe this tab's hands (or the reverse).
     const next = addHand(mergeArchives(loadArchive(), archiveRef.current), hand);
     archiveRef.current = next;
@@ -399,6 +420,13 @@ export function App() {
         const next = loadArchive();
         archiveRef.current = next;
         setArchive(next);
+      }
+      if (event.key === null || event.key === CUSTOM_KEY) {
+        // The counter only goes up: keep the higher one, so a list cleared elsewhere does not restart the ids.
+        const loaded = loadCustomBots();
+        const next = { ...loaded, next: Math.max(loaded.next, customRef.current.next) };
+        customRef.current = next;
+        setCustomState(next);
       }
     };
     window.addEventListener("storage", onStorage);
@@ -542,6 +570,40 @@ export function App() {
     if (position >= source.length) setReplayPosition(1);
     setReplayPlaying(true);
   };
+  const storeCustomBots = (next: CustomBotsState) => {
+    customRef.current = next;
+    setCustomState(next);
+    if (!saveCustomBots(next)) setStorageBlocked(true);
+  };
+  /** Saves a bot you built. Returns its id, or null when nothing was saved: the bot you were editing is gone, or there is no room. */
+  const saveCustomBot = (name: string, settings: BotSettings, editingId: string | null): string | null => {
+    try {
+      if (editingId) {
+        if (!customRef.current.bots.some((bot) => bot.id === editingId)) return null;
+        storeCustomBots(updateCustomBot(customRef.current, editingId, name, settings));
+        return editingId;
+      }
+      // Pick up bots another open tab saved, so two bots never get the same id. This tab's own list wins where
+      // they differ, and bots deleted in this tab do not come back from an older stored copy.
+      // The new id is also above every bot id a saved hand mentions, so it cannot take over an old bot's hands.
+      const merged = mergeCustomBots(customRef.current, loadCustomBots(), removedBots.current);
+      const next = addCustomBot(counterAbove(merged, archiveRef.current.map((hand) => hand.opponentId)), name, settings);
+      storeCustomBots(next);
+      return next.bots[next.bots.length - 1]!.id;
+    } catch {
+      return null;
+    }
+  };
+  const removeCustomBot = (id: string) => {
+    removedBots.current.add(id);
+    storeCustomBots(deleteCustomBot(customRef.current, id));
+    if (opponentId === id) setOpponentId("check-call");
+  };
+  const playCustomBot = (id: string) => {
+    setOpponentId(id);
+    setBotEnabled(true);
+    selectTab("play");
+  };
   const playAdaptive = () => {
     setOpponentId(ADAPTIVE_ID);
     setBotEnabled(true);
@@ -556,7 +618,8 @@ export function App() {
     selectTab("play");
   };
   const toRef = (id: string): BotRef => {
-    const genome = id === ADAPTIVE_ID ? adaptive.genome : evolvedGenomes.get(id)?.genome;
+    const genome = id === ADAPTIVE_ID ? adaptive.genome
+      : customInfos.find((bot) => bot.id === id)?.genome ?? evolvedGenomes.get(id)?.genome;
     return genome ? { id, genome } : { id };
   };
 
@@ -738,7 +801,8 @@ export function App() {
           </TabPanel>
 
           <TabPanel id="bots" active={tab === "bots"}>
-            <BotsTab bots={bots} toRef={toRef} />
+            <BotsTab bots={bots} toRef={toRef} customBots={customBots} onSaveCustom={saveCustomBot}
+              onDeleteCustom={removeCustomBot} onPlayCustom={playCustomBot} />
           </TabPanel>
           <TabPanel id="learn" active={tab === "learn"}>
             <LearnTab />

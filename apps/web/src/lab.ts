@@ -1,4 +1,4 @@
-import { defaultHeuristicGenome, evaluateMirroredMatchup, type MatchupEvaluation } from "@ai-poker/agents";
+import { defaultHeuristicGenome, evaluateMirroredMatchup, validateHeuristicGenome, type MatchupEvaluation } from "@ai-poker/agents";
 import { runEvolution, type EvolutionResult, type EvolvedGenome } from "@ai-poker/evolution";
 import { hashSeed } from "@ai-poker/poker-engine";
 import {
@@ -13,7 +13,7 @@ import {
   type KuhnExploitabilityReport,
   type KuhnStrategy
 } from "@ai-poker/rl";
-import { resolveBot, type BotRef } from "./bots.js";
+import { BUILT_IN_BOTS, resolveBot, type BotRef } from "./bots.js";
 
 /**
  * Pure, deterministic experiment runners used by the browser lab tabs.
@@ -23,6 +23,7 @@ import { resolveBot, type BotRef } from "./bots.js";
 
 export const LAB_LIMITS = {
   matchupDeals: { min: 10, max: 20_000 },
+  gauntletDeals: { min: 10, max: 2_000 },
   kuhnIterations: { min: 10, max: 50_000 },
   kuhnEvaluationHands: { min: 100, max: 100_000 },
   evolveGenerations: { min: 1, max: 8 },
@@ -33,6 +34,8 @@ export const LAB_LIMITS = {
 } as const;
 
 export type MatchupRequest = Readonly<{ kind: "matchup"; botA: BotRef; botB: BotRef; deals: number; seed: number }>;
+/** One bot against every built-in bot, on mirrored deals: how good is it? */
+export type GauntletRequest = Readonly<{ kind: "gauntlet"; bot: BotRef; deals: number; seed: number }>;
 export type KuhnRequest = Readonly<{ kind: "kuhn"; iterations: number; evaluationHands: number; seed: number }>;
 export type EvolveRequest = Readonly<{
   kind: "evolve";
@@ -43,7 +46,7 @@ export type EvolveRequest = Readonly<{
   mutationRate: number;
   seed: number;
 }>;
-export type LabRequest = MatchupRequest | KuhnRequest | EvolveRequest;
+export type LabRequest = MatchupRequest | GauntletRequest | KuhnRequest | EvolveRequest;
 
 export type MatchupLabResult = Readonly<{
   kind: "matchup";
@@ -51,6 +54,15 @@ export type MatchupLabResult = Readonly<{
   labelA: string;
   labelB: string;
   evaluation: MatchupEvaluation;
+}>;
+
+export type GauntletRow = Readonly<{ opponentId: string; evaluation: MatchupEvaluation }>;
+
+export type GauntletLabResult = Readonly<{
+  kind: "gauntlet";
+  request: GauntletRequest;
+  /** One row per built-in bot, in the order of BUILT_IN_BOTS. `evaluation` is from the tested bot's side. */
+  rows: readonly GauntletRow[];
 }>;
 
 export type KuhnCheckpoint = Readonly<{ iterations: number; exploitability: number }>;
@@ -76,7 +88,7 @@ export type EvolveLabResult = Readonly<{
   champion: EvolvedGenome;
 }>;
 
-export type LabResult = MatchupLabResult | KuhnLabResult | EvolveLabResult;
+export type LabResult = MatchupLabResult | GauntletLabResult | KuhnLabResult | EvolveLabResult;
 export type LabResponse = Readonly<{ ok: true; result: LabResult }> | Readonly<{ ok: false; error: string }>;
 
 /** Known value of Kuhn poker for the first player under equilibrium play. */
@@ -114,6 +126,18 @@ export function runMatchupLab(request: MatchupRequest): MatchupLabResult {
     labelB: botB.label,
     evaluation: evaluateMirroredMatchup(botA.agent, botB.agent, request.seed, request.deals)
   };
+}
+
+export function runGauntletLab(request: GauntletRequest): GauntletLabResult {
+  requireInteger("deals", request.deals, LAB_LIMITS.gauntletDeals);
+  requireSeed(request.seed);
+  // The test is for a bot defined by a genome (one you built), not for a built-in bot, which a name alone would select.
+  if (!request.bot.genome) throw new Error("The test needs the genome of the bot to test");
+  validateHeuristicGenome(request.bot.genome);
+  const bot = resolveBot(request.bot);
+  const rows = BUILT_IN_BOTS
+    .map((opponent) => ({ opponentId: opponent.id, evaluation: evaluateMirroredMatchup(bot.agent, opponent.agent, request.seed, request.deals) }));
+  return { kind: "gauntlet", request, rows };
 }
 
 export function runKuhnLab(request: KuhnRequest): KuhnLabResult {
@@ -182,6 +206,7 @@ export function pickChampion(evolution: EvolutionResult): EvolvedGenome {
 export function runLab(request: LabRequest): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);
+    case "gauntlet": return runGauntletLab(request);
     case "kuhn": return runKuhnLab(request);
     case "evolve": return runEvolveLab(request);
   }

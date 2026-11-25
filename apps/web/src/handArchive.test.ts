@@ -25,6 +25,23 @@ describe("hand archive", () => {
     expect(hand(5).id).not.toBe(hand(6).id);
   });
 
+  it("remembers the name of a bot you built, tidied, and leaves it out for the built-in bots", () => {
+    const events = playHand(7, 2, checkOrCall);
+    expect(archiveHand(events, "custom-3", 1, "  Sly   Fox ")).toMatchObject({ opponentId: "custom-3", opponentName: "Sly Fox" });
+    expect("opponentName" in archiveHand(events, "random", 1)).toBe(false);
+    // The name is not part of what identifies the hand.
+    expect(archiveHand(events, "custom-3", 1, "A").id).toBe(archiveHand(events, "custom-3", 1, "B").id);
+  });
+
+  it("keeps a stored opponent name, tidied, and drops one that is not text, not the hand", () => {
+    const named = { ...hand(1), opponentId: "custom-2", opponentName: "  Good   name " };
+    const broken = { ...hand(2), opponentId: "custom-3", opponentName: 42 };
+    const loaded = loadArchive(memoryStore({ [ARCHIVE_KEY]: JSON.stringify({ version: ARCHIVE_VERSION, hands: [named, broken] }) }));
+    expect(loaded[0]).toMatchObject({ opponentName: "Good name" });
+    expect(loaded[1]).toMatchObject({ opponentId: "custom-3" });
+    expect("opponentName" in loaded[1]!).toBe(false);
+  });
+
   it("keeps the events in the same text format as Tech tab save and load", () => {
     const events = playHand(7, 2, checkOrCall);
     const archived = archiveHand(events, "random", 123);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_BOTS, resolveBot } from "./bots.js";
-import { EVOLUTION_SEED_POPULATION, KUHN_GAME_VALUE, runEvolveLab, runKuhnLab, runLab, runMatchupLab } from "./lab.js";
+import { EVOLUTION_SEED_POPULATION, KUHN_GAME_VALUE, LAB_LIMITS, runEvolveLab, runGauntletLab, runKuhnLab, runLab, runMatchupLab } from "./lab.js";
 
 // Validation command: npm test -- apps/web/src/lab.test.ts (seeds are listed in each request).
 
@@ -16,6 +16,53 @@ describe("bot registry", () => {
     const genome = { callThreshold: 0.35, raiseThreshold: 0.62, bluffFrequency: 0.27 };
     const bot = resolveBot({ id: "adaptive", genome });
     expect(bot).toMatchObject({ id: "adaptive", label: "Adaptive", genome });
+  });
+});
+
+describe("gauntlet lab", () => {
+  const genome = { callThreshold: 0.3, raiseThreshold: 0.6, bluffFrequency: 0.1 };
+  const request = { kind: "gauntlet", bot: { id: "custom-1", genome }, deals: 40, seed: 7 } as const;
+
+  it("tests one bot against every built-in bot, from its own side, on the deals asked for", () => {
+    const result = runGauntletLab(request);
+    expect(result.kind).toBe("gauntlet");
+    expect(result.rows.map((row) => row.opponentId)).toEqual(BUILT_IN_BOTS.map((bot) => bot.id));
+    for (const row of result.rows) {
+      expect(row.evaluation.deals).toBe(40);
+      expect(row.evaluation.mirroredHands).toBe(80);
+      expect(row.evaluation.seed).toBe(7);
+      expect(row.evaluation.agentANetChips + row.evaluation.agentBNetChips).toBe(0);
+    }
+  });
+
+  it("needs the genome of the bot to test: a name alone would pick a built-in bot and pit it against itself", () => {
+    expect(() => runGauntletLab({ ...request, bot: { id: "aggressive" } })).toThrow("needs the genome of the bot to test");
+    expect(() => runGauntletLab({ ...request, bot: { id: "custom-1" } })).toThrow("needs the genome of the bot to test");
+    // A genome under a built-in name is still a genome: it is tested as given, against all six.
+    expect(runGauntletLab({ ...request, bot: { id: "aggressive", genome } }).rows).toHaveLength(BUILT_IN_BOTS.length);
+  });
+
+  it("refuses a genome that is not valid", () => {
+    for (const bad of [
+      { callThreshold: Number.NaN, raiseThreshold: 0.6, bluffFrequency: 0.1 },
+      { callThreshold: 0.7, raiseThreshold: 0.6, bluffFrequency: 0.1 },
+      { callThreshold: 0.3, raiseThreshold: 0.6, bluffFrequency: 2 }
+    ]) {
+      expect(() => runGauntletLab({ ...request, bot: { id: "custom-1", genome: bad } }), JSON.stringify(bad)).toThrow("Heuristic genome values are invalid");
+    }
+  });
+
+  it("is repeatable: the same request gives the same result, and runLab dispatches it", () => {
+    expect(runGauntletLab(request)).toEqual(runGauntletLab(request));
+    expect(runLab(request)).toEqual(runGauntletLab(request));
+  });
+
+  it("is checked against the limits", () => {
+    expect(() => runGauntletLab({ ...request, deals: LAB_LIMITS.gauntletDeals.min - 1 })).toThrow("deals must be a whole number from 10 to 2,000");
+    expect(() => runGauntletLab({ ...request, deals: LAB_LIMITS.gauntletDeals.max + 1 })).toThrow("deals must be a whole number");
+    expect(() => runGauntletLab({ ...request, deals: 10.5 })).toThrow("deals must be a whole number");
+    expect(() => runGauntletLab({ ...request, seed: -1 })).toThrow("seed must be a whole number");
+    expect(() => runGauntletLab({ ...request, bot: { id: "adaptive" } })).toThrow("needs the genome of the bot to test");
   });
 });
 
