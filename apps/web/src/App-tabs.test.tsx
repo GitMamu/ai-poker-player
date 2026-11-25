@@ -23,10 +23,11 @@ const openTab = (label: string) => act(() => button(label, container.querySelect
 
 class MockWorker {
   static latest: MockWorker;
+  static all: MockWorker[] = [];
   onmessage: ((message: MessageEvent) => void) | null = null;
   terminated = false;
   postMessage = vi.fn();
-  constructor() { MockWorker.latest = this; }
+  constructor() { MockWorker.latest = this; MockWorker.all.push(this); }
   terminate() { this.terminated = true; }
 }
 
@@ -173,6 +174,65 @@ describe("replay tab", () => {
     expect(button("Play")).toBeTruthy();
     expect(container.querySelector(".street")!.textContent).toBe("flop");
     expect(container.querySelector('[aria-label="To the end"]')!.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("hand review", () => {
+  const stepTo = (label: string) => act(() => container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click());
+
+  it("explains the move at each step from the recorded hand", () => {
+    act(() => button("call 1").click());
+    openTab("Replay");
+    stepTo("To the start");
+    expect(panel("replay").textContent).toContain("This step is not a player decision");
+    stepTo("One step forward");
+    const text = panel("replay").textContent!;
+    expect(text).toContain("button (player) chose call 1 on the preflop.");
+    expect(text).toContain("Pot before the move: 3 chips.");
+    expect(text).toContain("A call cost 1 chip and had to win 25% of the time to break even.");
+    // The odds worker has not answered yet.
+    expect(text).toContain("Counting…");
+  });
+
+  it("lists every decision and jumps to the one you pick", () => {
+    act(() => button("call 1").click());
+    openTab("Replay");
+    stepTo("To the start");
+    const entries = [...panel("replay").querySelectorAll<HTMLButtonElement>(".decision-list button")];
+    expect(entries.map((entry) => entry.textContent)).toEqual(
+      expect.arrayContaining(["1. button · call 1 · preflop"])
+    );
+    act(() => entries[0]!.click());
+    expect(panel("replay").textContent).toContain("Step 2 of");
+    expect(panel("replay").querySelector('.decision-list [aria-current="step"]')!.textContent).toBe("1. button · call 1 · preflop");
+  });
+
+  it("asks the odds worker about the acting player's own cards only, then shows the win chance", () => {
+    MockWorker.all = [];
+    vi.stubGlobal("Worker", MockWorker);
+    act(() => button("call 1").click());
+    openTab("Replay");
+    stepTo("To the start");
+    stepTo("One step forward");
+    // The table's seat odds use their own worker; pick the one that got the decision's helper job.
+    const worker = MockWorker.all.find((candidate) => candidate.postMessage.mock.calls.some(([call]) => call.kind === "helper"))!;
+    const request = worker.postMessage.mock.calls.filter(([call]) => call.kind === "helper").at(-1)![0];
+    expect(request).toMatchObject({ kind: "helper", input: { opponents: 1, seed: 42 } });
+    expect(request.input.hole).toHaveLength(2);
+    expect(request.input.board).toHaveLength(0);
+    const result = { current: "high-card", byRiver: {}, win: 0.6, tie: 0.04, iterations: 3000 };
+    act(() => worker.onmessage?.({ data: { id: request.id, kind: "helper", result } } as MessageEvent));
+    expect(panel("replay").textContent).toContain("won about 64% of simulated deals against 1 random hand.");
+    expect(panel("replay").textContent).not.toContain("Counting…");
+  });
+
+  it("is available in the other languages", () => {
+    act(() => button("call 1").click());
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    openTab("Replay");
+    stepTo("Zum Anfang");
+    stepTo("Einen Schritt vor");
+    expect(panel("replay").textContent).toContain("button (Spieler) wählte call 1 auf dem preflop.");
   });
 });
 

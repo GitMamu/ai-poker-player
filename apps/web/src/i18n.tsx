@@ -125,7 +125,21 @@ const en = {
   controls: "Controls", toStart: "To the start", stepBack: "One step back", play: "Play", pause: "Pause",
   stepForward: "One step forward", toEnd: "To the end", speed: "Speed",
   stepOf: (position: number, last: number) => `Step ${position} of ${last}`,
-  streetDealt: (street: string) => `${street} was dealt`, potPaid: "The pot was paid out", handStarted: "The hand started"
+  streetDealt: (street: string) => `${street} was dealt`, potPaid: "The pot was paid out", handStarted: "The hand started",
+  review: {
+    title: "Decision at this step",
+    none: "This step is not a player decision. Step to an action, or pick one below, to see the odds behind it.",
+    listTitle: "All decisions in this hand",
+    bot: "bot", human: "player",
+    headline: (id: string, kind: string, action: string, street: string) => `${id} (${kind}) chose ${action} on the ${street}.`,
+    chips: (text: string, n: number) => `${text} ${n === 1 ? "chip" : "chips"}`,
+    pot: (chips: string) => `Pot before the move: ${chips}.`,
+    freeCheck: "Nothing to call: checking was free.",
+    toCall: (call: string, need: string) => `A call cost ${call} and had to win ${need} of the time to break even.`,
+    equity: (win: string, n: number) => `With its own cards the hand won about ${win} of simulated deals against ${n === 1 ? "1 random hand" : `${n} random hands`}.`,
+    computing: "Counting…",
+    note: "The numbers come from the recorded hand and from simulated deals, using only this player's own cards and the board at that moment. They show the odds behind the move, not the bot's own reasoning."
+  }
 };
 
 export type Dict = typeof en;
@@ -233,7 +247,21 @@ const de: Dict = {
   controls: "Steuerung", toStart: "Zum Anfang", stepBack: "Einen Schritt zurück", play: "Abspielen", pause: "Pause",
   stepForward: "Einen Schritt vor", toEnd: "Zum Ende", speed: "Tempo",
   stepOf: (position, last) => `Schritt ${position} von ${last}`,
-  streetDealt: (street) => `${street} wurde aufgedeckt`, potPaid: "Pot wurde ausbezahlt", handStarted: "Hand hat begonnen"
+  streetDealt: (street) => `${street} wurde aufgedeckt`, potPaid: "Pot wurde ausbezahlt", handStarted: "Hand hat begonnen",
+  review: {
+    title: "Entscheidung in diesem Schritt",
+    none: "Dieser Schritt ist keine Entscheidung eines Spielers. Geh zu einer Aktion oder wähle unten eine aus, um die Chancen dahinter zu sehen.",
+    listTitle: "Alle Entscheidungen in dieser Hand",
+    bot: "Bot", human: "Spieler",
+    headline: (id, kind, action, street) => `${id} (${kind}) wählte ${action} auf dem ${street}.`,
+    chips: (text, n) => `${text} ${n === 1 ? "Chip" : "Chips"}`,
+    pot: (chips) => `Pot vor dem Zug: ${chips}.`,
+    freeCheck: "Nichts zu bezahlen: Check war gratis.",
+    toCall: (call, need) => `Ein Call kostete ${call} und musste in ${need} der Fälle gewinnen, damit er sich lohnte.`,
+    equity: (win, n) => `Mit den eigenen Karten gewann die Hand etwa ${win} der simulierten Austeilungen gegen ${n === 1 ? "1 zufällige Hand" : `${n} zufällige Hände`}.`,
+    computing: "Rechne…",
+    note: "Die Zahlen stammen aus der aufgezeichneten Hand und aus simulierten Austeilungen, nur mit den eigenen Karten dieses Spielers und dem Brett in diesem Moment. Sie zeigen die Chancen hinter dem Zug, nicht die Überlegung des Bots."
+  }
 };
 
 const fr: Dict = {
@@ -339,7 +367,21 @@ const fr: Dict = {
   controls: "Commandes", toStart: "Au début", stepBack: "Un pas en arrière", play: "Lire", pause: "Pause",
   stepForward: "Un pas en avant", toEnd: "À la fin", speed: "Vitesse",
   stepOf: (position, last) => `Étape ${position} sur ${last}`,
-  streetDealt: (street) => `${street} a été dévoilé`, potPaid: "Le pot a été payé", handStarted: "La main a commencé"
+  streetDealt: (street) => `${street} a été dévoilé`, potPaid: "Le pot a été payé", handStarted: "La main a commencé",
+  review: {
+    title: "Décision à cette étape",
+    none: "Cette étape n'est pas une décision d'un joueur. Va sur une action, ou choisis-en une plus bas, pour voir les chances derrière.",
+    listTitle: "Toutes les décisions de cette main",
+    bot: "bot", human: "joueur",
+    headline: (id, kind, action, street) => `${id} (${kind}) a choisi ${action} au ${street}.`,
+    chips: (text, n) => `${text} ${n === 1 ? "jeton" : "jetons"}`,
+    pot: (chips) => `Pot avant le coup : ${chips}.`,
+    freeCheck: "Rien à payer : le check était gratuit.",
+    toCall: (call, need) => `Un call coûtait ${call} et devait gagner ${need} du temps pour être rentable.`,
+    equity: (win, n) => `Avec ses propres cartes, la main gagnait environ ${win} des donnes simulées contre ${n === 1 ? "1 main aléatoire" : `${n} mains aléatoires`}.`,
+    computing: "Calcul…",
+    note: "Les chiffres viennent de la main enregistrée et de donnes simulées, avec seulement les cartes de ce joueur et le board à ce moment. Ils montrent les chances derrière le coup, pas le raisonnement du bot."
+  }
 };
 
 const it: Dict = {
@@ -446,7 +488,21 @@ const it: Dict = {
   controls: "Comandi", toStart: "All'inizio", stepBack: "Un passo indietro", play: "Riproduci", pause: "Pausa",
   stepForward: "Un passo avanti", toEnd: "Alla fine", speed: "Velocità",
   stepOf: (position, last) => `Passo ${position} di ${last}`,
-  streetDealt: (street) => `${street} è stato scoperto`, potPaid: "Il piatto è stato pagato", handStarted: "La mano è iniziata"
+  streetDealt: (street) => `${street} è stato scoperto`, potPaid: "Il piatto è stato pagato", handStarted: "La mano è iniziata",
+  review: {
+    title: "Decisione in questo passo",
+    none: "Questo passo non è una decisione di un giocatore. Vai a un'azione, o scegline una qui sotto, per vedere le probabilità.",
+    listTitle: "Tutte le decisioni di questa mano",
+    bot: "bot", human: "giocatore",
+    headline: (id, kind, action, street) => `${id} (${kind}) ha scelto ${action} al ${street}.`,
+    chips: (text, n) => `${text} ${n === 1 ? "fiche" : "fiches"}`,
+    pot: (chips) => `Piatto prima della mossa: ${chips}.`,
+    freeCheck: "Niente da pagare: il check era gratis.",
+    toCall: (call, need) => `Un call costava ${call} e doveva vincere ${need} delle volte per andare in pari.`,
+    equity: (win, n) => `Con le sue carte la mano vinceva circa ${win} delle distribuzioni simulate contro ${n === 1 ? "1 mano casuale" : `${n} mani casuali`}.`,
+    computing: "Calcolo…",
+    note: "I numeri vengono dalla mano registrata e da distribuzioni simulate, con le sole carte di questo giocatore e il board in quel momento. Mostrano le probabilità dietro la mossa, non il ragionamento del bot."
+  }
 };
 
 export const DICTS: Record<Lang, Dict> = { en, de, fr, it };

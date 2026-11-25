@@ -23,6 +23,7 @@ import { BUILT_IN_BOTS, evolvedBot, type BotInfo, type BotRef } from "./bots.js"
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
+import { decisionAt, reviewHand } from "./review.js";
 import { Helper } from "./Helper.js";
 import { Table } from "./Table.js";
 import { useOdds } from "./useOdds.js";
@@ -256,6 +257,12 @@ export function App() {
       return null;
     }
   }, [history, position, viewingReplay]);
+  // Hand review: the facts and odds behind the decision at the current replay step.
+  const decisions = useMemo(() => (viewingReplay ? reviewHand(history) : []), [history, viewingReplay]);
+  const currentDecision = decisionAt(decisions, position);
+  const decisionOdds = useOdds(currentDecision && currentDecision.opponents > 0
+    ? { kind: "helper" as const, input: { hole: currentDecision.holeCards, board: currentDecision.board, opponents: currentDecision.opponents, seed } }
+    : null);
   useEffect(() => {
     if (!viewingReplay || !replayPlaying) return;
     if (position >= history.length) {
@@ -443,6 +450,7 @@ export function App() {
           </TabPanel>
           <TabPanel id="replay" active={tab === "replay"}>
             <ReplayTab history={history} position={position} playing={replayPlaying} speed={replaySpeed}
+              decisions={decisions} current={currentDecision} equity={decisionOdds ? decisionOdds.win + decisionOdds.tie : null}
               onSeek={(next) => { setReplayPlaying(false); setReplayPosition(next); }}
               onTogglePlay={toggleReplay} onSpeed={setReplaySpeed} />
           </TabPanel>

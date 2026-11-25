@@ -68,7 +68,7 @@ also shows its chance to win on the table.
 | **Bots** | See the built-in bots and compare any two on mirrored deals: net chips, deals won, a 95% range, and how often each folds, checks, calls, or raises. |
 | **Learn** | Train CFR and Q-learning on Kuhn poker, a tiny 3-card game. Watch CFR's exploitability fall, test both against a cautious opponent, and read the strategy CFR learned. |
 | **Evolve** | Run generations of heuristic bots. Each generation shows which bots were **kept** and which were **eliminated**, plus their mutated children. Then play against the champion. |
-| **Replay** | Step through the current hand or auto-play it at 1x, 4x, or 16x. Replay never changes the live hand. |
+| **Replay** | Step through the current hand or auto-play it at 1x, 4x, or 16x. Replay never changes the live hand. The **Decision** panel shows, for each player action, the pot, what a call cost, the pot odds it needed, and the acting player's chance to win from their own cards; a list of all decisions lets you jump to any one. |
 | **Tech** | Hand seed, **Show all cards**, decision explanations, a speed test, event export/import, settlement details, and the raw hand history. |
 
 Bots, Learn, and Evolve show the seed they used and run in a background Web

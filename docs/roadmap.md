@@ -77,7 +77,7 @@ confidence interval.
 | Phase | Theme | Needs a server? | State |
 |---|---|---|---|
 | 0 | Baseline and housekeeping | No | In progress |
-| 1 | Product features on the current bots | No | **Next** |
+| 1 | Product features on the current bots | No | **In progress** (1.1 partly done) |
 | 2 | Smarter agents and analysis | No | Planned |
 | 3 | A learned policy network (Python) | No (offline training) | Planned |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
@@ -138,7 +138,7 @@ and explanation package.
 
 | # | Feature | What it does | Builds on |
 |---|---|---|---|
-| 1.1 | **Hand review** | Step through any past hand with win odds at every decision and why the bot acted. | Replay tab, `replay.ts`, `odds.ts`, `packages/explanations` |
+| 1.1 | **Hand review** (partly done: first slice shipped) | Step through a hand with the pot, call cost, pot odds, and the acting player's win chance at every decision, plus a clickable list of all decisions. Built in `review.ts` and the Replay tab. **Still to do:** pick any past hand from a saved archive (comes with 1.3, which needs the same storage) and record each bot's real reason for its move, so the review can say why instead of only showing the odds (comes with 2.3). | Replay tab, `replay.ts`, `odds.ts` |
 | 1.2 | **Difficulty levels** | Pick opponents from beginner to the evolved champion. | Baseline bots, Evolve champion |
 | 1.3 | **Stats dashboard** | Your win rate, how often you fold, call, raise, and bluff, and your biggest mistakes. Local only. | Event log, `localStorage` |
 | 1.4 | **Coach mode** | After each hand, says whether you misplayed, from pot odds and equity. | Odds worker, helper |

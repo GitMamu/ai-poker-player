@@ -1,5 +1,6 @@
 import type { GameEvent } from "@ai-poker/poker-engine";
 import { useI18n, type I18n } from "../i18n.js";
+import type { DecisionRecord } from "../review.js";
 
 export const REPLAY_SPEEDS = [1, 4, 16] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
@@ -16,17 +17,27 @@ function describe(entry: GameEvent | undefined, t: I18n): string {
   return entry.type;
 }
 
-export function ReplayTab({ history, position, playing, speed, onSeek, onTogglePlay, onSpeed }: Readonly<{
+const actionText = (record: DecisionRecord) =>
+  `${record.action.type}${record.action.amount === undefined ? "" : ` ${record.action.amount}`}`;
+
+export function ReplayTab({ history, position, playing, speed, decisions, current, equity, onSeek, onTogglePlay, onSpeed }: Readonly<{
   history: readonly GameEvent[];
   position: number;
   playing: boolean;
   speed: ReplaySpeed;
+  /** Every player decision in the hand, with the facts at the time (see review.ts). */
+  decisions: readonly DecisionRecord[];
+  /** The decision at the current step, if this step is one (see decisionAt in review.ts). */
+  current: DecisionRecord | undefined;
+  /** Win chance (win plus split share) of the current decision's player; null while counting. */
+  equity: number | null;
   onSeek: (position: number) => void;
   onTogglePlay: () => void;
   onSpeed: (speed: ReplaySpeed) => void;
 }>) {
   const t = useI18n();
   const last = history.length;
+  const percent = (value: number) => `${t.num(value * 100, value > 0 && value < 0.1 ? 1 : 0)}%`;
   return (
     <div className="panel-stack">
       <section className="panel-section">
@@ -50,6 +61,37 @@ export function ReplayTab({ history, position, playing, speed, onSeek, onToggleP
           <input type="range" min={1} max={last} value={position} onChange={(event) => onSeek(Number(event.target.value))} />
         </label>
         <p aria-live="polite">{describe(history[position - 1], t)}</p>
+      </section>
+      <section className="panel-section" aria-label={t.review.title}>
+        <h2>{t.review.title}</h2>
+        {current ? (
+          <div className="review-facts">
+            <p><strong>{t.review.headline(current.playerId, current.actor === "bot" ? t.review.bot : t.review.human, actionText(current), current.street)}</strong></p>
+            <p>{t.review.pot(t.review.chips(t.num(current.pot), current.pot))}</p>
+            <p>{current.toCall > 0
+              ? t.review.toCall(t.review.chips(t.num(current.toCall), current.toCall), percent(current.potOddsNeeded))
+              : t.review.freeCheck}</p>
+            {current.opponents > 0 && (
+              <p>{equity === null ? t.review.computing : t.review.equity(percent(equity), current.opponents)}</p>
+            )}
+            <p className="note">{t.review.note}</p>
+          </div>
+        ) : <p className="note">{t.review.none}</p>}
+        {decisions.length > 0 && (
+          <>
+            <h3>{t.review.listTitle}</h3>
+            <ol className="decision-list">
+              {decisions.map((decision, index) => (
+                <li key={decision.eventIndex}>
+                  <button type="button" className={decision === current ? "toggle on" : "toggle"} aria-current={decision === current ? "step" : undefined}
+                    onClick={() => onSeek(decision.eventIndex + 1)}>
+                    {index + 1}. {decision.playerId} · {actionText(decision)} · {decision.street}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
       </section>
     </div>
   );
