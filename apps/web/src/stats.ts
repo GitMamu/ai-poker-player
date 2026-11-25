@@ -61,7 +61,9 @@ export type Stats = Readonly<{
   vpip: number;
   /** Share of hands where you raised before the flop (0 to 1). */
   pfr: number;
-  /** Folds as a share of the times you faced a bet; null when you never did. */
+  /** How many times an opponent had really bet or raised against you (owing the big blind does not count). */
+  betsFaced: number;
+  /** Folds as a share of the times you faced a real bet; null when you never did. */
   foldToBet: number | null;
   /** Raises per call; null when you never called. */
   aggression: number | null;
@@ -177,7 +179,7 @@ export function computeStats(archive: readonly ArchivedHand[]): Stats {
       else if (type === "check") checks += 1;
       else if (type === "call") calls += 1;
       else raises += 1;
-      if (decision.toCall > 0) {
+      if (decision.facingBet) {
         facingBet += 1;
         if (type === "fold") foldsFacingBet += 1;
       }
@@ -205,6 +207,7 @@ export function computeStats(archive: readonly ArchivedHand[]): Stats {
     raises,
     vpip: hands === 0 ? 0 : vpipHands / hands,
     pfr: hands === 0 ? 0 : pfrHands / hands,
+    betsFaced: facingBet,
     foldToBet: facingBet === 0 ? null : foldsFacingBet / facingBet,
     aggression: calls === 0 ? null : raises / calls,
     pendingHands,

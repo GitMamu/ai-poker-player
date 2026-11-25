@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
 import { archiveHand } from "./handArchive.js";
-import { checkOrCall, foldWhenPossible, playHand } from "./testHands.js";
+import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang } from "./i18n.js";
 import { runEvolveLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
@@ -617,6 +617,146 @@ describe("coach mode", () => {
     openTab("Zahlen");
     expect(panel("stats").textContent).toContain("Das hat der Coach gefunden");
     expect(panel("stats").textContent).toContain("1 Fehler bei 1 Entscheidung");
+  });
+});
+
+describe("Exploit me report and the Adaptive bot", () => {
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  /** Saved hands for the player in seat 0, one per seed, played with the same scripted habit. */
+  const hands = (count: number, chooser: Parameters<typeof playHand>[2], first = 100) =>
+    Array.from({ length: count }, (_, index) => archiveHand(playHand(first + index, 2, chooser), "check-call", first + index));
+  const preload = (saved: unknown[]) => {
+    store.set("ai-poker-hands", JSON.stringify({ version: 1, hands: saved }));
+    remount();
+  };
+  const statsText = () => panel("stats").textContent!;
+  const opponentSelect = (labelText = "Opponent") => {
+    const field = [...panel("play").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === labelText);
+    return field!.querySelector<HTMLSelectElement>("select")!;
+  };
+
+  it("waits for ten hands before it says anything about you", () => {
+    preload(hands(3, foldsToRealBets));
+    openTab("Stats");
+    expect(statsText()).toContain("Exploit me");
+    expect(statsText()).toContain("Not enough hands yet: 3 of 10.");
+    expect(statsText()).not.toContain("The Adaptive bot now bluffs");
+  });
+
+  it("sees a player who folds to bets, and has the bot bluff more", () => {
+    preload(hands(12, foldsToRealBets));
+    openTab("Stats");
+    expect(statsText()).toContain("You fold to 100% of the bets you face (12 bets). A smart opponent bluffs you more often.");
+    expect(statsText()).toContain("The Adaptive bot now bluffs 27% of the time (normal: 12%).");
+    expect(statsText()).toContain("Based on your 12 saved hands against the other bots (hands against the Adaptive bot are left out). A small sample can mislead.");
+  });
+
+  it("sees a player who never folds, and has the bot stop bluffing", () => {
+    preload(hands(12, callsEveryBet));
+    openTab("Stats");
+    expect(statsText()).toMatch(/You fold to only 0% of the bets you face \(\d+ bets\)\./);
+    expect(statsText()).toContain("The Adaptive bot now bluffs 0% of the time (normal: 12%).");
+  });
+
+  it("sees a player who raises a lot before the flop", () => {
+    preload(hands(12, raisesEveryTime));
+    openTab("Stats");
+    expect(statsText()).toContain("You raise before the flop in 100% of your hands.");
+    expect(statsText()).toContain("bluffs 0% of the time");
+  });
+
+  it("finds nothing to exploit in balanced play, and leaves the bot as it is", () => {
+    preload([...hands(8, foldsToRealBets, 200), ...hands(4, callsEveryBet, 300)]);
+    openTab("Stats");
+    expect(statsText()).toContain("No clear habit to exploit yet.");
+    expect(statsText()).toContain("The Adaptive bot keeps its normal bluff rate of 12%.");
+  });
+
+  it("offers the Adaptive bot as an opponent, with how much it has learned", () => {
+    preload(hands(3, foldsToRealBets));
+    expect([...opponentSelect().options].map((option) => option.textContent)).toContain("Adaptive");
+    openTab("Stats");
+    act(() => button("Play against the Adaptive bot", panel("stats")).click());
+    expect(panel("play").hidden).toBe(false);
+    expect(opponentSelect().value).toBe("adaptive");
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 ADAPTIVE");
+    expect(panel("play").textContent).toContain("Still learning you: 3 of 10 hands.");
+    expect(panel("play").textContent).toContain("Learns how you play.");
+  });
+
+  it("shows how it has adapted once it knows you", () => {
+    preload(hands(12, foldsToRealBets));
+    openTab("Stats");
+    act(() => button("Play against the Adaptive bot", panel("stats")).click());
+    expect(panel("play").textContent).toContain("Adapted to you: it bluffs 27% of the time (normal: 12%).");
+  });
+
+  it("sends the genome it learned to the worker when you compare it with another bot", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    preload(hands(12, foldsToRealBets));
+    openTab("Bots");
+    expect(panel("bots").textContent).toContain("Learns how you play.");
+    const botA = [...panel("bots").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Bot A")!
+      .querySelector<HTMLSelectElement>("select")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(botA, "adaptive");
+      botA.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    act(() => button("Start comparison").click());
+    const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "matchup")![0];
+    expect(request.botA.id).toBe("adaptive");
+    expect(request.botA.genome.bluffFrequency).toBeCloseTo(0.27, 12);
+    expect(request.botB).toEqual({ id: "check-call" });
+  });
+
+  it("leaves hands against the Adaptive bot out of what it learns, so it cannot learn from its own bluffs", () => {
+    const againstAdaptive = Array.from({ length: 12 }, (_, index) => archiveHand(playHand(500 + index, 2, foldsToRealBets), "adaptive", 500 + index));
+    preload(againstAdaptive);
+    openTab("Stats");
+    expect(statsText()).toContain("Not enough hands yet: 0 of 10.");
+    expect(statsText()).not.toContain("The Adaptive bot now bluffs");
+    act(() => button("Play against the Adaptive bot", panel("stats")).click());
+    expect(panel("play").textContent).toContain("Still learning you: 0 of 10 hands.");
+  });
+
+  it("does not call the Adaptive bot a custom opponent", () => {
+    preload(hands(3, foldsToRealBets));
+    openTab("Stats");
+    act(() => button("Play against the Adaptive bot", panel("stats")).click());
+    expect(panel("play").textContent).toContain("Still learning you");
+    expect(panel("play").textContent).not.toContain("Custom opponent");
+  });
+
+  it("shows which bluff rate the Adaptive bot used in a comparison", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    preload(hands(12, foldsToRealBets));
+    openTab("Bots");
+    const botA = [...panel("bots").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Bot A")!
+      .querySelector<HTMLSelectElement>("select")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(botA, "adaptive");
+      botA.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    act(() => button("Start comparison").click());
+    const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "matchup")![0];
+    const result = runMatchupLab({ ...request, deals: 20 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    expect(panel("bots").querySelector('[aria-label="Bot comparison result"]')!.textContent)
+      .toContain("The Adaptive bot bluffed 27% of the time in this comparison.");
+  });
+
+  it("is available in the other languages", () => {
+    preload(hands(12, foldsToRealBets));
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    expect([...opponentSelect("Gegner").options].map((option) => option.textContent)).toContain("Anpassend");
+    openTab("Zahlen");
+    expect(statsText()).toContain("Nutz mich aus");
+    expect(statsText()).toContain("Du gibst bei 100% der Einsätze auf");
+    expect(statsText()).toContain("Der anpassende Bot blufft jetzt in 27% der Fälle (normal: 12%).");
   });
 });
 

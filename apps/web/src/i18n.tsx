@@ -70,14 +70,15 @@ const en = {
   payout: "Payout", pots: "Pots", potN: (n: number) => `Pot ${n}`, winnings: "Winnings",
   rawHistory: "Hand history (raw data)", noMoves: "No moves yet.",
   // Bots
-  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion" } as Record<string, string>,
+  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion", adaptive: "Adaptive" } as Record<string, string>,
   botDescriptions: {
     "check-call": "Never folds and never raises. Checks when it can, otherwise calls.",
     random: "Picks any legal move completely at random.",
     conservative: "Folds weak cards when someone bets. Otherwise checks or calls.",
     aggressive: "Raises as soon as its cards are at least medium strength.",
     probability: "Raises with strong cards, calls with medium ones, folds weak ones and bluffs 12% of the time.",
-    champion: "The strongest bot here: bred over many generations and then checked on deals it had never seen."
+    champion: "The strongest bot here: bred over many generations and then checked on deals it had never seen.",
+    adaptive: "Learns how you play. After 10 finished hands it adapts: it bluffs more if you fold a lot, and stops bluffing if you rarely fold or raise a lot."
   } as Record<string, string>,
   difficulty: "Difficulty",
   levels: { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", champion: "Champion" },
@@ -131,6 +132,25 @@ const en = {
   streetDealt: (street: string) => `${street} was dealt`, potPaid: "The pot was paid out", handStarted: "The hand started",
   savedHandBanner: (opponent: string) => `Watching a saved hand against ${opponent}.`,
   backToLive: "Back to the live hand",
+  adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
+  adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  exploit: {
+    title: "Exploit me",
+    intro: "What a smart opponent has learned about you, and how it would beat you.",
+    notReady: (hands: number, min: number) => `Not enough hands yet: ${hands} of ${min}. Keep playing against the computer.`,
+    noLeak: "No clear habit to exploit yet. The Adaptive bot keeps its normal style.",
+    foldsTooMuch: (pct: string, n: number) => `You fold to ${pct} of the bets you face (${n} bets). A smart opponent bluffs you more often.`,
+    foldsFix: "To stop it: do not fold medium hands to every bet.",
+    callsTooMuch: (pct: string, n: number) => `You fold to only ${pct} of the bets you face (${n} bets). Bluffing you does not work, so a smart opponent stops bluffing and waits for strong hands.`,
+    callsFix: "To stop it: fold your weak hands to big bets.",
+    raisesALot: (pct: string) => `You raise before the flop in ${pct} of your hands. A smart opponent stops bluffing into you and lets you do the betting.`,
+    raisesFix: "To stop it: mix in checks and calls, so your raises are harder to read.",
+    adapted: (bluff: string, normal: string) => `The Adaptive bot now bluffs ${bluff} of the time (normal: ${normal}).`,
+    keeps: (normal: string) => `The Adaptive bot keeps its normal bluff rate of ${normal}.`,
+    sample: (hands: number) => `Based on your ${hands} saved ${hands === 1 ? "hand" : "hands"} against the other bots (hands against the Adaptive bot are left out). A small sample can mislead.`,
+    usedGenome: (bluff: string) => `The Adaptive bot bluffed ${bluff} of the time in this comparison.`,
+    play: "Play against the Adaptive bot"
+  },
   coach: {
     title: "Coach",
     toggle: "Coach mode: review my hands",
@@ -246,14 +266,15 @@ const de: Dict = {
   save: "Speichern", load: "Laden", invalidText: (detail) => `Text ungültig: ${detail}`,
   payout: "Auszahlung", pots: "Töpfe", potN: (n) => `Topf ${n}`, winnings: "Gewinne",
   rawHistory: "Spielverlauf (Rohdaten)", noMoves: "Noch keine Züge.",
-  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion" },
+  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion", adaptive: "Anpassend" },
   botDescriptions: {
     "check-call": "Gibt nie auf und erhöht nie. Wartet ab, wenn es geht, sonst geht er mit.",
     random: "Wählt jeden erlaubten Zug rein zufällig.",
     conservative: "Gibt schwache Karten auf, wenn jemand setzt. Sonst wartet er ab oder geht mit.",
     aggressive: "Erhöht, sobald seine Karten mindestens mittelgut sind.",
     probability: "Erhöht mit starken Karten, geht mit mittleren mit, gibt schwache auf und blufft in 12 % der Fälle.",
-    champion: "Der stärkste Bot hier: über viele Generationen gezüchtet und danach mit Karten getestet, die er nie gesehen hat."
+    champion: "Der stärkste Bot hier: über viele Generationen gezüchtet und danach mit Karten getestet, die er nie gesehen hat.",
+    adaptive: "Lernt, wie du spielst. Nach 10 fertigen Händen passt er sich an: Er blufft mehr, wenn du oft aufgibst, und hört auf zu bluffen, wenn du selten aufgibst oder viel erhöhst."
   },
   difficulty: "Schwierigkeit",
   levels: { beginner: "Anfänger", easy: "Leicht", medium: "Mittel", hard: "Schwer", expert: "Experte", champion: "Champion" },
@@ -301,6 +322,25 @@ const de: Dict = {
   streetDealt: (street) => `${street} wurde aufgedeckt`, potPaid: "Pot wurde ausbezahlt", handStarted: "Hand hat begonnen",
   savedHandBanner: (opponent) => `Du siehst eine gespeicherte Hand gegen ${opponent}.`,
   backToLive: "Zurück zur laufenden Hand",
+  adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
+  adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  exploit: {
+    title: "Nutz mich aus",
+    intro: "Was ein cleverer Gegner über dich gelernt hat und wie er dich schlagen würde.",
+    notReady: (hands, min) => `Noch zu wenig Hände: ${hands} von ${min}. Spiel weiter gegen den Computer.`,
+    noLeak: "Noch keine klare Gewohnheit zum Ausnutzen. Der anpassende Bot bleibt bei seinem normalen Stil.",
+    foldsTooMuch: (pct, n) => `Du gibst bei ${pct} der Einsätze auf, vor denen du stehst (${n} Einsätze). Ein cleverer Gegner blufft dich öfter an.`,
+    foldsFix: "Dagegen hilft: Gib mittlere Hände nicht bei jedem Einsatz auf.",
+    callsTooMuch: (pct, n) => `Du gibst nur bei ${pct} der Einsätze auf, vor denen du stehst (${n} Einsätze). Dich anzubluffen bringt nichts, also hört ein cleverer Gegner damit auf und wartet auf starke Hände.`,
+    callsFix: "Dagegen hilft: Gib schwache Hände bei grossen Einsätzen auf.",
+    raisesALot: (pct) => `Du erhöhst vor dem Flop in ${pct} deiner Hände. Ein cleverer Gegner hört auf, dich anzubluffen, und lässt dich setzen.`,
+    raisesFix: "Dagegen hilft: Mische Check und Call dazu, damit deine Erhöhungen schwerer zu lesen sind.",
+    adapted: (bluff, normal) => `Der anpassende Bot blufft jetzt in ${bluff} der Fälle (normal: ${normal}).`,
+    keeps: (normal) => `Der anpassende Bot bleibt bei seiner normalen Bluff-Rate von ${normal}.`,
+    sample: (hands) => `Gestützt auf deine ${hands} gespeicherten ${hands === 1 ? "Hand" : "Hände"} gegen die anderen Bots (Hände gegen den anpassenden Bot zählen nicht). Wenige Hände können täuschen.`,
+    usedGenome: (bluff) => `Der anpassende Bot hat in diesem Vergleich in ${bluff} der Fälle geblufft.`,
+    play: "Gegen den anpassenden Bot spielen"
+  },
   coach: {
     title: "Coach",
     toggle: "Coach-Modus: meine Hände auswerten",
@@ -414,14 +454,15 @@ const fr: Dict = {
   save: "Sauver", load: "Charger", invalidText: (detail) => `Texte invalide : ${detail}`,
   payout: "Paiement", pots: "Pots", potN: (n) => `Pot ${n}`, winnings: "Gains",
   rawHistory: "Historique (données brutes)", noMoves: "Aucun coup pour l'instant.",
-  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion" },
+  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion", adaptive: "Adaptatif" },
   botDescriptions: {
     "check-call": "N'abandonne jamais et ne relance jamais. Attend si possible, sinon suit.",
     random: "Choisit un coup permis au hasard.",
     conservative: "Abandonne les cartes faibles quand quelqu'un mise. Sinon attend ou suit.",
     aggressive: "Relance dès que ses cartes sont au moins moyennes.",
     probability: "Relance avec de fortes cartes, suit avec les moyennes, abandonne les faibles et bluffe dans 12 % des cas.",
-    champion: "Le bot le plus fort ici : élevé sur de nombreuses générations, puis testé sur des donnes qu'il n'avait jamais vues."
+    champion: "Le bot le plus fort ici : élevé sur de nombreuses générations, puis testé sur des donnes qu'il n'avait jamais vues.",
+    adaptive: "Apprend ta façon de jouer. Après 10 mains terminées, il s'adapte : il bluffe plus si tu abandonnes souvent, et arrête de bluffer si tu abandonnes rarement ou relances beaucoup."
   },
   difficulty: "Difficulté",
   levels: { beginner: "Débutant", easy: "Facile", medium: "Moyen", hard: "Difficile", expert: "Expert", champion: "Champion" },
@@ -469,6 +510,25 @@ const fr: Dict = {
   streetDealt: (street) => `${street} a été dévoilé`, potPaid: "Le pot a été payé", handStarted: "La main a commencé",
   savedHandBanner: (opponent) => `Tu regardes une main enregistrée contre ${opponent}.`,
   backToLive: "Retour à la main en cours",
+  adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
+  adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  exploit: {
+    title: "Exploite-moi",
+    intro: "Ce qu'un adversaire malin a appris sur toi, et comment il te battrait.",
+    notReady: (hands, min) => `Pas encore assez de mains : ${hands} sur ${min}. Continue à jouer contre l'ordinateur.`,
+    noLeak: "Pas encore d'habitude claire à exploiter. Le bot adaptatif garde son style normal.",
+    foldsTooMuch: (pct, n) => `Tu abandonnes face à ${pct} des mises que tu affrontes (${n} mises). Un adversaire malin te bluffe plus souvent.`,
+    foldsFix: "Pour y remédier : n'abandonne pas les mains moyennes à chaque mise.",
+    callsTooMuch: (pct, n) => `Tu n'abandonnes que face à ${pct} des mises que tu affrontes (${n} mises). Te bluffer ne marche pas, donc un adversaire malin arrête et attend de fortes mains.`,
+    callsFix: "Pour y remédier : abandonne tes mains faibles face aux grosses mises.",
+    raisesALot: (pct) => `Tu relances avant le flop dans ${pct} de tes mains. Un adversaire malin arrête de te bluffer et te laisse miser.`,
+    raisesFix: "Pour y remédier : mélange des checks et des calls, pour que tes relances soient plus difficiles à lire.",
+    adapted: (bluff, normal) => `Le bot adaptatif bluffe maintenant dans ${bluff} des cas (normal : ${normal}).`,
+    keeps: (normal) => `Le bot adaptatif garde son taux de bluff normal de ${normal}.`,
+    sample: (hands) => `Basé sur tes ${hands} ${hands === 1 ? "main enregistrée" : "mains enregistrées"} contre les autres bots (les mains contre le bot adaptatif sont exclues). Un petit échantillon peut tromper.`,
+    usedGenome: (bluff) => `Le bot adaptatif a bluffé dans ${bluff} des cas dans cette comparaison.`,
+    play: "Jouer contre le bot adaptatif"
+  },
   coach: {
     title: "Coach",
     toggle: "Mode coach : analyser mes mains",
@@ -582,14 +642,15 @@ const it: Dict = {
   save: "Salva", load: "Carica", invalidText: (detail) => `Testo non valido: ${detail}`,
   payout: "Pagamento", pots: "Piatti", potN: (n) => `Piatto ${n}`, winnings: "Vincite",
   rawHistory: "Cronologia (dati grezzi)", noMoves: "Ancora nessuna mossa.",
-  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione" },
+  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione", adaptive: "Adattivo" },
   botDescriptions: {
     "check-call": "Non lascia mai e non rilancia mai. Aspetta se può, altrimenti vede.",
     random: "Sceglie una mossa permessa del tutto a caso.",
     conservative: "Lascia le carte deboli quando qualcuno punta. Altrimenti aspetta o vede.",
     aggressive: "Rilancia appena le sue carte sono almeno medie.",
     probability: "Rilancia con carte forti, vede con quelle medie, lascia quelle deboli e bluffa nel 12 % dei casi.",
-    champion: "Il bot più forte qui: selezionato per molte generazioni e poi provato su mani mai viste."
+    champion: "Il bot più forte qui: selezionato per molte generazioni e poi provato su mani mai viste.",
+    adaptive: "Impara come giochi. Dopo 10 mani finite si adatta: bluffa di più se lasci spesso e smette di bluffare se lasci di rado o rilanci molto."
   },
   difficulty: "Difficoltà",
   levels: { beginner: "Principiante", easy: "Facile", medium: "Medio", hard: "Difficile", expert: "Esperto", champion: "Campione" },
@@ -638,6 +699,25 @@ const it: Dict = {
   streetDealt: (street) => `${street} è stato scoperto`, potPaid: "Il piatto è stato pagato", handStarted: "La mano è iniziata",
   savedHandBanner: (opponent) => `Stai guardando una mano salvata contro ${opponent}.`,
   backToLive: "Torna alla mano in corso",
+  adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
+  adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  exploit: {
+    title: "Sfruttami",
+    intro: "Cosa ha imparato su di te un avversario furbo e come ti batterebbe.",
+    notReady: (hands, min) => `Ancora poche mani: ${hands} su ${min}. Continua a giocare contro il computer.`,
+    noLeak: "Ancora nessuna abitudine chiara da sfruttare. Il bot adattivo mantiene il suo stile normale.",
+    foldsTooMuch: (pct, n) => `Lasci davanti al ${pct} delle puntate che affronti (${n} puntate). Un avversario furbo ti bluffa più spesso.`,
+    foldsFix: "Per smettere: non lasciare le mani medie a ogni puntata.",
+    callsTooMuch: (pct, n) => `Lasci solo davanti al ${pct} delle puntate che affronti (${n} puntate). Bluffarti non funziona, quindi un avversario furbo smette e aspetta mani forti.`,
+    callsFix: "Per smettere: lascia le mani deboli davanti alle puntate grandi.",
+    raisesALot: (pct) => `Rilanci prima del flop nel ${pct} delle tue mani. Un avversario furbo smette di bluffarti e ti lascia puntare.`,
+    raisesFix: "Per smettere: mescola check e call, così i tuoi rilanci sono più difficili da leggere.",
+    adapted: (bluff, normal) => `Il bot adattivo ora bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+    keeps: (normal) => `Il bot adattivo mantiene il suo bluff normale del ${normal}.`,
+    sample: (hands) => `Basato sulle tue ${hands} ${hands === 1 ? "mano salvata" : "mani salvate"} contro gli altri bot (le mani contro il bot adattivo sono escluse). Pochi dati possono ingannare.`,
+    usedGenome: (bluff) => `Il bot adattivo ha bluffato nel ${bluff} dei casi in questo confronto.`,
+    play: "Gioca contro il bot adattivo"
+  },
   coach: {
     title: "Coach",
     toggle: "Modalità coach: analizza le mie mani",
@@ -707,6 +787,8 @@ export type I18n = Dict & {
   date: (milliseconds: number) => string;
   botLabel: (id: string) => string;
   botDescription: (id: string) => string;
+  /** A bot's description: the written one for built-in and Adaptive bots, the genome for ones you bred. */
+  describeBot: (bot: Readonly<{ id: string; genome?: HeuristicGenome }>) => string;
   describeGenome: (genome: HeuristicGenome) => string;
 };
 
@@ -727,7 +809,8 @@ export function makeI18n(lang: Lang): I18n {
     describeGenome,
     // Evolved bots are named after their id; built-in bots have translated names.
     botLabel: (id) => dict.botLabels[id] ?? dict.evolvedLabel(id),
-    botDescription: (id) => dict.botDescriptions[id] ?? id
+    botDescription: (id) => dict.botDescriptions[id] ?? id,
+    describeBot: (bot) => dict.botDescriptions[bot.id] ?? (bot.genome ? dict.evolvedDescription(describeGenome(bot.genome)) : bot.id)
   };
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { event, type Action } from "@ai-poker/poker-engine";
 import { potOddsNeeded } from "./odds.js";
 import { decisionAt, reviewHand } from "./review.js";
-import { checkOrCall, playHand } from "./testHands.js";
+import { callsEveryBet, checkOrCall, foldsToRealBets, playHand } from "./testHands.js";
 
 describe("hand review", () => {
   it("lists one record per player action, in order, with the street each was taken on", () => {
@@ -35,6 +35,25 @@ describe("hand review", () => {
     const free = records.find((record) => record.action.type === "check")!;
     expect(free.toCall).toBe(0);
     expect(free.potOddsNeeded).toBe(0);
+  });
+
+  it("does not call owing the big blind facing a bet, but does call a real raise and a postflop bet one", () => {
+    // The button (seat 0) acts first: it owes the blind, which is not a bet. The other seat then raises.
+    const records = reviewHand(playHand(42, 2, callsEveryBet));
+    const first = records[0]!;
+    expect(first).toMatchObject({ playerIndex: 0, street: "preflop", action: { type: "call" } });
+    expect(first.toCall).toBeGreaterThan(0);
+    expect(first.facingBet).toBe(false);
+    const faced = records.filter((record) => record.playerIndex === 0 && record.facingBet);
+    expect(faced.length).toBeGreaterThan(0);
+    expect(faced.every((record) => record.toCall > 0)).toBe(true);
+    // A free check is never facing a bet.
+    expect(records.filter((record) => record.toCall === 0).every((record) => !record.facingBet)).toBe(true);
+    // Folding to the first real bet marks that fold as facing a bet.
+    const folding = reviewHand(playHand(42, 2, foldsToRealBets));
+    const fold = folding.find((record) => record.action.type === "fold")!;
+    expect(fold).toMatchObject({ playerIndex: 0, facingBet: true });
+    expect(folding[0]!.facingBet).toBe(false);
   });
 
   it("shows the acting player's own cards and only the board that was visible then", () => {

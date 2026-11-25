@@ -83,6 +83,22 @@ export function describeGenome(genome: HeuristicGenome): string {
   return `calls from ${genome.callThreshold.toFixed(2)} · raises from ${genome.raiseThreshold.toFixed(2)} · bluffs ${(genome.bluffFrequency * 100).toFixed(0)}%`;
 }
 
+export const ADAPTIVE_ID = "adaptive";
+
+/**
+ * The Adaptive bot for a given genome. It is not in BUILT_IN_BOTS because its genome comes from
+ * your saved hands (see profile.ts), so the page builds it and passes it along with BotRef.genome.
+ */
+export function adaptiveBot(genome: HeuristicGenome): BotInfo {
+  return {
+    id: ADAPTIVE_ID,
+    label: "Adaptive",
+    description: "Learns how you play. After 10 finished hands it adjusts how often it bluffs.",
+    agent: createHeuristicAgent(genome),
+    genome
+  };
+}
+
 export function evolvedBot(id: string, genome: HeuristicGenome): BotInfo {
   return {
     id,
@@ -94,6 +110,10 @@ export function evolvedBot(id: string, genome: HeuristicGenome): BotInfo {
 }
 
 export function resolveBot(ref: BotRef): BotInfo {
+  if (ref.id === ADAPTIVE_ID) {
+    if (!ref.genome) throw new Error("The Adaptive bot needs the genome it learned from your hands (BotRef.genome)");
+    return adaptiveBot(ref.genome);
+  }
   if (ref.genome) return evolvedBot(ref.id, ref.genome);
   const found = BUILT_IN_BOTS.find((bot) => bot.id === ref.id);
   if (!found) throw new Error(`Unknown bot: ${ref.id}`);

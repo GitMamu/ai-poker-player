@@ -19,6 +19,11 @@ export type DecisionRecord = Readonly<{
   pot: number;
   /** Chips this player had to put in to call (0 when checking was free). */
   toCall: number;
+  /**
+   * An opponent had really bet or raised: a call costs chips and the bet is more than the forced
+   * big blind. Before the flop, owing the rest of the big blind is not facing a bet.
+   */
+  facingBet: boolean;
   /** Share of the final pot a call must win to break even: toCall / (pot + toCall). */
   potOddsNeeded: number;
   holeCards: readonly Card[];
@@ -68,6 +73,7 @@ export function reviewHand(events: readonly GameEvent[]): DecisionRecord[] {
       action: payload.action,
       pot: before.pot,
       toCall,
+      facingBet: toCall > 0 && (before.street === "preflop" ? before.currentBet > before.bigBlind : before.currentBet > 0),
       potOddsNeeded: potOddsNeeded(before.pot, toCall),
       holeCards: player.holeCards,
       board: before.board,

@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useI18n } from "../i18n.js";
+import { MIN_PROFILE_HANDS, type Leak, type Profile } from "../profile.js";
 import type { Stats } from "../stats.js";
 
 /** Your numbers from saved hands, and a list of recent hands to watch again. */
-export function StatsTab({ stats, storageBlocked, onWatch, onClear }: Readonly<{
+export function StatsTab({ stats, storageBlocked, onWatch, onClear, exploit, onPlayAdaptive }: Readonly<{
   stats: Stats;
+  /** What an opponent has learned about you (see profile.ts): the profile, your habits, and the Adaptive bot's bluff rate now and normally. */
+  exploit: Readonly<{ profile: Profile; leaks: readonly Leak[]; adaptedBluff: number; normalBluff: number }>;
+  onPlayAdaptive: () => void;
   /** True when the browser refused to save hands, so they only last until the page closes. */
   storageBlocked: boolean;
   onWatch: (handId: string, position?: number) => void;
@@ -89,6 +93,33 @@ export function StatsTab({ stats, storageBlocked, onWatch, onClear }: Readonly<{
                 <p className="note">{t.coach.note}</p>
               </>
             )}
+          </section>
+
+          <section className="panel-section">
+            <h2>{t.exploit.title}</h2>
+            <p className="note">{t.exploit.intro}</p>
+            {!exploit.profile.ready ? <p>{t.exploit.notReady(exploit.profile.hands, MIN_PROFILE_HANDS)}</p> : (
+              <>
+                {exploit.leaks.length === 0 ? <p>{t.exploit.noLeak}</p> : (
+                  <ul className="coach-list">
+                    {exploit.leaks.map((leak) => (
+                      <li key={leak} className="coach-bluff">
+                        {leak === "folds-too-much" ? t.exploit.foldsTooMuch(percent(exploit.profile.foldToBet), exploit.profile.betsFaced)
+                          : leak === "calls-too-much" ? t.exploit.callsTooMuch(percent(exploit.profile.foldToBet), exploit.profile.betsFaced)
+                          : t.exploit.raisesALot(percent(exploit.profile.pfr))}
+                        {" "}
+                        <span className="note">{leak === "folds-too-much" ? t.exploit.foldsFix : leak === "calls-too-much" ? t.exploit.callsFix : t.exploit.raisesFix}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p><strong>{exploit.adaptedBluff !== exploit.normalBluff
+                  ? t.exploit.adapted(percent(exploit.adaptedBluff), percent(exploit.normalBluff))
+                  : t.exploit.keeps(percent(exploit.normalBluff))}</strong></p>
+                <p className="note">{t.exploit.sample(exploit.profile.hands)}</p>
+              </>
+            )}
+            <button type="button" onClick={onPlayAdaptive}>{t.exploit.play}</button>
           </section>
 
           <section className="panel-section">

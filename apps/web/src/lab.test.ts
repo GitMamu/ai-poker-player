@@ -10,6 +10,13 @@ describe("bot registry", () => {
     expect(() => resolveBot({ id: "nope" })).toThrow("Unknown bot");
     expect(resolveBot({ id: "g1", genome: EVOLUTION_SEED_POPULATION[0]!.genome }).label).toBe("Evolved g1");
   });
+
+  it("builds the Adaptive bot only from the genome it learned, and says so when that is missing", () => {
+    expect(() => resolveBot({ id: "adaptive" })).toThrow("needs the genome it learned");
+    const genome = { callThreshold: 0.35, raiseThreshold: 0.62, bluffFrequency: 0.27 };
+    const bot = resolveBot({ id: "adaptive", genome });
+    expect(bot).toMatchObject({ id: "adaptive", label: "Adaptive", genome });
+  });
 });
 
 describe("matchup lab", () => {

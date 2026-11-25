@@ -44,8 +44,35 @@ before deleting, and also removes that backup.
 Stats are counted from the saved logs by `stats.ts`, always for seat 0 (you). Chips won are what
 you were paid minus what you put in. "Plays before the flop" is the share of hands where you
 called or raised before the flop (a big-blind check does not count); "Folds when facing a bet" is
-folds divided by the decisions where a call cost chips; "Raises per call" is raises divided by
+folds divided by the decisions where an opponent had really bet or raised (owing the rest of the big
+blind before the flop is not a bet, so it is not counted); "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
+
+## Exploit me and the Adaptive bot
+
+After 10 saved hands the Stats tab builds a profile of you (`profile.ts`) from the same saved hands:
+how often you play and raise before the flop, how often you fold to a bet and how many bets that is
+based on. It names the habits an opponent could use:
+
+- **Folds too much:** you fold to at least 45% of the real bets you face (needs 10 bets faced).
+- **Never folds:** you fold to at most 20% of the real bets you face (needs 10 bets faced).
+- **Raises a lot:** you raise before the flop in at least 70% of your hands (high on purpose: in
+  heads-up you act first before the flop, so raising about half your hands is ordinary play).
+
+Folding to bets hides "raises a lot", because the two call for opposite moves. Hands against the
+Adaptive bot itself are left out of the profile, so it cannot learn from the effect of its own bluffs.
+The Adaptive bot plays a whole hand with the bluff rate it had when the hand was dealt.
+
+The **Adaptive** bot (an opponent option, also in the Bots tab) plays like a normal heuristic bot but
+changes one thing: how often it bluffs. Against a player who folds a lot it bluffs 15 points more
+(up to 45%); against one who rarely folds or raises a lot it stops bluffing; otherwise, or with
+fewer than 10 hands, it keeps the normal 12%. Only the bluff rate is adapted because it is the one
+change that measurably helps. On 2,000 mirrored deals, bots built to fold to every bet lost clearly
+more chips to a bot that bluffed 15 points more, while bots that never fold, always raise, or raise
+only strong hands won more chips from a bot that bluffed 15 points more. `profile.test.ts` re-checks
+these results. Changing the call or raise thresholds showed no reliable gain, so they are not
+adapted. The profile is a few numbers from at most 100 hands, so it can be wrong; the report says
+how many hands it rests on.
 
 ## Coach
 

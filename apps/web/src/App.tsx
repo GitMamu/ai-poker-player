@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SimulationBenchmark } from "@ai-poker/agents";
+import { defaultHeuristicGenome } from "@ai-poker/agents";
 import type { EvolvedGenome } from "@ai-poker/evolution";
 import { explainDecision } from "@ai-poker/explanations";
 import {
@@ -19,7 +20,7 @@ import {
   type GameState,
   type Settlement
 } from "@ai-poker/poker-engine";
-import { BUILT_IN_BOTS, evolvedBot, type BotInfo, type BotRef } from "./bots.js";
+import { ADAPTIVE_ID, BUILT_IN_BOTS, adaptiveBot, evolvedBot, type BotInfo, type BotRef } from "./bots.js";
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
@@ -27,6 +28,7 @@ import { replayEvents, type ReplayResult } from "./replay.js";
 import { addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, withEquities, type ArchivedHand } from "./handArchive.js";
 import { decisionAt, reviewHand } from "./review.js";
 import { coachedHand } from "./handAnalysis.js";
+import { MIN_PROFILE_HANDS, adaptGenome, buildProfile, findLeaks } from "./profile.js";
 import { computeStats } from "./stats.js";
 import { CoachPanel } from "./CoachPanel.js";
 import { useCoachQueue } from "./useCoachQueue.js";
@@ -94,7 +96,16 @@ export function App() {
   const [reviewEvents, setReviewEvents] = useState<GameEvent[] | null>(null);
   const [reviewOpponentId, setReviewOpponentId] = useState("check-call");
   const workerRef = useRef<Worker | null>(null);
-  const bots = useMemo(() => [...BUILT_IN_BOTS, ...evolvedBots], [evolvedBots]);
+  // What the Adaptive bot has learned about you from your saved hands. The genome is compared by value,
+  // so the bot is only rebuilt when what it learned actually changes.
+  const stats = useMemo(() => computeStats(archive), [archive]);
+  // Hands against the Adaptive bot are left out, so it cannot learn from the effect of its own bluffs.
+  const profile = useMemo(() => buildProfile(computeStats(archive.filter((hand) => hand.opponentId !== ADAPTIVE_ID))), [archive]);
+  const adaptiveGenomeText = JSON.stringify(adaptGenome(profile));
+  const adaptive = useMemo(() => adaptiveBot(JSON.parse(adaptiveGenomeText)), [adaptiveGenomeText]);
+  // The Adaptive bot plays a whole hand with the genome it had when the hand was dealt.
+  const adaptiveAtDeal = useRef(adaptive);
+  const bots = useMemo(() => [...BUILT_IN_BOTS, adaptive, ...evolvedBots], [adaptive, evolvedBots]);
   const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
   const viewingReplay = tab === "replay";
 
@@ -108,6 +119,7 @@ export function App() {
   }, []);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     handMeta.current = { opponentId: opponent.id, eligible: botEnabled };
+    adaptiveAtDeal.current = adaptive;
     setLastArchivedId(null);
     stopBenchmark();
     setSeed(nextSeed);
@@ -215,7 +227,8 @@ export function App() {
     if (replayMode || viewingReplay || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
       settlement || isBettingRoundComplete(game)) return;
     const playerIndex = game.currentPlayer;
-    const decision = opponent.agent({ state: game, playerIndex, rngState: botRngState });
+    const agent = opponent.id === ADAPTIVE_ID ? adaptiveAtDeal.current.agent : opponent.agent;
+    const decision = agent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
       setLatestExplanation(explainDecision({
         playerId: game.players[playerIndex].id,
@@ -296,7 +309,6 @@ export function App() {
     setArchive(merged);
     setStorageBlocked(!saveArchive(merged));
   });
-  const stats = useMemo(() => computeStats(archive), [archive]);
   const coached = useMemo(() => {
     if (!coachMode || !lastArchivedId) return null;
     const saved = archive.find((hand) => hand.id === lastArchivedId);
@@ -377,6 +389,11 @@ export function App() {
     if (position >= source.length) setReplayPosition(1);
     setReplayPlaying(true);
   };
+  const playAdaptive = () => {
+    setOpponentId(ADAPTIVE_ID);
+    setBotEnabled(true);
+    selectTab("play");
+  };
   const playChampion = (champion: EvolvedGenome) => {
     const bot = evolvedBot(champion.id, champion.genome);
     setEvolvedBots((current) => [...current.filter((item) => item.id !== bot.id), bot]);
@@ -386,7 +403,7 @@ export function App() {
     selectTab("play");
   };
   const toRef = (id: string): BotRef => {
-    const genome = evolvedGenomes.get(id)?.genome;
+    const genome = id === ADAPTIVE_ID ? adaptive.genome : evolvedGenomes.get(id)?.genome;
     return genome ? { id, genome } : { id };
   };
 
@@ -500,7 +517,7 @@ export function App() {
                       );
                     })}
                   </div>
-                  {botEnabled && levelForBot(opponent.id) === null && <p className="note">{t.customOpponent}</p>}
+                  {botEnabled && levelForBot(opponent.id) === null && opponent.id !== ADAPTIVE_ID && <p className="note">{t.customOpponent}</p>}
                 </div>
                 <div className="field-grid">
                   <label className="field">
@@ -528,8 +545,15 @@ export function App() {
                   {t.coach.toggle}
                 </label>
                 {coachMode && <p className="note">{t.coach.hint}</p>}
+                {botEnabled && opponent.id === ADAPTIVE_ID && (
+                  <p className="note">
+                    {profile.ready
+                      ? t.adaptiveReady(`${t.num((adaptive.genome?.bluffFrequency ?? 0) * 100, 0)}%`, `${t.num(defaultHeuristicGenome.bluffFrequency * 100, 0)}%`)
+                      : t.adaptiveLearning(profile.hands, MIN_PROFILE_HANDS)}
+                  </p>
+                )}
                 <p className="note">
-                  {botEnabled ? (opponent.genome ? t.evolvedDescription(t.describeGenome(opponent.genome)) : t.botDescription(opponent.id)) : t.passAndPlay}
+                  {botEnabled ? t.describeBot(opponent) : t.passAndPlay}
                 </p>
                 <button onClick={newHand}>{t.newHand}</button>
               </section>
@@ -567,7 +591,9 @@ export function App() {
           </TabPanel>
 
           <TabPanel id="stats" active={tab === "stats"}>
-            <StatsTab stats={stats} storageBlocked={storageBlocked} onWatch={watchHand} onClear={clearSavedHands} />
+            <StatsTab stats={stats} storageBlocked={storageBlocked} onWatch={watchHand} onClear={clearSavedHands}
+              exploit={{ profile, leaks: findLeaks(profile), adaptedBluff: adaptive.genome?.bluffFrequency ?? 0, normalBluff: defaultHeuristicGenome.bluffFrequency }}
+              onPlayAdaptive={playAdaptive} />
           </TabPanel>
 
           <TabPanel id="dev" active={tab === "dev"}>

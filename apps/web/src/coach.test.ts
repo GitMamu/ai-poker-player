@@ -7,7 +7,7 @@ import type { DecisionRecord } from "./review.js";
 function decision(action: Action, pot: number, toCall: number, opponents = 1): DecisionRecord {
   return {
     eventIndex: 1, playerIndex: 0, playerId: "button", actor: "human", street: "river", action, pot, toCall,
-    potOddsNeeded: potOddsNeeded(pot, toCall), holeCards: [], board: [], opponents
+    facingBet: toCall > 0, potOddsNeeded: potOddsNeeded(pot, toCall), holeCards: [], board: [], opponents
   };
 }
 

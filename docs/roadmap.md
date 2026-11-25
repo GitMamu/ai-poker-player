@@ -142,7 +142,7 @@ and explanation package.
 | 1.2 | **Difficulty levels** (done) | Pick opponents from Beginner to a built-in evolved Champion. Levels are ordered by measured strength and re-checked by a test. | Baseline bots, Evolve champion |
 | 1.3 | **Stats dashboard** (done) | Win rate, chips, how often you fold, check, call, and raise, preflop habits, results per opponent, bluff rate, and your biggest mistakes, from hands saved in your browser. | Event log, `localStorage`, coach (1.4) |
 | 1.4 | **Coach mode** (done) | After each hand, says whether each decision was fine or a mistake, from pot odds and equity, and prices mistakes in chips. Also feeds the Stats coach section. | Odds worker, helper |
-| 1.5 | **Opponent profile and "Exploit me" report** | After about 10 hands the bot profiles you (how often you play, raise, fold) and adjusts; a report shows what it learned. Kept in `localStorage`, no backend. | Stats (1.3), bot parameters |
+| 1.5 | **Opponent profile and "Exploit me" report** (done) | After 10 hands the Adaptive bot profiles you (how often you fold to bets and raise before the flop) and changes its bluff rate; the Stats tab report shows what it learned and how it would beat you. Built from the saved hands in `localStorage`, no backend. Only the bluff rate adapts, because it is the one change shown to help. | Stats (1.3), bot parameters |
 | 1.6 | **Daily challenge** | The same seeded hand (or session) for everyone, so scores compare. | Deterministic engine, seed derivation |
 | 1.7 | **Share a hand** | A link that replays one hand, with the hand encoded in the URL. No server. | Serializable replays |
 | 1.8 | **Bot builder** | Set aggression, bluff rate, and tightness, then play or test the bot against others. | Evolve genome parameters |

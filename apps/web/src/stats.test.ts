@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createMultiwayGame, applyAction, dealNextStreet, isBettingRoundComplete, legalActions, showdown } from "@ai-poker/poker-engine";
 import { archiveHand, type ArchivedHand } from "./handArchive.js";
 import { computeStats, summarizeHand } from "./stats.js";
-import { checkOrCall, foldWhenPossible, playHand, raiseWhenPossible } from "./testHands.js";
+import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raiseWhenPossible } from "./testHands.js";
 
-const saved = (seed: number, chooser = checkOrCall, opponent = "check-call"): ArchivedHand =>
+const saved = (seed: number, chooser: Parameters<typeof playHand>[2] = checkOrCall, opponent = "check-call"): ArchivedHand =>
   archiveHand(playHand(seed, 2, chooser), opponent, seed);
 
 /** Who wins a check-down from this seed, from the engine's own showdown (not from the stats code). */
@@ -69,6 +69,7 @@ describe("stats", () => {
     const stats = computeStats([]);
     expect(stats).toMatchObject({ hands: 0, skipped: 0, wins: 0, losses: 0, ties: 0, netChips: 0, winRate: 0, chipsPerHand: 0, decisions: 0 });
     expect(stats.foldToBet).toBeNull();
+    expect(stats.betsFaced).toBe(0);
     expect(stats.aggression).toBeNull();
     expect(stats.recent).toEqual([]);
   });
@@ -93,9 +94,10 @@ describe("stats", () => {
 
   it("counts your folds, checks, calls and raises, and how often you fold to a bet", () => {
     const folding = computeStats([saved(1, foldWhenPossible), saved(2, foldWhenPossible)]);
-    // The button folds its first decision: it owes the big blind, so it is facing a bet.
+    // The button folds its first decision: it only owes the rest of the big blind, which is not a bet.
     expect(folding).toMatchObject({ hands: 2, losses: 2, wins: 0, folds: 2, decisions: 2, netChips: -2 });
-    expect(folding.foldToBet).toBe(1);
+    expect(folding.betsFaced).toBe(0);
+    expect(folding.foldToBet).toBeNull();
     expect(folding.vpip).toBe(0);
 
     const calling = computeStats([saved(3)]);
@@ -103,10 +105,21 @@ describe("stats", () => {
     expect(calling.calls).toBe(1);
     expect(calling.checks).toBeGreaterThan(0);
     expect(calling.raises).toBe(0);
-    expect(calling.foldToBet).toBe(0);
+    // Calling the blind and then checking down never faces a real bet either.
+    expect(calling.betsFaced).toBe(0);
+    expect(calling.foldToBet).toBeNull();
     expect(calling.vpip).toBe(1);
     expect(calling.pfr).toBe(0);
     expect(calling.aggression).toBe(0);
+  });
+
+  it("counts a fold to a real raise as folding to a bet, and calling every raise as never folding", () => {
+    const folds = computeStats([saved(1, foldsToRealBets), saved(2, foldsToRealBets), saved(3, foldsToRealBets)]);
+    expect(folds.betsFaced).toBe(3);
+    expect(folds.foldToBet).toBe(1);
+    const calls = computeStats([saved(1, callsEveryBet), saved(2, callsEveryBet)]);
+    expect(calls.betsFaced).toBeGreaterThanOrEqual(2);
+    expect(calls.foldToBet).toBe(0);
   });
 
   it("measures preflop raising and aggression for a player who raises whenever possible", () => {

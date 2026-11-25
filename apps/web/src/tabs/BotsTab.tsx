@@ -23,7 +23,7 @@ export function BotsTab({ bots, toRef }: Readonly<{
       <section className="panel-section">
         <h2>{t.botsTitle}</h2>
         <ul className="bot-list">
-          {bots.map((bot) => <li key={bot.id}><strong>{t.botLabel(bot.id)}</strong> <span className="note">{bot.genome ? t.evolvedDescription(t.describeGenome(bot.genome)) : t.botDescription(bot.id)}</span></li>)}
+          {bots.map((bot) => <li key={bot.id}><strong>{t.botLabel(bot.id)}</strong> <span className="note">{t.describeBot(bot)}</span></li>)}
         </ul>
         <p className="note">{t.botsPickNote}</p>
       </section>
@@ -79,6 +79,9 @@ function MatchupResult({ result }: Readonly<{ result: MatchupLabResult }>) {
         {t.matchupSummary(t.num(e.deals), t.num(e.mirroredHands), e.seed, t.num(e.ties))}
       </p>
       <p>{t.matchupMean(labelA, t.num(e.meanAgentANetChipsPerDeal, 2), t.num(low, 2), t.num(high, 2))}</p>
+      {[result.request.botA, result.request.botB].filter((bot) => bot.id === "adaptive" && bot.genome).map((bot, index) => (
+        <p key={index} className="note">{t.exploit.usedGenome(`${t.num(bot.genome!.bluffFrequency * 100, 0)}%`)}</p>
+      ))}
       <div className="table-scroll">
         <table>
           <thead><tr><th>{t.colBot}</th><th>{t.colChips}</th><th>{t.colWon}</th><th>Fold</th><th>Check</th><th>Call</th><th>Raise</th></tr></thead>
