@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ARCHIVE_BACKUP_KEY, ARCHIVE_KEY, ARCHIVE_LIMIT, ARCHIVE_VERSION, addHand, archiveHand, clearArchive, handId, loadArchive,
-  mergeArchives, saveArchive, type ArchivedHand
+  mergeArchives, saveArchive, withEquities, type ArchivedHand
 } from "./handArchive.js";
 import { checkOrCall, playHand } from "./testHands.js";
 
@@ -58,6 +58,31 @@ describe("hand archive", () => {
     const mixed = [hand(1), { id: 5 }, null, "text", { ...hand(2), savedAt: "yesterday" }, hand(3)];
     expect(loadArchive(memoryStore({ [ARCHIVE_KEY]: JSON.stringify({ version: ARCHIVE_VERSION, hands: mixed }) })))
       .toEqual([hand(1), hand(3)]);
+  });
+
+  it("fills in the equities of one hand and leaves the others alone", () => {
+    const hands = [hand(1), hand(2)];
+    const filled = withEquities(hands, hands[1]!.id, [0.25, 0.75]);
+    expect(filled[0]).toEqual(hands[0]);
+    expect(filled[1]).toEqual({ ...hands[1], equities: [0.25, 0.75] });
+    expect(withEquities(hands, "nope", [0.5])).toEqual(hands);
+  });
+
+  it("keeps valid equities when loading, and drops only a malformed list, not the hand", () => {
+    const good = { ...hand(1), equities: [0, 0.5, 1] };
+    const outOfRange = { ...hand(2), equities: [0.5, 1.5] };
+    const notNumbers = { ...hand(3), equities: ["a"] };
+    const loaded = loadArchive(memoryStore({
+      [ARCHIVE_KEY]: JSON.stringify({ version: ARCHIVE_VERSION, hands: [good, outOfRange, notNumbers] })
+    }));
+    expect(loaded).toEqual([good, hand(2), hand(3)]);
+  });
+
+  it("prefers the copy that has equities when the same hand is in both archives", () => {
+    const plain = hand(1);
+    const analyzed = { ...hand(1), equities: [0.4] };
+    expect(mergeArchives([plain], [analyzed])[0]!.equities).toEqual([0.4]);
+    expect(mergeArchives([analyzed], [plain])[0]!.equities).toEqual([0.4]);
   });
 
   it("clears everything it saved, including the backup", () => {

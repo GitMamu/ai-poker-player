@@ -24,9 +24,12 @@ import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
-import { addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, type ArchivedHand } from "./handArchive.js";
+import { addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, withEquities, type ArchivedHand } from "./handArchive.js";
 import { decisionAt, reviewHand } from "./review.js";
+import { coachedHand } from "./handAnalysis.js";
 import { computeStats } from "./stats.js";
+import { CoachPanel } from "./CoachPanel.js";
+import { useCoachQueue } from "./useCoachQueue.js";
 import { Helper } from "./Helper.js";
 import { Table } from "./Table.js";
 import { useOdds } from "./useOdds.js";
@@ -82,6 +85,8 @@ export function App() {
   // Who the current hand is against, and whether it may be saved: only a hand dealt here, played
   // from its first move against one computer opponent. Switching the opponent or turning the
   // computer off mid-hand, or loading a hand from text, makes the hand ineligible until the next deal.
+  const [coachMode, setCoachMode] = useState(readCoachMode);
+  const [lastArchivedId, setLastArchivedId] = useState<string | null>(null);
   const handMeta = useRef({ opponentId: "check-call", eligible: true });
   const archivedHistory = useRef<readonly GameEvent[] | null>(null);
   const [storageBlocked, setStorageBlocked] = useState(false);
@@ -103,6 +108,7 @@ export function App() {
   }, []);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
     handMeta.current = { opponentId: opponent.id, eligible: botEnabled };
+    setLastArchivedId(null);
     stopBenchmark();
     setSeed(nextSeed);
     setSeedInput(String(nextSeed));
@@ -167,6 +173,7 @@ export function App() {
       const started = imported[0];
       if (!started || !isHandStartedPayload(started.payload)) throw new Error("Replay is missing its hand seed");
       handMeta.current = { ...handMeta.current, eligible: false };
+      setLastArchivedId(null);
       stopBenchmark();
       setSeed(started.payload.seed);
       setSeedInput(String(started.payload.seed));
@@ -279,9 +286,22 @@ export function App() {
     const next = addHand(mergeArchives(loadArchive(), archiveRef.current), hand);
     archiveRef.current = next;
     setArchive(next);
+    setLastArchivedId(hand.id);
     setStorageBlocked(!saveArchive(next));
   }, [history, replayMode, settlement]);
+  // Works out your chance to win at each decision of every saved hand, for the coach and the Stats tab.
+  useCoachQueue(archive, (handId, equities) => {
+    const merged = mergeArchives(loadArchive(), withEquities(archiveRef.current, handId, equities));
+    archiveRef.current = merged;
+    setArchive(merged);
+    setStorageBlocked(!saveArchive(merged));
+  });
   const stats = useMemo(() => computeStats(archive), [archive]);
+  const coached = useMemo(() => {
+    if (!coachMode || !lastArchivedId) return null;
+    const saved = archive.find((hand) => hand.id === lastArchivedId);
+    return saved ? coachedHand(saved) : null;
+  }, [archive, coachMode, lastArchivedId]);
 
   // Replay tab: a read-only view rebuilt from the first `replayPosition` events of the live hand,
   // or of a saved hand opened from the Stats tab.
@@ -319,7 +339,7 @@ export function App() {
     if (next === "replay") setReplayPosition(history.length);
     setTab(next);
   };
-  const watchHand = (id: string) => {
+  const watchHand = (id: string, at?: number) => {
     const saved = archive.find((hand) => hand.id === id);
     if (!saved) return;
     try {
@@ -328,7 +348,7 @@ export function App() {
       setReviewEvents(events);
       setReviewOpponentId(saved.opponentId);
       setReplayPlaying(false);
-      setReplayPosition(events.length);
+      setReplayPosition(at === undefined ? events.length : Math.min(Math.max(at, 1), events.length));
       setTab("replay");
     } catch {
       // A hand that cannot be replayed is not opened; Stats already leaves such hands out.
@@ -466,6 +486,7 @@ export function App() {
 
           <TabPanel id="play" active={tab === "play"}>
             <div className="panel-stack">
+              {coachMode && settlement && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode} />}
               <section className="panel-section">
                 <h2>{t.settings}</h2>
                 <div className="field" role="group" aria-label={t.difficulty}>
@@ -499,6 +520,14 @@ export function App() {
                   <input type="checkbox" checked={botEnabled} onChange={(event) => setBotEnabled(event.target.checked)} />
                   {t.playVsComputer}
                 </label>
+                <label className="checkbox">
+                  <input type="checkbox" checked={coachMode} onChange={(event) => {
+                    setCoachMode(event.target.checked);
+                    saveCoachMode(event.target.checked);
+                  }} />
+                  {t.coach.toggle}
+                </label>
+                {coachMode && <p className="note">{t.coach.hint}</p>}
                 <p className="note">
                   {botEnabled ? (opponent.genome ? t.evolvedDescription(t.describeGenome(opponent.genome)) : t.botDescription(opponent.id)) : t.passAndPlay}
                 </p>
@@ -623,6 +652,24 @@ function TabPanel({ id, active, children }: Readonly<{ id: TabId; active: boolea
       {children}
     </section>
   );
+}
+
+const COACH_KEY = "ai-poker-coach";
+
+function readCoachMode(): boolean {
+  try {
+    return localStorage.getItem(COACH_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function saveCoachMode(on: boolean): void {
+  try {
+    localStorage.setItem(COACH_KEY, on ? "1" : "0");
+  } catch {
+    // Not saved; the choice still applies for this visit.
+  }
 }
 
 function isHandStartedPayload(payload: unknown): payload is { seed: number; seatCount: number } {

@@ -1,4 +1,5 @@
-import { deserializeEvents } from "@ai-poker/poker-engine";
+import { deserializeEvents, type Action, type Street } from "@ai-poker/poker-engine";
+import { coachHand, summarizeCoached } from "./coach.js";
 import type { ArchivedHand } from "./handArchive.js";
 import { replayEvents } from "./replay.js";
 import { reviewHand, type DecisionRecord } from "./review.js";
@@ -9,9 +10,12 @@ import { reviewHand, type DecisionRecord } from "./review.js";
  */
 export const YOUR_SEAT = 0;
 export const RECENT_HANDS = 10;
+export const WORST_MISTAKES = 5;
 
 export type HandSummary = Readonly<{
   id: string;
+  /** The seed the hand was dealt from. */
+  seed: number;
   savedAt: number;
   opponentId: string;
   /** Chips won or lost in the hand: what you were paid minus what you put in. */
@@ -21,6 +25,21 @@ export type HandSummary = Readonly<{
 }>;
 
 export type OpponentStats = Readonly<{ hands: number; wins: number; netChips: number }>;
+
+/** One decision the coach judged a mistake. */
+export type MistakeEntry = Readonly<{
+  handId: string;
+  savedAt: number;
+  opponentId: string;
+  /** Replay position that shows this decision (see Replay tab). */
+  position: number;
+  street: Street;
+  action: Action;
+  equity: number;
+  needed: number;
+  freeFold: boolean;
+  chipsLost: number;
+}>;
 
 export type Stats = Readonly<{
   hands: number;
@@ -46,6 +65,18 @@ export type Stats = Readonly<{
   foldToBet: number | null;
   /** Raises per call; null when you never called. */
   aggression: number | null;
+  /** Readable hands whose equities are still being worked out, so the coach numbers below leave them out. */
+  pendingHands: number;
+  /** Hands the coach numbers below are counted from. */
+  analyzedHands: number;
+  coachedDecisions: number;
+  mistakes: number;
+  /** Estimated chips lost to mistakes, summed over all analyzed hands (each one an average-case estimate). */
+  chipsLost: number;
+  /** Bluffs as a share of your raises in analyzed hands; null when you never raised. */
+  bluffRate: number | null;
+  /** The most expensive mistakes first, at most WORST_MISTAKES. */
+  worstMistakes: readonly MistakeEntry[];
   byOpponent: Readonly<Record<string, OpponentStats>>;
   /** Newest first, at most RECENT_HANDS. */
   recent: readonly Pick<HandSummary, "id" | "savedAt" | "opponentId" | "netChips">[];
@@ -60,6 +91,7 @@ export function summarizeHand(hand: ArchivedHand): HandSummary | null {
     if (!settlement || !you) return null;
     return {
       id: hand.id,
+      seed: (events[0]!.payload as { seed: number }).seed,
       savedAt: hand.savedAt,
       opponentId: hand.opponentId,
       netChips: (settlement.payouts[YOUR_SEAT] ?? 0) - you.committed,
@@ -71,13 +103,14 @@ export function summarizeHand(hand: ArchivedHand): HandSummary | null {
 }
 
 export function computeStats(archive: readonly ArchivedHand[]): Stats {
-  const summaries: HandSummary[] = [];
+  const entries: { hand: ArchivedHand; summary: HandSummary }[] = [];
   let skipped = 0;
   for (const hand of archive) {
     const summary = summarizeHand(hand);
-    if (summary) summaries.push(summary);
+    if (summary) entries.push({ hand, summary });
     else skipped += 1;
   }
+  const summaries = entries.map((entry) => entry.summary);
 
   let wins = 0;
   let losses = 0;
@@ -92,6 +125,38 @@ export function computeStats(archive: readonly ArchivedHand[]): Stats {
   let vpipHands = 0;
   let pfrHands = 0;
   const byOpponent: Record<string, OpponentStats> = {};
+  let pendingHands = 0;
+  let analyzedHands = 0;
+  let coachedDecisions = 0;
+  let mistakes = 0;
+  let chipsLost = 0;
+  let analyzedRaises = 0;
+  let bluffs = 0;
+  const mistakeList: MistakeEntry[] = [];
+
+  for (const { hand, summary } of entries) {
+    if (hand.equities && hand.equities.length === summary.decisions.length) {
+      const coached = coachHand(summary.decisions, hand.equities);
+      const totals = summarizeCoached(coached);
+      analyzedHands += 1;
+      coachedDecisions += totals.decisions;
+      mistakes += totals.mistakes;
+      chipsLost += totals.chipsLost;
+      analyzedRaises += totals.raises;
+      bluffs += totals.bluffs;
+      for (const item of coached) {
+        if (item.verdict !== "mistake") continue;
+        mistakeList.push({
+          handId: hand.id, savedAt: hand.savedAt, opponentId: hand.opponentId, position: item.decision.eventIndex + 1,
+          street: item.decision.street, action: item.decision.action, equity: item.equity, needed: item.needed,
+          freeFold: item.freeFold, chipsLost: item.chipsLost
+        });
+      }
+    } else {
+      pendingHands += 1;
+    }
+  }
+  mistakeList.sort((a, b) => b.chipsLost - a.chipsLost || b.savedAt - a.savedAt);
 
   for (const summary of summaries) {
     if (summary.netChips > 0) wins += 1;
@@ -142,6 +207,13 @@ export function computeStats(archive: readonly ArchivedHand[]): Stats {
     pfr: hands === 0 ? 0 : pfrHands / hands,
     foldToBet: facingBet === 0 ? null : foldsFacingBet / facingBet,
     aggression: calls === 0 ? null : raises / calls,
+    pendingHands,
+    analyzedHands,
+    coachedDecisions,
+    mistakes,
+    chipsLost,
+    bluffRate: analyzedRaises === 0 ? null : bluffs / analyzedRaises,
+    worstMistakes: mistakeList.slice(0, WORST_MISTAKES),
     byOpponent,
     recent: summaries.slice(-RECENT_HANDS).reverse().map(({ id, savedAt, opponentId, netChips: net }) => ({ id, savedAt, opponentId, netChips: net }))
   };

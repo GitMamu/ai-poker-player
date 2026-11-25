@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
 import { archiveHand } from "./handArchive.js";
-import { checkOrCall, playHand } from "./testHands.js";
+import { checkOrCall, foldWhenPossible, playHand } from "./testHands.js";
 import { detectLang } from "./i18n.js";
 import { runEvolveLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
@@ -498,6 +498,125 @@ describe("stats and saved hands", () => {
     expect(statsText()).toContain("Deine Zahlen");
     expect(statsText()).toContain("Gespielte Hände1");
     expect(statsText()).toContain("Gegen jeden Gegner");
+  });
+});
+
+describe("coach mode", () => {
+  const coachBox = () => [...panel("play").querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    .find((box) => box.closest("label")?.textContent?.includes("Coach mode"))!;
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  const preload = (hands: unknown[]) => {
+    store.set("ai-poker-hands", JSON.stringify({ version: 1, hands }));
+    remount();
+  };
+  // Without a worker the numbers are counted on the page, one hand per timer tick.
+  const settle = async () => {
+    for (let round = 0; round < 8; round += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  };
+  const foldedHand = (equities?: number[]) => ({ ...archiveHand(playHand(5, 2, foldWhenPossible), "check-call", 5), ...(equities ? { equities } : {}) });
+
+  it("is off until you turn it on, and remembers your choice", () => {
+    expect(coachBox().checked).toBe(false);
+    act(() => button("fold").click());
+    expect(container.querySelector(".coach-panel")).toBeNull();
+    act(() => coachBox().click());
+    expect(panel("play").textContent).toContain("the coach tells you which decisions were fine");
+    expect(store.get("ai-poker-coach")).toBe("1");
+    remount();
+    expect(coachBox().checked).toBe(true);
+  });
+
+  it("reviews a finished hand against the computer, decision by decision", async () => {
+    act(() => coachBox().click());
+    act(() => button("fold").click());
+    await settle();
+    const coach = container.querySelector(".coach-panel")!;
+    expect(coach.textContent).toMatch(/(No mistakes in 1 decision|1 mistake in 1 decision)/);
+    expect(coach.textContent).toMatch(/preflop · fold: (Good fold|Close\.|Mistake\. You folded)/);
+    expect(coach.textContent).toContain("The odds count random hidden hands");
+    expect(coach.querySelectorAll("li")).toHaveLength(1);
+  });
+
+  it("says so when the hand is one the coach does not review", () => {
+    act(() => coachBox().click());
+    act(() => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    act(() => button("fold").click());
+    expect(container.querySelector(".coach-panel")!.textContent).toContain("reviews hands you play against the computer from the first move");
+  });
+
+  it("stores your chance to win at each decision with the saved hand", async () => {
+    act(() => button("fold").click());
+    await settle();
+    const [saved] = JSON.parse(store.get("ai-poker-hands")!).hands as { equities: number[] }[];
+    expect(saved!.equities).toHaveLength(1);
+    expect(saved!.equities[0]).toBeGreaterThanOrEqual(0);
+    expect(saved!.equities[0]).toBeLessThanOrEqual(1);
+  });
+
+  it("shows what the coach found in Stats, and lists the biggest mistakes with a way to watch them", () => {
+    // Folding 95% to win when a 1-chip call into 3 needed 25%: worth 0.95 x 4 - 1 = 2.8 chips.
+    preload([foldedHand([0.95])]);
+    openTab("Stats");
+    const text = panel("stats").textContent!;
+    expect(text).toContain("What the coach found");
+    expect(text).toContain("1 mistake in 1 decision, about 2.8 chips lost in total.");
+    expect(text).toContain("Raises that were bluffsno data yet");
+    expect(text).toContain("preflop · fold: you had about 95%, the call needed 25% (about 2.8 chips lost)");
+    const watch = [...panel("stats").querySelectorAll<HTMLButtonElement>(".decision-list button")].at(-1)!;
+    act(() => watch.click());
+    expect(panel("replay").hidden).toBe(false);
+    expect(panel("replay").textContent).toContain("Step 2 of 2");
+    expect(panel("replay").textContent).toContain("button (player) chose fold on the preflop.");
+  });
+
+  it("works the numbers out in the background and fills them in when they arrive", () => {
+    MockWorker.all = [];
+    vi.stubGlobal("Worker", MockWorker);
+    preload([foldedHand()]);
+    openTab("Stats");
+    expect(panel("stats").textContent).toContain("The coach is still counting 1 hand.");
+    const worker = MockWorker.all.find((candidate) => candidate.postMessage.mock.calls.some(([call]) => call.kind === "batch"))!;
+    const request = worker.postMessage.mock.calls.filter(([call]) => call.kind === "batch").at(-1)![0];
+    expect(request.input).toHaveLength(1);
+    expect(request.input[0].hole).toHaveLength(2);
+    expect(request.input[0]).toMatchObject({ opponents: 1, seed: 5 });
+    act(() => worker.onmessage?.({ data: { id: request.id, kind: "batch", result: [0.123456] } } as MessageEvent));
+    expect(panel("stats").textContent).not.toContain("still counting");
+    expect(JSON.parse(store.get("ai-poker-hands")!).hands[0].equities).toEqual([0.1235]);
+  });
+
+  it("counts on the page when the worker cannot start, so the coach never waits forever", async () => {
+    vi.stubGlobal("Worker", class { constructor() { throw new Error("blocked"); } });
+    act(() => coachBox().click());
+    act(() => button("fold").click());
+    await settle();
+    expect(container.querySelector(".coach-panel")!.textContent).toMatch(/(No mistakes in 1 decision|1 mistake in 1 decision)/);
+    expect(JSON.parse(store.get("ai-poker-hands")!).hands[0].equities).toHaveLength(1);
+  });
+
+  it("counts on the page when the worker reports an error", async () => {
+    MockWorker.all = [];
+    vi.stubGlobal("Worker", MockWorker);
+    act(() => button("fold").click());
+    const worker = MockWorker.all.find((candidate) => candidate.postMessage.mock.calls.some(([call]) => call.kind === "batch"))!;
+    const request = worker.postMessage.mock.calls.filter(([call]) => call.kind === "batch").at(-1)![0];
+    act(() => worker.onmessage?.({ data: { id: request.id, kind: "error", message: "boom" } } as MessageEvent));
+    await settle();
+    expect(JSON.parse(store.get("ai-poker-hands")!).hands[0].equities).toHaveLength(1);
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    expect(panel("play").textContent).toContain("Coach-Modus: meine Hände auswerten");
+    preload([foldedHand([0.95])]);
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    openTab("Zahlen");
+    expect(panel("stats").textContent).toContain("Das hat der Coach gefunden");
+    expect(panel("stats").textContent).toContain("1 Fehler bei 1 Entscheidung");
   });
 });
 

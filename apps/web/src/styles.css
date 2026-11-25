@@ -367,6 +367,12 @@ button.next-hand { --btn: var(--card-red); --btn-ink: var(--yellow); }
 .decision-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
 .decision-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .decision-list li > button:only-child { width: 100%; text-align: left; }
+.coach-list { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; }
+.coach-list li { padding-left: 4px; border-left: 4px solid var(--panel-line); }
+.coach-list .coach-mistake { border-left-color: var(--card-red); }
+.coach-list .coach-good { border-left-color: var(--green); }
+.coach-list .coach-close { border-left-color: var(--yellow); }
+.coach-list .coach-bluff { border-left-color: var(--cyan); }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 0; }
 .stat-grid dt, .stat-list dt { color: var(--muted); font-size: 1rem; }
 .stat-grid dd { margin: 2px 0 0; font-family: var(--font-pixel); font-size: .8rem; color: var(--yellow); }

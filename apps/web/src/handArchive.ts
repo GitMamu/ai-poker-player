@@ -23,6 +23,11 @@ export type ArchivedHand = Readonly<{
   opponentId: string;
   /** The hand's event log as JSON text, in the same format as Tech tab save and load. */
   events: string;
+  /**
+   * Your chance to win at each of your decisions, in order (see odds.ts), filled in a moment after
+   * the hand is saved. Missing until then. The coach and the Stats mistakes are worked out from it.
+   */
+  equities?: readonly number[];
 }>;
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -57,6 +62,22 @@ function isArchivedHand(value: unknown): value is ArchivedHand {
     typeof hand.savedAt === "number" && Number.isFinite(hand.savedAt);
 }
 
+function isEquities(value: unknown): value is readonly number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "number" && Number.isFinite(item) && item >= 0 && item <= 1);
+}
+
+/** Keeps the hand but drops an equities list that is not a list of chances between zero and one. */
+function sanitize(hand: ArchivedHand): ArchivedHand {
+  if (hand.equities === undefined || isEquities(hand.equities)) return hand;
+  const { equities: _dropped, ...rest } = hand;
+  return rest;
+}
+
+/** The same archive with the equities of one hand filled in. */
+export function withEquities(hands: readonly ArchivedHand[], id: string, equities: readonly number[]): ArchivedHand[] {
+  return hands.map((hand) => (hand.id === id ? { ...hand, equities: [...equities] } : hand));
+}
+
 /** Adds a hand at the end (newest last), ignoring a hand already saved, and keeps the newest ARCHIVE_LIMIT. */
 export function addHand(hands: readonly ArchivedHand[], hand: ArchivedHand): ArchivedHand[] {
   if (hands.some((existing) => existing.id === hand.id)) return [...hands];
@@ -66,7 +87,11 @@ export function addHand(hands: readonly ArchivedHand[], hand: ArchivedHand): Arc
 /** Hands from two copies of the archive (for example two open tabs), once each, oldest first, newest kept. */
 export function mergeArchives(first: readonly ArchivedHand[], second: readonly ArchivedHand[]): ArchivedHand[] {
   const byId = new Map<string, ArchivedHand>();
-  for (const hand of [...first, ...second]) if (!byId.has(hand.id)) byId.set(hand.id, hand);
+  for (const hand of [...first, ...second]) {
+    const seen = byId.get(hand.id);
+    // The same hand in both copies: keep the one that already has its equities.
+    if (!seen || (seen.equities === undefined && hand.equities !== undefined)) byId.set(hand.id, hand);
+  }
   return [...byId.values()].sort((a, b) => a.savedAt - b.savedAt).slice(-ARCHIVE_LIMIT);
 }
 
@@ -81,7 +106,7 @@ export function loadArchive(store: Store | null = defaultStore()): ArchivedHand[
     if (!raw) return [];
     const parsed = JSON.parse(raw) as { version?: unknown; hands?: unknown };
     if (parsed.version !== ARCHIVE_VERSION || !Array.isArray(parsed.hands)) return [];
-    return parsed.hands.filter(isArchivedHand).slice(-ARCHIVE_LIMIT);
+    return parsed.hands.filter(isArchivedHand).map(sanitize).slice(-ARCHIVE_LIMIT);
   } catch {
     return [];
   }

@@ -47,6 +47,33 @@ called or raised before the flop (a big-blind check does not count); "Folds when
 folds divided by the decisions where a call cost chips; "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
 
+## Coach
+
+The coach judges each of your decisions from two numbers: your chance to win from your own cards
+against random hidden hands (the same Monte Carlo as the Joker helper, 3,000 seeded deals), and the
+pot odds a call needs (`call / (pot + call)`). It is an estimate, not a solver: real opponents do not
+hold random cards, and bets still to come are ignored, so it only calls a decision a mistake when the
+numbers are clearly against it. The rules are in `coach.ts`:
+
+- A call is judged only when equity and pot odds differ by more than 5 percentage points; closer
+  than that is "close". A call when equity falls short of the pot odds is a mistake, priced as the
+  average chips lost: `call - equity x (pot + call)`.
+- A fold is blamed later: it is a mistake only when equity beats the pot odds by more than 15
+  points (`FOLD_MARGIN`), because someone who bets usually holds better than a random hand, so
+  equity against random hands is too high exactly when you face a bet. Between -5 and +15 points
+  it is "close"; below -5 it is a good fold. A mistaken fold is priced as `equity x (pot + call) - call`.
+- Folding when checking was free is always a mistake (it gives away `equity x pot`).
+- A check is never judged. A raise is a bluff when equity is below 80% of your fair share of the pot
+  (`1 / players left`); a bluff is not a mistake.
+
+After a hand is saved, its equities are worked out in the background, one hand at a time, newest first,
+and stored with the hand (`equities`, one number per decision of yours, four decimals). Hands saved
+earlier are filled in the same way. The coach panel (Coach mode, Game tab) and the Stats coach section
+read those numbers; hands still waiting are left out and the Stats tab says how many. If no web worker
+can answer (missing, blocked, or failing), the same numbers are worked out on the page, one hand per
+timer tick; a hand that cannot be worked out is skipped for the visit and never blocks the others. The verdict rules can change without
+recomputing anything, because only the raw equities are stored.
+
 ## Difficulty levels
 
 The Game tab offers six levels. Each is one built-in bot, ordered by measured strength:

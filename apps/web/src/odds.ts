@@ -148,6 +148,14 @@ export function helperOdds({ hole, board, opponents, seed, iterations = DEFAULT_
   return { current: currentCategory(known), byRiver, win: win / iterations, tie: tie / iterations, iterations };
 }
 
+/** Win chance (wins plus split shares) for each helper input, in order: one job for every decision of a hand. */
+export function batchEquities(inputs: readonly HelperInput[]): number[] {
+  return inputs.map((input) => {
+    const result = helperOdds(input);
+    return result.win + result.tie;
+  });
+}
+
 /** Share of the final pot you must win for a call to break even: toCall / (pot + toCall). */
 export function potOddsNeeded(pot: number, toCall: number): number {
   if (toCall <= 0) return 0;

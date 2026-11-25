@@ -7,7 +7,7 @@ export function StatsTab({ stats, storageBlocked, onWatch, onClear }: Readonly<{
   stats: Stats;
   /** True when the browser refused to save hands, so they only last until the page closes. */
   storageBlocked: boolean;
-  onWatch: (handId: string) => void;
+  onWatch: (handId: string, position?: number) => void;
   onClear: () => void;
 }>) {
   const t = useI18n();
@@ -54,6 +54,41 @@ export function StatsTab({ stats, storageBlocked, onWatch, onClear }: Readonly<{
               <div><dt>{s.foldToBet}</dt><dd>{stats.foldToBet === null ? s.noData : percent(stats.foldToBet)}</dd></div>
               <div><dt>{s.aggression}</dt><dd>{stats.aggression === null ? s.noData : t.num(stats.aggression, 2)}</dd></div>
             </dl>
+          </section>
+
+          <section className="panel-section">
+            <h2>{s.coachTitle}</h2>
+            {stats.pendingHands > 0 && <p className="note helper-wait">{s.analyzing(stats.pendingHands)}</p>}
+            {stats.analyzedHands > 0 && (
+              <>
+                <p><strong>{stats.coachedDecisions === 0 ? t.coach.noDecisions
+                  : stats.mistakes > 0 ? s.mistakesTotal(stats.mistakes, stats.coachedDecisions, t.num(stats.chipsLost, 1))
+                  : t.coach.clean(stats.coachedDecisions)}</strong></p>
+                <dl className="stat-list">
+                  <div><dt>{s.bluffRate}</dt><dd>{stats.bluffRate === null ? s.noData : percent(stats.bluffRate)}</dd></div>
+                </dl>
+                {stats.worstMistakes.length > 0 && (
+                  <>
+                    <h3>{s.worstTitle}</h3>
+                    <ol className="decision-list">
+                      {stats.worstMistakes.map((mistake) => {
+                        const action = `${mistake.action.type}${mistake.action.amount === undefined ? "" : ` ${mistake.action.amount}`}`;
+                        const loss = t.num(mistake.chipsLost, 1);
+                        return (
+                          <li key={`${mistake.handId}-${mistake.position}`}>
+                            <span>{mistake.freeFold
+                              ? s.freeFoldLine(mistake.street, loss)
+                              : s.mistakeLine(mistake.street, action, percent(mistake.equity), percent(mistake.needed), loss)}</span>
+                            <button type="button" className="secondary" onClick={() => onWatch(mistake.handId, mistake.position)}>{s.watch}</button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </>
+                )}
+                <p className="note">{t.coach.note}</p>
+              </>
+            )}
           </section>
 
           <section className="panel-section">

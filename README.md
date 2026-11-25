@@ -64,12 +64,12 @@ also shows its chance to win on the table.
 
 | Tab | What you can do |
 | --- | --- |
-| **Game** | Choose 2–8 players and an opponent, either by difficulty (Beginner, Easy, Medium, Hard, Expert, Champion) or by picking a bot, then use the action buttons under the table. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
+| **Game** | Choose 2–8 players and an opponent, either by difficulty (Beginner, Easy, Medium, Hard, Expert, Champion) or by picking a bot, then use the action buttons under the table. Turn on **Coach mode** and, after each hand, the coach says which of your decisions were fine and which cost chips. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
 | **Bots** | See the built-in bots and compare any two on mirrored deals: net chips, deals won, a 95% range, and how often each folds, checks, calls, or raises. |
 | **Learn** | Train CFR and Q-learning on Kuhn poker, a tiny 3-card game. Watch CFR's exploitability fall, test both against a cautious opponent, and read the strategy CFR learned. |
 | **Evolve** | Run generations of heuristic bots. Each generation shows which bots were **kept** and which were **eliminated**, plus their mutated children. Then play against the champion. |
 | **Replay** | Step through the current hand or auto-play it at 1x, 4x, or 16x. Replay never changes the live hand. The **Decision** panel shows, for each player action, the pot, what a call cost, the pot odds it needed, and the acting player's chance to win from their own cards; a list of all decisions lets you jump to any one. |
-| **Stats** | Your own numbers from the hands you finish against the computer: hands won, chips won or lost, how often you fold, check, call, and raise, how often you play and raise before the flop, and how you do against each opponent. The latest hands can be watched again in Replay. Hands are saved only in this browser and can be deleted here. |
+| **Stats** | Your own numbers from the hands you finish against the computer: hands won, chips won or lost, how often you fold, check, call, and raise, how often you play and raise before the flop, and how you do against each opponent. The coach's findings are here too: how many decisions were mistakes, how often your raises are bluffs, and your biggest mistakes, each one with a Watch button. The latest hands can be watched again in Replay. Hands are saved only in this browser and can be deleted here. |
 | **Tech** | Hand seed, **Show all cards**, decision explanations, a speed test, event export/import, settlement details, and the raw hand history. |
 
 Bots, Learn, and Evolve show the seed they used and run in a background Web

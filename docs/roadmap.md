@@ -140,8 +140,8 @@ and explanation package.
 |---|---|---|---|
 | 1.1 | **Hand review** (done except bot reasons) | Step through a hand with the pot, call cost, pot odds, and the acting player's win chance at every decision, plus a clickable list of all decisions. Any saved hand can be opened from the Stats tab. **Still to do:** record each bot's real reason for its move, so the review can say why instead of only showing the odds (comes with 2.3). | Replay tab, `review.ts`, `handArchive.ts`, `odds.ts` |
 | 1.2 | **Difficulty levels** (done) | Pick opponents from Beginner to a built-in evolved Champion. Levels are ordered by measured strength and re-checked by a test. | Baseline bots, Evolve champion |
-| 1.3 | **Stats dashboard** (partly done) | Win rate, chips, how often you fold, check, call, and raise, preflop habits, and results per opponent, from hands saved in your browser. **Still to do:** "bluffs" and "biggest mistakes", which need the equity per decision that coach mode (1.4) computes. | Event log, `localStorage` |
-| 1.4 | **Coach mode** | After each hand, says whether you misplayed, from pot odds and equity. | Odds worker, helper |
+| 1.3 | **Stats dashboard** (done) | Win rate, chips, how often you fold, check, call, and raise, preflop habits, results per opponent, bluff rate, and your biggest mistakes, from hands saved in your browser. | Event log, `localStorage`, coach (1.4) |
+| 1.4 | **Coach mode** (done) | After each hand, says whether each decision was fine or a mistake, from pot odds and equity, and prices mistakes in chips. Also feeds the Stats coach section. | Odds worker, helper |
 | 1.5 | **Opponent profile and "Exploit me" report** | After about 10 hands the bot profiles you (how often you play, raise, fold) and adjusts; a report shows what it learned. Kept in `localStorage`, no backend. | Stats (1.3), bot parameters |
 | 1.6 | **Daily challenge** | The same seeded hand (or session) for everyone, so scores compare. | Deterministic engine, seed derivation |
 | 1.7 | **Share a hand** | A link that replays one hand, with the hand encoded in the URL. No server. | Serializable replays |

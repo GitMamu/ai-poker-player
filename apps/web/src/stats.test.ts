@@ -17,6 +17,53 @@ function checkDownWinners(seed: number): readonly number[] {
   return showdown(game);
 }
 
+/** The same saved hand with one equity per decision of yours, all the same value. */
+function analyzed(hand: ArchivedHand, equity: number): ArchivedHand {
+  const decisions = summarizeHand(hand)!.decisions.length;
+  return { ...hand, equities: Array.from({ length: decisions }, () => equity) };
+}
+
+describe("stats from the coach", () => {
+  it("has no coach numbers until equities are known, and counts the hands still waiting", () => {
+    const stats = computeStats([saved(1), saved(2)]);
+    expect(stats).toMatchObject({ pendingHands: 2, analyzedHands: 0, coachedDecisions: 0, mistakes: 0, chipsLost: 0 });
+    expect(stats.bluffRate).toBeNull();
+    expect(stats.worstMistakes).toEqual([]);
+  });
+
+  it("finds a mistake and prices it: folding with 90% to win when a 1-chip call into 3 needed 25%", () => {
+    const stats = computeStats([analyzed(saved(1, foldWhenPossible), 0.9), analyzed(saved(2, foldWhenPossible), 0.1)]);
+    expect(stats).toMatchObject({ analyzedHands: 2, pendingHands: 0, coachedDecisions: 2, mistakes: 1 });
+    expect(stats.chipsLost).toBeCloseTo(2.6, 12);
+    expect(stats.worstMistakes).toHaveLength(1);
+    expect(stats.worstMistakes[0]).toMatchObject({ street: "preflop", action: { type: "fold" }, equity: 0.9, freeFold: false, position: 2 });
+    expect(stats.worstMistakes[0]!.chipsLost).toBeCloseTo(2.6, 12);
+  });
+
+  it("measures how often your raises are bluffs", () => {
+    const strong = computeStats([analyzed(saved(4, raiseWhenPossible), 0.9)]);
+    expect(strong.bluffRate).toBe(0);
+    const weak = computeStats([analyzed(saved(4, raiseWhenPossible), 0.05)]);
+    expect(weak.bluffRate).toBe(1);
+    // A check-down hand has no raises, so there is no rate to give.
+    expect(computeStats([analyzed(saved(3), 0.5)]).bluffRate).toBeNull();
+  });
+
+  it("lists the five most expensive mistakes first", () => {
+    const equities = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99];
+    const hands = equities.map((equity, index) => analyzed(saved(index + 1, foldWhenPossible), equity));
+    const worst = computeStats(hands).worstMistakes;
+    expect(worst).toHaveLength(5);
+    expect(worst.map((entry) => entry.equity)).toEqual([0.99, 0.95, 0.9, 0.8, 0.7]);
+    expect(worst.map((entry) => entry.chipsLost)).toEqual([...worst.map((entry) => entry.chipsLost)].sort((a, b) => b - a));
+  });
+
+  it("treats a hand whose equities do not match its decisions as not analyzed yet", () => {
+    const stats = computeStats([{ ...saved(1), equities: [0.5] }]);
+    expect(stats).toMatchObject({ analyzedHands: 0, pendingHands: 1 });
+  });
+});
+
 describe("stats", () => {
   it("has zeros and no ratios before any hand is saved", () => {
     const stats = computeStats([]);

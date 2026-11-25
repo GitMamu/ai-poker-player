@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.js";
-import { helperOdds, seatWinChances } from "./odds.js";
+import { batchEquities, helperOdds, seatWinChances } from "./odds.js";
 import type { OddsRequest } from "./odds.worker.js";
 import { randomSeed } from "./randomSeed.js";
 
@@ -17,7 +17,9 @@ class OddsWorker {
     OddsWorker.requests.push(request);
     const data = request.kind === "seats"
       ? { id: request.id, kind: "seats", result: seatWinChances({ ...request.input, iterations: 200 }) }
-      : { id: request.id, kind: "helper", result: helperOdds({ ...request.input, iterations: 200 }) };
+      : request.kind === "batch"
+        ? { id: request.id, kind: "batch", result: batchEquities(request.input.map((input) => ({ ...input, iterations: 200 }))) }
+        : { id: request.id, kind: "helper", result: helperOdds({ ...request.input, iterations: 200 }) };
     queueMicrotask(() => act(() => this.onmessage?.({ data } as MessageEvent)));
   }
   terminate() {}
