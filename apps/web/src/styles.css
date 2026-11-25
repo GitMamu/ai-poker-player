@@ -365,7 +365,14 @@ button.next-hand { --btn: var(--card-red); --btn-ink: var(--yellow); }
 .panel-section p { margin: 6px 0; }
 .panel-section h3 { margin: 14px 0 6px; font-family: var(--font-pixel); font-size: .5rem; font-weight: 400; color: var(--yellow); letter-spacing: .08em; text-transform: uppercase; }
 .decision-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
-.decision-list button { width: 100%; text-align: left; }
+.decision-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.decision-list li > button:only-child { width: 100%; text-align: left; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 0; }
+.stat-grid dt, .stat-list dt { color: var(--muted); font-size: 1rem; }
+.stat-grid dd { margin: 2px 0 0; font-family: var(--font-pixel); font-size: .8rem; color: var(--yellow); }
+.stat-list { display: grid; gap: 6px; margin: 0; }
+.stat-list div { display: flex; justify-content: space-between; gap: 12px; }
+.stat-list dd { margin: 0; color: var(--yellow); }
 .champion { box-shadow: inset 0 0 0 2px var(--yellow), 0 0 14px rgba(255, 217, 59, .3); }
 
 /* ---------- Form controls ---------- */

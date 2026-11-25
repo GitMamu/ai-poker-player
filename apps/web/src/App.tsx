@@ -24,7 +24,9 @@ import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
+import { addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, type ArchivedHand } from "./handArchive.js";
 import { decisionAt, reviewHand } from "./review.js";
+import { computeStats } from "./stats.js";
 import { Helper } from "./Helper.js";
 import { Table } from "./Table.js";
 import { useOdds } from "./useOdds.js";
@@ -32,9 +34,10 @@ import { BotsTab } from "./tabs/BotsTab.js";
 import { EvolveTab } from "./tabs/EvolveTab.js";
 import { LearnTab } from "./tabs/LearnTab.js";
 import { ReplayTab, type ReplaySpeed } from "./tabs/ReplayTab.js";
+import { StatsTab } from "./tabs/StatsTab.js";
 import "./styles.css";
 
-const TABS = ["play", "bots", "learn", "evolve", "replay", "dev"] as const;
+const TABS = ["play", "bots", "learn", "evolve", "replay", "stats", "dev"] as const;
 type TabId = (typeof TABS)[number];
 
 export function App() {
@@ -74,6 +77,17 @@ export function App() {
   const [replayPosition, setReplayPosition] = useState(1);
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState<ReplaySpeed>(1);
+  const [archive, setArchive] = useState<readonly ArchivedHand[]>(loadArchive);
+  const archiveRef = useRef<readonly ArchivedHand[]>(archive);
+  // Who the current hand is against, and whether it may be saved: only a hand dealt here, played
+  // from its first move against one computer opponent. Switching the opponent or turning the
+  // computer off mid-hand, or loading a hand from text, makes the hand ineligible until the next deal.
+  const handMeta = useRef({ opponentId: "check-call", eligible: true });
+  const archivedHistory = useRef<readonly GameEvent[] | null>(null);
+  const [storageBlocked, setStorageBlocked] = useState(false);
+  // A saved hand opened from the Stats tab. It only exists while the Replay tab is open, and the live hand is untouched.
+  const [reviewEvents, setReviewEvents] = useState<GameEvent[] | null>(null);
+  const [reviewOpponentId, setReviewOpponentId] = useState("check-call");
   const workerRef = useRef<Worker | null>(null);
   const bots = useMemo(() => [...BUILT_IN_BOTS, ...evolvedBots], [evolvedBots]);
   const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
@@ -88,6 +102,7 @@ export function App() {
     workerRef.current = null;
   }, []);
   const reset = (nextSeed: number, nextSeatCount = seatCount) => {
+    handMeta.current = { opponentId: opponent.id, eligible: botEnabled };
     stopBenchmark();
     setSeed(nextSeed);
     setSeedInput(String(nextSeed));
@@ -151,6 +166,7 @@ export function App() {
       const replayed = replayEvents(imported);
       const started = imported[0];
       if (!started || !isHandStartedPayload(started.payload)) throw new Error("Replay is missing its hand seed");
+      handMeta.current = { ...handMeta.current, eligible: false };
       stopBenchmark();
       setSeed(started.payload.seed);
       setSeedInput(String(started.payload.seed));
@@ -248,37 +264,81 @@ export function App() {
     }
   }, [game, history, replayMode, settlement]);
 
-  // Replay tab: a read-only view rebuilt from the first `replayPosition` events.
-  const position = Math.min(Math.max(replayPosition, 1), history.length);
+  useEffect(() => {
+    if (settlement) return;
+    if (!botEnabled || opponent.id !== handMeta.current.opponentId) handMeta.current = { ...handMeta.current, eligible: false };
+  }, [botEnabled, opponent.id, settlement]);
+  // Every hand finished against one computer opponent is saved in this browser, once, for review and stats.
+  useEffect(() => {
+    if (replayMode || !settlement || history[history.length - 1]?.type !== "settled") return;
+    if (archivedHistory.current === history) return;
+    archivedHistory.current = history;
+    if (!handMeta.current.eligible) return;
+    const hand = archiveHand(history, handMeta.current.opponentId, Date.now());
+    // Merge with what is stored now, so a second open tab does not wipe this tab's hands (or the reverse).
+    const next = addHand(mergeArchives(loadArchive(), archiveRef.current), hand);
+    archiveRef.current = next;
+    setArchive(next);
+    setStorageBlocked(!saveArchive(next));
+  }, [history, replayMode, settlement]);
+  const stats = useMemo(() => computeStats(archive), [archive]);
+
+  // Replay tab: a read-only view rebuilt from the first `replayPosition` events of the live hand,
+  // or of a saved hand opened from the Stats tab.
+  const source = reviewEvents ?? history;
+  const sourceSeed = (source[0]?.payload as { seed?: number } | undefined)?.seed ?? seed;
+  const position = Math.min(Math.max(replayPosition, 1), source.length);
   const replayView = useMemo<ReplayResult | null>(() => {
     if (!viewingReplay) return null;
     try {
-      return replayEvents(history.slice(0, position));
+      return replayEvents(source.slice(0, position));
     } catch {
       return null;
     }
-  }, [history, position, viewingReplay]);
+  }, [source, position, viewingReplay]);
   // Hand review: the facts and odds behind the decision at the current replay step.
-  const decisions = useMemo(() => (viewingReplay ? reviewHand(history) : []), [history, viewingReplay]);
+  const decisions = useMemo(() => (viewingReplay ? reviewHand(source) : []), [source, viewingReplay]);
   const currentDecision = decisionAt(decisions, position);
   const decisionOdds = useOdds(currentDecision && currentDecision.opponents > 0
-    ? { kind: "helper" as const, input: { hole: currentDecision.holeCards, board: currentDecision.board, opponents: currentDecision.opponents, seed } }
+    ? { kind: "helper" as const, input: { hole: currentDecision.holeCards, board: currentDecision.board, opponents: currentDecision.opponents, seed: sourceSeed } }
     : null);
   useEffect(() => {
     if (!viewingReplay || !replayPlaying) return;
-    if (position >= history.length) {
+    if (position >= source.length) {
       setReplayPlaying(false);
       return;
     }
     const timer = window.setTimeout(() => setReplayPosition(position + 1), 1000 / replaySpeed);
     return () => window.clearTimeout(timer);
-  }, [history.length, position, replayPlaying, replaySpeed, viewingReplay]);
+  }, [source.length, position, replayPlaying, replaySpeed, viewingReplay]);
 
   const selectTab = (next: TabId) => {
     if (next === tab) return;
     setReplayPlaying(false);
+    if (tab === "replay") setReviewEvents(null);
     if (next === "replay") setReplayPosition(history.length);
     setTab(next);
+  };
+  const watchHand = (id: string) => {
+    const saved = archive.find((hand) => hand.id === id);
+    if (!saved) return;
+    try {
+      const events = [...deserializeEvents(saved.events).events];
+      replayEvents(events);
+      setReviewEvents(events);
+      setReviewOpponentId(saved.opponentId);
+      setReplayPlaying(false);
+      setReplayPosition(events.length);
+      setTab("replay");
+    } catch {
+      // A hand that cannot be replayed is not opened; Stats already leaves such hands out.
+    }
+  };
+  const clearSavedHands = () => {
+    clearArchive();
+    archiveRef.current = [];
+    setArchive([]);
+    setStorageBlocked(false);
   };
   const onTabKey = (keyEvent: KeyboardEvent<HTMLDivElement>) => {
     const offset = keyEvent.key === "ArrowRight" ? 1 : keyEvent.key === "ArrowLeft" ? -1 : 0;
@@ -294,7 +354,7 @@ export function App() {
       setReplayPlaying(false);
       return;
     }
-    if (position >= history.length) setReplayPosition(1);
+    if (position >= source.length) setReplayPosition(1);
     setReplayPlaying(true);
   };
   const playChampion = (champion: EvolvedGenome) => {
@@ -311,9 +371,10 @@ export function App() {
   };
 
   const shownGame = replayView?.game ?? game;
-  const shownHistory = viewingReplay ? history.slice(0, position) : history;
-  const opponentLabel = t.botLabel(opponent.id);
-  const seatNames = shownGame.players.map((_, index) => !botEnabled ? `${t.seat} ${index}`
+  const shownHistory = viewingReplay ? source.slice(0, position) : history;
+  const reviewing = reviewEvents !== null;
+  const opponentLabel = t.botLabel(reviewing ? reviewOpponentId : opponent.id);
+  const seatNames = shownGame.players.map((_, index) => !(reviewing || botEnabled) ? `${t.seat} ${index}`
     : index === 0 ? t.you : opponentLabel.toUpperCase());
   // You see your own cards (or, in pass-and-play, the cards of whoever is acting).
   // Others stay face down until a contested showdown. Replay and "Show all cards" reveal everything.
@@ -324,7 +385,7 @@ export function App() {
   // Seat win chances use real hole cards, so they appear only when every live seat is face up.
   const allLiveVisible = shownGame.players.every((player, index) => player.folded || cardsVisible[index]);
   const seatOdds = useOdds(allLiveVisible && contested && shownGame.street !== "showdown"
-    ? { kind: "seats" as const, input: { players: shownGame.players.map(({ holeCards, folded }) => ({ holeCards, folded })), board: shownGame.board, seed } }
+    ? { kind: "seats" as const, input: { players: shownGame.players.map(({ holeCards, folded }) => ({ holeCards, folded })), board: shownGame.board, seed: sourceSeed } }
     : null);
   const yourTurn = game.street !== "showdown" && (!botEnabled || game.currentPlayer === 0);
   const seatLabel = (index: number) => `S${index} ${botEnabled ? (index === 0 ? t.you : opponentLabel) : `${t.seat} ${index}`}`;
@@ -462,10 +523,22 @@ export function App() {
             <EvolveTab onPlayChampion={playChampion} />
           </TabPanel>
           <TabPanel id="replay" active={tab === "replay"}>
-            <ReplayTab history={history} position={position} playing={replayPlaying} speed={replaySpeed}
-              decisions={decisions} current={currentDecision} equity={decisionOdds ? decisionOdds.win + decisionOdds.tie : null}
-              onSeek={(next) => { setReplayPlaying(false); setReplayPosition(next); }}
-              onTogglePlay={toggleReplay} onSpeed={setReplaySpeed} />
+            <div className="panel-stack">
+              {reviewEvents && (
+                <section className="panel-section" aria-label={t.savedHandBanner(opponentLabel)}>
+                  <p>{t.savedHandBanner(opponentLabel)}</p>
+                  <button type="button" className="secondary" onClick={() => selectTab("play")}>{t.backToLive}</button>
+                </section>
+              )}
+              <ReplayTab history={source} position={position} playing={replayPlaying} speed={replaySpeed}
+                decisions={decisions} current={currentDecision} equity={decisionOdds ? decisionOdds.win + decisionOdds.tie : null}
+                onSeek={(next) => { setReplayPlaying(false); setReplayPosition(next); }}
+                onTogglePlay={toggleReplay} onSpeed={setReplaySpeed} />
+            </div>
+          </TabPanel>
+
+          <TabPanel id="stats" active={tab === "stats"}>
+            <StatsTab stats={stats} storageBlocked={storageBlocked} onWatch={watchHand} onClear={clearSavedHands} />
           </TabPanel>
 
           <TabPanel id="dev" active={tab === "dev"}>

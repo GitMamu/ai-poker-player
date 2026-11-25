@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateMirroredMatchup, validateHeuristicGenome } from "@ai-poker/agents";
-import { BUILT_IN_BOTS, CHAMPION_GENOME, resolveBot } from "./bots.js";
+import { BUILT_IN_BOTS, CHAMPION_GENOME, CHAMPION_RUN, resolveBot } from "./bots.js";
+import { runEvolveLab, type EvolveRequest } from "./lab.js";
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 
 /**
@@ -23,6 +24,13 @@ describe("difficulty levels", () => {
     expect(levelForBot("check-call")).toBe("medium");
     expect(levelForBot("champion")).toBe("champion");
     expect(levelForBot("seed-balanced-g1-2")).toBeNull();
+  });
+
+  it("record the Champion's evolution run in the shape `npm run champion:verify` runs it", () => {
+    // champion:verify re-runs this exact request (about 20 seconds); here a short run proves it is accepted.
+    const request: EvolveRequest = { kind: "evolve", ...CHAMPION_RUN };
+    const short = runEvolveLab({ ...request, generations: 1, dealsPerMatchup: 10 });
+    expect(short.champion.genome).toBeDefined();
   });
 
   it("use a valid champion genome that resolves as a built-in bot", () => {

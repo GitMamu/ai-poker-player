@@ -2,7 +2,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
+import { archiveHand } from "./handArchive.js";
+import { checkOrCall, playHand } from "./testHands.js";
 import { detectLang } from "./i18n.js";
 import { runEvolveLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
@@ -12,6 +15,7 @@ vi.mock("./randomSeed.js", () => ({ randomSeed: vi.fn() }));
 
 let container: HTMLDivElement;
 let root: Root;
+let store: Map<string, string>;
 
 function button(name: string, scope: ParentNode = container): HTMLButtonElement {
   const found = [...scope.querySelectorAll("button")].find((item) => item.textContent === name);
@@ -33,10 +37,12 @@ class MockWorker {
 
 beforeEach(() => {
   // A fresh in-memory store per test, so a chosen language never leaks into the next test.
-  const store = new Map<string, string>();
+  store = new Map<string, string>();
+  const data = store;
   vi.stubGlobal("localStorage", {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => void store.set(key, value)
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key)
   });
   vi.mocked(randomSeed).mockReset().mockReturnValueOnce(42).mockReturnValue(43);
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -66,7 +72,7 @@ describe("table header", () => {
 describe("mode tabs", () => {
   it("starts on Play and shows exactly one panel at a time", () => {
     const tabs = [...container.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Game", "Bots", "Learn", "Evolve", "Replay", "Tech"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Game", "Bots", "Learn", "Evolve", "Replay", "Stats", "Tech"]);
     expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
     expect(panel("play").hidden).toBe(false);
     openTab("Learn");
@@ -345,6 +351,156 @@ describe("difficulty levels", () => {
   });
 });
 
+describe("stats and saved hands", () => {
+  const statsText = () => panel("stats").textContent!;
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+
+  it("saves a finished hand against the computer and counts it in Stats", () => {
+    expect(statsText()).toContain("No finished hands yet");
+    act(() => button("fold").click());
+    expect(JSON.parse(store.get("ai-poker-hands")!)).toMatchObject({ version: 1, hands: [{ opponentId: "check-call" }] });
+    openTab("Stats");
+    expect(statsText()).toContain("Hands played1");
+    expect(statsText()).toContain("Hands won0 (0%)");
+    expect(statsText()).toContain("Chips in total-1");
+    expect(panel("stats").querySelector("tbody td")!.textContent).toBe("100%");
+    act(() => button("New hand").click());
+    act(() => button("fold").click());
+    expect(statsText()).toContain("Hands played2");
+    expect(statsText()).toContain("Caller");
+  });
+
+  it("does not save hands you play against yourself, or the same hand twice", () => {
+    act(() => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-hands")).toBe(false);
+    act(() => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    act(() => button("Reset hand").click());
+    act(() => button("fold").click());
+    act(() => button("Reset hand").click());
+    act(() => button("fold").click());
+    expect(JSON.parse(store.get("ai-poker-hands")!).hands).toHaveLength(1);
+  });
+
+  const savedHands = () => JSON.parse(store.get("ai-poker-hands") ?? '{"hands":[]}').hands as { opponentId: string }[];
+  const computerBox = () => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+
+  it("does not save a pass-and-play hand, even if you turn the computer back on afterwards", () => {
+    act(() => computerBox().click());
+    act(() => button("fold").click());
+    act(() => computerBox().click());
+    expect(store.has("ai-poker-hands")).toBe(false);
+    openTab("Stats");
+    expect(statsText()).toContain("No finished hands yet");
+  });
+
+  it("does not save a hand whose opponent changed in the middle, and saves the next one under the new opponent", () => {
+    act(() => button("Hard", panel("play")).click());
+    act(() => button("fold").click());
+    expect(store.has("ai-poker-hands")).toBe(false);
+    act(() => button("New hand").click());
+    act(() => button("fold").click());
+    expect(savedHands().map((hand) => hand.opponentId)).toEqual(["aggressive"]);
+  });
+
+  it("does not save a hand loaded from text, even when you play it to the end", () => {
+    openTab("Tech");
+    const box = panel("dev").querySelector<HTMLTextAreaElement>("textarea")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, serializeEvents([event("hand-started", { seed: 5, seatCount: 2 })]));
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => button("Load", panel("dev")).click());
+    openTab("Game");
+    act(() => button("fold").click());
+    expect(container.textContent).toContain("Hand complete");
+    expect(store.has("ai-poker-hands")).toBe(false);
+  });
+
+  it("does not bring a deleted hand back when you change the opponent afterwards", () => {
+    act(() => button("fold").click());
+    openTab("Stats");
+    act(() => button("Clear saved hands", panel("stats")).click());
+    act(() => button("Yes, delete", panel("stats")).click());
+    openTab("Game");
+    act(() => button("Hard", panel("play")).click());
+    act(() => computerBox().click());
+    act(() => computerBox().click());
+    expect(store.has("ai-poker-hands")).toBe(false);
+  });
+
+  it("keeps hands another open tab saved, instead of overwriting them", () => {
+    const other = archiveHand(playHand(7, 2, checkOrCall), "random", 1);
+    store.set("ai-poker-hands", JSON.stringify({ version: 1, hands: [other] }));
+    act(() => button("fold").click());
+    const hands = savedHands() as { id: string; opponentId: string }[];
+    expect(hands).toHaveLength(2);
+    expect(hands.map((hand) => hand.opponentId).sort()).toEqual(["check-call", "random"]);
+  });
+
+  it("keeps your hands for the next visit", () => {
+    act(() => button("fold").click());
+    remount();
+    openTab("Stats");
+    expect(statsText()).toContain("Hands played1");
+  });
+
+  it("opens a saved hand in Replay without touching the hand you are playing", () => {
+    act(() => button("fold").click());
+    act(() => button("New hand").click());
+    act(() => button("call 1").click());
+    expect(container.querySelector(".street")!.textContent).toBe("flop");
+    openTab("Stats");
+    act(() => button("Watch", panel("stats")).click());
+    expect(panel("replay").hidden).toBe(false);
+    expect(panel("replay").textContent).toContain("Watching a saved hand against Caller.");
+    expect(panel("replay").textContent).toContain("1. button · fold · preflop");
+    expect(container.querySelector(".hud")!.textContent).toContain("REPLAY");
+    act(() => button("Back to the live hand").click());
+    expect(panel("play").hidden).toBe(false);
+    expect(container.querySelector(".street")!.textContent).toBe("flop");
+    expect(panel("replay").textContent).not.toContain("Watching a saved hand");
+  });
+
+  it("asks before deleting everything, and deletes only when you confirm", () => {
+    act(() => button("fold").click());
+    openTab("Stats");
+    act(() => button("Clear saved hands", panel("stats")).click());
+    expect(panel("stats").querySelector('[role="alert"]')!.textContent).toContain("Delete the saved hand from this browser?");
+    act(() => button("Cancel", panel("stats")).click());
+    expect(store.has("ai-poker-hands")).toBe(true);
+    act(() => button("Clear saved hands", panel("stats")).click());
+    act(() => button("Yes, delete", panel("stats")).click());
+    expect(store.has("ai-poker-hands")).toBe(false);
+    expect(statsText()).toContain("No finished hands yet");
+  });
+
+  it("still counts hands, and says so, when the browser blocks saving", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => { throw new Error("blocked"); },
+      removeItem: () => { throw new Error("blocked"); }
+    });
+    act(() => button("fold").click());
+    openTab("Stats");
+    expect(statsText()).toContain("Hands played1");
+    expect(panel("stats").querySelector('[role="alert"]')!.textContent).toContain("did not allow saving");
+  });
+
+  it("is available in the other languages", () => {
+    act(() => button("fold").click());
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    openTab("Zahlen");
+    expect(statsText()).toContain("Deine Zahlen");
+    expect(statsText()).toContain("Gespielte Hände1");
+    expect(statsText()).toContain("Gegen jeden Gegner");
+  });
+});
+
 describe("languages", () => {
   const langButton = (name: string) => container.querySelector<HTMLButtonElement>(`.lang-switch [aria-label="${name}"]`)!;
 
@@ -352,7 +508,7 @@ describe("languages", () => {
     expect(document.documentElement.lang).toBe("en");
     act(() => langButton("Deutsch").click());
     expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent))
-      .toEqual(["Spiel", "Bots", "Lernen", "Zucht", "Replay", "Technik"]);
+      .toEqual(["Spiel", "Bots", "Lernen", "Zucht", "Replay", "Zahlen", "Technik"]);
     expect(container.querySelector(".board-empty")!.textContent).toBe("Noch keine gemeinsamen Karten");
     expect(button("Neue Hand", panel("play"))).toBeTruthy();
     expect(document.documentElement.lang).toBe("de");

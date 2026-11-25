@@ -13,7 +13,7 @@ const LOCALES: Record<Lang, string> = { en: "en-US", de: "de-CH", fr: "fr-CH", i
 type B = (text: string) => ReactNode;
 
 const en = {
-  tabs: { play: "Game", bots: "Bots", learn: "Learn", evolve: "Evolve", replay: "Replay", dev: "Tech" },
+  tabs: { play: "Game", bots: "Bots", learn: "Learn", evolve: "Evolve", replay: "Replay", stats: "Stats", dev: "Tech" },
   language: "Language",
   intro: { machine: "Poker machine", insertCoin: "INSERT COIN", coin: "Insert the coin", hint: "Click the coin or drag it into the slot", credit: "CREDIT 01", opening: "OPENING TABLE…", skip: "Skip »" },
   handNames: { "high-card": "High card", pair: "Pair", "two-pair": "Two pair", "three-of-a-kind": "Three of a kind", straight: "Straight", flush: "Flush", "full-house": "Full house", "four-of-a-kind": "Four of a kind", "straight-flush": "Straight flush" },
@@ -129,6 +129,24 @@ const en = {
   stepForward: "One step forward", toEnd: "To the end", speed: "Speed",
   stepOf: (position: number, last: number) => `Step ${position} of ${last}`,
   streetDealt: (street: string) => `${street} was dealt`, potPaid: "The pot was paid out", handStarted: "The hand started",
+  savedHandBanner: (opponent: string) => `Watching a saved hand against ${opponent}.`,
+  backToLive: "Back to the live hand",
+  stats: {
+    title: "Your stats",
+    note: "Counted from the hands you finish against the computer. They are saved only in this browser and never sent anywhere.",
+    empty: "No finished hands yet. Play a hand against the computer and it shows up here.",
+    played: "Hands played", won: "Hands won", net: "Chips in total", perHand: "Chips per hand",
+    mixTitle: "What you do", habitsTitle: "Your habits",
+    vpip: "Plays before the flop", pfr: "Raises before the flop", foldToBet: "Folds when facing a bet", aggression: "Raises per call", noData: "no data yet",
+    opponentsTitle: "Against each opponent", colOpponent: "Opponent", colHands: "Hands", colWon: "Won", colChips: "Chips",
+    recentTitle: "Latest hands", watch: "Watch",
+    handLine: (date: string, opponent: string, net: string) => `${date} · vs ${opponent} · ${net}`,
+    skipped: (n: number) => n === 1 ? "1 saved hand could not be read and was left out." : `${n} saved hands could not be read and were left out.`,
+    blocked: "Your browser did not allow saving, so your stats only last until you close or reload this page.",
+    clear: "Clear saved hands",
+    clearAsk: (n: number) => `Delete ${n === 1 ? "the saved hand" : `all ${n} saved hands`} from this browser? This cannot be undone.`,
+    clearYes: "Yes, delete", clearNo: "Cancel"
+  },
   review: {
     title: "Decision at this step",
     none: "This step is not a player decision. Step to an action, or pick one below, to see the odds behind it.",
@@ -149,7 +167,7 @@ export type Dict = typeof en;
 
 const de: Dict = {
   ...en,
-  tabs: { play: "Spiel", bots: "Bots", learn: "Lernen", evolve: "Zucht", replay: "Replay", dev: "Technik" },
+  tabs: { play: "Spiel", bots: "Bots", learn: "Lernen", evolve: "Zucht", replay: "Replay", stats: "Zahlen", dev: "Technik" },
   language: "Sprache",
   intro: { machine: "Poker-Automat", insertCoin: "MÜNZE EINWERFEN", coin: "Münze einwerfen", hint: "Klick auf die Münze oder zieh sie in den Schlitz", credit: "KREDIT 01", opening: "TISCH ÖFFNET…", skip: "Weiter »" },
   handNames: { "high-card": "Höchste Karte", pair: "Paar", "two-pair": "Zwei Paare", "three-of-a-kind": "Drilling", straight: "Straße", flush: "Flush", "full-house": "Full House", "four-of-a-kind": "Vierling", "straight-flush": "Straight Flush" },
@@ -254,6 +272,24 @@ const de: Dict = {
   stepForward: "Einen Schritt vor", toEnd: "Zum Ende", speed: "Tempo",
   stepOf: (position, last) => `Schritt ${position} von ${last}`,
   streetDealt: (street) => `${street} wurde aufgedeckt`, potPaid: "Pot wurde ausbezahlt", handStarted: "Hand hat begonnen",
+  savedHandBanner: (opponent) => `Du siehst eine gespeicherte Hand gegen ${opponent}.`,
+  backToLive: "Zurück zur laufenden Hand",
+  stats: {
+    title: "Deine Zahlen",
+    note: "Gezählt aus den Händen, die du gegen den Computer fertig gespielt hast. Sie werden nur in diesem Browser gespeichert und nirgends hingeschickt.",
+    empty: "Noch keine fertigen Hände. Spiel eine Hand gegen den Computer, dann erscheint sie hier.",
+    played: "Gespielte Hände", won: "Gewonnene Hände", net: "Chips gesamt", perHand: "Chips pro Hand",
+    mixTitle: "Was du tust", habitsTitle: "Deine Gewohnheiten",
+    vpip: "Spielt vor dem Flop mit", pfr: "Erhöht vor dem Flop", foldToBet: "Gibt auf, wenn gesetzt wird", aggression: "Erhöhungen pro Call", noData: "noch keine Daten",
+    opponentsTitle: "Gegen jeden Gegner", colOpponent: "Gegner", colHands: "Hände", colWon: "Gewonnen", colChips: "Chips",
+    recentTitle: "Letzte Hände", watch: "Ansehen",
+    handLine: (date, opponent, net) => `${date} · gegen ${opponent} · ${net}`,
+    skipped: (n) => n === 1 ? "1 gespeicherte Hand konnte nicht gelesen werden und wurde ausgelassen." : `${n} gespeicherte Hände konnten nicht gelesen werden und wurden ausgelassen.`,
+    blocked: "Dein Browser hat das Speichern nicht erlaubt. Deine Zahlen bleiben nur, bis du die Seite schliesst oder neu lädst.",
+    clear: "Gespeicherte Hände löschen",
+    clearAsk: (n) => `${n === 1 ? "Die gespeicherte Hand" : `Alle ${n} gespeicherten Hände`} aus diesem Browser löschen? Das lässt sich nicht rückgängig machen.`,
+    clearYes: "Ja, löschen", clearNo: "Abbrechen"
+  },
   review: {
     title: "Entscheidung in diesem Schritt",
     none: "Dieser Schritt ist keine Entscheidung eines Spielers. Geh zu einer Aktion oder wähle unten eine aus, um die Chancen dahinter zu sehen.",
@@ -272,7 +308,7 @@ const de: Dict = {
 
 const fr: Dict = {
   ...en,
-  tabs: { play: "Jeu", bots: "Bots", learn: "Apprendre", evolve: "Élevage", replay: "Replay", dev: "Technique" },
+  tabs: { play: "Jeu", bots: "Bots", learn: "Apprendre", evolve: "Élevage", replay: "Replay", stats: "Stats", dev: "Technique" },
   language: "Langue",
   intro: { machine: "Machine de poker", insertCoin: "INSÉREZ PIÈCE", coin: "Insérer la pièce", hint: "Cliquez sur la pièce ou glissez-la dans la fente", credit: "CRÉDIT 01", opening: "OUVERTURE…", skip: "Passer »" },
   handNames: { "high-card": "Carte haute", pair: "Paire", "two-pair": "Deux paires", "three-of-a-kind": "Brelan", straight: "Quinte", flush: "Couleur", "full-house": "Full", "four-of-a-kind": "Carré", "straight-flush": "Quinte flush" },
@@ -377,6 +413,24 @@ const fr: Dict = {
   stepForward: "Un pas en avant", toEnd: "À la fin", speed: "Vitesse",
   stepOf: (position, last) => `Étape ${position} sur ${last}`,
   streetDealt: (street) => `${street} a été dévoilé`, potPaid: "Le pot a été payé", handStarted: "La main a commencé",
+  savedHandBanner: (opponent) => `Tu regardes une main enregistrée contre ${opponent}.`,
+  backToLive: "Retour à la main en cours",
+  stats: {
+    title: "Tes chiffres",
+    note: "Comptés à partir des mains que tu as terminées contre l'ordinateur. Elles sont enregistrées seulement dans ce navigateur et ne sont jamais envoyées ailleurs.",
+    empty: "Aucune main terminée pour l'instant. Joue une main contre l'ordinateur et elle apparaîtra ici.",
+    played: "Mains jouées", won: "Mains gagnées", net: "Jetons au total", perHand: "Jetons par main",
+    mixTitle: "Ce que tu fais", habitsTitle: "Tes habitudes",
+    vpip: "Joue avant le flop", pfr: "Relance avant le flop", foldToBet: "Abandonne face à une mise", aggression: "Relances par call", noData: "pas encore de données",
+    opponentsTitle: "Contre chaque adversaire", colOpponent: "Adversaire", colHands: "Mains", colWon: "Gagnées", colChips: "Jetons",
+    recentTitle: "Dernières mains", watch: "Voir",
+    handLine: (date, opponent, net) => `${date} · contre ${opponent} · ${net}`,
+    skipped: (n) => n === 1 ? "1 main enregistrée était illisible et a été laissée de côté." : `${n} mains enregistrées étaient illisibles et ont été laissées de côté.`,
+    blocked: "Ton navigateur n'a pas permis l'enregistrement : tes chiffres restent seulement jusqu'à la fermeture ou au rechargement de la page.",
+    clear: "Effacer les mains enregistrées",
+    clearAsk: (n) => `Supprimer ${n === 1 ? "la main enregistrée" : `les ${n} mains enregistrées`} de ce navigateur ? Impossible d'annuler.`,
+    clearYes: "Oui, supprimer", clearNo: "Annuler"
+  },
   review: {
     title: "Décision à cette étape",
     none: "Cette étape n'est pas une décision d'un joueur. Va sur une action, ou choisis-en une plus bas, pour voir les chances derrière.",
@@ -395,7 +449,7 @@ const fr: Dict = {
 
 const it: Dict = {
   ...en,
-  tabs: { play: "Gioco", bots: "Bot", learn: "Imparare", evolve: "Selezione", replay: "Replay", dev: "Tecnica" },
+  tabs: { play: "Gioco", bots: "Bot", learn: "Imparare", evolve: "Selezione", replay: "Replay", stats: "Dati", dev: "Tecnica" },
   language: "Lingua",
   intro: { machine: "Macchina da poker", insertCoin: "INSERISCI MONETA", coin: "Inserisci la moneta", hint: "Clicca sulla moneta o trascinala nella fessura", credit: "CREDITO 01", opening: "APERTURA TAVOLO…", skip: "Salta »" },
   handNames: { "high-card": "Carta alta", pair: "Coppia", "two-pair": "Doppia coppia", "three-of-a-kind": "Tris", straight: "Scala", flush: "Colore", "full-house": "Full", "four-of-a-kind": "Poker", "straight-flush": "Scala colore" },
@@ -501,6 +555,24 @@ const it: Dict = {
   stepForward: "Un passo avanti", toEnd: "Alla fine", speed: "Velocità",
   stepOf: (position, last) => `Passo ${position} di ${last}`,
   streetDealt: (street) => `${street} è stato scoperto`, potPaid: "Il piatto è stato pagato", handStarted: "La mano è iniziata",
+  savedHandBanner: (opponent) => `Stai guardando una mano salvata contro ${opponent}.`,
+  backToLive: "Torna alla mano in corso",
+  stats: {
+    title: "I tuoi numeri",
+    note: "Contati dalle mani che hai finito contro il computer. Sono salvate solo in questo browser e non vengono mai inviate altrove.",
+    empty: "Ancora nessuna mano finita. Gioca una mano contro il computer e comparirà qui.",
+    played: "Mani giocate", won: "Mani vinte", net: "Fiches in totale", perHand: "Fiches per mano",
+    mixTitle: "Cosa fai", habitsTitle: "Le tue abitudini",
+    vpip: "Gioca prima del flop", pfr: "Rilancia prima del flop", foldToBet: "Lascia di fronte a una puntata", aggression: "Rilanci per call", noData: "ancora nessun dato",
+    opponentsTitle: "Contro ogni avversario", colOpponent: "Avversario", colHands: "Mani", colWon: "Vinte", colChips: "Fiches",
+    recentTitle: "Ultime mani", watch: "Guarda",
+    handLine: (date, opponent, net) => `${date} · contro ${opponent} · ${net}`,
+    skipped: (n) => n === 1 ? "1 mano salvata non si poteva leggere ed è stata esclusa." : `${n} mani salvate non si potevano leggere e sono state escluse.`,
+    blocked: "Il tuo browser non ha permesso di salvare, quindi i tuoi numeri restano solo finché non chiudi o ricarichi la pagina.",
+    clear: "Cancella le mani salvate",
+    clearAsk: (n) => `Eliminare ${n === 1 ? "la mano salvata" : `tutte le ${n} mani salvate`} da questo browser? Non si può annullare.`,
+    clearYes: "Sì, elimina", clearNo: "Annulla"
+  },
   review: {
     title: "Decisione in questo passo",
     none: "Questo passo non è una decisione di un giocatore. Vai a un'azione, o scegline una qui sotto, per vedere le probabilità.",
@@ -523,6 +595,8 @@ export type I18n = Dict & {
   lang: Lang;
   /** Number formatting in the chosen language. */
   num: (value: number, digits?: number) => string;
+  /** Short date and time in the chosen language. */
+  date: (milliseconds: number) => string;
   botLabel: (id: string) => string;
   botDescription: (id: string) => string;
   describeGenome: (genome: HeuristicGenome) => string;
@@ -534,12 +608,14 @@ export function makeI18n(lang: Lang): I18n {
   const num = (value: number, digits?: number) => digits === undefined
     ? value.toLocaleString(locale)
     : value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const date = (milliseconds: number) => new Date(milliseconds).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
   const describeGenome = (genome: HeuristicGenome) =>
     dict.genome(genome.callThreshold.toFixed(2), genome.raiseThreshold.toFixed(2), (genome.bluffFrequency * 100).toFixed(0));
   return {
     ...dict,
     lang,
     num,
+    date,
     describeGenome,
     // Evolved bots are named after their id; built-in bots have translated names.
     botLabel: (id) => dict.botLabels[id] ?? dict.evolvedLabel(id),

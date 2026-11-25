@@ -27,6 +27,26 @@ Recorded street and settlement events must agree with the reconstructed hand.
 Imported hands remain paused when changing the bot setting; choose an available
 action or use **Resume live play** to continue. Replay seeds must be safe integers.
 
+## Saved hands and stats
+
+Every hand you finish against the computer is saved in this browser (`localStorage`, key
+`ai-poker-hands`) as its event log, together with the opponent. Nothing is sent anywhere. The
+format is versioned (`ARCHIVE_VERSION` in `handArchive.ts`); data in another version is ignored
+rather than misread. At most 100 hands are kept, oldest dropped first, and the same hand is never
+saved twice. Only a hand played from its first move against one computer opponent is saved:
+pass-and-play hands, hands loaded from text, and hands where you switched the opponent or turned the
+computer off partway are not. Saving merges with what is already stored, so a second open tab does
+not wipe the first tab's hands. If a future version changes the format, the old data is copied to
+`ai-poker-hands.backup` before it is replaced. If the browser blocks storage, the Stats tab says so
+and the hands last only until the page is closed. **Clear saved hands** in the Stats tab asks
+before deleting, and also removes that backup.
+
+Stats are counted from the saved logs by `stats.ts`, always for seat 0 (you). Chips won are what
+you were paid minus what you put in. "Plays before the flop" is the share of hands where you
+called or raised before the flop (a big-blind check does not count); "Folds when facing a bet" is
+folds divided by the decisions where a call cost chips; "Raises per call" is raises divided by
+calls. Hands that cannot be replayed are left out and counted as unreadable.
+
 ## Difficulty levels
 
 The Game tab offers six levels. Each is one built-in bot, ordered by measured strength:
