@@ -334,7 +334,6 @@ export function App() {
       <div className="stage">
         <header className="masthead">
           <h1>AI Poker</h1>
-          <p className="tagline">{t.tagline}</p>
           <div className="lang-switch" role="group" aria-label={t.language}>
             {LANGS.map((code) => (
               <button key={code} type="button" className={code === lang ? "lang on" : "lang"} aria-pressed={code === lang}
@@ -343,7 +342,7 @@ export function App() {
           </div>
         </header>
         <Table game={shownGame} history={shownHistory} seatNames={seatNames} cardsVisible={cardsVisible}
-          mode={viewingReplay ? "replay" : "live"} seed={seed} winChances={seatOdds} />
+          mode={viewingReplay ? "replay" : "live"} winChances={seatOdds} />
         <Helper game={shownGame} viewer={viewer} seed={seed} />
 
         {!viewingReplay && (

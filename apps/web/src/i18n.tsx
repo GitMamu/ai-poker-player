@@ -15,7 +15,6 @@ type B = (text: string) => ReactNode;
 const en = {
   tabs: { play: "Game", bots: "Bots", learn: "Learn", evolve: "Evolve", replay: "Replay", dev: "Tech" },
   language: "Language",
-  tagline: "Insert coin · Texas Hold'em",
   intro: { machine: "Poker machine", insertCoin: "INSERT COIN", coin: "Insert the coin", hint: "Click the coin or drag it into the slot", credit: "CREDIT 01", opening: "OPENING TABLE…", skip: "Skip »" },
   handNames: { "high-card": "High card", pair: "Pair", "two-pair": "Two pair", "three-of-a-kind": "Three of a kind", straight: "Straight", flush: "Flush", "full-house": "Full house", "four-of-a-kind": "Four of a kind", "straight-flush": "Straight flush" },
   seatWin: "chance to win",
@@ -34,7 +33,7 @@ const en = {
     tableTip: "Tip: turn on Show all cards (Tech tab) to see every seat's chance on the table."
   },
   // Table
-  live: "LIVE", replayMode: "REPLAY", hand: "HAND", blinds: "BLINDS", you: "YOU", seat: "SEAT",
+  live: "LIVE", replayMode: "REPLAY", you: "YOU", seat: "SEAT",
   pokerTable: "Poker table", communityCards: "Community cards", noCommunity: "No community cards yet",
   pot: "Pot", hiddenCard: "Hidden card",
   // Play bar
@@ -148,7 +147,6 @@ const de: Dict = {
   ...en,
   tabs: { play: "Spiel", bots: "Bots", learn: "Lernen", evolve: "Zucht", replay: "Replay", dev: "Technik" },
   language: "Sprache",
-  tagline: "Münze einwerfen · Texas Hold'em",
   intro: { machine: "Poker-Automat", insertCoin: "MÜNZE EINWERFEN", coin: "Münze einwerfen", hint: "Klick auf die Münze oder zieh sie in den Schlitz", credit: "KREDIT 01", opening: "TISCH ÖFFNET…", skip: "Weiter »" },
   handNames: { "high-card": "Höchste Karte", pair: "Paar", "two-pair": "Zwei Paare", "three-of-a-kind": "Drilling", straight: "Straße", flush: "Flush", "full-house": "Full House", "four-of-a-kind": "Vierling", "straight-flush": "Straight Flush" },
   seatWin: "Gewinnchance",
@@ -166,7 +164,7 @@ const de: Dict = {
     note: (n: string) => `Schätzung aus ${n} simulierten Runden. Der Helfer sieht nie die Karten der anderen.`,
     tableTip: "Tipp: Schalte «Alle Karten zeigen» (Tab Technik) ein, dann siehst du die Chance jedes Platzes am Tisch."
   },
-  live: "LIVE", replayMode: "REPLAY", hand: "HAND", blinds: "BLINDS", you: "DU", seat: "PLATZ",
+  live: "LIVE", replayMode: "REPLAY", you: "DU", seat: "PLATZ",
   pokerTable: "Pokertisch", communityCards: "Gemeinsame Karten", noCommunity: "Noch keine gemeinsamen Karten",
   pot: "Pot", hiddenCard: "Verdeckte Karte",
   yourActions: "Deine Züge", handComplete: "Hand fertig", currentPlayer: "Am Zug:", yourTurn: " · du bist dran",
@@ -268,7 +266,6 @@ const fr: Dict = {
   ...en,
   tabs: { play: "Jeu", bots: "Bots", learn: "Apprendre", evolve: "Élevage", replay: "Replay", dev: "Technique" },
   language: "Langue",
-  tagline: "Insérez une pièce · Texas Hold'em",
   intro: { machine: "Machine de poker", insertCoin: "INSÉREZ PIÈCE", coin: "Insérer la pièce", hint: "Cliquez sur la pièce ou glissez-la dans la fente", credit: "CRÉDIT 01", opening: "OUVERTURE…", skip: "Passer »" },
   handNames: { "high-card": "Carte haute", pair: "Paire", "two-pair": "Deux paires", "three-of-a-kind": "Brelan", straight: "Quinte", flush: "Couleur", "full-house": "Full", "four-of-a-kind": "Carré", "straight-flush": "Quinte flush" },
   seatWin: "chance de gagner",
@@ -286,7 +283,7 @@ const fr: Dict = {
     note: (n: string) => `Estimation sur ${n} donnes simulées. L'aide ne voit jamais les cartes des autres.`,
     tableTip: "Astuce : activez « Montrer toutes les cartes » (onglet Technique) pour voir la chance de chaque place."
   },
-  live: "LIVE", replayMode: "REPLAY", hand: "MAIN", blinds: "BLINDS", you: "TOI", seat: "PLACE",
+  live: "LIVE", replayMode: "REPLAY", you: "TOI", seat: "PLACE",
   pokerTable: "Table de poker", communityCards: "Cartes communes", noCommunity: "Pas encore de cartes communes",
   pot: "Pot", hiddenCard: "Carte cachée",
   yourActions: "Tes coups", handComplete: "Main terminée", currentPlayer: "Au tour de :", yourTurn: " · à toi",
@@ -388,7 +385,6 @@ const it: Dict = {
   ...en,
   tabs: { play: "Gioco", bots: "Bot", learn: "Imparare", evolve: "Selezione", replay: "Replay", dev: "Tecnica" },
   language: "Lingua",
-  tagline: "Inserisci moneta · Texas Hold'em",
   intro: { machine: "Macchina da poker", insertCoin: "INSERISCI MONETA", coin: "Inserisci la moneta", hint: "Clicca sulla moneta o trascinala nella fessura", credit: "CREDITO 01", opening: "APERTURA TAVOLO…", skip: "Salta »" },
   handNames: { "high-card": "Carta alta", pair: "Coppia", "two-pair": "Doppia coppia", "three-of-a-kind": "Tris", straight: "Scala", flush: "Colore", "full-house": "Full", "four-of-a-kind": "Poker", "straight-flush": "Scala colore" },
   seatWin: "probabilità di vincere",
@@ -406,7 +402,7 @@ const it: Dict = {
     note: (n: string) => `Stima su ${n} mani simulate. L'aiuto non vede mai le carte degli altri.`,
     tableTip: "Consiglio: attiva «Mostra tutte le carte» (scheda Tecnica) per vedere la probabilità di ogni posto."
   },
-  live: "LIVE", replayMode: "REPLAY", hand: "MANO", blinds: "BUIO", you: "TU", seat: "POSTO",
+  live: "LIVE", replayMode: "REPLAY", you: "TU", seat: "POSTO",
   pokerTable: "Tavolo da poker", communityCards: "Carte comuni", noCommunity: "Ancora nessuna carta comune",
   pot: "Piatto", hiddenCard: "Carta coperta",
   yourActions: "Le tue mosse", handComplete: "Mano finita", currentPlayer: "Tocca a:", yourTurn: " · tocca a te",

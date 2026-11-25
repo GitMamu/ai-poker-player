@@ -53,6 +53,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("table header", () => {
+  it("shows only the live/replay badge and the street, with no tagline or hand and blinds line", () => {
+    expect(container.querySelector(".tagline")).toBeNull();
+    expect(container.querySelector(".hud")!.textContent).toBe("LIVE");
+    expect(container.textContent).not.toMatch(/Insert coin|BLINDS|HAND \d/);
+    act(() => button("call 1").click());
+    expect(container.querySelector(".hud")!.textContent).toBe("LIVEflop");
+  });
+});
+
 describe("mode tabs", () => {
   it("starts on Play and shows exactly one panel at a time", () => {
     const tabs = [...container.querySelectorAll('[role="tab"]')];
@@ -126,12 +136,12 @@ describe("hidden cards", () => {
 
   it("starts from a random seed instead of always dealing the same hand", () => {
     expect(randomSeed).toHaveBeenCalledTimes(1);
-    expect(container.querySelector(".hud")!.textContent).toContain("HAND 000042");
+    expect(container.querySelector<HTMLInputElement>("#seed-input")!.value).toBe("42");
   });
 
   it("deals a different, reproducible hand with New hand", () => {
     act(() => button("New hand").click());
-    expect(container.querySelector(".hud")!.textContent).toContain("HAND 000043");
+    expect(container.querySelector<HTMLInputElement>("#seed-input")!.value).toBe("43");
     expect(container.querySelector('[aria-label="Hand history"]')?.textContent).toContain('"seed":43');
   });
 
@@ -290,7 +300,7 @@ describe("languages", () => {
     expect(langButton("Deutsch").getAttribute("aria-pressed")).toBe("true");
 
     act(() => langButton("Français").click());
-    expect(container.querySelector(".hud")!.textContent).toContain("MAIN 000042");
+    expect(container.querySelector(".hud")!.textContent).toBe("LIVE");
     expect(container.querySelector(".seat-0 strong")!.textContent).toBe("S0 TOI (D)");
 
     act(() => langButton("Italiano").click());

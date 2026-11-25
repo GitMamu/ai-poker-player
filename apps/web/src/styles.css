@@ -125,7 +125,6 @@ h1 {
   text-transform: uppercase; color: var(--yellow);
   text-shadow: 3px 3px 0 #7a4b00, 6px 6px 0 rgba(0, 0, 0, .5);
 }
-.tagline { margin: 0; font-family: var(--font-pixel); font-size: .5rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); animation: blink 1.2s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 
 /* Menu toggle */

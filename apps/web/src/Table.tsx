@@ -121,14 +121,13 @@ function statusTone(status: string) {
   return ["fold", "check", "call", "bet", "raise", "all-in"].includes(verb) ? verb : "idle";
 }
 
-export function Table({ game, history, seatNames, cardsVisible, mode, seed, winChances = null }: Readonly<{
+export function Table({ game, history, seatNames, cardsVisible, mode, winChances = null }: Readonly<{
   game: GameState;
   history: readonly GameEvent[];
   seatNames: readonly string[];
   /** Whether each seat's hole cards are face up for the viewer. */
   cardsVisible: readonly boolean[];
   mode: "live" | "replay";
-  seed: number;
   /** Each seat's chance to win from here, shown only when every live seat's cards are face up. */
   winChances?: readonly number[] | null;
 }>) {
@@ -139,7 +138,6 @@ export function Table({ game, history, seatNames, cardsVisible, mode, seed, winC
     <section className="table-area" aria-label={t.pokerTable}>
       <div className="hud">
         <span className="hud-mode">{mode === "replay" ? t.replayMode : t.live}</span>
-        <span>{t.hand} {String(seed).padStart(6, "0")} · {t.blinds} {game.bigBlind / 2}/{game.bigBlind}</span>
         {game.street !== "preflop" && <span className="hud-street">{game.street}</span>}
       </div>
       <div className="table-wrap">
