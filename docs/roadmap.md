@@ -139,7 +139,7 @@ and explanation package.
 | # | Feature | What it does | Builds on |
 |---|---|---|---|
 | 1.1 | **Hand review** (partly done: first slice shipped) | Step through a hand with the pot, call cost, pot odds, and the acting player's win chance at every decision, plus a clickable list of all decisions. Built in `review.ts` and the Replay tab. **Still to do:** pick any past hand from a saved archive (comes with 1.3, which needs the same storage) and record each bot's real reason for its move, so the review can say why instead of only showing the odds (comes with 2.3). | Replay tab, `replay.ts`, `odds.ts` |
-| 1.2 | **Difficulty levels** | Pick opponents from beginner to the evolved champion. | Baseline bots, Evolve champion |
+| 1.2 | **Difficulty levels** (done) | Pick opponents from Beginner to a built-in evolved Champion. Levels are ordered by measured strength and re-checked by a test. | Baseline bots, Evolve champion |
 | 1.3 | **Stats dashboard** | Your win rate, how often you fold, call, raise, and bluff, and your biggest mistakes. Local only. | Event log, `localStorage` |
 | 1.4 | **Coach mode** | After each hand, says whether you misplayed, from pot odds and equity. | Odds worker, helper |
 | 1.5 | **Opponent profile and "Exploit me" report** | After about 10 hands the bot profiles you (how often you play, raise, fold) and adjusts; a report shows what it learned. Kept in `localStorage`, no backend. | Stats (1.3), bot parameters |

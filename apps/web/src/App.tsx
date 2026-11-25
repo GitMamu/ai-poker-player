@@ -20,6 +20,7 @@ import {
   type Settlement
 } from "@ai-poker/poker-engine";
 import { BUILT_IN_BOTS, evolvedBot, type BotInfo, type BotRef } from "./bots.js";
+import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
@@ -406,6 +407,19 @@ export function App() {
             <div className="panel-stack">
               <section className="panel-section">
                 <h2>{t.settings}</h2>
+                <div className="field" role="group" aria-label={t.difficulty}>
+                  <span>{t.difficulty}</span>
+                  <div className="action-row">
+                    {DIFFICULTY_LEVELS.map((level) => {
+                      const on = botEnabled && level.id === levelForBot(opponent.id);
+                      return (
+                        <button key={level.id} type="button" className={on ? "toggle on" : "toggle"} aria-pressed={on}
+                          disabled={!botEnabled} onClick={() => setOpponentId(level.botId)}>{t.levels[level.id]}</button>
+                      );
+                    })}
+                  </div>
+                  {botEnabled && levelForBot(opponent.id) === null && <p className="note">{t.customOpponent}</p>}
+                </div>
                 <div className="field-grid">
                   <label className="field">
                     <span>{t.players}</span>

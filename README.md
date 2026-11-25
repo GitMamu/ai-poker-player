@@ -64,7 +64,7 @@ also shows its chance to win on the table.
 
 | Tab | What you can do |
 | --- | --- |
-| **Game** | Choose 2–8 players and an opponent bot, then use the action buttons under the table. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
+| **Game** | Choose 2–8 players and an opponent, either by difficulty (Beginner, Easy, Medium, Hard, Expert, Champion) or by picking a bot, then use the action buttons under the table. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
 | **Bots** | See the built-in bots and compare any two on mirrored deals: net chips, deals won, a 95% range, and how often each folds, checks, calls, or raises. |
 | **Learn** | Train CFR and Q-learning on Kuhn poker, a tiny 3-card game. Watch CFR's exploitability fall, test both against a cautious opponent, and read the strategy CFR learned. |
 | **Evolve** | Run generations of heuristic bots. Each generation shows which bots were **kept** and which were **eliminated**, plus their mutated children. Then play against the champion. |
@@ -89,7 +89,7 @@ static host can serve.
 - **Poker table:** deterministic Hold'em hands with 2–8 seats, legal actions,
   community cards, side pots, hand history, and replay import/export.
 - **Simple opponents:** seeded rule-based bots (check/call, random,
-  conservative, aggressive, probability-aware) compared on mirrored deals with
+  conservative, aggressive, probability-aware, and an evolved Champion) compared on mirrored deals with
   action counts, chip returns, and approximate confidence intervals.
 - **Learning experiments:** Kuhn poker with CFR and Q-learning in the browser
   and from the command line, plus an early heads-up Hold'em Q-learning

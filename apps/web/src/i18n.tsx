@@ -70,14 +70,18 @@ const en = {
   payout: "Payout", pots: "Pots", potN: (n: number) => `Pot ${n}`, winnings: "Winnings",
   rawHistory: "Hand history (raw data)", noMoves: "No moves yet.",
   // Bots
-  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator" } as Record<string, string>,
+  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion" } as Record<string, string>,
   botDescriptions: {
     "check-call": "Never folds and never raises. Checks when it can, otherwise calls.",
     random: "Picks any legal move completely at random.",
     conservative: "Folds weak cards when someone bets. Otherwise checks or calls.",
     aggressive: "Raises as soon as its cards are at least medium strength.",
-    probability: "Raises with strong cards, calls with medium ones, folds weak ones and bluffs 12% of the time."
+    probability: "Raises with strong cards, calls with medium ones, folds weak ones and bluffs 12% of the time.",
+    champion: "The strongest bot here: bred over many generations and then checked on deals it had never seen."
   } as Record<string, string>,
+  difficulty: "Difficulty",
+  levels: { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", champion: "Champion" },
+  customOpponent: "Custom opponent: pick a level or keep your choice below.",
   evolvedLabel: (id: string) => `Evolved ${id}`,
   evolvedDescription: (genome: string) => `Evolved bot: ${genome}.`,
   genome: (call: string, raise: string, bluff: string) => `calls from ${call} · raises from ${raise} · bluffs ${bluff}%`,
@@ -197,14 +201,18 @@ const de: Dict = {
   save: "Speichern", load: "Laden", invalidText: (detail) => `Text ungültig: ${detail}`,
   payout: "Auszahlung", pots: "Töpfe", potN: (n) => `Topf ${n}`, winnings: "Gewinne",
   rawHistory: "Spielverlauf (Rohdaten)", noMoves: "Noch keine Züge.",
-  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner" },
+  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion" },
   botDescriptions: {
     "check-call": "Gibt nie auf und erhöht nie. Wartet ab, wenn es geht, sonst geht er mit.",
     random: "Wählt jeden erlaubten Zug rein zufällig.",
     conservative: "Gibt schwache Karten auf, wenn jemand setzt. Sonst wartet er ab oder geht mit.",
     aggressive: "Erhöht, sobald seine Karten mindestens mittelgut sind.",
-    probability: "Erhöht mit starken Karten, geht mit mittleren mit, gibt schwache auf und blufft in 12 % der Fälle."
+    probability: "Erhöht mit starken Karten, geht mit mittleren mit, gibt schwache auf und blufft in 12 % der Fälle.",
+    champion: "Der stärkste Bot hier: über viele Generationen gezüchtet und danach mit Karten getestet, die er nie gesehen hat."
   },
+  difficulty: "Schwierigkeit",
+  levels: { beginner: "Anfänger", easy: "Leicht", medium: "Mittel", hard: "Schwer", expert: "Experte", champion: "Champion" },
+  customOpponent: "Eigener Gegner: wähle eine Stufe oder behalte deine Wahl unten.",
   evolvedLabel: (id) => `Gezüchtet ${id}`,
   evolvedDescription: (genome) => `Gezüchteter Bot: ${genome}.`,
   genome: (call, raise, bluff) => `geht mit ab ${call} · erhöht ab ${raise} · blufft ${bluff} %`,
@@ -316,14 +324,18 @@ const fr: Dict = {
   save: "Sauver", load: "Charger", invalidText: (detail) => `Texte invalide : ${detail}`,
   payout: "Paiement", pots: "Pots", potN: (n) => `Pot ${n}`, winnings: "Gains",
   rawHistory: "Historique (données brutes)", noMoves: "Aucun coup pour l'instant.",
-  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur" },
+  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion" },
   botDescriptions: {
     "check-call": "N'abandonne jamais et ne relance jamais. Attend si possible, sinon suit.",
     random: "Choisit un coup permis au hasard.",
     conservative: "Abandonne les cartes faibles quand quelqu'un mise. Sinon attend ou suit.",
     aggressive: "Relance dès que ses cartes sont au moins moyennes.",
-    probability: "Relance avec de fortes cartes, suit avec les moyennes, abandonne les faibles et bluffe dans 12 % des cas."
+    probability: "Relance avec de fortes cartes, suit avec les moyennes, abandonne les faibles et bluffe dans 12 % des cas.",
+    champion: "Le bot le plus fort ici : élevé sur de nombreuses générations, puis testé sur des donnes qu'il n'avait jamais vues."
   },
+  difficulty: "Difficulté",
+  levels: { beginner: "Débutant", easy: "Facile", medium: "Moyen", hard: "Difficile", expert: "Expert", champion: "Champion" },
+  customOpponent: "Adversaire personnalisé : choisis un niveau ou garde ton choix plus bas.",
   evolvedLabel: (id) => `Élevé ${id}`,
   evolvedDescription: (genome) => `Bot élevé : ${genome}.`,
   genome: (call, raise, bluff) => `suit dès ${call} · relance dès ${raise} · bluffe ${bluff} %`,
@@ -435,14 +447,18 @@ const it: Dict = {
   save: "Salva", load: "Carica", invalidText: (detail) => `Testo non valido: ${detail}`,
   payout: "Pagamento", pots: "Piatti", potN: (n) => `Piatto ${n}`, winnings: "Vincite",
   rawHistory: "Cronologia (dati grezzi)", noMoves: "Ancora nessuna mossa.",
-  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore" },
+  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione" },
   botDescriptions: {
     "check-call": "Non lascia mai e non rilancia mai. Aspetta se può, altrimenti vede.",
     random: "Sceglie una mossa permessa del tutto a caso.",
     conservative: "Lascia le carte deboli quando qualcuno punta. Altrimenti aspetta o vede.",
     aggressive: "Rilancia appena le sue carte sono almeno medie.",
-    probability: "Rilancia con carte forti, vede con quelle medie, lascia quelle deboli e bluffa nel 12 % dei casi."
+    probability: "Rilancia con carte forti, vede con quelle medie, lascia quelle deboli e bluffa nel 12 % dei casi.",
+    champion: "Il bot più forte qui: selezionato per molte generazioni e poi provato su mani mai viste."
   },
+  difficulty: "Difficoltà",
+  levels: { beginner: "Principiante", easy: "Facile", medium: "Medio", hard: "Difficile", expert: "Esperto", champion: "Campione" },
+  customOpponent: "Avversario personalizzato: scegli un livello o tieni la tua scelta qui sotto.",
   evolvedLabel: (id) => `Selezionato ${id}`,
   evolvedDescription: (genome) => `Bot selezionato: ${genome}.`,
   genome: (call, raise, bluff) => `vede da ${call} · rilancia da ${raise} · bluffa ${bluff} %`,

@@ -22,6 +22,24 @@ export type BotInfo = Readonly<{
   genome?: HeuristicGenome;
 }>;
 
+/** The seeded evolution run (Evolve tab settings) that produced the Champion's genome. */
+export const CHAMPION_RUN = {
+  generations: 8, eliteCount: 3, childrenPerParent: 3, dealsPerMatchup: 200, mutationRate: 0.15, seed: 21
+} as const;
+
+/**
+ * The built-in Champion: the best bot of the evolution run CHAMPION_RUN, a heuristic genome like
+ * any other evolved bot. It beats every other built-in bot on mirrored deals it was not bred on;
+ * difficulty.test.ts checks that, so a rules change cannot silently make it weaker.
+ * Regenerate or audit the genome with `npm run champion:verify` (about 20 seconds). If the
+ * evolution code or the rules change, the command shows the new genome to paste here.
+ */
+export const CHAMPION_GENOME: HeuristicGenome = {
+  callThreshold: 0.3932352851144969,
+  raiseThreshold: 0.6330742488894611,
+  bluffFrequency: 0
+};
+
 export const BUILT_IN_BOTS: readonly BotInfo[] = [
   {
     id: "check-call",
@@ -52,6 +70,12 @@ export const BUILT_IN_BOTS: readonly BotInfo[] = [
     label: "Calculator",
     description: "Raises with strong cards, calls with medium ones, folds weak ones and bluffs 12% of the time.",
     agent: probabilityAwareAgent
+  },
+  {
+    id: "champion",
+    label: "Champion",
+    description: "The strongest bot here: bred over many generations and then checked on deals it had never seen.",
+    agent: createHeuristicAgent(CHAMPION_GENOME)
   }
 ];
 

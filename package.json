@@ -18,6 +18,7 @@
     "hand:simulate": "tsx packages/agents/src/simulate-cli.ts",
     "tournament:run": "tsx packages/evolution/src/tournament-cli.ts",
     "evolution:run": "tsx packages/evolution/src/evolution-cli.ts",
+    "champion:verify": "tsx scripts/verify-champion.ts",
     "rl:kuhn": "tsx packages/rl/src/kuhn-cli.ts",
     "rl:evaluate": "tsx packages/rl/src/evaluate-cli.ts",
     "rl:q-learning": "tsx packages/rl/src/q-learning-cli.ts",

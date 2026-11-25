@@ -27,6 +27,27 @@ Recorded street and settlement events must agree with the reconstructed hand.
 Imported hands remain paused when changing the bot setting; choose an available
 action or use **Resume live play** to continue. Replay seeds must be safe integers.
 
+## Difficulty levels
+
+The Game tab offers six levels. Each is one built-in bot, ordered by measured strength:
+
+| Level | Bot | Beats the level below by (chips per mirrored deal) |
+| --- | --- | --- |
+| Beginner | Random | n/a |
+| Easy | Careful (conservative) | about 2.6 |
+| Medium | Caller (check/call) | about 0.2 |
+| Hard | Aggressive | about 0.8 to 1.1 |
+| Expert | Calculator (probability-aware) | about 0.7 to 1.0 |
+| Champion | Champion (evolved) | about 0.5 to 0.6 |
+
+The figures are heads-up results on 2,000 mirrored deals from two fresh seed ranges, with every
+95% range above zero. `apps/web/src/difficulty.test.ts` re-checks the order on every test run.
+The Champion is the best bot of a seeded evolution run on the Evolve tab's own settings
+(8 generations, 3 survivors, 3 children each, 200 deals per duel, mutation 0.15, seed 21); its
+genome is stored in `apps/web/src/bots.ts`; `npm run champion:verify` re-runs that evolution
+(about 20 seconds) and checks that the stored genome matches. The levels rank bots against each other in heads-up
+play, not against human players, and a lower level can still beat a stronger one in a short session.
+
 ## Evaluation limitations
 
 Each mirrored deal is played twice with the agents swapping seats. Matchup wins,
@@ -50,6 +71,7 @@ npm run engine:simulate
 npm run hand:simulate -- 42
 npm run agents:benchmark -- 5000 42
 npm run tournament:run -- 10
+npm run champion:verify
 npm run rl:kuhn -- 1000 42
 npm run rl:evaluate -- 1000 1000 42
 npm run rl:q-learning -- 1000 1000 42

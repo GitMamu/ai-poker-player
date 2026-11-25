@@ -286,6 +286,65 @@ describe("lab tabs", () => {
   });
 });
 
+describe("difficulty levels", () => {
+  const levels = (groupLabel = "Difficulty") =>
+    [...panel("play").querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${groupLabel}"] button`)];
+  const pressed = () => levels().filter((level) => level.getAttribute("aria-pressed") === "true").map((level) => level.textContent);
+  const opponentSelect = () => {
+    const field = [...panel("play").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Opponent");
+    return field!.querySelector<HTMLSelectElement>("select")!;
+  };
+
+  it("lists six levels from Beginner to Champion and starts on Medium, the Caller", () => {
+    expect(levels().map((level) => level.textContent)).toEqual(["Beginner", "Easy", "Medium", "Hard", "Expert", "Champion"]);
+    expect(pressed()).toEqual(["Medium"]);
+    expect(opponentSelect().value).toBe("check-call");
+  });
+
+  it("sets the opponent from the level you pick", () => {
+    act(() => button("Hard", panel("play")).click());
+    expect(pressed()).toEqual(["Hard"]);
+    expect(opponentSelect().value).toBe("aggressive");
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 AGGRESSIVE");
+    act(() => button("Champion", panel("play")).click());
+    expect(pressed()).toEqual(["Champion"]);
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 CHAMPION");
+    expect(panel("play").textContent).toContain("The strongest bot here");
+  });
+
+  it("follows the Opponent list: picking a bot there moves the level, a bred bot clears it", () => {
+    act(() => {
+      const select = opponentSelect();
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "probability");
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(pressed()).toEqual(["Expert"]);
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Evolve");
+    act(() => button("Start breeding").click());
+    const request = MockWorker.latest.postMessage.mock.calls[0]![0];
+    const result = runEvolveLab({ ...request, generations: 1, dealsPerMatchup: 10 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    act(() => button("Play against the champion").click());
+    expect(pressed()).toEqual([]);
+    expect(panel("play").textContent).toContain("Custom opponent");
+  });
+
+  it("is switched off in pass-and-play, where there is no computer opponent", () => {
+    act(() => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(levels().every((level) => level.disabled)).toBe(true);
+    expect(pressed()).toEqual([]);
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    expect(panel("play").querySelector('[aria-label="Schwierigkeit"]')).not.toBeNull();
+    expect(levels("Schwierigkeit").map((level) => level.textContent)).toEqual(["Anfänger", "Leicht", "Mittel", "Schwer", "Experte", "Champion"]);
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Italiano"]')!.click());
+    expect(levels("Difficoltà").map((level) => level.textContent)).toEqual(["Principiante", "Facile", "Medio", "Difficile", "Esperto", "Campione"]);
+  });
+});
+
 describe("languages", () => {
   const langButton = (name: string) => container.querySelector<HTMLButtonElement>(`.lang-switch [aria-label="${name}"]`)!;
 
