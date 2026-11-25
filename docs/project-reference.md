@@ -48,6 +48,34 @@ folds divided by the decisions where an opponent had really bet or raised (owing
 blind before the flop is not a bet, so it is not counted); "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
 
+## Share a hand
+
+The Replay tab shows a link to the hand you are watching. The engine is deterministic, so a whole hand
+is fixed by its seed, its seat count and its moves in order, and that is all the link holds (about 70
+characters for a heads-up hand), in the part after `#`, which a browser never sends to a server:
+
+```text
+#hand=<schema version>.<seed in base 36, a leading - if negative>.<seats>.<move>_<move>_...
+move = f (fold) | k (check) | c<chips> (call) | r<chips> (raise), then b if the computer made it
+```
+
+Opening a link has the engine deal the hand and play the moves back, so a link cannot show anything
+the rules do not allow. The link is checked before it is used: the version (1 or 2, so an older hand
+keeps its older odd-chip rule), the seed, 2 to 8 seats, at most 400 moves and 4,096 characters, every
+move's shape, and then every move against the rules. Anything else is refused with a reason shown in
+the Game tab, and your own game is left alone. A hand opened from a link appears in the Replay tab
+with anonymous seats and a "Back to my game" button; it never changes the hand you are playing. A bad
+link pasted while the page is open switches to the Game tab to show why it was refused, in your
+language. A hand link also skips the coin intro. The link shows both players' cards, because a replay
+does, and it also holds the seed, which fixes the cards still to come, so the tab says to share a
+hand that is still being played only if you do not mind that. If the browser does not allow
+copying (for example on a plain `http` page), the link is selected and the tab says to press Ctrl+C.
+
+The link does not record the engine's own settings (starting stack, blinds, the shuffle). If one
+of them changed, old links would deal different cards. `shareHand.test.ts` pins two real links to
+their exact cards, payouts and final stacks, so such a change fails a test; it then needs a new value
+in the link's first field so old links keep their old behavior.
+
 ## Daily challenge
 
 One fixed hand a day, the same for everyone, so scores compare. The Game tab shows today's hand,

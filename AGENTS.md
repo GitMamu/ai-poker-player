@@ -4,6 +4,10 @@ Start by reading the package README and existing tests. Keep the game engine pur
 
 Make focused changes, add or update tests for rule changes, and run `npm test` plus `npm run typecheck` before reporting completion. For simulation or learning work, record the seed and validation command. Do not change rewards, legal actions, payouts, or randomness without documenting the invariant in a test.
 
+## Engine build output
+
+The compiled `.js` files in `packages/poker-engine/src` are committed next to their `.ts` sources, and the tests load the `.js` when it exists. After you change an engine `.ts` file, compile it again with the command in `packages/poker-engine/src/compiled.test.ts`, or every test keeps running the old engine. That test fails when a `.js` has drifted from its source.
+
 ## Machine learning
 
 Write all new machine-learning code in Python under `ml/`, with pinned requirements and its own tests. Python must never become a runtime dependency of the web app or of `npm test`. The TypeScript engine is the authority on rules: Python code that uses poker rules is checked against fixtures generated from it, and a model is promoted only on a TypeScript-engine evaluation with recorded seeds.

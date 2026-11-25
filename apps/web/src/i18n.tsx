@@ -134,6 +134,26 @@ const en = {
   backToLive: "Back to the live hand",
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  share: {
+    title: "Share this hand",
+    note: "The link holds the whole hand: both players' cards and every move. It also holds the seed, which fixes the cards still to come, so share a hand that is still being played only if you do not mind that. Nothing is sent to a server, because everything after the # stays in the browser. Anyone who opens the link watches the hand replayed in their own browser.",
+    link: "Link to this hand",
+    copy: "Copy link", copied: "Copied",
+    copyFailed: "Your browser did not allow copying here. The link is selected: press Ctrl+C (Cmd+C on a Mac).",
+    reasons: {
+      length: "the link has the wrong length", form: "the link is not in the expected form",
+      version: "the link is from a version this app does not know", seed: "the seed is not valid",
+      players: "the number of players is not valid", tooManyMoves: "the link has too many moves",
+      move: "a move in the link is not valid", moreMoves: "the link has more moves than the hand has",
+      notAllowed: "a move in the link is not allowed by the rules", replay: "the hand does not replay",
+      unreadable: "the link could not be read"
+    } as Record<string, string>,
+    banner: "You are watching a shared hand.",
+    back: "Back to my game",
+    invalid: (detail: string) => `This link does not hold a valid hand: ${detail}.`,
+    dismiss: "Dismiss",
+    unavailable: "This hand cannot be turned into a link."
+  },
   daily: {
     title: "Daily challenge",
     today: (date: string, opponent: string, level: string) => `Today (${date}): one fixed hand against ${opponent} (${level}). Everyone gets the same cards, so scores compare.`,
@@ -345,6 +365,26 @@ const de: Dict = {
   backToLive: "Zurück zur laufenden Hand",
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  share: {
+    title: "Diese Hand teilen",
+    note: "Der Link enthält die ganze Hand: die Karten beider Spieler und jeden Zug. Er enthält auch die Startzahl, die die noch kommenden Karten festlegt. Teile eine Hand, die noch läuft, also nur, wenn dich das nicht stört. Es wird nichts an einen Server geschickt, denn alles nach dem # bleibt im Browser. Wer den Link öffnet, sieht die Hand in seinem eigenen Browser abgespielt.",
+    link: "Link zu dieser Hand",
+    copy: "Link kopieren", copied: "Kopiert",
+    copyFailed: "Dein Browser erlaubt das Kopieren hier nicht. Der Link ist markiert: drücke Strg+C (Cmd+C auf dem Mac).",
+    reasons: {
+      length: "der Link hat die falsche Länge", form: "der Link hat nicht die erwartete Form",
+      version: "der Link stammt aus einer Version, die diese App nicht kennt", seed: "die Startzahl ist nicht gültig",
+      players: "die Spielerzahl ist nicht gültig", tooManyMoves: "der Link hat zu viele Züge",
+      move: "ein Zug im Link ist nicht gültig", moreMoves: "der Link hat mehr Züge, als die Hand hat",
+      notAllowed: "ein Zug im Link verstösst gegen die Regeln", replay: "die Hand lässt sich nicht abspielen",
+      unreadable: "der Link konnte nicht gelesen werden"
+    },
+    banner: "Du siehst eine geteilte Hand.",
+    back: "Zurück zu meinem Spiel",
+    invalid: (detail) => `Dieser Link enthält keine gültige Hand: ${detail}.`,
+    dismiss: "Schliessen",
+    unavailable: "Aus dieser Hand lässt sich kein Link machen."
+  },
   daily: {
     title: "Tagesaufgabe",
     today: (date, opponent, level) => `Heute (${date}): eine feste Hand gegen ${opponent} (${level}). Alle bekommen dieselben Karten, die Ergebnisse sind also vergleichbar.`,
@@ -554,6 +594,26 @@ const fr: Dict = {
   backToLive: "Retour à la main en cours",
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  share: {
+    title: "Partager cette main",
+    note: "Le lien contient toute la main : les cartes des deux joueurs et chaque coup. Il contient aussi le numéro de départ, qui fixe les cartes à venir : ne partage une main encore en cours que si cela ne te dérange pas. Rien n'est envoyé à un serveur, car tout ce qui suit le # reste dans le navigateur. Celui qui ouvre le lien voit la main rejouée dans son propre navigateur.",
+    link: "Lien vers cette main",
+    copy: "Copier le lien", copied: "Copié",
+    copyFailed: "Ton navigateur n'autorise pas la copie ici. Le lien est sélectionné : appuie sur Ctrl+C (Cmd+C sur Mac).",
+    reasons: {
+      length: "le lien a une longueur incorrecte", form: "le lien n'a pas la forme attendue",
+      version: "le lien vient d'une version que cette appli ne connaît pas", seed: "le numéro de départ n'est pas valide",
+      players: "le nombre de joueurs n'est pas valide", tooManyMoves: "le lien contient trop de coups",
+      move: "un coup du lien n'est pas valide", moreMoves: "le lien contient plus de coups que la main",
+      notAllowed: "un coup du lien est interdit par les règles", replay: "la main ne peut pas être rejouée",
+      unreadable: "le lien n'a pas pu être lu"
+    },
+    banner: "Tu regardes une main partagée.",
+    back: "Retour à ma partie",
+    invalid: (detail) => `Ce lien ne contient pas de main valide : ${detail}.`,
+    dismiss: "Fermer",
+    unavailable: "Cette main ne peut pas devenir un lien."
+  },
   daily: {
     title: "Défi du jour",
     today: (date, opponent, level) => `Aujourd'hui (${date}) : une main fixe contre ${opponent} (${level}). Tout le monde reçoit les mêmes cartes, les scores sont donc comparables.`,
@@ -764,6 +824,26 @@ const it: Dict = {
   backToLive: "Torna alla mano in corso",
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  share: {
+    title: "Condividi questa mano",
+    note: "Il link contiene tutta la mano: le carte di entrambi i giocatori e ogni mossa. Contiene anche il numero iniziale, che fissa le carte ancora da venire: condividi una mano ancora in corso solo se non ti dispiace. Non viene inviato nulla a un server, perché tutto ciò che segue il # resta nel browser. Chi apre il link vede la mano riprodotta nel proprio browser.",
+    link: "Link a questa mano",
+    copy: "Copia il link", copied: "Copiato",
+    copyFailed: "Il tuo browser non permette di copiare qui. Il link è selezionato: premi Ctrl+C (Cmd+C su Mac).",
+    reasons: {
+      length: "il link ha una lunghezza sbagliata", form: "il link non ha la forma attesa",
+      version: "il link viene da una versione che questa app non conosce", seed: "il numero iniziale non è valido",
+      players: "il numero di giocatori non è valido", tooManyMoves: "il link ha troppe mosse",
+      move: "una mossa del link non è valida", moreMoves: "il link ha più mosse di quante ne abbia la mano",
+      notAllowed: "una mossa del link non è consentita dalle regole", replay: "la mano non si può riprodurre",
+      unreadable: "il link non si è potuto leggere"
+    },
+    banner: "Stai guardando una mano condivisa.",
+    back: "Torna alla mia partita",
+    invalid: (detail) => `Questo link non contiene una mano valida: ${detail}.`,
+    dismiss: "Chiudi",
+    unavailable: "Da questa mano non si può ricavare un link."
+  },
   daily: {
     title: "Sfida del giorno",
     today: (date, opponent, level) => `Oggi (${date}): una mano fissa contro ${opponent} (${level}). Tutti ricevono le stesse carte, quindi i punteggi sono confrontabili.`,

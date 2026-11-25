@@ -34,6 +34,16 @@ describe("arcade intro", () => {
     expect(shouldShowIntro()).toBe(true);
   });
 
+  it("is skipped for a link to a hand, but ?intro still forces it", () => {
+    expect(shouldShowIntro()).toBe(true);
+    window.history.replaceState(null, "", "/#hand=2.g.2.c1");
+    expect(shouldShowIntro()).toBe(false);
+    window.history.replaceState(null, "", "/?intro#hand=2.g.2.c1");
+    expect(shouldShowIntro()).toBe(true);
+    window.history.replaceState(null, "", "/#top");
+    expect(shouldShowIntro()).toBe(true);
+  });
+
   it("runs coin → credit → opening → done, then remembers it was seen", () => {
     const onDone = vi.fn();
     act(() => root.render(<Intro onDone={onDone} />));

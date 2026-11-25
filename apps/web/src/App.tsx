@@ -33,6 +33,8 @@ import { computeStats } from "./stats.js";
 import { CoachPanel } from "./CoachPanel.js";
 import { DAILY_KEY, DAILY_SEATS, addDailyResult, clearDaily, dailyChallenge, dateKey, loadDaily, mergeDailyResults, saveDaily, type DailyChallenge, type DailyResult } from "./daily.js";
 import { DailySection } from "./DailySection.js";
+import { SharePanel } from "./SharePanel.js";
+import { SHARE_PREFIX, readSharedHand, shareUrl, type ShareErrorCode } from "./shareHand.js";
 import { useCoachQueue } from "./useCoachQueue.js";
 import { Helper } from "./Helper.js";
 import { Table } from "./Table.js";
@@ -54,7 +56,13 @@ export function App() {
     document.documentElement.lang = lang;
     saveLang(lang);
   }, [lang]);
-  const [tab, setTab] = useState<TabId>("play");
+  // A link to a hand (the part after #) opens that hand in the Replay tab; a bad link shows why it was not used.
+  const [initialShared] = useState(() => readSharedHand(window.location.hash));
+  const sharedAtStart = initialShared && "events" in initialShared ? initialShared.events : null;
+  const [sharedError, setSharedError] = useState<Readonly<{ code: ShareErrorCode; detail: string }> | null>(
+    initialShared && "error" in initialShared ? { code: initialShared.code, detail: initialShared.error } : null
+  );
+  const [tab, setTab] = useState<TabId>(sharedAtStart ? "replay" : "play");
   const [panelOpen, setPanelOpen] = useState(true);
   // A fresh random seed per page load; it stays visible and recorded, so the hand is replayable.
   const [startSeed] = useState(randomSeed);
@@ -81,7 +89,7 @@ export function App() {
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [benchmark, setBenchmark] = useState<SimulationBenchmark | null>(null);
   const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
-  const [replayPosition, setReplayPosition] = useState(1);
+  const [replayPosition, setReplayPosition] = useState(sharedAtStart?.length ?? 1);
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState<ReplaySpeed>(1);
   const [archive, setArchive] = useState<readonly ArchivedHand[]>(loadArchive);
@@ -126,7 +134,8 @@ export function App() {
   const archivedHistory = useRef<readonly GameEvent[] | null>(null);
   const [storageBlocked, setStorageBlocked] = useState(false);
   // A saved hand opened from the Stats tab. It only exists while the Replay tab is open, and the live hand is untouched.
-  const [reviewEvents, setReviewEvents] = useState<GameEvent[] | null>(null);
+  const [reviewEvents, setReviewEvents] = useState<GameEvent[] | null>(sharedAtStart);
+  const [reviewKind, setReviewKind] = useState<"saved" | "shared">(sharedAtStart ? "shared" : "saved");
   const [reviewOpponentId, setReviewOpponentId] = useState("check-call");
   const workerRef = useRef<Worker | null>(null);
   // What the Adaptive bot has learned about you from your saved hands. The genome is compared by value,
@@ -463,7 +472,10 @@ export function App() {
   const selectTab = (next: TabId) => {
     if (next === tab) return;
     setReplayPlaying(false);
-    if (tab === "replay") setReviewEvents(null);
+    if (tab === "replay") {
+      setReviewEvents(null);
+      clearShareHash();
+    }
     if (next === "replay") setReplayPosition(history.length);
     setTab(next);
   };
@@ -474,6 +486,7 @@ export function App() {
       const events = [...deserializeEvents(saved.events).events];
       replayEvents(events);
       setReviewEvents(events);
+      setReviewKind("saved");
       setReviewOpponentId(saved.opponentId);
       setReplayPlaying(false);
       setReplayPosition(at === undefined ? events.length : Math.min(Math.max(at, 1), events.length));
@@ -482,6 +495,30 @@ export function App() {
       // A hand that cannot be replayed is not opened; Stats already leaves such hands out.
     }
   };
+  /** Opens a hand from a link in the Replay tab, next to your own hand, which stays untouched. */
+  const openShared = (events: GameEvent[]) => {
+    setSharedError(null);
+    setReviewEvents(events);
+    setReviewKind("shared");
+    setReplayPlaying(false);
+    setReplayPosition(events.length);
+    setTab("replay");
+  };
+  useEffect(() => {
+    const onHashChange = () => {
+      const found = readSharedHand(window.location.hash);
+      if (!found) return;
+      if ("error" in found) {
+        // The notice is in the Game tab, so go there, whatever tab was open.
+        setSharedError({ code: found.code, detail: found.error });
+        setReplayPlaying(false);
+        setReviewEvents(null);
+        setTab("play");
+      } else openShared(found.events);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
   const clearSavedHands = () => {
     clearArchive();
     archiveRef.current = [];
@@ -527,7 +564,17 @@ export function App() {
   const shownHistory = viewingReplay ? source.slice(0, position) : history;
   const reviewing = reviewEvents !== null;
   const opponentLabel = t.botLabel(reviewing ? reviewOpponentId : opponent.id);
-  const seatNames = shownGame.players.map((_, index) => !(reviewing || botEnabled) ? `${t.seat} ${index}`
+  // A hand from your own list has "you" and an opponent; a hand from a link has two anonymous seats.
+  const named = reviewing ? reviewKind === "saved" : botEnabled;
+  const shareLink = useMemo(() => {
+    if (!viewingReplay) return null;
+    try {
+      return shareUrl(source, window.location);
+    } catch {
+      return null;
+    }
+  }, [source, viewingReplay]);
+  const seatNames = shownGame.players.map((_, index) => !named ? `${t.seat} ${index}`
     : index === 0 ? t.you : opponentLabel.toUpperCase());
   // You see your own cards (or, in pass-and-play, the cards of whoever is acting).
   // Others stay face down until a contested showdown. Replay and "Show all cards" reveal everything.
@@ -619,6 +666,12 @@ export function App() {
 
           <TabPanel id="play" active={tab === "play"}>
             <div className="panel-stack">
+              {sharedError && (
+                <section className="panel-section">
+                  <p role="alert">{t.share.invalid(t.share.reasons[sharedError.code] ?? sharedError.detail)}</p>
+                  <button type="button" className="secondary" onClick={() => { setSharedError(null); clearShareHash(); }}>{t.share.dismiss}</button>
+                </section>
+              )}
               {coachMode && settlement && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode} />}
               <DailySection challenge={challenge} results={dailyResults} running={dailyRun !== null && !settlement} voided={dailyVoid}
                 onPlay={startDaily} onClear={clearDailyResults} />
@@ -696,15 +749,16 @@ export function App() {
           <TabPanel id="replay" active={tab === "replay"}>
             <div className="panel-stack">
               {reviewEvents && (
-                <section className="panel-section" aria-label={t.savedHandBanner(opponentLabel)}>
-                  <p>{t.savedHandBanner(opponentLabel)}</p>
-                  <button type="button" className="secondary" onClick={() => selectTab("play")}>{t.backToLive}</button>
+                <section className="panel-section" aria-label={reviewKind === "shared" ? t.share.banner : t.savedHandBanner(opponentLabel)}>
+                  <p>{reviewKind === "shared" ? t.share.banner : t.savedHandBanner(opponentLabel)}</p>
+                  <button type="button" className="secondary" onClick={() => selectTab("play")}>{reviewKind === "shared" ? t.share.back : t.backToLive}</button>
                 </section>
               )}
               <ReplayTab history={source} position={position} playing={replayPlaying} speed={replaySpeed}
                 decisions={decisions} current={currentDecision} equity={decisionOdds ? decisionOdds.win + decisionOdds.tie : null}
                 onSeek={(next) => { setReplayPlaying(false); setReplayPosition(next); }}
                 onTogglePlay={toggleReplay} onSpeed={setReplaySpeed} />
+              <SharePanel url={shareLink} />
             </div>
           </TabPanel>
 
@@ -796,6 +850,15 @@ function TabPanel({ id, active, children }: Readonly<{ id: TabId; active: boolea
       {children}
     </section>
   );
+}
+
+/** Takes a hand link out of the address bar, so a reload does not open it again. */
+function clearShareHash(): void {
+  try {
+    if (window.location.hash.startsWith(SHARE_PREFIX)) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  } catch {
+    // The address bar cannot be changed here; the link stays, which only matters on a reload.
+  }
 }
 
 const COACH_KEY = "ai-poker-coach";

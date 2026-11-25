@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { initialLang, makeI18n } from "./i18n.js";
 import "./intro.css";
+import { SHARE_PREFIX } from "./shareHand.js";
 
 /**
  * Onboarding: an 8-bit arcade poker machine. Click the coin (or drag it into the slot),
@@ -19,6 +20,8 @@ const DRAG_THRESHOLD = 6;
 export function shouldShowIntro(): boolean {
   try {
     if (new URLSearchParams(window.location.search).has("intro")) return true;
+    // Someone who opens a link to a hand wants the hand, not the coin machine.
+    if (window.location.hash.startsWith(SHARE_PREFIX)) return false;
     return window.sessionStorage.getItem(SESSION_KEY) !== "1";
   } catch {
     return true;

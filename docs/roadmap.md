@@ -144,7 +144,7 @@ and explanation package.
 | 1.4 | **Coach mode** (done) | After each hand, says whether each decision was fine or a mistake, from pot odds and equity, and prices mistakes in chips. Also feeds the Stats coach section. | Odds worker, helper |
 | 1.5 | **Opponent profile and "Exploit me" report** (done) | After 10 hands the Adaptive bot profiles you (how often you fold to bets and raise before the flop) and changes its bluff rate; the Stats tab report shows what it learned and how it would beat you. Built from the saved hands in `localStorage`, no backend. Only the bluff rate adapts, because it is the one change shown to help. | Stats (1.3), bot parameters |
 | 1.6 | **Daily challenge** (done) | One fixed hand a day, the same cards for everyone, against an opponent that cycles through the six levels. Your first try counts; you copy your score to share. No server: the seed comes from the UTC date. | Deterministic engine, seed derivation |
-| 1.7 | **Share a hand** | A link that replays one hand, with the hand encoded in the URL. No server. | Serializable replays |
+| 1.7 | **Share a hand** (done) | A link that replays one hand: the seed, seat count and moves are encoded in the URL after `#`, so no server is involved, and the engine checks every move when the link is opened. | Serializable replays |
 | 1.8 | **Bot builder** | Set aggression, bluff rate, and tightness, then play or test the bot against others. | Evolve genome parameters |
 | 1.9 | **Tutorial hands** | Guided hands for beginners. | Seeded hands, helper, coach (1.4) |
 | 1.10 | **Bot-vs-bot arena** | Pit the evolved champion against older bots or against CFR. | Bots tab, lab worker, Learn tab |

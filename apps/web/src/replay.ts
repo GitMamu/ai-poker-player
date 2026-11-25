@@ -92,7 +92,7 @@ export function replayEvents(events: readonly GameEvent[]): ReplayResult {
   };
 }
 
-function calculateSettlement(game: GameState, version: 1 | 2): { winners: readonly number[]; settlement: Settlement } {
+export function calculateSettlement(game: GameState, version: 1 | 2): { winners: readonly number[]; settlement: Settlement } {
   const pots = buildSidePots(game.players.map((player) => ({
     amount: player.committed,
     folded: player.folded

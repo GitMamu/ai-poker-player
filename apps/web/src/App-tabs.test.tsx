@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
 import { dailyChallenge } from "./daily.js";
+import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang } from "./i18n.js";
@@ -1022,6 +1023,156 @@ describe("daily challenge", () => {
     act(() => button("fold").click());
     expect(daily().textContent).toContain("Dein Ergebnis heute: -1 Chips");
     expect(daily().querySelector(".share-text")!.textContent).toContain("AI Poker Tagesaufgabe");
+  });
+});
+
+describe("share a hand", () => {
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  const goTo = (hash: string) => window.history.replaceState(null, "", `/${hash}`);
+  const sharedBody = () => encodeHand(playHand(5, 2, checkOrCall));
+  const linkBox = () => panel("replay").querySelector<HTMLInputElement>('input[readonly]')!;
+  beforeEach(() => goTo(""));
+  afterEach(() => goTo(""));
+
+  it("shows a link to the hand you are replaying, with what the link holds and a way to copy it", async () => {
+    act(() => button("fold").click());
+    openTab("Replay");
+    expect(panel("replay").textContent).toContain("Share this hand");
+    expect(linkBox().value).toMatch(/^http:\/\/localhost(:\d+)?\/#hand=2\.[0-9a-z]+\.2\.f$/);
+    expect(panel("replay").textContent).toContain("Nothing is sent to a server");
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await act(async () => { button("Copy link", panel("replay")).click(); });
+    expect(writeText).toHaveBeenCalledWith(linkBox().value);
+    expect(button("Copied", panel("replay"))).toBeTruthy();
+  });
+
+  it("links to a saved hand opened from Stats", () => {
+    const events = playHand(5, 2, foldWhenPossible);
+    store.set("ai-poker-hands", JSON.stringify({ version: 1, hands: [archiveHand(events, "check-call", 5)] }));
+    remount();
+    openTab("Stats");
+    act(() => button("Watch", panel("stats")).click());
+    expect(linkBox().value.endsWith(`#hand=${encodeHand(events)}`)).toBe(true);
+  });
+
+  it("opens a hand from a link, as a replay with anonymous seats, without touching your own game", () => {
+    goTo(`#hand=${sharedBody()}`);
+    remount();
+    expect(panel("replay").hidden).toBe(false);
+    expect(panel("replay").textContent).toContain("You are watching a shared hand.");
+    expect(container.querySelector(".hud")!.textContent).toContain("REPLAY");
+    expect(container.querySelector(".seat-0 strong")!.textContent).toContain("SEAT 0");
+    expect(container.querySelector(".seat-1 strong")!.textContent).toContain("SEAT 1");
+    expect(panel("replay").querySelectorAll(".decision-list li").length).toBeGreaterThan(3);
+    // Both players' cards are shown in a replay.
+    expect(container.querySelectorAll(".seat .card").length).toBe(4);
+    // The hand opens at its end: 1 start, 8 moves, 4 street announcements and the result make 14 steps.
+    expect(panel("replay").textContent).toContain("Step 14 of 14");
+    expect(panel("replay").textContent).toContain("The pot was paid out");
+  });
+
+  it("goes back to your own game, which was waiting as you left it, and clears the link from the address", () => {
+    goTo(`#hand=${sharedBody()}`);
+    remount();
+    act(() => button("Back to my game", panel("replay")).click());
+    expect(panel("play").hidden).toBe(false);
+    expect(window.location.hash).toBe("");
+    expect(container.querySelector(".street")).toBeNull();
+    expect(button("call 1")).toBeTruthy();
+    expect(container.querySelector(".hud")!.textContent).toContain("LIVE");
+    openTab("Replay");
+    expect(panel("replay").textContent).not.toContain("You are watching a shared hand.");
+    expect(panel("replay").textContent).toContain("The hand started");
+  });
+
+  it("says why a link was not used, and leaves your game alone", () => {
+    goTo("#hand=2.zzz.9.k");
+    remount();
+    expect(panel("play").hidden).toBe(false);
+    expect(panel("play").querySelector('[role="alert"]')!.textContent).toBe("This link does not hold a valid hand: the number of players is not valid.");
+    expect(button("call 1")).toBeTruthy();
+    act(() => button("Dismiss", panel("play")).click());
+    expect(panel("play").querySelector('[role="alert"]')).toBeNull();
+    expect(window.location.hash).toBe("");
+  });
+
+  it("refuses a link whose moves the rules do not allow", () => {
+    goTo("#hand=2.g.2.k");
+    remount();
+    expect(panel("play").querySelector('[role="alert"]')!.textContent).toContain("not allowed by the rules");
+    expect(panel("replay").textContent).not.toContain("You are watching a shared hand.");
+  });
+
+  it("opens a link that is pasted into the address bar while the page is open", () => {
+    expect(panel("play").hidden).toBe(false);
+    goTo(`#hand=${sharedBody()}`);
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("replay").hidden).toBe(false);
+    expect(panel("replay").textContent).toContain("You are watching a shared hand.");
+    act(() => button("Back to my game", panel("replay")).click());
+    // A bad link pasted while another tab is open shows its notice where it can be seen.
+    openTab("Stats");
+    goTo("#hand=2.zzz.9.k");
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("play").hidden).toBe(false);
+    expect(panel("stats").hidden).toBe(true);
+    expect(panel("play").querySelector('[role="alert"]')!.textContent).toContain("number of players");
+    // The same while watching a hand: the hand is closed and the notice shown.
+    goTo(`#hand=${sharedBody()}`);
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("replay").hidden).toBe(false);
+    goTo("#hand=2.g.2.k");
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("play").hidden).toBe(false);
+    expect(panel("play").querySelector('[role="alert"]')!.textContent).toContain("not allowed by the rules");
+    expect(panel("replay").textContent).not.toContain("You are watching a shared hand.");
+    // Other addresses are ignored.
+    goTo("#top");
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("play").hidden).toBe(false);
+  });
+
+  it("explains a refused link in the chosen language, not half in English", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    goTo("#hand=2.zzz.9.k");
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("play").querySelector('[role="alert"]')!.textContent).toBe("Dieser Link enthält keine gültige Hand: die Spielerzahl ist nicht gültig.");
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Italiano"]')!.click());
+    expect(panel("play").querySelector('[role="alert"]')!.textContent).toBe("Questo link non contiene una mano valida: il numero di giocatori non è valido.");
+  });
+
+  it("says so, and selects the link, when the browser does not allow copying", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
+    act(() => button("fold").click());
+    openTab("Replay");
+    await act(async () => { button("Copy link", panel("replay")).click(); });
+    expect(panel("replay").querySelector('[role="status"]')!.textContent).toContain("did not allow copying here");
+    expect(button("Copy link", panel("replay"))).toBeTruthy();
+    expect(document.activeElement).toBe(linkBox());
+  });
+
+  it("tells the sharer that the link also fixes the cards still to come", () => {
+    act(() => button("fold").click());
+    openTab("Replay");
+    expect(panel("replay").textContent).toContain("also holds the seed, which fixes the cards still to come");
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    act(() => button("fold").click());
+    openTab("Replay");
+    expect(panel("replay").textContent).toContain("Diese Hand teilen");
+    expect(panel("replay").textContent).toContain("Link kopieren");
+    goTo(`#hand=${sharedBody()}`);
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    expect(panel("replay").textContent).toContain("Du siehst eine geteilte Hand.");
+    expect(panel("replay").textContent).toContain("Zurück zu meinem Spiel");
   });
 });
 
