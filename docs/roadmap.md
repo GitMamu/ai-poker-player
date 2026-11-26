@@ -175,7 +175,7 @@ agents in `packages/agents`, runnable in a Web Worker.
 |---|---|---|
 | 2.1 | **Strategy-search agent** | Before big decisions, simulates thousands of seeded random outcomes (Monte Carlo) with the engine to estimate odds. Has an iteration budget and a fixed seed so it stays deterministic. |
 | 2.2 | **Opponent-modelling agent** | Watches a player live and tells the bot, for example, "this player bluffs the river too often". Extends the 1.5 profile. |
-| 2.3 | **Explain agent** | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Builds on `packages/explanations`. |
+| 2.3 | **Explain agent** (first slice done) | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Builds on `packages/explanations`. **Done:** every bot records a `BotReason` with each move (see [Why a bot moved](project-reference.md#why-a-bot-moved)). **Still to do:** save the reasons with each hand, write the plain-language answer in four languages, show it in the Replay decision panel (this also finishes 1.1), and add the test that fails if an answer quotes a number that is not in the record. |
 | 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. |
 | 2.5 | **Ask the coach** | A chat about a hand, with answers tied to real equity and pot-odds numbers. |
 | 2.6 | **Strategy visualiser** | Hand charts showing which hands a bot raises or folds from each position. |

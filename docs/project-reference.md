@@ -304,6 +304,27 @@ Read it with care: breeding picks bots that beat each other, so a bot can get be
 without getting better against the built-in bots, and a short run often shows no clear improvement. The page says
 so. Generations are numbered from 0, like the generation cards below the table.
 
+## Why a bot moved
+
+Every built-in bot (and every Adaptive, built or bred bot) records **why** it chose its move, at the moment it
+decides. An agent returns `{ action, rngState, reason }`, and `reason` is a `BotReason` in `packages/agents`:
+
+| Field | Meaning |
+|---|---|
+| `rule` | Which branch of its rules it took: `strong`, `bluff`, `medium`, `weak`, and for the simple bots `check-call`, `random`, `weak-facing-bet`, `default`. A strong hand wins over a bluff draw. |
+| `wanted` | The move that rule asked for first. It differs from the chosen move when that move was not legal (for example a raise after the raise cap). |
+| `strength` | How the bot scored its two hole cards, 0 to 1. This is the bot's own rough measure, not the chance to win. |
+| `facingBet` | A bet was waiting to be answered. |
+| `callThreshold`, `raiseThreshold`, `bluffFrequency`, `bluffRoll` | The numbers the bot compared `strength` and its random draw with. A bluff happens when `bluffRoll` is below `bluffFrequency`. |
+| `options` | For the Random bot, how many legal moves it picked from. |
+
+A reason only **describes**: it is plain JSON, it never depends on an opponent's hidden cards, and it does not
+change the chosen move or the random-number state. That was checked against the previous agents on 7,209
+decisions from real hands (0 differences), and tests keep it true: the rule matches the thresholds, the move
+matches the rule, and the next random state is worked out separately. An explanation may quote these numbers
+and nothing else (roadmap 2.3). The reasons are not yet stored with saved hands or shown in the Replay tab; that
+is the next step of 2.3.
+
 ## Evaluation limitations
 
 Each mirrored deal is played twice with the agents swapping seats. Matchup wins,

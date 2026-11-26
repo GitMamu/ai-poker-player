@@ -6,19 +6,58 @@ export type AgentInput = Readonly<{
   rngState: number;
 }>;
 
+/**
+ * Which branch of its rules a bot took. The names describe what the bot's own numbers said, in order of
+ * priority: a strong hand always raises, even when the bluff draw also came up.
+ */
+export type BotRule =
+  | "check-call"      // Caller: always checks, or calls when it cannot check
+  | "random"          // Random: any legal move
+  | "strong"          // hand strength reached the raise threshold
+  | "bluff"           // weaker than that, but the bluff draw came up
+  | "medium"          // reached the call threshold
+  | "weak"            // below every threshold
+  | "weak-facing-bet" // Careful: weak cards and a bet to answer
+  | "default";        // Careful: nothing to run from, so it checks or calls
+
+/**
+ * Why a bot chose its move, recorded at the moment it decided. Plain JSON-safe numbers and words, and
+ * only figures the bot really used: an explanation may quote these and nothing else. A bot that does
+ * not look at its cards leaves `strength` out.
+ */
+export type BotReason = Readonly<{
+  rule: BotRule;
+  /** The move the rule asked for first. It differs from the chosen action when that move was not legal. */
+  wanted: Action["type"];
+  /** How the bot scored its two hole cards, from 0 to 1. This is its own rough measure, not the chance to win. */
+  strength?: number;
+  /** A bet was waiting to be answered: calling would have cost chips. */
+  facingBet: boolean;
+  callThreshold?: number;
+  raiseThreshold?: number;
+  bluffFrequency?: number;
+  /** The random draw from 0 to 1 that decided the bluff: a bluff happens when it is below `bluffFrequency`. */
+  bluffRoll?: number;
+  /** How many legal moves the Random bot picked from. */
+  options?: number;
+}>;
+
 export type AgentOutput = Readonly<{
   action: Action;
   rngState: number;
+  /** Why this move. Optional: learned and test agents may leave it out. */
+  reason?: BotReason;
 }>;
 
 export type Agent = (input: AgentInput) => AgentOutput;
 
-function chooseAction(actions: readonly Action[], index: number, rngState: number): AgentOutput {
+function chooseAction(actions: readonly Action[], index: number, rngState: number, reason?: BotReason): AgentOutput {
   const action = actions[index];
   if (!action) throw new Error("Agent selected an unavailable action");
   const random = mulberry32(rngState);
   random();
-  return { action, rngState: Math.floor(random() * 0x1_0000_0000) >>> 0 };
+  const next = Math.floor(random() * 0x1_0000_0000) >>> 0;
+  return reason ? { action, rngState: next, reason } : { action, rngState: next };
 }
 
 function handStrength(state: GameState, playerIndex: number): number {
@@ -60,9 +99,19 @@ export function createHeuristicAgent(genome: HeuristicGenome): Agent {
     const actions = legalActions(state, playerIndex);
     const strength = handStrength(state, playerIndex);
     const random = mulberry32(rngState);
-    const bluff = random() < genome.bluffFrequency;
+    const bluffRoll = random();
+    const bluff = bluffRoll < genome.bluffFrequency;
     const player = state.players[playerIndex];
     const facingBet = state.currentBet > player.streetCommitted;
+    const rule: BotRule = strength >= genome.raiseThreshold ? "strong" : bluff ? "bluff"
+      : strength >= genome.callThreshold ? "medium" : "weak";
+    const reason: BotReason = {
+      rule,
+      wanted: rule === "strong" || rule === "bluff" ? "raise" : rule === "medium" ? "call" : facingBet ? "fold" : "check",
+      strength, facingBet,
+      callThreshold: genome.callThreshold, raiseThreshold: genome.raiseThreshold,
+      bluffFrequency: genome.bluffFrequency, bluffRoll
+    };
     const preferred = strength >= genome.raiseThreshold || bluff
       ? actions.find((action) => action.type === "raise") ??
         actions.find((action) => action.type === "call") ??
@@ -74,7 +123,7 @@ export function createHeuristicAgent(genome: HeuristicGenome): Agent {
         : facingBet
           ? actions.find((action) => action.type === "fold")
           : actions.find((action) => action.type === "check");
-    return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState);
+    return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState, reason);
   };
 }
 
@@ -83,14 +132,18 @@ export const checkOrCallAgent: Agent = ({ state, playerIndex, rngState }) => {
   const preferred = actions.find((action) => action.type === "check") ??
     actions.find((action) => action.type === "call") ??
     actions[0];
-  return chooseAction(actions, Math.max(0, actions.indexOf(preferred)), rngState);
+  const facingBet = state.currentBet > state.players[playerIndex].streetCommitted;
+  return chooseAction(actions, Math.max(0, actions.indexOf(preferred)), rngState,
+    { rule: "check-call", wanted: "check", facingBet });
 };
 
 export const randomAgent: Agent = ({ state, playerIndex, rngState }) => {
   const actions = legalActions(state, playerIndex);
   const random = mulberry32(rngState);
   const index = Math.floor(random() * actions.length);
-  return chooseAction(actions, index, rngState);
+  const facingBet = state.currentBet > state.players[playerIndex].streetCommitted;
+  return chooseAction(actions, index, rngState,
+    { rule: "random", wanted: actions[index]?.type ?? "check", facingBet, options: actions.length });
 };
 
 export const conservativeAgent: Agent = ({ state, playerIndex, rngState }) => {
@@ -98,32 +151,48 @@ export const conservativeAgent: Agent = ({ state, playerIndex, rngState }) => {
   const strength = handStrength(state, playerIndex);
   const player = state.players[playerIndex];
   const facingBet = state.currentBet > player.streetCommitted;
-  const preferred = facingBet && strength < 0.45
+  const fold = facingBet && strength < 0.45;
+  const preferred = fold
     ? actions.find((action) => action.type === "fold")
     : actions.find((action) => action.type === "check") ??
       actions.find((action) => action.type === "call") ??
       actions[0];
-  return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState);
+  return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState, {
+    rule: fold ? "weak-facing-bet" : "default", wanted: fold ? "fold" : facingBet ? "call" : "check",
+    strength, facingBet, callThreshold: 0.45
+  });
 };
 
 export const aggressiveAgent: Agent = ({ state, playerIndex, rngState }) => {
   const actions = legalActions(state, playerIndex);
   const strength = handStrength(state, playerIndex);
-  const preferred = strength >= 0.35
+  const facingBet = state.currentBet > state.players[playerIndex].streetCommitted;
+  const raises = strength >= 0.35;
+  const preferred = raises
     ? actions.find((action) => action.type === "raise") ??
       actions.find((action) => action.type === "call") ??
       actions.find((action) => action.type === "check")
     : actions.find((action) => action.type === "check") ??
       actions.find((action) => action.type === "call") ??
       actions.find((action) => action.type === "fold");
-  return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState);
+  return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState, {
+    rule: raises ? "strong" : "weak", wanted: raises ? "raise" : facingBet ? "call" : "check",
+    strength, facingBet, raiseThreshold: 0.35
+  });
 };
 
 export const probabilityAwareAgent: Agent = ({ state, playerIndex, rngState }) => {
   const actions = legalActions(state, playerIndex);
   const strength = handStrength(state, playerIndex);
   const random = mulberry32(rngState);
-  const bluff = random() < 0.12;
+  const bluffRoll = random();
+  const bluff = bluffRoll < 0.12;
+  const facingBet = state.currentBet > state.players[playerIndex].streetCommitted;
+  const rule: BotRule = strength >= 0.62 ? "strong" : bluff ? "bluff" : strength >= 0.35 ? "medium" : "weak";
+  const reason: BotReason = {
+    rule, wanted: rule === "strong" || rule === "bluff" ? "raise" : rule === "medium" ? "call" : "fold",
+    strength, facingBet, callThreshold: 0.35, raiseThreshold: 0.62, bluffFrequency: 0.12, bluffRoll
+  };
   const preferred = strength >= 0.62 || bluff
     ? actions.find((action) => action.type === "raise") ??
       actions.find((action) => action.type === "call") ??
@@ -134,7 +203,7 @@ export const probabilityAwareAgent: Agent = ({ state, playerIndex, rngState }) =
         actions.find((action) => action.type === "fold")
       : actions.find((action) => action.type === "fold") ??
         actions.find((action) => action.type === "check");
-  return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState);
+  return chooseAction(actions, Math.max(0, actions.indexOf(preferred ?? actions[0]!)), rngState, reason);
 };
 
 export type DecisionTelemetry = Readonly<{
