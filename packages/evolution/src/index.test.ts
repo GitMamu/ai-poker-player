@@ -163,3 +163,37 @@ describe("round-robin tournament", () => {
       .toThrow("seed ranges");
   });
 });
+
+describe("watching an evolution run", () => {
+  const seedPopulation = [
+    { id: "a", generation: 0, parentId: null, genome: defaultHeuristicGenome },
+    { id: "b", generation: 0, parentId: null, genome: { ...defaultHeuristicGenome, bluffFrequency: 0.3 } },
+    { id: "c", generation: 0, parentId: null, genome: { ...defaultHeuristicGenome, callThreshold: 0.5, raiseThreshold: 0.7 } }
+  ];
+  const options = { generations: 3, eliteCount: 2, childrenPerParent: 1, dealsPerMatchup: 10, seed: 21 } as const;
+
+  it("reports every generation, in order, as the same objects that end up in the result", () => {
+    const seen: unknown[] = [];
+    const result = runEvolution(seedPopulation, { ...options, onStep: (step) => seen.push(step) });
+    expect(seen).toHaveLength(3);
+    expect(seen.map((step) => (step as { generation: number }).generation)).toEqual([0, 1, 2]);
+    seen.forEach((step, index) => expect(step).toBe(result.steps[index]));
+  });
+
+  it("reports each generation while the run is still going, not all at the end", () => {
+    const stepsWhenReported: number[] = [];
+    let reported = 0;
+    runEvolution(seedPopulation, { ...options, onStep: () => { reported += 1; stepsWhenReported.push(reported); } });
+    expect(stepsWhenReported).toEqual([1, 2, 3]);
+  });
+
+  it("does not change the result: it is the same with and without watching", () => {
+    const plain = runEvolution(seedPopulation, options);
+    const watched = runEvolution(seedPopulation, { ...options, onStep: () => undefined });
+    expect(watched).toEqual(plain);
+  });
+
+  it("does not hide a failure in the watcher: it stops the run", () => {
+    expect(() => runEvolution(seedPopulation, { ...options, onStep: () => { throw new Error("watcher failed"); } })).toThrow("watcher failed");
+  });
+});

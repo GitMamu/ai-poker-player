@@ -102,7 +102,7 @@ Bring every milestone into one page so a visitor can play, compare bots, watch l
 - **Play:** 2–8 players, choice of opponent bot or pass-and-play, action buttons under the table, and **New hand** (next seed). Opponents' hole cards stay face down until a contested showdown; a folded-out winner never reveals.
 - **Bots:** seeded mirrored-deal comparison of any two bots, with a 95% range and action mix.
 - **Learn:** Kuhn CFR and Q-learning with an exploitability learning curve, tests against a cautious opponent on a separate evaluation seed, and the learned CFR strategy.
-- **Evolve:** generations with kept/eliminated marks, mutated children with parent lineage, and a held-out champion that can be played at the table.
+- **Evolve:** generations that appear live as each finishes, a table of how each generation's best bot does against fixed built-in bots and how its strategy changed, kept/eliminated marks, mutated children with parent lineage, and a held-out champion that can be played at the table.
 - **Replay:** read-only stepping and 1x/4x/16x auto-play over the current hand; bots pause while it is open.
 - **Dev:** seed, show all cards, explanations, benchmark, event export/import, settlement details, and raw history.
 

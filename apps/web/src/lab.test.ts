@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { runEvolution } from "@ai-poker/evolution";
 import { BUILT_IN_BOTS, resolveBot } from "./bots.js";
+import { measureLeader } from "./evolveTrend.js";
 import {
-  ARENA_MAX_WORK, EVOLUTION_SEED_POPULATION, KUHN_GAME_VALUE, LAB_LIMITS, runArenaLab, runEvolveLab, runGauntletLab, runKuhnLab, runLab, runMatchupLab
+  ARENA_MAX_WORK, EVOLUTION_SEED_POPULATION, KUHN_GAME_VALUE, LAB_LIMITS, pickChampion, runArenaLab, runEvolveLab, runGauntletLab, runKuhnLab, runLab, runMatchupLab,
+  type LabProgress
 } from "./lab.js";
 
 // Validation command: npm test -- apps/web/src/lab.test.ts (seeds are listed in each request).
@@ -223,6 +226,44 @@ describe("evolution lab", () => {
       expect(step.nextGeneration.children.every((child) => kept.has(child.parentId ?? ""))).toBe(true);
     }
     expect(result.evolution.finalPopulation.map((genome) => genome.id)).toContain(result.champion.id);
+  });
+
+  it("reports each generation as it finishes, with the same objects that end up in the result", () => {
+    const reported: LabProgress[] = [];
+    const result = runEvolveLab(request, (progress) => reported.push(progress));
+    expect(reported).toHaveLength(2);
+    reported.forEach((progress, index) => {
+      expect(progress.kind).toBe("evolve");
+      expect(progress.total).toBe(2);
+      expect(progress.step).toBe(result.evolution.steps[index]);
+      expect(progress.point).toBe(result.trend[index]);
+    });
+  });
+
+  it("measures the best bot of every generation, without changing the breeding", () => {
+    const result = runEvolveLab(request);
+    expect(result.trend).toHaveLength(2);
+    result.trend.forEach((point, index) => {
+      expect(point.generation).toBe(index);
+      expect(point.leaderId).toBe(result.evolution.steps[index]!.selectedParents[0]!.id);
+      expect(point.dealsWon + point.dealsLost + point.dealsTied).toBe(1_000);
+      // Measured on the run's own seed, the same deals for every generation.
+      expect(point).toEqual(measureLeader(result.evolution.steps[index]!, request.seed));
+    });
+    // The same run without any measuring: the same generations and the same champion.
+    const bare = runEvolution(EVOLUTION_SEED_POPULATION, { generations: 2, eliteCount: 2, childrenPerParent: 2, dealsPerMatchup: 20, mutationRate: 0.05, seed: 42 });
+    expect(JSON.stringify(result.evolution)).toBe(JSON.stringify(bare));
+    expect(result.champion).toEqual(pickChampion(bare));
+  });
+
+  it("reports nothing for jobs that run in one go", () => {
+    const reported: LabProgress[] = [];
+    runLab({ kind: "matchup", botA: { id: "champion" }, botB: { id: "random" }, deals: 10, seed: 1 }, (progress) => reported.push(progress));
+    expect(reported).toEqual([]);
+  });
+
+  it("stops the run if reporting fails, instead of hiding it", () => {
+    expect(() => runEvolveLab(request, () => { throw new Error("could not send"); })).toThrow("could not send");
   });
 
   it("rejects runs larger than the browser limits", () => {

@@ -3,6 +3,7 @@ import { NumberInput, SEED_LIMITS, useNumberField } from "../fields.js";
 import { useI18n } from "../i18n.js";
 import { LAB_LIMITS, type EvolveLabResult } from "../lab.js";
 import { useLabJob } from "../useLabJob.js";
+import { EvolveTrend } from "./EvolveTrend.js";
 
 export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champion: EvolvedGenome) => void }>) {
   const t = useI18n();
@@ -15,6 +16,8 @@ export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champi
   const job = useLabJob();
   const valid = [generations, elite, children, deals, mutation, seed].every((field) => field.valid);
   const result = job.state.status === "done" && job.state.result.kind === "evolve" ? job.state.result : null;
+  // While the run goes, each finished generation arrives here, ahead of the final result.
+  const live = job.state.status === "running" ? job.state.progress.filter((progress) => progress.kind === "evolve") : [];
 
   return (
     <div className="panel-stack">
@@ -44,6 +47,12 @@ export function EvolveTab({ onPlayChampion }: Readonly<{ onPlayChampion: (champi
         {job.state.status === "running" && <p className="note" aria-live="polite">{t.tournamentsBackground}</p>}
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
       </section>
+      {live.length > 0 && (
+        <>
+          <EvolveTrend points={live.map((progress) => progress.point)} total={live[live.length - 1]!.total} />
+          {live.map((progress) => <GenerationCard key={progress.step.generation} step={progress.step} />)}
+        </>
+      )}
       {result && <EvolveResult result={result} onPlayChampion={onPlayChampion} />}
     </div>
   );
@@ -63,6 +72,7 @@ function EvolveResult({ result, onPlayChampion }: Readonly<{
         <p className="note">{t.championSeed(evolution.seed)}</p>
         <button onClick={() => onPlayChampion(champion)}>{t.playChampion}</button>
       </section>
+      <EvolveTrend points={result.trend} total={null} />
       {evolution.steps.map((step) => <GenerationCard key={step.generation} step={step} />)}
     </>
   );

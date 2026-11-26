@@ -2,10 +2,12 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { HeuristicGenome } from "@ai-poker/agents";
 import { event, serializeEvents } from "@ai-poker/poker-engine";
 import { App } from "./App.js";
 import { DEFAULT_SETTINGS, settingsToGenome } from "./builder.js";
 import { dailyChallenge } from "./daily.js";
+import type { GenerationPoint } from "./evolveTrend.js";
 import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
@@ -292,6 +294,193 @@ describe("lab tabs", () => {
     act(() => button("Play against the champion").click());
     expect(panel("play").hidden).toBe(false);
     expect(container.querySelector(".seat-1 strong")!.textContent).toBe(`S1 EVOLVED ${result.champion.id.toUpperCase()}`);
+  });
+});
+
+describe("live breeding", () => {
+  const evolve = () => panel("evolve");
+  const live = () => evolve().querySelector<HTMLElement>("section.evolve-live");
+  const rows = () => [...evolve().querySelectorAll("section.evolve-live tbody tr:not(.best)")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
+  const bestBots = () => [...evolve().querySelectorAll("section.evolve-live tr.best")].map((row) => row.textContent);
+  const point = (generation: number, leaderId: string, genome: HeuristicGenome, won: number, lost: number, tied: number, chips: number, range: number): GenerationPoint => ({
+    generation, leaderId, genome, deals: won + lost + tied, dealsWon: won, dealsLost: lost, dealsTied: tied, chipsPerDeal: chips, chipsPerDealRange: range
+  });
+  // Real generations for the cards under the table; the measured points are written out by hand, so every number is known.
+  const real = runEvolveLab({ kind: "evolve", generations: 3, eliteCount: 2, childrenPerParent: 2, dealsPerMatchup: 10, mutationRate: 0.05, seed: 42 });
+  const points = [
+    point(0, "alpha", { callThreshold: 0.35, raiseThreshold: 0.62, bluffFrequency: 0.12 }, 374, 191, 435, 1.51, 1.3),
+    point(1, "beta", { callThreshold: 0.45, raiseThreshold: 0.76, bluffFrequency: 0.15 }, 419, 262, 319, 1.12, 1.25),
+    point(2, "gamma", { callThreshold: 0.4, raiseThreshold: 0.76, bluffFrequency: 0.1 }, 387, 240, 373, 0.96, 1.2)
+  ];
+  const report = (worker: MockWorker, index: number, total = 4) => act(() => worker.onmessage?.({
+    data: { ok: true, progress: { kind: "evolve", total, step: real.evolution.steps[index]!, point: points[index]! } }
+  } as MessageEvent));
+  const startRun = () => {
+    act(() => button("Start breeding").click());
+    return MockWorker.latest;
+  };
+  beforeEach(() => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Evolve");
+  });
+
+  it("shows nothing about the run until the first generation is finished", () => {
+    startRun();
+    expect(evolve().textContent).toContain("Tournaments running in the background");
+    expect(live()).toBeNull();
+  });
+
+  it("adds each generation to the table as it finishes, with the generation cards under it", () => {
+    const worker = startRun();
+    report(worker, 0);
+    expect(rows()).toHaveLength(1);
+    expect(evolve().querySelectorAll('section[aria-label^="Generation "]')).toHaveLength(1);
+    expect(live()!.textContent).toContain("1 of 4 generations finished");
+    report(worker, 1);
+    report(worker, 2);
+    expect(rows()).toHaveLength(3);
+    expect(evolve().querySelectorAll('section[aria-label^="Generation "]')).toHaveLength(3);
+    expect(live()!.textContent).toContain("3 of 4 generations finished");
+    // Still running: the worker is still going, no champion yet, and the run can still be cancelled.
+    expect(worker.terminated).toBe(false);
+    expect(evolve().querySelector('section[aria-label="Champion"]')).toBeNull();
+    expect(button("Cancel", evolve())).toBeTruthy();
+    expect(button("Start breeding").disabled).toBe(true);
+  });
+
+  it("shows win rate, chips with their luck range, and the strategy of each generation's best bot", () => {
+    const worker = startRun();
+    report(worker, 0);
+    report(worker, 1);
+    report(worker, 2);
+    expect(rows()).toEqual([
+      ["0", "66%", "1.51±1.30", "0.35", "0.62", "12%"],
+      // 419 of 681 decided deals; calls from 0.35 to 0.45, raises from 0.62 to 0.76, bluffs 12% to 15%.
+      ["1", "62%", "1.12±1.25", "0.45(+0.10)", "0.76(+0.14)", "15%(+3)"],
+      // Calls drop back to 0.40 (-0.05), raises stay at 0.76 (no change shown), bluffs drop from 15% to 10%.
+      ["2", "62%", "0.96±1.20", "0.40(-0.05)", "0.76", "10%(-5)"]
+    ]);
+    // Under each generation's numbers, the bot they belong to.
+    expect(bestBots()).toEqual([
+      "Best bot: alpha · 374 deals won, 191 lost, 435 level",
+      "Best bot: beta · 419 deals won, 262 lost, 319 level",
+      "Best bot: gamma · 387 deals won, 240 lost, 373 level"
+    ]);
+  });
+
+  it("says in plain text what each win rate is made of, not only on hover", () => {
+    const worker = startRun();
+    report(worker, 0);
+    expect(live()!.querySelector("tr.best")!.textContent).toContain("374 deals won, 191 lost, 435 level");
+    expect(live()!.querySelector("[title]")).toBeNull();
+    expect(live()!.textContent).toContain("all three counts are under each row");
+  });
+
+  it("explains why the last row's best bot can differ from the champion", () => {
+    const worker = startRun();
+    report(worker, 0);
+    expect(live()!.textContent).toContain("The champion is picked from the last generation on separate fresh deals, so it can be a different bot from the last row.");
+  });
+
+  it("names the bar once, so a screen reader does not hear the progress twice", () => {
+    const worker = startRun();
+    report(worker, 0);
+    const bar = live()!.querySelector('[role="progressbar"]')!;
+    expect(bar.getAttribute("aria-label")).toBe("How the breeding is going");
+    const progress = "1 of 4 generations finished";
+    const announced = [...live()!.querySelectorAll("[aria-live], [aria-label]")].filter((element) => element.textContent === progress || element.getAttribute("aria-label") === progress);
+    expect(announced).toHaveLength(1);
+  });
+
+  it("shows a bar for how far the run is", () => {
+    const worker = startRun();
+    report(worker, 0, 4);
+    report(worker, 1, 4);
+    const bar = live()!.querySelector<HTMLElement>('[role="progressbar"]')!;
+    expect(bar.getAttribute("aria-valuenow")).toBe("2");
+    expect(bar.getAttribute("aria-valuemax")).toBe("4");
+    expect(bar.querySelector<HTMLElement>("span")!.style.width).toBe("50%");
+  });
+
+  it("does not count level deals when it works out the win rate, and shows a dash if every deal was level", () => {
+    const worker = startRun();
+    act(() => worker.onmessage?.({ data: { ok: true, progress: {
+      kind: "evolve", total: 4, step: real.evolution.steps[0]!, point: point(0, "level", points[0]!.genome, 0, 0, 1000, 0, 0.5)
+    } } } as MessageEvent));
+    expect(rows()[0]![1]).toBe("–");
+  });
+
+  it("keeps the table when the run is done, without the bar, and adds the champion", () => {
+    const worker = startRun();
+    report(worker, 0);
+    report(worker, 1);
+    report(worker, 2);
+    act(() => worker.onmessage?.({ data: { ok: true, result: { ...real, trend: points } } } as MessageEvent));
+    expect(rows()).toHaveLength(3);
+    expect(live()!.querySelector('[role="progressbar"]')).toBeNull();
+    expect(live()!.textContent).not.toContain("generations finished");
+    expect(evolve().querySelector('section[aria-label="Champion"]')).not.toBeNull();
+    // One card per generation, not the live ones and the final ones both.
+    expect(evolve().querySelectorAll('section[aria-label^="Generation "]')).toHaveLength(3);
+    expect(evolve().querySelectorAll("section.evolve-live")).toHaveLength(1);
+  });
+
+  it("shows the measured table for a real finished run, with one row for each generation", () => {
+    const worker = startRun();
+    act(() => worker.onmessage?.({ data: { ok: true, result: real } } as MessageEvent));
+    expect(rows()).toHaveLength(3);
+    // Numbered from 0 like the generation cards below the table.
+    expect(rows().map((row) => row[0])).toEqual(["0", "1", "2"]);
+    expect([...evolve().querySelectorAll('section[aria-label^="Generation "]')].map((card) => card.getAttribute("aria-label"))).toEqual(["Generation 0", "Generation 1", "Generation 2"]);
+    expect(bestBots()).toEqual(real.trend.map((entry) => `Best bot: ${entry.leaderId} · ${entry.dealsWon} deals won, ${entry.dealsLost} lost, ${entry.dealsTied} level`));
+    for (const row of rows()) {
+      expect(row[1]).toMatch(/^\d+%$/);
+      expect(row[2]).toMatch(/^-?\d+\.\d{2}±\d+\.\d{2}$/);
+    }
+  });
+
+  it("forgets the table when you cancel, and ignores anything a cancelled run still sends", () => {
+    const first = startRun();
+    report(first, 0);
+    expect(live()).not.toBeNull();
+    act(() => button("Cancel", evolve()).click());
+    expect(live()).toBeNull();
+    report(first, 1);
+    expect(live()).toBeNull();
+    // A new run starts clean, and the old run's late message does not leak into it.
+    const second = startRun();
+    expect(second).not.toBe(first);
+    report(first, 2);
+    expect(live()).toBeNull();
+    report(second, 0);
+    expect(rows()).toHaveLength(1);
+    expect(bestBots()).toEqual(["Best bot: alpha · 374 deals won, 191 lost, 435 level"]);
+  });
+
+  it("shows an error instead of the table if the run fails part-way", () => {
+    const worker = startRun();
+    report(worker, 0);
+    act(() => worker.onmessage?.({ data: { ok: false, error: "The run broke" } } as MessageEvent));
+    expect(live()).toBeNull();
+    expect(evolve().querySelector('[role="alert"]')!.textContent).toBe("The run broke");
+  });
+
+  it("is in German too, with the Swiss number format the app uses (a dot for decimals)", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    act(() => button("Zucht starten").click());
+    const worker = MockWorker.latest;
+    report(worker, 0);
+    report(worker, 1);
+    const section = live()!;
+    expect(section.getAttribute("aria-label")).toBe("So läuft die Zucht");
+    expect(section.textContent).toContain("2 von 4 Generationen fertig");
+    expect(section.textContent).toContain("Zufall, Mitgeher, Vorsichtig, Angriffig, Rechner");
+    expect(rows()[1]).toEqual(["1", "62%", "1.12±1.25", "0.45(+0.10)", "0.76(+0.14)", "15%(+3)"]);
+    expect(bestBots()).toEqual([
+      "Bester Bot: alpha · 374 Austeilungen gewonnen, 191 verloren, 435 unentschieden",
+      "Bester Bot: beta · 419 Austeilungen gewonnen, 262 verloren, 319 unentschieden"
+    ]);
+    expect(section.textContent).toContain("darum kann er ein anderer Bot sein als in der letzten Zeile.");
   });
 });
 

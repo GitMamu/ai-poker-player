@@ -1,5 +1,5 @@
 import { defaultHeuristicGenome, evaluateMirroredMatchup, validateHeuristicGenome, type MatchupEvaluation } from "@ai-poker/agents";
-import { runEvolution, type EvolutionResult, type EvolvedGenome } from "@ai-poker/evolution";
+import { runEvolution, type EvolutionResult, type EvolutionStep, type EvolvedGenome } from "@ai-poker/evolution";
 import { hashSeed } from "@ai-poker/poker-engine";
 import {
   cautiousKuhnPolicy,
@@ -14,6 +14,7 @@ import {
   type KuhnStrategy
 } from "@ai-poker/rl";
 import { BUILT_IN_BOTS, resolveBot, type BotRef } from "./bots.js";
+import { measureLeader, type GenerationPoint } from "./evolveTrend.js";
 
 /**
  * Pure, deterministic experiment runners used by the browser lab tabs.
@@ -118,10 +119,18 @@ export type EvolveLabResult = Readonly<{
   request: EvolveRequest;
   evolution: EvolutionResult;
   champion: EvolvedGenome;
+  /** The best bot of each generation, measured against the same fixed opponents (see evolveTrend.ts). */
+  trend: readonly GenerationPoint[];
 }>;
 
+/** Sent while a run is going, once for each generation that finishes, before the final result. */
+export type LabProgress = Readonly<{ kind: "evolve"; total: number; step: EvolutionStep; point: GenerationPoint }>;
+
 export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult;
-export type LabResponse = Readonly<{ ok: true; result: LabResult }> | Readonly<{ ok: false; error: string }>;
+export type LabResponse =
+  | Readonly<{ ok: true; result: LabResult }>
+  | Readonly<{ ok: true; progress: LabProgress }>
+  | Readonly<{ ok: false; error: string }>;
 
 /** Known value of Kuhn poker for the first player under equilibrium play. */
 export const KUHN_GAME_VALUE = -1 / 18;
@@ -244,7 +253,7 @@ export function runKuhnLab(request: KuhnRequest): KuhnLabResult {
   };
 }
 
-export function runEvolveLab(request: EvolveRequest): EvolveLabResult {
+export function runEvolveLab(request: EvolveRequest, onProgress?: (progress: LabProgress) => void): EvolveLabResult {
   requireInteger("generations", request.generations, LAB_LIMITS.evolveGenerations);
   requireInteger("survivors per generation", request.eliteCount, LAB_LIMITS.evolveEliteCount);
   requireInteger("children per survivor", request.childrenPerParent, LAB_LIMITS.evolveChildrenPerParent);
@@ -254,15 +263,22 @@ export function runEvolveLab(request: EvolveRequest): EvolveLabResult {
     throw new Error(`mutation rate must be from ${min} to ${max}`);
   }
   requireSeed(request.seed);
+  const trend: GenerationPoint[] = [];
   const evolution = runEvolution(EVOLUTION_SEED_POPULATION, {
     generations: request.generations,
     eliteCount: request.eliteCount,
     childrenPerParent: request.childrenPerParent,
     dealsPerMatchup: request.dealsPerMatchup,
     mutationRate: request.mutationRate,
-    seed: request.seed
+    seed: request.seed,
+    // Only watches: measuring the best bot of each generation never changes who is bred or picked.
+    onStep: (step) => {
+      const point = measureLeader(step, request.seed);
+      trend.push(point);
+      onProgress?.({ kind: "evolve", total: request.generations, step, point });
+    }
   });
-  return { kind: "evolve", request, evolution, champion: pickChampion(evolution) };
+  return { kind: "evolve", request, evolution, champion: pickChampion(evolution), trend };
 }
 
 /** The champion is the final-population bot with the most net chips on the held-out deals. */
@@ -278,12 +294,12 @@ export function pickChampion(evolution: EvolutionResult): EvolvedGenome {
   return best;
 }
 
-export function runLab(request: LabRequest): LabResult {
+export function runLab(request: LabRequest, onProgress?: (progress: LabProgress) => void): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);
     case "gauntlet": return runGauntletLab(request);
     case "arena": return runArenaLab(request);
     case "kuhn": return runKuhnLab(request);
-    case "evolve": return runEvolveLab(request);
+    case "evolve": return runEvolveLab(request, onProgress);
   }
 }

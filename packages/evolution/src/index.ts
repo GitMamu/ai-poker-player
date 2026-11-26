@@ -138,6 +138,11 @@ export function runEvolution(
     seed: number;
     mutationRate?: number;
     heldOutDealsPerMatchup?: number;
+    /**
+     * Called with each generation as soon as it is finished, in order, so a caller can show progress.
+     * It only watches: it cannot change the run, and the result is the same with or without it.
+     */
+    onStep?: (step: EvolutionStep) => void;
   }>
 ): EvolutionResult {
   if (initialPopulation.length < 2) throw new Error("Evolution needs at least two individuals");
@@ -194,7 +199,9 @@ export function runEvolution(
       options.seed + HELD_OUT_SEED_OFFSET + generation,
       heldOutDealsPerMatchup
     );
-    steps.push({ generation, population: evaluatedPopulation, tournament, heldOutTournament, selectedParents, nextGeneration });
+    const step: EvolutionStep = { generation, population: evaluatedPopulation, tournament, heldOutTournament, selectedParents, nextGeneration };
+    steps.push(step);
+    options.onStep?.(step);
   }
   return { seed: options.seed, steps, finalPopulation: population };
 }

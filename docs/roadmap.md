@@ -148,7 +148,7 @@ and explanation package.
 | 1.8 | **Bot builder** (done) | Three sliders (tightness, aggression, bluff rate) build a bot you can test against all six built-in bots, save, edit, play against, and compare with others. | Evolve genome parameters |
 | 1.9 | **Tutorial hands** (done) | Four guided hands (the buttons, hand rankings, pot odds, bluffing), each a fixed seed against a fixed bot, with live numbers, move-by-move judgment from the coach's rules, and progress saved in the browser. | Seeded hands, helper, coach (1.4) |
 | 1.10 | **Bot-vs-bot arena** (done) | Pick two to twelve bots and every one plays every other on the same deals; a table ranks them and lists every matchup. CFR cannot join: it plays Kuhn poker, not Hold'em, so the page points to the Learn tab for it. | Bots tab, lab worker, Learn tab |
-| 1.11 | **Live evolution page** | Shows generations, the champion's win rate, and strategy changes as a run progresses. | Evolve tab, lab worker |
+| 1.11 | **Live evolution page** (done) | Each generation appears as it finishes, with a progress bar. A table gives the best bot's win rate and chips per deal (with a 95% range) against five fixed built-in bots on the same fresh deals, so generations can be compared, and how its strategy moved since the last generation. | Evolve tab, lab worker, evolution package |
 
 **Rules for this phase**
 

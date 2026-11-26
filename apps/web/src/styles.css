@@ -369,6 +369,13 @@ button.next-hand { --btn: var(--card-red); --btn-ink: var(--yellow); }
 .decision-list li > button:only-child { width: 100%; text-align: left; }
 .share-text { margin: 8px 0 !important; }
 .share-text code { font-family: var(--font-term); font-size: .95rem; color: var(--green); word-break: break-word; }
+/* A narrow panel: headers may wrap, a change sits under its value, and the best bot's name has a row of its own. */
+.evolve-live th, .evolve-live td { padding-left: 3px; padding-right: 3px; }
+.evolve-live th { white-space: normal; vertical-align: bottom; }
+.evolve-live td small { display: block; font-size: .8em; color: var(--muted); }
+.evolve-live tbody tr:first-child td { border-bottom: 0; padding-bottom: 0; }
+.evolve-live tr.best td { padding-top: 0; font-size: .85em; color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
+.evolve-live .bar { margin: 8px 0; }
 .arena-pick { border: 0; margin: 8px 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
 .arena-pick legend { grid-column: 1 / -1; padding: 0; margin-bottom: 4px; font-family: var(--font-pixel); font-size: .5rem; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); }
 .lesson-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }

@@ -137,6 +137,17 @@ const en = {
   backToLive: "Back to the live hand",
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  evolveLive: {
+    title: "How the breeding is going",
+    intro: (opponents: string, deals: number) => `After each generation, its best bot plays ${opponents}, ${deals} deals against each, on the same fresh deals every time. Those deals were never used to breed or to pick anyone, so the generations can be compared.`,
+    progress: (done: number, total: number) => `${done} of ${total} generations finished`,
+    colGeneration: "Gen.", colBest: "Best bot", colWinRate: "Win rate", colChips: "Chips per deal", colCall: "Calls from", colRaise: "Raises from", colBluff: "Bluffs",
+    counts: (won: number, lost: number, level: number) => `${won} deals won, ${lost} lost, ${level} level`,
+    noDecided: "–",
+    note: "The win rate counts only the deals that were not level; all three counts are under each row. The ± value after the chips is the 95% range: if the ranges of two generations overlap, the difference may be luck. Breeding picks bots that beat each other, so a bot can get better against its own family without getting better against the built-in bots.",
+    noteBest: "A generation's best bot is picked by how it did against the bots of its own generation. The champion is picked from the last generation on separate fresh deals, so it can be a different bot from the last row.",
+    rangeLabel: (range: string) => `±${range}`
+  },
   arena: {
     title: "Bot arena",
     intro: "Pick bots and let every one play every other, on the same deals. The table ranks them by chips won per deal.",
@@ -440,6 +451,17 @@ const de: Dict = {
   backToLive: "Zurück zur laufenden Hand",
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  evolveLive: {
+    title: "So läuft die Zucht",
+    intro: (opponents, deals) => `Nach jeder Generation spielt ihr bester Bot gegen ${opponents}, je ${deals} Austeilungen, jedes Mal auf denselben neuen Austeilungen. Diese Austeilungen wurden nie zum Züchten oder Auswählen benutzt, darum lassen sich die Generationen vergleichen.`,
+    progress: (done, total) => `${done} von ${total} Generationen fertig`,
+    colGeneration: "Gen.", colBest: "Bester Bot", colWinRate: "Siegquote", colChips: "Chips pro Austeilung", colCall: "Geht mit ab", colRaise: "Erhöht ab", colBluff: "Blufft",
+    counts: (won, lost, level) => `${won} Austeilungen gewonnen, ${lost} verloren, ${level} unentschieden`,
+    noDecided: "–",
+    note: "Die Siegquote zählt nur Austeilungen, die nicht unentschieden waren; alle drei Zahlen stehen unter jeder Zeile. Die Angabe nach den Chips ist der 95%-Bereich: Überlappen sich die Bereiche zweier Generationen, kann der Unterschied Zufall sein. Die Zucht wählt Bots, die sich gegenseitig schlagen; ein Bot kann sich also gegen seine eigene Familie verbessern, ohne gegen die eingebauten Bots besser zu werden.",
+    noteBest: "Der beste Bot einer Generation wird danach gewählt, wie er gegen die Bots seiner eigenen Generation abgeschnitten hat. Der Champion wird aus der letzten Generation auf getrennten, neuen Austeilungen gewählt, darum kann er ein anderer Bot sein als in der letzten Zeile.",
+    rangeLabel: (range) => `±${range}`
+  },
   arena: {
     title: "Bot-Arena",
     intro: "Wähle Bots und lass jeden gegen jeden spielen, auf denselben Austeilungen. Die Tabelle reiht sie nach gewonnenen Chips pro Austeilung.",
@@ -741,6 +763,17 @@ const fr: Dict = {
   backToLive: "Retour à la main en cours",
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  evolveLive: {
+    title: "Où en est l'élevage",
+    intro: (opponents, deals) => `Après chaque génération, son meilleur bot joue contre ${opponents}, ${deals} donnes contre chacun, toujours sur les mêmes donnes neuves. Ces donnes n'ont jamais servi à élever ni à choisir quelqu'un, donc les générations sont comparables.`,
+    progress: (done, total) => `${done} générations sur ${total} terminées`,
+    colGeneration: "Gén.", colBest: "Meilleur bot", colWinRate: "Taux de victoire", colChips: "Jetons par donne", colCall: "Suit dès", colRaise: "Relance dès", colBluff: "Bluffe",
+    counts: (won, lost, level) => `${won} donnes gagnées, ${lost} perdues, ${level} nulles`,
+    noDecided: "–",
+    note: "Le taux de victoire ne compte que les donnes qui n'étaient pas nulles ; les trois chiffres sont sous chaque ligne. La valeur après les jetons est la plage à 95 % : si les plages de deux générations se recouvrent, la différence peut être due au hasard. L'élevage choisit des bots qui se battent entre eux ; un bot peut donc progresser contre sa propre famille sans progresser contre les bots intégrés.",
+    noteBest: "Le meilleur bot d'une génération est choisi selon ses résultats contre les bots de sa propre génération. Le champion est choisi dans la dernière génération sur des donnes neuves et séparées, donc ce peut être un autre bot que celui de la dernière ligne.",
+    rangeLabel: (range) => `±${range}`
+  },
   arena: {
     title: "Arène des bots",
     intro: "Choisis des bots et laisse chacun jouer contre tous les autres, sur les mêmes donnes. Le tableau les classe par jetons gagnés par donne.",
@@ -1043,6 +1076,17 @@ const it: Dict = {
   backToLive: "Torna alla mano in corso",
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  evolveLive: {
+    title: "Come procede la selezione",
+    intro: (opponents, deals) => `Dopo ogni generazione, il suo bot migliore gioca contro ${opponents}, ${deals} distribuzioni contro ciascuno, ogni volta sulle stesse distribuzioni nuove. Quelle distribuzioni non sono mai servite per allevare o scegliere nessuno, quindi le generazioni sono confrontabili.`,
+    progress: (done, total) => `${done} generazioni su ${total} completate`,
+    colGeneration: "Gen.", colBest: "Bot migliore", colWinRate: "Tasso di vittoria", colChips: "Fiches per distribuzione", colCall: "Vede da", colRaise: "Rilancia da", colBluff: "Bluffa",
+    counts: (won, lost, level) => `${won} distribuzioni vinte, ${lost} perse, ${level} pari`,
+    noDecided: "–",
+    note: "Il tasso di vittoria conta solo le distribuzioni non pari; tutti e tre i conteggi sono sotto ogni riga. Il valore dopo le fiches è l'intervallo al 95%: se gli intervalli di due generazioni si sovrappongono, la differenza può essere fortuna. La selezione sceglie bot che si battono tra loro; un bot può quindi migliorare contro la propria famiglia senza migliorare contro i bot integrati.",
+    noteBest: "Il bot migliore di una generazione è scelto in base ai risultati contro i bot della sua stessa generazione. Il campione è scelto dall'ultima generazione su distribuzioni nuove e separate, quindi può essere un bot diverso da quello dell'ultima riga.",
+    rangeLabel: (range) => `±${range}`
+  },
   arena: {
     title: "Arena dei bot",
     intro: "Scegli i bot e lascia che ognuno giochi contro tutti gli altri, sulle stesse distribuzioni. La tabella li ordina per fiches vinte per distribuzione.",

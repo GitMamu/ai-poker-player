@@ -272,6 +272,38 @@ genome is stored in `apps/web/src/bots.ts`; `npm run champion:verify` re-runs th
 (about 20 seconds) and checks that the stored genome matches. The levels rank bots against each other in heads-up
 play, not against human players, and a lower level can still beat a stronger one in a short session.
 
+## Live breeding
+
+The Evolve tab shows a breeding run while it is going. The worker sends each generation back as soon as it is
+finished (the evolution package takes an optional `onStep` function that is called once per generation, in order;
+it only watches, so a run gives the same result with or without it), and the page adds it at once: a bar and
+"N of M generations finished", a table row, and the generation's card. The final result carries the same table, so
+it stays when the run is done. Cancelling forgets all of it.
+
+Inside a run the bots only play each other, and who they play changes every generation, so those results cannot
+show whether breeding works. So after each generation its **best bot** (the first of its survivors, which the
+selection sorts best first) also plays five built-in bots (Random, Caller, Careful, Aggressive, Calculator), 200
+deals against each, on the same fresh deals every generation. Those deals start 2,000,000 after the run's seed, clear
+of the breeding deals and of the deals used to pick the champion (a test checks this for the largest run the page
+allows). Using the same deals each time means a change from one generation to the next comes from the bot, not
+from luckier cards. Measuring never changes the run: the built-in Champion's own run is still reproduced exactly
+by `npm run champion:verify`.
+
+The table gives, for each generation:
+
+- **Win rate:** the share of the deals that were not level which the best bot won. Level deals are common (about a
+  third), so they are left out; hover the number for the three counts.
+- **Chips per deal**, with a 95% range after it (±). Over 1,000 deals the range is a fraction of a chip to a chip
+  or so: when the ranges of two generations overlap, the difference may be luck.
+- **Calls from, Raises from, Bluffs:** the best bot's settings, and under each the change since the previous
+  generation's best bot (nothing is shown when the change rounds to zero, so a bot that stays the best shows no
+  changes). The change is worked out from the same rounded numbers the page shows.
+- Under each row, which bot is the best bot.
+
+Read it with care: breeding picks bots that beat each other, so a bot can get better against its own family
+without getting better against the built-in bots, and a short run often shows no clear improvement. The page says
+so. Generations are numbered from 0, like the generation cards below the table.
+
 ## Evaluation limitations
 
 Each mirrored deal is played twice with the agents swapping seats. Matchup wins,

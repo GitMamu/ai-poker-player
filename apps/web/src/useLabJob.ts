@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LabRequest, LabResponse, LabResult } from "./lab.js";
+import type { LabProgress, LabRequest, LabResponse, LabResult } from "./lab.js";
 
 export type LabJobState =
   | Readonly<{ status: "idle" }>
-  | Readonly<{ status: "running" }>
+  /** `progress` holds what a long run has reported so far, oldest first; most runs report nothing. */
+  | Readonly<{ status: "running"; progress: readonly LabProgress[] }>
   | Readonly<{ status: "done"; result: LabResult }>
   | Readonly<{ status: "error"; message: string }>;
 
@@ -32,10 +33,15 @@ export function useLabJob() {
       return;
     }
     workerRef.current = worker;
-    setState({ status: "running" });
+    setState({ status: "running", progress: [] });
     worker.onmessage = (message: MessageEvent<LabResponse>) => {
       if (workerRef.current !== worker) return;
       const response = message.data;
+      if (response.ok && "progress" in response) {
+        // The run is still going: keep what it reported, and keep the worker.
+        setState((current) => (current.status === "running" ? { status: "running", progress: [...current.progress, response.progress] } : current));
+        return;
+      }
       setState(response.ok ? { status: "done", result: response.result } : { status: "error", message: response.error });
       stop();
     };
