@@ -146,7 +146,7 @@ and explanation package.
 | 1.6 | **Daily challenge** (done) | One fixed hand a day, the same cards for everyone, against an opponent that cycles through the six levels. Your first try counts; you copy your score to share. No server: the seed comes from the UTC date. | Deterministic engine, seed derivation |
 | 1.7 | **Share a hand** (done) | A link that replays one hand: the seed, seat count and moves are encoded in the URL after `#`, so no server is involved, and the engine checks every move when the link is opened. | Serializable replays |
 | 1.8 | **Bot builder** (done) | Three sliders (tightness, aggression, bluff rate) build a bot you can test against all six built-in bots, save, edit, play against, and compare with others. | Evolve genome parameters |
-| 1.9 | **Tutorial hands** | Guided hands for beginners. | Seeded hands, helper, coach (1.4) |
+| 1.9 | **Tutorial hands** (done) | Four guided hands (the buttons, hand rankings, pot odds, bluffing), each a fixed seed against a fixed bot, with live numbers, move-by-move judgment from the coach's rules, and progress saved in the browser. | Seeded hands, helper, coach (1.4) |
 | 1.10 | **Bot-vs-bot arena** | Pit the evolved champion against older bots or against CFR. | Bots tab, lab worker, Learn tab |
 | 1.11 | **Live evolution page** | Shows generations, the champion's win rate, and strategy changes as a run progresses. | Evolve tab, lab worker |
 

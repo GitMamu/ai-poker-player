@@ -34,6 +34,11 @@ import { CoachPanel } from "./CoachPanel.js";
 import { DAILY_KEY, DAILY_SEATS, addDailyResult, clearDaily, dailyChallenge, dateKey, loadDaily, mergeDailyResults, saveDaily, type DailyChallenge, type DailyResult } from "./daily.js";
 import { DailySection } from "./DailySection.js";
 import { SharePanel } from "./SharePanel.js";
+import { coachDecision, type CoachedDecision } from "./coach.js";
+import { TutorialSection } from "./TutorialSection.js";
+import {
+  LESSONS, LESSON_KEY, LESSON_SEATS, findLesson, lessonFacts, loadProgress, markLessonDone, mergeProgress, saveProgress, type Lesson, type LessonProgress
+} from "./tutorial.js";
 import type { BotSettings } from "./builder.js";
 import {
   CUSTOM_KEY, addCustomBot, counterAbove, customBotInfo, deleteCustomBot, isCustomId, loadCustomBots, mergeCustomBots, saveCustomBots, updateCustomBot,
@@ -121,12 +126,18 @@ export function App() {
   const [dailyRun, setDailyRun] = useState<DailyChallenge | null>(null);
   const [dailyVoid, setDailyVoid] = useState(false);
   const dailyRecordedFor = useRef<readonly GameEvent[] | null>(null);
+  // The guided hands: the lesson being played, which ones you have finished, and your last move judged.
+  const [tutorialRun, setTutorialRun] = useState<Lesson | null>(null);
+  const [lessonProgress, setLessonProgress] = useState<LessonProgress>(loadProgress);
+  const lessonRef = useRef<LessonProgress>(lessonProgress);
+  const [lessonFeedback, setLessonFeedback] = useState<CoachedDecision | "unjudged" | null>(null);
+  const lessonRecordedFor = useRef<readonly GameEvent[] | null>(null);
   // False once the cards were revealed during a daily hand, which voids the try.
   const dailyClean = useRef(true);
   // Your opponent, seats and computer setting from before a daily hand, to go back to afterwards.
   const dailyBackup = useRef<Readonly<{
     before: Readonly<{ opponentId: string; botEnabled: boolean; seatCount: number }>;
-    during: Readonly<{ opponentId: string }>;
+    during: Readonly<{ opponentId: string; seatCount: number }>;
   }> | null>(null);
   useEffect(() => {
     // A new day starts at 00:00 UTC, also for a page that has been left open.
@@ -177,34 +188,40 @@ export function App() {
     workerRef.current?.terminate();
     workerRef.current = null;
   }, []);
-  const reset = (nextSeed: number, requestedSeatCount?: number, daily?: DailyChallenge) => {
-    // A daily hand is always against the opponent of the day, with the computer on, heads-up. It borrows
-    // your settings: the next hand that is not a daily one goes back to what you had, unless you changed
+  const reset = (nextSeed: number, requestedSeatCount?: number, daily?: DailyChallenge, lesson?: Lesson) => {
+    // A daily hand or a lesson is always against its own opponent, with the computer on, heads-up. It borrows
+    // your settings: the next hand that is not one of those goes back to what you had, unless you changed
     // them in the meantime.
-    const backup = dailyBackup.current;
-    const untouched = backup !== null && opponent.id === backup.during.opponentId && botEnabled && seatCount === DAILY_SEATS;
-    // Only a new deal goes back to your settings; restarting the same hand keeps them as they are.
+    // Only a new deal goes back to your settings; restarting the same hand keeps them as they are, and
+    // restarting a lesson hand restarts the lesson (it must not turn into a hand that gets saved).
     const newDeal = nextSeed !== seed;
-    const restore = !daily && untouched && newDeal ? backup.before : null;
-    dailyBackup.current = daily
-      ? { before: untouched ? backup.before : { opponentId, botEnabled, seatCount }, during: { opponentId: daily.opponentId } }
-      : newDeal ? null : backup;
+    const activeLesson = lesson ?? (!daily && tutorialRun && !newDeal && requestedSeatCount === undefined ? tutorialRun : undefined);
+    const borrowed = daily ?? activeLesson;
+    const backup = dailyBackup.current;
+    const untouched = backup !== null && opponent.id === backup.during.opponentId && botEnabled && seatCount === backup.during.seatCount;
+    const restore = !borrowed && untouched && newDeal ? backup.before : null;
     const nextSeatCount = requestedSeatCount ?? restore?.seatCount ?? seatCount;
+    dailyBackup.current = borrowed
+      ? { before: untouched ? backup.before : { opponentId, botEnabled, seatCount }, during: { opponentId: borrowed.opponentId, seatCount: nextSeatCount } }
+      : newDeal ? null : backup;
+    // A lesson hand is not saved with your hands, so it cannot skew your stats, your profile or the coach.
     handMeta.current = {
-      opponentId: daily?.opponentId ?? restore?.opponentId ?? opponent.id,
-      eligible: daily ? true : restore ? restore.botEnabled : botEnabled
+      opponentId: borrowed?.opponentId ?? restore?.opponentId ?? opponent.id,
+      eligible: daily ? true : activeLesson ? false : restore ? restore.botEnabled : botEnabled
     };
-    if (daily) {
-      setOpponentId(daily.opponentId);
+    if (borrowed) {
+      setOpponentId(borrowed.opponentId);
       setBotEnabled(true);
     } else if (restore) {
       setOpponentId(restore.opponentId);
       setBotEnabled(restore.botEnabled);
     }
     dailyClean.current = true;
+    setTutorialRun(activeLesson ?? null);
+    setLessonFeedback(null);
     setDailyRun(daily ?? null);
     setDailyVoid(false);
-    const dealtAgainst = daily?.opponentId ?? restore?.opponentId ?? opponent.id;
+    const dealtAgainst = borrowed?.opponentId ?? restore?.opponentId ?? opponent.id;
     const dealt = bots.find((bot) => bot.id === dealtAgainst) ?? opponent;
     agentAtDeal.current = { id: dealt.id, agent: dealt.agent };
     setLastArchivedId(null);
@@ -226,6 +243,16 @@ export function App() {
   };
   /** Deals a fresh hand from a new random seed; the seed is shown, so the hand stays reproducible. */
   const newHand = () => reset(randomSeed());
+  /** Deals a lesson's fixed hand against its own opponent, heads-up. */
+  const startLesson = (id: string) => {
+    const lesson = findLesson(id);
+    if (lesson) reset(lesson.seed, LESSON_SEATS, undefined, lesson);
+  };
+  const nextLesson = () => {
+    const at = LESSONS.findIndex((lesson) => lesson.id === tutorialRun?.id);
+    const following = LESSONS[at + 1];
+    if (following) startLesson(following.id);
+  };
   /** Deals today's fixed hand against today's opponent. Only your first finished try of the day counts. */
   const startDaily = () => {
     // Read the date again: the card may be from before midnight UTC if the page has been idle.
@@ -286,6 +313,8 @@ export function App() {
       handMeta.current = { ...handMeta.current, eligible: false };
       setDailyRun(null);
       setDailyVoid(false);
+      setTutorialRun(null);
+      setLessonFeedback(null);
       setLastArchivedId(null);
       stopBenchmark();
       setSeed(started.payload.seed);
@@ -308,6 +337,16 @@ export function App() {
   };
   const choose = (action: Action) => {
     setReplayMode(false);
+    // In a lesson, your move is judged the moment you make it, with the numbers on the screen.
+    const facts = tutorialRun ? lessonFacts(game) : null;
+    if (facts && !lessonOdds) setLessonFeedback("unjudged");
+    if (facts && lessonOdds) {
+      setLessonFeedback(coachDecision({
+        eventIndex: history.length, playerIndex: 0, playerId: game.players[0]!.id, actor: "human", street: game.street, action,
+        pot: facts.pot, toCall: facts.toCall, facingBet: facts.facingBet, potOddsNeeded: facts.needed,
+        holeCards: facts.hole, board: facts.board, opponents: facts.opponents
+      }, Math.min(1, lessonOdds.win + lessonOdds.tie)));
+    }
     if (explanationsEnabled) {
       setLatestExplanation(explainDecision({
         playerId: game.players[game.currentPlayer].id,
@@ -411,6 +450,11 @@ export function App() {
   // Another open tab saved or deleted hands or daily results: pick up what is stored now.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === LESSON_KEY) {
+        const next = loadProgress();
+        lessonRef.current = next;
+        setLessonProgress(next);
+      }
       if (event.key === null || event.key === DAILY_KEY) {
         const next = loadDaily();
         dailyRef.current = next;
@@ -432,6 +476,19 @@ export function App() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+  // A lesson counts as done when you play its hand to the end against its own opponent.
+  useEffect(() => {
+    if (replayMode || !settlement || history[history.length - 1]?.type !== "settled") return;
+    if (lessonRecordedFor.current === history) return;
+    lessonRecordedFor.current = history;
+    const startedSeed = (history[0]?.payload as { seed?: number } | undefined)?.seed;
+    // The lesson's own hand, against its own opponent, and played out: folding it away is not finishing it.
+    if (!tutorialRun || startedSeed !== tutorialRun.seed || !botEnabled || opponent.id !== tutorialRun.opponentId || game.players[0]?.folded) return;
+    const next = markLessonDone(mergeProgress(loadProgress(), lessonRef.current), tutorialRun.id, Date.now());
+    lessonRef.current = next;
+    setLessonProgress(next);
+    if (!saveProgress(next)) setStorageBlocked(true);
+  }, [botEnabled, game, history, opponent.id, replayMode, settlement, tutorialRun]);
   // The first finished try of the day counts, if the whole hand was played against the opponent of the day.
   useEffect(() => {
     if (replayMode || !settlement || history[history.length - 1]?.type !== "settled") return;
@@ -651,6 +708,10 @@ export function App() {
     ? { kind: "seats" as const, input: { players: shownGame.players.map(({ holeCards, folded }) => ({ holeCards, folded })), board: shownGame.board, seed: sourceSeed } }
     : null);
   const yourTurn = game.street !== "showdown" && (!botEnabled || game.currentPlayer === 0);
+  const lessonFactsNow = tutorialRun && !settlement && !viewingReplay ? lessonFacts(game) : null;
+  const lessonOdds = useOdds(lessonFactsNow
+    ? { kind: "helper" as const, input: { hole: lessonFactsNow.hole, board: lessonFactsNow.board, opponents: lessonFactsNow.opponents, seed } }
+    : null);
   const seatLabel = (index: number) => `S${index} ${botEnabled ? (index === 0 ? t.you : opponentLabel) : `${t.seat} ${index}`}`;
 
   return (
@@ -735,7 +796,12 @@ export function App() {
                   <button type="button" className="secondary" onClick={() => { setSharedError(null); clearShareHash(); }}>{t.share.dismiss}</button>
                 </section>
               )}
-              {coachMode && settlement && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode} />}
+              {coachMode && settlement && !tutorialRun && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode} />}
+              <TutorialSection progress={lessonProgress} run={tutorialRun} facts={lessonFactsNow}
+                equity={lessonOdds ? Math.min(1, lessonOdds.win + lessonOdds.tie) : null}
+                decisions={history.filter((entry) => entry.type === "action" && (entry.payload as { actor?: string }).actor !== "bot").length}
+                feedback={lessonFeedback} net={tutorialRun && settlement ? (settlement.payouts[0] ?? 0) - game.players[0]!.committed : null}
+                onStart={startLesson} onNext={nextLesson} onLeave={newHand} />
               <DailySection challenge={challenge} results={dailyResults} running={dailyRun !== null && !settlement} voided={dailyVoid}
                 onPlay={startDaily} onClear={clearDailyResults} />
               <section className="panel-section">

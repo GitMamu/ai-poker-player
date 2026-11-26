@@ -1524,6 +1524,278 @@ describe("bot builder", () => {
   });
 });
 
+describe("tutorial lessons", () => {
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  const box = () => container.querySelector<HTMLElement>("section.tutorial")!;
+  const stored = () => JSON.parse(store.get("ai-poker-lessons") ?? '{"done":{}}').done as Record<string, number>;
+  const field = (label: string) => [...panel("play").querySelectorAll("label.field")].find((entry) => entry.querySelector("span")?.textContent === label)!.querySelector("select")!;
+  const seedBox = () => { openTab("Tech"); const value = container.querySelector<HTMLInputElement>("#seed-input")!.value; openTab("Game"); return value; };
+  /** Answers the lesson box's request for your chance to win, as the odds worker would. */
+  const answer = (equity: number, tie = 0) => {
+    const worker = [...MockWorker.all].reverse().find((candidate) => candidate.postMessage.mock.calls.some(([call]) => call.kind === "helper"))!;
+    const request = worker.postMessage.mock.calls.filter(([call]) => call.kind === "helper").at(-1)![0];
+    act(() => worker.onmessage?.({ data: { id: request.id, kind: "helper", result: { current: "pair", byRiver: {}, win: equity, tie, iterations: 3000 } } } as MessageEvent));
+    return request;
+  };
+  /** Calls or checks until the hand is over. */
+  const finish = () => {
+    for (let turn = 0; turn < 30; turn += 1) {
+      const press = [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")].find((entry) => /^(call|check)/.test(entry.textContent!) && !entry.disabled);
+      if (!press) return;
+      act(() => press.click());
+    }
+  };
+  beforeEach(() => {
+    MockWorker.all = [];
+    vi.stubGlobal("Worker", MockWorker);
+  });
+
+  it("lists the four lessons, none done yet", () => {
+    expect(box().textContent).toContain("Learn to play");
+    expect(box().textContent).toContain("Four short guided hands, one idea each.");
+    const rows = [...box().querySelectorAll(".lesson-list li")].map((row) => row.textContent);
+    expect(rows).toEqual([
+      "1. The four buttonsStart", "2. What beats whatStart", "3. Pot odds: when a call paysStart", "4. BluffingStart"
+    ]);
+  });
+
+  it("deals the lesson's fixed hand against its own opponent, heads-up, and says what to look at", () => {
+    act(() => button("Start", box()).click());
+    expect(box().textContent).toContain("Lesson 1 of 4: The four buttons");
+    expect(box().textContent).toContain("Play the hand to the end.");
+    expect(seedBox()).toBe("7");
+    expect(field("Opponent").value).toBe("check-call");
+    expect(field("Players").value).toBe("2");
+    expect(box().textContent).toContain("Pick any button.");
+    expect(box().textContent).toMatch(/Your hand: (High card|Pair)\./);
+    expect(box().textContent).toContain("There are no shared cards yet.");
+  });
+
+  it("explains the buttons you may press, and the pot odds of the decision in front of you", () => {
+    act(() => button("Start", box()).click());
+    expect(box().textContent).toContain("Fold: give up the hand and lose what you put in.");
+    expect(box().textContent).toContain("Call: match the bet to stay in.");
+    expect(box().textContent).toContain("Raise: bet more, so the others must pay more or give up.");
+    expect(box().textContent).not.toContain("Check: pass without betting");
+    expect(box().textContent).toContain("To call 1 into a pot of 3 you need to win 25% of the time.");
+    expect(box().textContent).toContain("Counting …");
+    answer(0.62);
+    expect(box().textContent).toContain("Your chance to win is about 62% against one random hand.");
+    expect(box().textContent).toContain("Your chance is higher: calling pays off in the long run.");
+  });
+
+  it("judges your move the moment you make it, from the numbers on the screen", () => {
+    const rows = [...box().querySelectorAll(".lesson-list li")];
+    act(() => button("Start", rows[2] as HTMLElement).click());
+    expect(box().textContent).toContain("Call the blind to stay in, and see what the opponent does.");
+    answer(0.5);
+    act(() => button("call 1").click());
+    expect(box().textContent).toContain("Your last move");
+    expect(box().textContent).toContain("Good call. You win about 50% and the call needed 25%.");
+    // The Aggressive bot raised: now you face a real bet.
+    expect(box().textContent).toContain("To call 2 into a pot of 6 you need to win 25% of the time.");
+    expect(box().textContent).not.toContain("Call the blind to stay in");
+    answer(0.84);
+    expect(box().textContent).toContain("Your chance to win is about 84% against one random hand.");
+    expect(box().textContent).toContain("Your chance is higher: calling pays off in the long run.");
+    // Folding that hand is the mistake the lesson is about.
+    act(() => button("fold").click());
+    expect(box().textContent).toContain("Mistake. You folded with about 84% to win, but the call only needed 25%.");
+  });
+
+  it("marks a lesson done when you play its hand to the end, and shows what to remember", () => {
+    const rows = [...box().querySelectorAll(".lesson-list li")];
+    act(() => button("Start", rows[1] as HTMLElement).click());
+    finish();
+    expect(box().textContent).toMatch(/You (won|lost) \d+ chips\./);
+    expect(box().textContent).toContain("What to remember");
+    expect(box().textContent).toContain("From weakest to strongest: high card, pair, two pair");
+    expect(Object.keys(stored())).toEqual(["rankings"]);
+    expect(JSON.parse(store.get("ai-poker-lessons")!).version).toBe(1);
+    act(() => button("Leave the lesson", box()).click());
+    expect(box().querySelectorAll(".lesson-list li")[1]!.textContent).toBe("2. What beats what ✓ DonePlay again");
+  });
+
+  it("lets a bluff win the pot: you raise with weak cards and the Careful bot folds", () => {
+    const rows = [...box().querySelectorAll(".lesson-list li")];
+    act(() => button("Start", rows[3] as HTMLElement).click());
+    expect(box().textContent).toContain("Press Raise. With cards this weak it is a bluff.");
+    act(() => [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")].find((entry) => entry.textContent!.startsWith("raise"))!.click());
+    expect(container.textContent).toContain("Hand complete");
+    expect(box().textContent).toContain("You won 2 chips.");
+    expect(box().textContent).toContain("A raise can win the pot without the better hand");
+    expect(stored()).toHaveProperty("bluff");
+  });
+
+  it("ends the lesson if you import a hand, so a hand you did not play for it cannot count", () => {
+    act(() => button("Start", [...box().querySelectorAll(".lesson-list li")][3] as HTMLElement).click());
+    expect(box().textContent).toContain("Lesson 4 of 4");
+    openTab("Tech");
+    const textbox = panel("dev").querySelector<HTMLTextAreaElement>("textarea")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(textbox, serializeEvents([event("hand-started", { seed: 5, seatCount: 2 })]));
+      textbox.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => button("Load", panel("dev")).click());
+    openTab("Game");
+    expect(box().textContent).not.toContain("Lesson 4 of 4");
+    expect(box().querySelectorAll(".lesson-list li")).toHaveLength(4);
+    act(() => button("fold").click());
+    finish();
+    expect(store.has("ai-poker-lessons")).toBe(false);
+  });
+
+  it("keeps a lesson a lesson when you reset the hand: still not saved, still borrowing your settings", () => {
+    const setPlayers = (count: string) => act(() => {
+      const select = field("Players");
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, count);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    act(() => button("Hard", panel("play")).click());
+    setPlayers("4");
+    act(() => button("Start", [...box().querySelectorAll(".lesson-list li")][3] as HTMLElement).click());
+    act(() => button("Reset hand").click());
+    expect(box().textContent).toContain("Lesson 4 of 4");
+    expect(seedBox()).toBe("72");
+    expect(field("Opponent").value).toBe("conservative");
+    expect(field("Players").value).toBe("2");
+    act(() => [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")].find((entry) => entry.textContent!.startsWith("raise"))!.click());
+    expect(box().textContent).toContain("You won 2 chips.");
+    expect(store.has("ai-poker-hands")).toBe(false);
+    expect(stored()).toHaveProperty("bluff");
+    act(() => button("Leave the lesson", box()).click());
+    expect(field("Players").value).toBe("4");
+    expect(field("Opponent").value).toBe("aggressive");
+  });
+
+  it("does not count a lesson you folded away, but still tells you what to remember", () => {
+    act(() => button("Start", [...box().querySelectorAll(".lesson-list li")][1] as HTMLElement).click());
+    act(() => button("fold").click());
+    expect(box().textContent).toMatch(/You lost \d+ chips?\./);
+    expect(box().textContent).toContain("What to remember");
+    expect(store.has("ai-poker-lessons")).toBe(false);
+    act(() => button("Leave the lesson", box()).click());
+    expect(box().textContent).not.toContain("✓ Done");
+  });
+
+  it("says so when you move before your chance to win has been counted", () => {
+    act(() => button("Start", [...box().querySelectorAll(".lesson-list li")][2] as HTMLElement).click());
+    act(() => button("call 1").click());
+    expect(box().textContent).toContain("Your last move");
+    expect(box().textContent).toContain("This move was not judged: your chance to win was still being counted.");
+  });
+
+  it("does not trip over a chance that adds up to a hair over 100%", () => {
+    act(() => button("Start", [...box().querySelectorAll(".lesson-list li")][2] as HTMLElement).click());
+    // 0.6000000000000001 + 0.4000000000000001 is a little more than 1 in floating point.
+    expect(0.6000000000000001 + 0.4000000000000001).toBeGreaterThan(1);
+    answer(0.6000000000000001, 0.4000000000000001);
+    expect(box().textContent).toContain("Your chance to win is about 100% against one random hand.");
+    act(() => button("call 1").click());
+    expect(box().textContent).toContain("Good call. You win about 100% and the call needed 25%.");
+    expect(container.querySelector(".street, .seat-0")).not.toBeNull();
+    expect(button("call 2")).toBeTruthy();
+  });
+
+  it("goes on to the next lesson, and has none after the last", () => {
+    act(() => button("Start", box()).click());
+    finish();
+    act(() => button("Next lesson", box()).click());
+    expect(box().textContent).toContain("Lesson 2 of 4: What beats what");
+    expect(seedBox()).toBe("3");
+    const rows = [...box().querySelectorAll(".lesson-list li")];
+    expect(rows).toHaveLength(0);
+    act(() => button("Leave the lesson", box()).click());
+    act(() => button("Start", [...box().querySelectorAll(".lesson-list li")][3] as HTMLElement).click());
+    act(() => [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")].find((entry) => entry.textContent!.startsWith("raise"))!.click());
+    expect([...box().querySelectorAll("button")].map((entry) => entry.textContent)).not.toContain("Next lesson");
+  });
+
+  it("congratulates you when all four are done", () => {
+    store.set("ai-poker-lessons", JSON.stringify({ version: 1, done: { buttons: 1, rankings: 2, odds: 3, bluff: 4 } }));
+    remount();
+    expect(box().textContent).toContain("You finished all the lessons. Well done.");
+    expect([...box().querySelectorAll(".lesson-list li")].every((row) => row.textContent!.includes("✓ Done"))).toBe(true);
+  });
+
+  it("does not save a lesson hand with your hands, or count it in the daily challenge, and the coach stays out of it", () => {
+    act(() => panel("play").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(panel("play").textContent).toContain("Coach mode");
+    const coachBox = [...panel("play").querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((entry) => entry.closest("label")?.textContent?.includes("Coach mode"))!;
+    act(() => coachBox.click());
+    act(() => button("Start", box()).click());
+    finish();
+    expect(store.has("ai-poker-hands")).toBe(false);
+    expect(store.has("ai-poker-daily")).toBe(false);
+    expect(container.querySelector(".coach-panel")).toBeNull();
+    openTab("Stats");
+    expect(panel("stats").textContent).toContain("No finished hands yet");
+  });
+
+  it("does not count a lesson if you change the opponent partway", () => {
+    act(() => button("Start", box()).click());
+    act(() => button("Hard", panel("play")).click());
+    finish();
+    expect(store.has("ai-poker-lessons")).toBe(false);
+  });
+
+  it("gives you back your own opponent and seats when you leave", () => {
+    const setPlayers = (count: string) => act(() => {
+      const select = field("Players");
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, count);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    act(() => button("Hard", panel("play")).click());
+    setPlayers("4");
+    act(() => button("Start", box()).click());
+    expect(field("Players").value).toBe("2");
+    expect(field("Opponent").value).toBe("check-call");
+    act(() => button("Leave the lesson", box()).click());
+    expect(field("Players").value).toBe("4");
+    expect(field("Opponent").value).toBe("aggressive");
+    expect(box().querySelectorAll(".lesson-list li")).toHaveLength(4);
+  });
+
+  it("can play a lesson again", () => {
+    act(() => button("Start", box()).click());
+    finish();
+    act(() => button("Play again", box()).click());
+    expect(box().textContent).toContain("Lesson 1 of 4");
+    expect(box().textContent).not.toContain("What to remember");
+    expect(seedBox()).toBe("7");
+  });
+
+  it("keeps your progress for the next visit, and follows another open tab", () => {
+    act(() => button("Start", box()).click());
+    finish();
+    remount();
+    expect(box().querySelectorAll(".lesson-list li")[0]!.textContent).toContain("✓ Done");
+    store.set("ai-poker-lessons", JSON.stringify({ version: 1, done: { buttons: 1, bluff: 9 } }));
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-lessons" })); });
+    expect(box().querySelectorAll(".lesson-list li")[3]!.textContent).toContain("✓ Done");
+    store.delete("ai-poker-lessons");
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "ai-poker-lessons" })); });
+    expect(box().textContent).not.toContain("✓ Done");
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    expect(box().textContent).toContain("Spielen lernen");
+    const rows = [...box().querySelectorAll(".lesson-list li")];
+    expect(rows[2]!.textContent).toBe("3. Pot-Odds: wann sich ein Call lohntStart");
+    act(() => button("Start", rows[3] as HTMLElement).click());
+    expect(box().textContent).toContain("Lektion 4 von 4: Bluffen");
+    expect(box().textContent).toContain("Drück Raise. Mit so schwachen Karten ist das ein Bluff.");
+    act(() => [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")].find((entry) => entry.textContent!.startsWith("raise"))!.click());
+    expect(box().textContent).toContain("Du hast 2 Chips gewonnen.");
+    expect(box().textContent).toContain("Das solltest du dir merken");
+  });
+});
+
 describe("languages", () => {
   const langButton = (name: string) => container.querySelector<HTMLButtonElement>(`.lang-switch [aria-label="${name}"]`)!;
 

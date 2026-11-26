@@ -369,6 +369,10 @@ button.next-hand { --btn: var(--card-red); --btn-ink: var(--yellow); }
 .decision-list li > button:only-child { width: 100%; text-align: left; }
 .share-text { margin: 8px 0 !important; }
 .share-text code { font-family: var(--font-term); font-size: .95rem; color: var(--green); word-break: break-word; }
+.lesson-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.lesson-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lesson-list li span { min-width: 0; }
+.lesson-now h3, .lesson-feedback h3, .lesson-end h3 { margin: 12px 0 4px; }
 .slider-field { margin: 12px 0 4px; }
 .slider-field small { margin-top: 2px; }
 .coach-list { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; }

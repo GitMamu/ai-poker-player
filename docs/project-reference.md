@@ -48,6 +48,37 @@ folds divided by the decisions where an opponent had really bet or raised (owing
 blind before the flop is not a bet, so it is not counted); "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
 
+## Tutorial lessons
+
+The Game tab has four guided hands for beginners (`tutorial.ts`). Each is a fixed hand (a seed) against a
+fixed built-in bot, heads-up, and teaches one idea:
+
+| Lesson | Seed | Opponent | The hand shows |
+| --- | --- | --- | --- |
+| The four buttons | 7 | Caller | what Fold, Check, Call and Raise do, and that checking is free |
+| What beats what | 3 | Caller | calling down, you make a full house and win: the hand rankings, with your hand's name on every street |
+| Pot odds | 133 | Aggressive | you hold two aces, the bot raises, a call needs 25% and you have about 84%: a call pays |
+| Bluffing | 72 | Careful | you hold weak cards (about 32%), raise, and the bot folds |
+
+The seeds were found by searching for hands that really show the idea, and `tutorial.test.ts` re-checks
+each one on every run (the full house, the 84% against 25%, the fold to the bluff). If the engine or a bot
+changes and a lesson no longer shows its idea, a test fails and that lesson's seed must be chosen again.
+
+While a lesson runs, the box says what to look at, explains the buttons you may press, and shows the numbers
+for the decision in front of you: your hand's name, what a call costs and the share of the pot it must win,
+and your chance to win (the same seeded simulation as the Joker helper). When you move, the box judges the
+move at once with the coach's rules (so folding the strong hand in the pot-odds lesson is called a mistake,
+with the numbers; if you move before your chance to win has been counted, the box says the move was not
+judged). When the hand ends it shows the result and what to remember. A lesson is marked done when you play
+its own hand (checked by its seed) to the end against its own opponent without folding it away; switching the
+opponent partway means it does not count. **Reset hand** restarts the lesson, and importing a hand ends it, so
+neither can count a hand you did not play for it.
+
+A lesson borrows your opponent, seats and computer setting the way the daily hand does, and **Leave the
+lesson** deals a new hand with them restored. A lesson hand is not saved with your hands, so it cannot
+change your stats, your profile or the daily challenge, and the coach panel stays out of it. Progress is
+kept in this browser (`localStorage`, key `ai-poker-lessons`, versioned, following other open tabs).
+
 ## Bot builder
 
 The Bots tab lets you build bots with three sliders, each a whole number from 0 to 100 (`builder.ts`).

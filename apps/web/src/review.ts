@@ -1,4 +1,4 @@
-import { legalActions, type Action, type Card, type GameEvent, type Street } from "@ai-poker/poker-engine";
+import { legalActions, type Action, type Card, type GameEvent, type GameState, type Street } from "@ai-poker/poker-engine";
 import { potOddsNeeded } from "./odds.js";
 import { replayEvents } from "./replay.js";
 
@@ -31,6 +31,14 @@ export type DecisionRecord = Readonly<{
   /** Opponents still in the hand, not counting this player. */
   opponents: number;
 }>;
+
+/**
+ * An opponent has really bet or raised: a call costs chips and the bet is more than the forced big blind.
+ * Before the flop, owing the rest of the big blind is not facing a bet.
+ */
+export function isRealBet(game: GameState, toCall: number): boolean {
+  return toCall > 0 && (game.street === "preflop" ? game.currentBet > game.bigBlind : game.currentBet > 0);
+}
 
 /** The decision whose action is the event shown at 1-based replay `position`, if that step is a decision. */
 export function decisionAt(decisions: readonly DecisionRecord[], position: number): DecisionRecord | undefined {
@@ -73,7 +81,7 @@ export function reviewHand(events: readonly GameEvent[]): DecisionRecord[] {
       action: payload.action,
       pot: before.pot,
       toCall,
-      facingBet: toCall > 0 && (before.street === "preflop" ? before.currentBet > before.bigBlind : before.currentBet > 0),
+      facingBet: isRealBet(before, toCall),
       potOddsNeeded: potOddsNeeded(before.pot, toCall),
       holeCards: player.holeCards,
       board: before.board,

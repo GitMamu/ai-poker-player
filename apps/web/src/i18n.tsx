@@ -137,6 +137,35 @@ const en = {
   backToLive: "Back to the live hand",
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  tutorial: {
+    title: "Learn to play",
+    intro: "Four short guided hands, one idea each. Every lesson hand is fixed, so you always get the same cards and the same opponent. Lesson hands are not counted in your stats or in the daily challenge.",
+    start: "Start", again: "Play again", done: "Done",
+    lessonOf: (n: number, total: number) => `Lesson ${n} of ${total}`,
+    lessons: {
+      buttons: { title: "The four buttons", goal: "Play the hand to the end. The buttons you may press light up, and the box explains each one.", first: "Pick any button. A check or a call keeps you in the hand.", takeaway: "You only ever have four choices: fold, check, call or raise. Checking is free, so never fold when you can check." },
+      rankings: { title: "What beats what", goal: "Call and check your way to the end and watch the name of your hand change on every street.", first: "Call to stay in, then keep checking or calling and watch your hand grow.", takeaway: "From weakest to strongest: high card, pair, two pair, three of a kind, straight, flush, full house, four of a kind, straight flush. The best five cards win." },
+      odds: { title: "Pot odds: when a call pays", goal: "The opponent will raise. Compare your chance to win with the share of the pot a call must win.", first: "Call the blind to stay in, and see what the opponent does.", takeaway: "A call pays off in the long run when your chance to win is higher than the share the call needs. That share is the call divided by the pot plus the call." },
+      bluff: { title: "Bluffing", goal: "You hold weak cards. Raise anyway and see whether the opponent folds.", first: "Press Raise. With cards this weak it is a bluff.", takeaway: "A raise can win the pot without the better hand, because some opponents fold when they face a bet. It works against careful players and fails against ones who never fold, so use it sparingly." }
+    } as Record<string, { title: string; goal: string; first: string; takeaway: string }>,
+    now: "Right now",
+    yourHand: (hand: string) => `Your hand: ${hand}.`,
+    noBoard: "There are no shared cards yet.",
+    chance: (pct: string, n: number) => `Your chance to win is about ${pct} against ${n === 1 ? "one random hand" : `${n} random hands`}.`,
+    counting: "Counting …",
+    moveTitle: "Your last move",
+    unjudged: "This move was not judged: your chance to win was still being counted. Wait for the number next time.",
+    buttonsTitle: "What the buttons do",
+    actions: {
+      fold: "Fold: give up the hand and lose what you put in.",
+      check: "Check: pass without betting. Only possible when nobody has bet.",
+      call: "Call: match the bet to stay in.",
+      raise: "Raise: bet more, so the others must pay more or give up."
+    } as Record<string, string>,
+    result: (net: number, chips: string) => net > 0 ? `You won ${chips} chips.` : net < 0 ? `You lost ${chips} chips.` : "The hand was a tie.",
+    takeawayTitle: "What to remember",
+    next: "Next lesson", leave: "Leave the lesson", allDone: "You finished all the lessons. Well done."
+  },
   builder: {
     title: "Build your own bot",
     intro: "Set how your bot plays, test it against the built-in bots, then play against it.",
@@ -396,6 +425,35 @@ const de: Dict = {
   backToLive: "Zurück zur laufenden Hand",
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  tutorial: {
+    title: "Spielen lernen",
+    intro: "Vier kurze, geführte Hände, jede mit einer Idee. Jede Lektionshand ist fest, du bekommst also immer dieselben Karten und denselben Gegner. Lektionshände zählen nicht in deinen Zahlen und nicht in der Tagesaufgabe.",
+    start: "Start", again: "Nochmal spielen", done: "Erledigt",
+    lessonOf: (n, total) => `Lektion ${n} von ${total}`,
+    lessons: {
+      buttons: { title: "Die vier Knöpfe", goal: "Spiel die Hand bis zum Ende. Die Knöpfe, die du drücken darfst, leuchten auf, und das Feld erklärt jeden.", first: "Wähle einen beliebigen Knopf. Check oder Call hält dich in der Hand.", takeaway: "Du hast immer nur vier Möglichkeiten: Fold, Check, Call oder Raise. Check ist gratis, gib also nie auf, wenn du checken kannst." },
+      rankings: { title: "Was schlägt was", goal: "Geh mit Call und Check bis zum Ende und sieh zu, wie sich der Name deiner Hand auf jeder Runde ändert.", first: "Geh mit, um dabei zu bleiben, und check oder geh danach weiter mit. So siehst du, wie deine Hand wächst.", takeaway: "Von schwach nach stark: Höchste Karte, Paar, Zwei Paare, Drilling, Straße, Flush, Full House, Vierling, Straight Flush. Die besten fünf Karten gewinnen." },
+      odds: { title: "Pot-Odds: wann sich ein Call lohnt", goal: "Der Gegner wird erhöhen. Vergleiche deine Gewinnchance mit dem Anteil des Pots, den ein Call gewinnen muss.", first: "Geh den Blind mit, um dabei zu bleiben, und sieh, was der Gegner tut.", takeaway: "Ein Call lohnt sich auf Dauer, wenn deine Gewinnchance höher ist als der Anteil, den der Call braucht. Dieser Anteil ist der Call geteilt durch Pot plus Call." },
+      bluff: { title: "Bluffen", goal: "Du hast schwache Karten. Erhöhe trotzdem und sieh, ob der Gegner aufgibt.", first: "Drück Raise. Mit so schwachen Karten ist das ein Bluff.", takeaway: "Eine Erhöhung kann den Pot ohne die bessere Hand gewinnen, weil manche Gegner bei einem Einsatz aufgeben. Das klappt gegen vorsichtige Spieler und scheitert gegen solche, die nie aufgeben, also setz es sparsam ein." }
+    },
+    now: "Gerade jetzt",
+    yourHand: (hand) => `Deine Hand: ${hand}.`,
+    noBoard: "Es liegen noch keine gemeinsamen Karten.",
+    chance: (pct, n) => `Deine Gewinnchance liegt bei etwa ${pct} gegen ${n === 1 ? "eine zufällige Hand" : `${n} zufällige Hände`}.`,
+    counting: "Rechne …",
+    moveTitle: "Dein letzter Zug",
+    unjudged: "Dieser Zug wurde nicht beurteilt: Deine Gewinnchance wurde noch berechnet. Warte nächstes Mal auf die Zahl.",
+    buttonsTitle: "Was die Knöpfe tun",
+    actions: {
+      fold: "Fold: Gib die Hand auf und verliere, was du eingesetzt hast.",
+      check: "Check: Passen, ohne zu setzen. Nur möglich, wenn niemand gesetzt hat.",
+      call: "Call: Geh den Einsatz mit, um dabei zu bleiben.",
+      raise: "Raise: Setz mehr, damit die anderen mehr zahlen oder aufgeben müssen."
+    },
+    result: (net, chips) => net > 0 ? `Du hast ${chips} Chips gewonnen.` : net < 0 ? `Du hast ${chips} Chips verloren.` : "Die Hand war unentschieden.",
+    takeawayTitle: "Das solltest du dir merken",
+    next: "Nächste Lektion", leave: "Lektion verlassen", allDone: "Du hast alle Lektionen geschafft. Gut gemacht."
+  },
   builder: {
     title: "Bau deinen eigenen Bot",
     intro: "Stell ein, wie dein Bot spielt, teste ihn gegen die eingebauten Bots und spiel dann gegen ihn.",
@@ -653,6 +711,35 @@ const fr: Dict = {
   backToLive: "Retour à la main en cours",
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  tutorial: {
+    title: "Apprendre à jouer",
+    intro: "Quatre courtes mains guidées, une idée chacune. Chaque main de leçon est fixe : tu reçois toujours les mêmes cartes et le même adversaire. Les mains de leçon ne comptent ni dans tes chiffres ni dans le défi du jour.",
+    start: "Commencer", again: "Rejouer", done: "Terminé",
+    lessonOf: (n, total) => `Leçon ${n} sur ${total}`,
+    lessons: {
+      buttons: { title: "Les quatre boutons", goal: "Joue la main jusqu'au bout. Les boutons que tu peux presser s'allument, et la boîte explique chacun.", first: "Choisis n'importe quel bouton. Un check ou un call te garde dans la main.", takeaway: "Tu n'as toujours que quatre choix : fold, check, call ou raise. Checker est gratuit : n'abandonne donc jamais quand tu peux checker." },
+      rankings: { title: "Qui bat quoi", goal: "Avance en callant et en checkant jusqu'au bout et regarde le nom de ta main changer à chaque tour.", first: "Call pour rester, puis continue à checker ou caller et regarde ta main grandir.", takeaway: "Du plus faible au plus fort : carte haute, paire, deux paires, brelan, quinte, couleur, full, carré, quinte flush. Les cinq meilleures cartes gagnent." },
+      odds: { title: "Cotes du pot : quand un call paie", goal: "L'adversaire va relancer. Compare ta chance de gagner avec la part du pot qu'un call doit gagner.", first: "Call la blind pour rester, et vois ce que fait l'adversaire.", takeaway: "Un call paie à long terme quand ta chance de gagner est plus haute que la part dont il a besoin. Cette part est le call divisé par le pot plus le call." },
+      bluff: { title: "Bluffer", goal: "Tu as de mauvaises cartes. Relance quand même et vois si l'adversaire abandonne.", first: "Appuie sur Raise. Avec des cartes si faibles, c'est un bluff.", takeaway: "Une relance peut gagner le pot sans la meilleure main, car certains adversaires abandonnent face à une mise. Cela marche contre les joueurs prudents et échoue contre ceux qui n'abandonnent jamais : utilise-le avec parcimonie." }
+    },
+    now: "Maintenant",
+    yourHand: (hand) => `Ta main : ${hand}.`,
+    noBoard: "Il n'y a pas encore de cartes communes.",
+    chance: (pct, n) => `Ta chance de gagner est d'environ ${pct} contre ${n === 1 ? "une main au hasard" : `${n} mains au hasard`}.`,
+    counting: "Calcul …",
+    moveTitle: "Ton dernier coup",
+    unjudged: "Ce coup n'a pas été jugé : ta chance de gagner était encore en cours de calcul. La prochaine fois, attends le chiffre.",
+    buttonsTitle: "Ce que font les boutons",
+    actions: {
+      fold: "Fold : abandonne la main et perds ce que tu as misé.",
+      check: "Check : passe sans miser. Possible seulement si personne n'a misé.",
+      call: "Call : égale la mise pour rester.",
+      raise: "Raise : mise plus, pour que les autres paient plus ou abandonnent."
+    },
+    result: (net, chips) => net > 0 ? `Tu as gagné ${chips} jetons.` : net < 0 ? `Tu as perdu ${chips} jetons.` : "La main s'est terminée à égalité.",
+    takeawayTitle: "À retenir",
+    next: "Leçon suivante", leave: "Quitter la leçon", allDone: "Tu as terminé toutes les leçons. Bravo."
+  },
   builder: {
     title: "Construis ton propre bot",
     intro: "Règle sa façon de jouer, teste-le contre les bots intégrés, puis joue contre lui.",
@@ -911,6 +998,35 @@ const it: Dict = {
   backToLive: "Torna alla mano in corso",
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  tutorial: {
+    title: "Impara a giocare",
+    intro: "Quattro brevi mani guidate, una idea ciascuna. Ogni mano di lezione è fissa: ricevi sempre le stesse carte e lo stesso avversario. Le mani di lezione non contano nei tuoi numeri né nella sfida del giorno.",
+    start: "Inizia", again: "Gioca di nuovo", done: "Fatto",
+    lessonOf: (n, total) => `Lezione ${n} di ${total}`,
+    lessons: {
+      buttons: { title: "I quattro pulsanti", goal: "Gioca la mano fino alla fine. I pulsanti che puoi premere si accendono e il riquadro spiega ciascuno.", first: "Scegli un pulsante qualsiasi. Un check o un call ti tiene nella mano.", takeaway: "Hai sempre solo quattro scelte: fold, check, call o raise. Il check è gratis, quindi non lasciare mai quando puoi fare check." },
+      rankings: { title: "Cosa batte cosa", goal: "Vai fino in fondo con call e check e guarda il nome della tua mano cambiare a ogni giro.", first: "Fai call per restare, poi continua a fare check o call e guarda la tua mano crescere.", takeaway: "Dalla più debole alla più forte: carta alta, coppia, doppia coppia, tris, scala, colore, full, poker, scala colore. Vincono le migliori cinque carte." },
+      odds: { title: "Pot odds: quando un call conviene", goal: "L'avversario rilancerà. Confronta la tua probabilità di vincere con la parte di piatto che un call deve vincere.", first: "Fai call al buio per restare e guarda cosa fa l'avversario.", takeaway: "Un call conviene a lungo andare quando la tua probabilità di vincere è più alta della parte di cui ha bisogno. Quella parte è il call diviso il piatto più il call." },
+      bluff: { title: "Bluffare", goal: "Hai carte deboli. Rilancia lo stesso e guarda se l'avversario lascia.", first: "Premi Raise. Con carte così deboli è un bluff.", takeaway: "Un rilancio può vincere il piatto senza la mano migliore, perché alcuni avversari lasciano davanti a una puntata. Funziona contro i giocatori prudenti e fallisce contro chi non lascia mai: usalo con parsimonia." }
+    },
+    now: "Adesso",
+    yourHand: (hand) => `La tua mano: ${hand}.`,
+    noBoard: "Non ci sono ancora carte comuni.",
+    chance: (pct, n) => `La tua probabilità di vincere è circa ${pct} contro ${n === 1 ? "una mano a caso" : `${n} mani a caso`}.`,
+    counting: "Calcolo …",
+    moveTitle: "La tua ultima mossa",
+    unjudged: "Questa mossa non è stata giudicata: la tua probabilità di vincere era ancora in calcolo. La prossima volta aspetta il numero.",
+    buttonsTitle: "Cosa fanno i pulsanti",
+    actions: {
+      fold: "Fold: lascia la mano e perdi quello che hai puntato.",
+      check: "Check: passa senza puntare. Possibile solo se nessuno ha puntato.",
+      call: "Call: pareggia la puntata per restare.",
+      raise: "Raise: punta di più, così gli altri devono pagare di più o lasciare."
+    },
+    result: (net, chips) => net > 0 ? `Hai vinto ${chips} fiches.` : net < 0 ? `Hai perso ${chips} fiches.` : "La mano è finita in parità.",
+    takeawayTitle: "Cosa ricordare",
+    next: "Lezione successiva", leave: "Esci dalla lezione", allDone: "Hai finito tutte le lezioni. Bravo."
+  },
   builder: {
     title: "Costruisci il tuo bot",
     intro: "Imposta come gioca, provalo contro i bot integrati e poi gioca contro di lui.",
