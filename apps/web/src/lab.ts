@@ -24,6 +24,8 @@ import { BUILT_IN_BOTS, resolveBot, type BotRef } from "./bots.js";
 export const LAB_LIMITS = {
   matchupDeals: { min: 10, max: 20_000 },
   gauntletDeals: { min: 10, max: 2_000 },
+  arenaBots: { min: 2, max: 12 },
+  arenaDeals: { min: 10, max: 1_000 },
   kuhnIterations: { min: 10, max: 50_000 },
   kuhnEvaluationHands: { min: 100, max: 100_000 },
   evolveGenerations: { min: 1, max: 8 },
@@ -46,7 +48,16 @@ export type EvolveRequest = Readonly<{
   mutationRate: number;
   seed: number;
 }>;
-export type LabRequest = MatchupRequest | GauntletRequest | KuhnRequest | EvolveRequest;
+/** Every bot against every other, on the same deals: who is best? */
+export type ArenaRequest = Readonly<{ kind: "arena"; bots: readonly BotRef[]; deals: number; seed: number }>;
+export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest;
+
+/**
+ * The most games one arena may play: pairs of bots times deals per pair. The arena runs in a background
+ * worker, so this is about how long you wait, not about freezing the page. It plays about 10,000 games a
+ * second on a laptop, so 30,000 is a few seconds there and longer on a slow phone.
+ */
+export const ARENA_MAX_WORK = 30_000;
 
 export type MatchupLabResult = Readonly<{
   kind: "matchup";
@@ -63,6 +74,27 @@ export type GauntletLabResult = Readonly<{
   request: GauntletRequest;
   /** One row per built-in bot, in the order of BUILT_IN_BOTS. `evaluation` is from the tested bot's side. */
   rows: readonly GauntletRow[];
+}>;
+
+export type ArenaMatch = Readonly<{ botA: string; botB: string; evaluation: MatchupEvaluation }>;
+
+export type ArenaStanding = Readonly<{
+  botId: string;
+  /** Net chips per deal, averaged over the bot's matchups. The scores of all bots add up to zero. */
+  score: number;
+  /** In how many matchups this bot was better, worse, or not clearly either (by the 95% range). */
+  beats: number;
+  loses: number;
+  even: number;
+}>;
+
+export type ArenaLabResult = Readonly<{
+  kind: "arena";
+  request: ArenaRequest;
+  /** Best first. */
+  standings: readonly ArenaStanding[];
+  /** One entry per pair, in the order the bots were given. `evaluation` is from the first bot's side. */
+  matches: readonly ArenaMatch[];
 }>;
 
 export type KuhnCheckpoint = Readonly<{ iterations: number; exploitability: number }>;
@@ -88,7 +120,7 @@ export type EvolveLabResult = Readonly<{
   champion: EvolvedGenome;
 }>;
 
-export type LabResult = MatchupLabResult | GauntletLabResult | KuhnLabResult | EvolveLabResult;
+export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult;
 export type LabResponse = Readonly<{ ok: true; result: LabResult }> | Readonly<{ ok: false; error: string }>;
 
 /** Known value of Kuhn poker for the first player under equilibrium play. */
@@ -138,6 +170,49 @@ export function runGauntletLab(request: GauntletRequest): GauntletLabResult {
   const rows = BUILT_IN_BOTS
     .map((opponent) => ({ opponentId: opponent.id, evaluation: evaluateMirroredMatchup(bot.agent, opponent.agent, request.seed, request.deals) }));
   return { kind: "gauntlet", request, rows };
+}
+
+export function runArenaLab(request: ArenaRequest): ArenaLabResult {
+  const { min, max } = LAB_LIMITS.arenaBots;
+  if (request.bots.length < min || request.bots.length > max) throw new Error(`Pick from ${min} to ${max} bots`);
+  requireInteger("deals", request.deals, LAB_LIMITS.arenaDeals);
+  requireSeed(request.seed);
+  const ids = request.bots.map((bot) => bot.id);
+  if (new Set(ids).size !== ids.length) throw new Error("Each bot can sit at the arena only once");
+  const pairs = (request.bots.length * (request.bots.length - 1)) / 2;
+  if (pairs * request.deals > ARENA_MAX_WORK) {
+    throw new Error(`The arena would play ${(pairs * request.deals).toLocaleString()} games; the limit is ${ARENA_MAX_WORK.toLocaleString()}. Pick fewer bots or fewer rounds.`);
+  }
+  // Building a bot from a genome checks the genome, so a bad one is refused here, with the same message as in the gauntlet.
+  const bots = request.bots.map(resolveBot);
+  const matches: ArenaMatch[] = [];
+  for (let first = 0; first < bots.length; first += 1) {
+    for (let second = first + 1; second < bots.length; second += 1) {
+      matches.push({
+        botA: bots[first]!.id,
+        botB: bots[second]!.id,
+        evaluation: evaluateMirroredMatchup(bots[first]!.agent, bots[second]!.agent, request.seed, request.deals)
+      });
+    }
+  }
+  const standings = bots.map((bot) => {
+    let total = 0;
+    let beats = 0;
+    let loses = 0;
+    let even = 0;
+    for (const match of matches) {
+      if (match.botA !== bot.id && match.botB !== bot.id) continue;
+      const [low, high] = match.evaluation.confidence95AgentANetChipsPerDeal;
+      const mine = match.botA === bot.id;
+      total += mine ? match.evaluation.meanAgentANetChipsPerDeal : -match.evaluation.meanAgentANetChipsPerDeal;
+      // From the second bot's side the range is mirrored: better means the first bot's range is wholly below zero.
+      if (low > 0) { if (mine) beats += 1; else loses += 1; }
+      else if (high < 0) { if (mine) loses += 1; else beats += 1; }
+      else even += 1;
+    }
+    return { botId: bot.id, score: total / (bots.length - 1), beats, loses, even };
+  }).sort((a, b) => b.score - a.score || a.botId.localeCompare(b.botId));
+  return { kind: "arena", request, standings, matches };
 }
 
 export function runKuhnLab(request: KuhnRequest): KuhnLabResult {
@@ -207,6 +282,7 @@ export function runLab(request: LabRequest): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);
     case "gauntlet": return runGauntletLab(request);
+    case "arena": return runArenaLab(request);
     case "kuhn": return runKuhnLab(request);
     case "evolve": return runEvolveLab(request);
   }

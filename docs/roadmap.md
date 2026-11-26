@@ -147,7 +147,7 @@ and explanation package.
 | 1.7 | **Share a hand** (done) | A link that replays one hand: the seed, seat count and moves are encoded in the URL after `#`, so no server is involved, and the engine checks every move when the link is opened. | Serializable replays |
 | 1.8 | **Bot builder** (done) | Three sliders (tightness, aggression, bluff rate) build a bot you can test against all six built-in bots, save, edit, play against, and compare with others. | Evolve genome parameters |
 | 1.9 | **Tutorial hands** (done) | Four guided hands (the buttons, hand rankings, pot odds, bluffing), each a fixed seed against a fixed bot, with live numbers, move-by-move judgment from the coach's rules, and progress saved in the browser. | Seeded hands, helper, coach (1.4) |
-| 1.10 | **Bot-vs-bot arena** | Pit the evolved champion against older bots or against CFR. | Bots tab, lab worker, Learn tab |
+| 1.10 | **Bot-vs-bot arena** (done) | Pick two to twelve bots and every one plays every other on the same deals; a table ranks them and lists every matchup. CFR cannot join: it plays Kuhn poker, not Hold'em, so the page points to the Learn tab for it. | Bots tab, lab worker, Learn tab |
 | 1.11 | **Live evolution page** | Shows generations, the champion's win rate, and strategy changes as a run progresses. | Evolve tab, lab worker |
 
 **Rules for this phase**

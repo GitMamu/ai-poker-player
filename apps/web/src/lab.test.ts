@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_BOTS, resolveBot } from "./bots.js";
-import { EVOLUTION_SEED_POPULATION, KUHN_GAME_VALUE, LAB_LIMITS, runEvolveLab, runGauntletLab, runKuhnLab, runLab, runMatchupLab } from "./lab.js";
+import {
+  ARENA_MAX_WORK, EVOLUTION_SEED_POPULATION, KUHN_GAME_VALUE, LAB_LIMITS, runArenaLab, runEvolveLab, runGauntletLab, runKuhnLab, runLab, runMatchupLab
+} from "./lab.js";
 
 // Validation command: npm test -- apps/web/src/lab.test.ts (seeds are listed in each request).
 
@@ -16,6 +18,104 @@ describe("bot registry", () => {
     const genome = { callThreshold: 0.35, raiseThreshold: 0.62, bluffFrequency: 0.27 };
     const bot = resolveBot({ id: "adaptive", genome });
     expect(bot).toMatchObject({ id: "adaptive", label: "Adaptive", genome });
+  });
+});
+
+describe("arena lab", () => {
+  const builtIns = BUILT_IN_BOTS.map((bot) => ({ id: bot.id }));
+  const request = { kind: "arena", bots: builtIns, deals: 60, seed: 11 } as const;
+  const genome = { callThreshold: 0.3, raiseThreshold: 0.6, bluffFrequency: 0.1 };
+
+  it("plays every bot against every other, once, on the same deals", () => {
+    const result = runArenaLab(request);
+    expect(result.kind).toBe("arena");
+    expect(result.matches).toHaveLength((6 * 5) / 2);
+    const pairs = result.matches.map((match) => `${match.botA}|${match.botB}`);
+    expect(new Set(pairs).size).toBe(15);
+    for (const match of result.matches) {
+      expect(match.evaluation.deals).toBe(60);
+      expect(match.evaluation.seed).toBe(11);
+      expect(match.botA).not.toBe(match.botB);
+    }
+    expect(result.standings.map((standing) => standing.botId).sort()).toEqual(builtIns.map((bot) => bot.id).sort());
+  });
+
+  it("scores each bot as its average chips per deal against the others, and the scores add up to zero", () => {
+    const result = runArenaLab(request);
+    for (const standing of result.standings) {
+      const mine = result.matches.filter((match) => match.botA === standing.botId || match.botB === standing.botId);
+      expect(mine).toHaveLength(5);
+      const expected = mine.reduce((sum, match) => sum + (match.botA === standing.botId ? 1 : -1) * match.evaluation.meanAgentANetChipsPerDeal, 0) / 5;
+      expect(standing.score).toBeCloseTo(expected, 12);
+      expect(standing.beats + standing.loses + standing.even).toBe(5);
+    }
+    // Chips only move between bots, so what one wins another loses.
+    expect(result.standings.reduce((sum, standing) => sum + standing.score, 0)).toBeCloseTo(0, 9);
+    const wins = result.standings.reduce((sum, standing) => sum + standing.beats, 0);
+    const losses = result.standings.reduce((sum, standing) => sum + standing.loses, 0);
+    expect(wins).toBe(losses);
+  });
+
+  it("lists the best first, and the Random bot, which loses to everyone, last", () => {
+    const { standings } = runArenaLab(request);
+    expect(standings.map((standing) => standing.score)).toEqual([...standings.map((standing) => standing.score)].sort((a, b) => b - a));
+    expect(standings.at(-1)!.botId).toBe("random");
+    expect(standings.at(-1)).toMatchObject({ beats: 0, loses: 5, even: 0 });
+    expect(standings[0]!.score).toBeGreaterThan(0);
+  });
+
+  it("counts a bot as better only when its whole 95% range is above zero, from either side of the pairing", () => {
+    const result = runArenaLab({ ...request, bots: [{ id: "random" }, { id: "champion" }] });
+    const [only] = result.matches;
+    expect(only!.evaluation.confidence95AgentANetChipsPerDeal[1]).toBeLessThan(0);
+    expect(result.standings).toEqual([
+      expect.objectContaining({ botId: "champion", beats: 1, loses: 0, even: 0 }),
+      expect.objectContaining({ botId: "random", beats: 0, loses: 1, even: 0 })
+    ]);
+    expect(result.standings[0]!.score).toBeCloseTo(-result.standings[1]!.score, 12);
+  });
+
+  it("is repeatable, and runLab dispatches it", () => {
+    expect(runArenaLab(request)).toEqual(runArenaLab(request));
+    expect(runLab(request)).toEqual(runArenaLab(request));
+  });
+
+  it("lets bots you built sit down, with the genome that defines them", () => {
+    const result = runArenaLab({ ...request, bots: [{ id: "custom-1", genome }, { id: "champion" }, { id: "adaptive", genome }], deals: 20 });
+    expect(result.standings.map((standing) => standing.botId).sort()).toEqual(["adaptive", "champion", "custom-1"]);
+    expect(result.matches).toHaveLength(3);
+  });
+
+  it("is checked against the limits", () => {
+    expect(() => runArenaLab({ ...request, bots: [] })).toThrow("Pick from 2 to 12 bots");
+    expect(() => runArenaLab({ ...request, bots: [{ id: "champion" }] })).toThrow("Pick from 2 to 12 bots");
+    expect(() => runArenaLab({ ...request, bots: Array.from({ length: 13 }, (_, index) => ({ id: `custom-${index + 1}`, genome })) })).toThrow("Pick from 2 to 12 bots");
+    expect(() => runArenaLab({ ...request, bots: [{ id: "champion" }, { id: "champion" }] })).toThrow("only once");
+    expect(() => runArenaLab({ ...request, deals: LAB_LIMITS.arenaDeals.min - 1 })).toThrow("deals must be a whole number from 10 to 1,000");
+    expect(() => runArenaLab({ ...request, deals: LAB_LIMITS.arenaDeals.max + 1 })).toThrow("deals must be a whole number");
+    expect(() => runArenaLab({ ...request, seed: -1 })).toThrow("seed must be a whole number");
+    expect(() => runArenaLab({ ...request, bots: [{ id: "champion" }, { id: "nope" }] })).toThrow("Unknown bot");
+    expect(() => runArenaLab({ ...request, bots: [{ id: "champion" }, { id: "adaptive" }] })).toThrow("needs the genome");
+  });
+
+  it("refuses a genome that is not valid, as the gauntlet does", () => {
+    for (const bad of [
+      { callThreshold: Number.NaN, raiseThreshold: 0.6, bluffFrequency: 0.1 },
+      { callThreshold: 0.7, raiseThreshold: 0.6, bluffFrequency: 0.1 },
+      { callThreshold: 0.3, raiseThreshold: 0.6, bluffFrequency: 2 }
+    ]) {
+      expect(() => runArenaLab({ ...request, bots: [{ id: "champion" }, { id: "custom-1", genome: bad }] }), JSON.stringify(bad)).toThrow("Heuristic genome values are invalid");
+    }
+  });
+
+  it("refuses more games than a phone can play in one go, before playing any", () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({ id: `custom-${index + 1}`, genome }));
+    // 66 pairs x 500 deals = 33,000 games, over the limit.
+    expect(() => runArenaLab({ ...request, bots: twelve, deals: 500 })).toThrow("The arena would play 33,000 games; the limit is 30,000");
+    // Twelve bots at the default 200 deals is 13,200 games, which is fine; the line falls at 454 deals.
+    expect(66 * 200).toBeLessThanOrEqual(ARENA_MAX_WORK);
+    expect(66 * 454).toBeLessThanOrEqual(ARENA_MAX_WORK);
+    expect(66 * 455).toBeGreaterThan(ARENA_MAX_WORK);
   });
 });
 

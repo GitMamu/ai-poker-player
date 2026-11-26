@@ -48,6 +48,24 @@ folds divided by the decisions where an opponent had really bet or raised (owing
 blind before the flop is not a bet, so it is not counted); "Raises per call" is raises divided by
 calls. Hands that cannot be replayed are left out and counted as unreadable.
 
+## Bot arena
+
+The Bots tab has an arena: pick two to twelve bots (the six built-in bots are ticked at the start; the Adaptive
+bot, bots you built and bots bred in the Evolve tab can join) and every one plays every other, in a background
+worker, on the same mirrored deals (200 deals per pair by default, seed 42, both shown on the page so a result
+can be repeated). The limit is 30,000 games in all (pairs times deals), checked before anything is played. It is
+about how long you wait, not about freezing the page: the arena plays about 10,000 games a second on a laptop, so
+the default six-bot arena takes well under a second and the limit a few seconds, more on a slow phone.
+
+The table ranks the bots by **score**: a bot's net chips per deal, averaged over its matchups. Chips only
+move between bots, so the scores add up to zero. The last column counts, for each bot, the matchups in
+which it was clearly better, clearly worse, or not clearly either (by the 95% range). Read both: a bot that
+beats weak bots by a lot can top the score without being the strongest, and with few deals many matchups are
+"not clearly either". An "All matchups" list gives every pair with its range.
+
+CFR is not in this arena. It plays Kuhn poker, a three-card game, and cannot sit at a Hold'em table; the
+Learn tab shows CFR against other Kuhn players. The page says so.
+
 ## Tutorial lessons
 
 The Game tab has four guided hands for beginners (`tutorial.ts`). Each is a fixed hand (a seed) against a

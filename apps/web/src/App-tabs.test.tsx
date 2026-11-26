@@ -10,7 +10,7 @@ import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang, makeI18n } from "./i18n.js";
-import { runEvolveLab, runGauntletLab, runMatchupLab } from "./lab.js";
+import { runArenaLab, runEvolveLab, runGauntletLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
 
 // The app picks a random seed on load and for each new hand; tests pin it so hands are known.
@@ -1793,6 +1793,150 @@ describe("tutorial lessons", () => {
     act(() => [...container.querySelectorAll<HTMLButtonElement>(".big-actions button")].find((entry) => entry.textContent!.startsWith("raise"))!.click());
     expect(box().textContent).toContain("Du hast 2 Chips gewonnen.");
     expect(box().textContent).toContain("Das solltest du dir merken");
+  });
+});
+
+describe("bot arena", () => {
+  const BUILT_IN = ["Caller", "Random", "Careful", "Aggressive", "Calculator", "Champion"];
+  const remount = () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  };
+  const arena = () => panel("bots").querySelector<HTMLElement>("section.arena")!;
+  const tick = (label: string) => [...arena().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((box) => box.closest("label")!.textContent === label)!;
+  const ticked = () => [...arena().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].filter((box) => box.checked).map((box) => box.closest("label")!.textContent);
+  const numberBox = (label: string) => [...arena().querySelectorAll("label.field")].find((entry) => entry.querySelector("span")?.textContent === label)!.querySelector<HTMLInputElement>("input")!;
+  const setInput = (element: HTMLInputElement, value: string) => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(element, value);
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const start = () => button("Start the arena", arena());
+  const lastRequest = () => MockWorker.latest.postMessage.mock.calls.filter(([call]) => call.kind === "arena").at(-1)![0];
+  const customBots = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `custom-${index + 1}`, name: `Mine ${index + 1}`, settings: DEFAULT_SETTINGS }));
+  beforeEach(() => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+  });
+
+  it("starts with the six built-in bots chosen, and says where CFR can be found", () => {
+    expect(ticked()).toEqual(BUILT_IN);
+    expect(tick("Adaptive").checked).toBe(false);
+    expect(numberBox("Rounds").value).toBe("200");
+    expect(numberBox("Seed").value).toBe("42");
+    expect(arena().textContent).toContain("Pick bots and let every one play every other, on the same deals.");
+    expect(arena().textContent).toContain("CFR is not in this arena: it plays Kuhn poker, a three-card game");
+    expect(arena().textContent).toContain("The Learn tab shows CFR against other Kuhn players.");
+    expect(start().disabled).toBe(false);
+  });
+
+  it("sends the chosen bots, the rounds and the seed to a worker, and ranks them when it answers", () => {
+    act(() => start().click());
+    const request = lastRequest();
+    expect(request).toEqual({
+      kind: "arena", deals: 200, seed: 42,
+      bots: [{ id: "check-call" }, { id: "random" }, { id: "conservative" }, { id: "aggressive" }, { id: "probability" }, { id: "champion" }]
+    });
+    expect(arena().textContent).toContain("Running in the background");
+    const result = runArenaLab({ ...request, deals: 20 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    const rows = [...arena().querySelectorAll("tbody tr")];
+    expect(rows).toHaveLength(6);
+    expect(rows.map((row) => row.querySelectorAll("td")[0]!.textContent)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    const labels = { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion" } as Record<string, string>;
+    expect(rows.map((row) => row.querySelectorAll("td")[1]!.textContent)).toEqual(result.standings.map((standing) => labels[standing.botId]));
+    expect(rows.at(-1)!.textContent).toContain("Random");
+    expect(rows.at(-1)!.querySelectorAll("td")[3]!.textContent).toBe("0 / 5 / 0");
+    for (const row of rows) expect(row.querySelectorAll("td")[2]!.textContent).toMatch(/^-?\d+\.\d{2}$/);
+    const lines = [...arena().querySelectorAll("details li")].map((line) => line.textContent!);
+    expect(lines).toHaveLength(15);
+    expect(lines.every((line) => /^\S.* vs .*: -?\d+\.\d{2} \(-?\d+\.\d{2} … -?\d+\.\d{2}\), (.* is better\.|No clear winner\. Try more rounds\.)$/.test(line))).toBe(true);
+    expect(arena().textContent).toContain("Every pair plays 20 deals, each twice with the seats swapped (40 hands). Seed 42");
+  });
+
+  it("needs at least two bots, and says so", () => {
+    for (const label of BUILT_IN.slice(1)) act(() => tick(label).click());
+    expect(ticked()).toEqual(["Caller"]);
+    expect(arena().textContent).toContain("Pick at least two bots.");
+    expect(start().disabled).toBe(true);
+    act(() => tick("Random").click());
+    expect(arena().textContent).not.toContain("Pick at least two bots.");
+    expect(start().disabled).toBe(false);
+  });
+
+  it("stops at twelve bots", () => {
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, next: 11, bots: customBots(10) }));
+    remount();
+    openTab("Bots");
+    for (const label of ["Adaptive", ...customBots(10).map((entry) => entry.name)]) act(() => tick(label).click());
+    expect(ticked()).toHaveLength(17);
+    expect(arena().textContent).toContain("Pick at most 12 bots.");
+    expect(start().disabled).toBe(true);
+    for (const label of ["Mine 10", "Mine 9", "Mine 8", "Mine 7", "Mine 6"]) act(() => tick(label).click());
+    expect(ticked()).toHaveLength(12);
+    expect(arena().textContent).not.toContain("Pick at most");
+  });
+
+  it("refuses a very long run, and allows twelve bots at the usual number of rounds", () => {
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, next: 11, bots: customBots(10) }));
+    remount();
+    openTab("Bots");
+    for (const label of ["Adaptive", "Mine 1", "Mine 2", "Mine 3", "Mine 4", "Mine 5"]) act(() => tick(label).click());
+    expect(ticked()).toHaveLength(12);
+    // 66 pairs x 200 deals = 13,200 games: well within the limit of 30,000.
+    expect(arena().textContent).not.toContain("That is a lot of games");
+    expect(start().disabled).toBe(false);
+    // 66 pairs x 500 deals = 33,000 games: over it.
+    setInput(numberBox("Rounds"), "500");
+    expect(arena().textContent).toContain("That is a lot of games: pick fewer bots or fewer rounds.");
+    expect(start().disabled).toBe(true);
+    setInput(numberBox("Rounds"), "400");
+    expect(arena().textContent).not.toContain("That is a lot of games");
+    expect(start().disabled).toBe(false);
+  });
+
+  it("lets bots you built play, with the genome that defines them, and skips one that was deleted", () => {
+    store.set("ai-poker-bots", JSON.stringify({ version: 1, next: 3, bots: customBots(2) }));
+    remount();
+    openTab("Bots");
+    act(() => tick("Mine 1").click());
+    act(() => tick("Mine 2").click());
+    act(() => start().click());
+    expect(lastRequest().bots.slice(-2)).toEqual([
+      { id: "custom-1", genome: settingsToGenome(DEFAULT_SETTINGS) }, { id: "custom-2", genome: settingsToGenome(DEFAULT_SETTINGS) }
+    ]);
+    act(() => button("Cancel", arena()).click());
+    // Delete Mine 2 in the builder above: it no longer plays, though it is still ticked in the arena's own state.
+    const builder = panel("bots").querySelector<HTMLElement>('section[aria-label="Build your own bot"]')!;
+    const row = [...builder.querySelectorAll("li")].find((entry) => entry.textContent!.includes("Mine 2"))!;
+    act(() => button("Delete", row).click());
+    act(() => button("Really delete?", row).click());
+    act(() => start().click());
+    expect(lastRequest().bots.map((bot: { id: string }) => bot.id)).toEqual(["check-call", "random", "conservative", "aggressive", "probability", "champion", "custom-1"]);
+  });
+
+  it("takes the old result away when you change who plays", () => {
+    act(() => start().click());
+    const result = runArenaLab({ ...lastRequest(), deals: 20 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    expect(arena().querySelector("tbody")).not.toBeNull();
+    act(() => tick("Random").click());
+    expect(arena().querySelector("tbody")).toBeNull();
+  });
+
+  it("shows a worker error as an alert", () => {
+    act(() => start().click());
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: false, error: "The arena would play 99 games" } } as MessageEvent));
+    expect(arena().querySelector('[role="alert"]')!.textContent).toBe("The arena would play 99 games");
+  });
+
+  it("is available in the other languages", () => {
+    act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
+    const german = panel("bots").querySelector<HTMLElement>("section.arena")!;
+    expect(german.textContent).toContain("Bot-Arena");
+    expect(german.textContent).toContain("Wähle Bots und lass jeden gegen jeden spielen");
+    expect(button("Arena starten", german)).toBeTruthy();
+    expect(german.textContent).toContain("Der Tab «Lernen» zeigt CFR gegen andere Kuhn-Spieler.");
   });
 });
 

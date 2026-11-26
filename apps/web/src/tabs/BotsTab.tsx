@@ -5,6 +5,7 @@ import { useI18n } from "../i18n.js";
 import type { BotSettings } from "../builder.js";
 import type { CustomBot } from "../customBots.js";
 import { LAB_LIMITS, type MatchupLabResult } from "../lab.js";
+import { ArenaSection } from "./ArenaSection.js";
 import { BotBuilder } from "./BotBuilder.js";
 import { useLabJob } from "../useLabJob.js";
 
@@ -69,6 +70,8 @@ export function BotsTab({ bots, toRef, customBots, onSaveCustom, onDeleteCustom,
         {job.state.status === "error" && <p className="error" role="alert">{job.state.message}</p>}
         {result && <MatchupResult result={result} />}
       </section>
+
+      <ArenaSection bots={bots} toRef={toRef} />
     </div>
   );
 }
