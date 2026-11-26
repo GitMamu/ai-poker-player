@@ -121,11 +121,10 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 
 Next, in order (the full plan, with features and open questions, is in [docs/roadmap.md](docs/roadmap.md)):
 
-1. **License:** add a license (for example MIT) so visitors may download and reuse the code.
-2. **Product features on the current bots:** hand review, difficulty levels, stats dashboard, coach mode, opponent profile after about 10 hands, daily challenge, share-a-hand links, bot builder, tutorial hands (roadmap Phase 1).
-3. **Smarter agents:** opponent modelling, Monte Carlo strategy search, self-critique, explain agent, exploitability meter (Phase 2).
-4. **Deeper learning:** Leduc poker, a small learned policy network (imitation first, then self-play), evolving learned policies alongside heuristic bots, hall of fame and league mode (Phases 3-4).
-5. **Optional language model** for table talk, never for decisions (Phase 5).
+1. **Product features on the current bots:** hand review, difficulty levels, stats dashboard, coach mode, opponent profile after about 10 hands, daily challenge, share-a-hand links, bot builder, tutorial hands (roadmap Phase 1; the MIT license in `LICENSE` is done).
+2. **Smarter agents:** opponent modelling, Monte Carlo strategy search, self-critique, explain agent, exploitability meter (Phase 2).
+3. **Deeper learning:** Leduc poker, a small learned policy network (imitation first, then self-play), evolving learned policies alongside heuristic bots, hall of fame and league mode (Phases 3-4).
+4. **Optional language model** for table talk, never for decisions (Phase 5).
 6. **Online play:** server-authoritative multiplayer, leaderboard, and opt-in crowd data on a small realtime service (Phase 6).
 7. **Offline training in Python:** all new machine learning is written in Python under `ml/`, runs on a developer machine, and ships finished exported model files. The TypeScript engine stays authoritative, and a hosted training service stays out of scope unless it is documented behind a narrow API.
 

@@ -157,7 +157,6 @@ of these milestones are done, and the page is published on Vercel. Next steps
 deepen learning and evaluation without claiming a production-ready or strong
 poker player:
 
-- a license (for example MIT) so others may reuse the code;
 - hand review, difficulty levels, a stats dashboard, coach mode, bots that
   profile your play after about 10 hands, and a daily challenge;
 - smarter agents (opponent modelling, Monte Carlo search, self-critique);
@@ -171,3 +170,7 @@ questions.
 Read [PLAN.md](PLAN.md) for the architecture, milestones, learning path, and
 testing strategy. [AGENTS.md](AGENTS.md) describes the repository's rules for
 AI-assisted changes.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -76,7 +76,7 @@ confidence interval.
 
 | Phase | Theme | Needs a server? | State |
 |---|---|---|---|
-| 0 | Baseline and housekeeping | No | In progress |
+| 0 | Baseline and housekeeping | No | Done |
 | 1 | Product features on the current bots | No | **In progress** (1.1 partly done) |
 | 2 | Smarter agents and analysis | No | Planned |
 | 3 | A learned policy network (Python) | No (offline training) | Planned |
@@ -119,8 +119,8 @@ any new feature.
 
 | # | Feature | Notes |
 |---|---|---|
-| 0.1 | License | For example MIT, so visitors may reuse the code. Already in PLAN.md "Next". |
-| 0.2 | Secret scan | Run `gitleaks detect` on the full history before any visibility change; rotate any key that was ever committed. |
+| 0.1 | License (done) | MIT, in `LICENSE`, so visitors may reuse the code. |
+| 0.2 | Secret scan (done) | `gitleaks detect` 8.30.1 on the full history (112 commits, all refs) found no leaks on 2026-11-26. Re-run it right before any visibility change, and rotate any key that was ever committed. |
 
 **Done when:** a license file exists and a clean `gitleaks detect` result has
 been recorded.
