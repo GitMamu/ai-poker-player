@@ -77,8 +77,8 @@ confidence interval.
 | Phase | Theme | Needs a server? | State |
 |---|---|---|---|
 | 0 | Baseline and housekeeping | No | Done |
-| 1 | Product features on the current bots | No | **In progress** (1.1 partly done) |
-| 2 | Smarter agents and analysis | No | Planned |
+| 1 | Product features on the current bots | No | Done |
+| 2 | Smarter agents and analysis | No | **In progress** (2.3 done) |
 | 3 | A learned policy network (Python) | No (offline training) | Planned |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
@@ -138,7 +138,7 @@ and explanation package.
 
 | # | Feature | What it does | Builds on |
 |---|---|---|---|
-| 1.1 | **Hand review** (done except bot reasons) | Step through a hand with the pot, call cost, pot odds, and the acting player's win chance at every decision, plus a clickable list of all decisions. Any saved hand can be opened from the Stats tab. **Still to do:** record each bot's real reason for its move, so the review can say why instead of only showing the odds (comes with 2.3). | Replay tab, `review.ts`, `handArchive.ts`, `odds.ts` |
+| 1.1 | **Hand review** (done) | Step through a hand with the pot, call cost, pot odds, and the acting player's win chance at every decision, plus a clickable list of all decisions. Any saved hand can be opened from the Stats tab. For a bot's move it also says why the bot chose it, from the reason the bot recorded (see 2.3). | Replay tab, `review.ts`, `handArchive.ts`, `odds.ts` |
 | 1.2 | **Difficulty levels** (done) | Pick opponents from Beginner to a built-in evolved Champion. Levels are ordered by measured strength and re-checked by a test. | Baseline bots, Evolve champion |
 | 1.3 | **Stats dashboard** (done) | Win rate, chips, how often you fold, check, call, and raise, preflop habits, results per opponent, bluff rate, and your biggest mistakes, from hands saved in your browser. | Event log, `localStorage`, coach (1.4) |
 | 1.4 | **Coach mode** (done) | After each hand, says whether each decision was fine or a mistake, from pot odds and equity, and prices mistakes in chips. Also feeds the Stats coach section. | Odds worker, helper |
@@ -175,7 +175,7 @@ agents in `packages/agents`, runnable in a Web Worker.
 |---|---|---|
 | 2.1 | **Strategy-search agent** | Before big decisions, simulates thousands of seeded random outcomes (Monte Carlo) with the engine to estimate odds. Has an iteration budget and a fixed seed so it stays deterministic. |
 | 2.2 | **Opponent-modelling agent** | Watches a player live and tells the bot, for example, "this player bluffs the river too often". Extends the 1.5 profile. |
-| 2.3 | **Explain agent** (first slice done) | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Builds on `packages/explanations`. **Done:** every bot records a `BotReason` with each move (see [Why a bot moved](project-reference.md#why-a-bot-moved)). **Still to do:** save the reasons with each hand, write the plain-language answer in four languages, show it in the Replay decision panel (this also finishes 1.1), and add the test that fails if an answer quotes a number that is not in the record. |
+| 2.3 | **Explain agent** (done) | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Every bot records a `BotReason` with each move, the reason is saved inside the move in the hand's event log, and the Replay decision panel explains it in four languages (see [Why a bot moved](project-reference.md#why-a-bot-moved)). A test plays hands with every built-in bot and fails if any explanation, in any language, quotes a number that is not in the record. Shared-hand links do not carry reasons, so their bot moves say none was saved. |
 | 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. |
 | 2.5 | **Ask the coach** | A chat about a hand, with answers tied to real equity and pot-odds numbers. |
 | 2.6 | **Strategy visualiser** | Hand charts showing which hands a bot raises or folds from each position. |

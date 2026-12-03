@@ -1,4 +1,6 @@
 import { legalActions, type Action, type Card, type GameEvent, type GameState, type Street } from "@ai-poker/poker-engine";
+import type { BotReason } from "@ai-poker/agents";
+import { readReason } from "./botReason.js";
 import { potOddsNeeded } from "./odds.js";
 import { replayEvents } from "./replay.js";
 
@@ -30,6 +32,8 @@ export type DecisionRecord = Readonly<{
   board: readonly Card[];
   /** Opponents still in the hand, not counting this player. */
   opponents: number;
+  /** Why a bot chose this move, as it recorded it (see botReason.ts). Missing for people and for hands saved without reasons. */
+  reason?: BotReason;
 }>;
 
 /**
@@ -72,6 +76,7 @@ export function reviewHand(events: readonly GameEvent[]): DecisionRecord[] {
       !legal.some((action) => action.type === chosen.type && action.amount === chosen.amount)) break;
     const call = legal.find((action) => action.type === "call");
     const toCall = call?.amount ?? 0;
+    const reason = payload.actor === "bot" ? readReason(payload) : undefined;
     records.push({
       eventIndex,
       playerIndex,
@@ -85,7 +90,8 @@ export function reviewHand(events: readonly GameEvent[]): DecisionRecord[] {
       potOddsNeeded: potOddsNeeded(before.pot, toCall),
       holeCards: player.holeCards,
       board: before.board,
-      opponents: before.players.filter((other, index) => index !== playerIndex && !other.folded).length
+      opponents: before.players.filter((other, index) => index !== playerIndex && !other.folded).length,
+      ...(reason ? { reason } : {})
     });
   }
   return records;

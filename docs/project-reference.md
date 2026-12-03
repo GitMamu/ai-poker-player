@@ -322,8 +322,15 @@ A reason only **describes**: it is plain JSON, it never depends on an opponent's
 change the chosen move or the random-number state. That was checked against the previous agents on 7,209
 decisions from real hands (0 differences), and tests keep it true: the rule matches the thresholds, the move
 matches the rule, and the next random state is worked out separately. An explanation may quote these numbers
-and nothing else (roadmap 2.3). The reasons are not yet stored with saved hands or shown in the Replay tab; that
-is the next step of 2.3.
+and nothing else (roadmap 2.3).
+
+The app saves the reason inside the bot's action event (`{ playerId, actor: "bot", action, reason }`), so saved
+hands and Tech tab files carry it with no change to the archive format; hands saved before this have none.
+`apps/web/src/botReason.ts` reads it back: it drops unknown fields and refuses a record that is malformed or whose
+numbers contradict its own rule. The Replay decision panel then shows the explanation, with scores on a 0 to 100
+scale (with a decimal when rounding would make two compared numbers look equal). `botReason.test.ts` plays hands
+with every built-in bot, reaches every rule, and fails if any sentence in any of the four languages quotes a number
+that is not in the record. Share-a-hand links do not carry reasons.
 
 ## Evaluation limitations
 

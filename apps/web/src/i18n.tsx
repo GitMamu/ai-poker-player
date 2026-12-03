@@ -331,7 +331,24 @@ const en = {
     toCall: (call: string, need: string) => `A call cost ${call} and had to win ${need} of the time to break even.`,
     equity: (win: string, n: number) => `With its own cards the hand won about ${win} of simulated deals against ${n === 1 ? "1 random hand" : `${n} random hands`}.`,
     computing: "Counting…",
-    note: "The numbers come from the recorded hand and from simulated deals, using only this player's own cards and the board at that moment. They show the odds behind the move, not the bot's own reasoning."
+    note: "The numbers come from the recorded hand and from simulated deals, using only this player's own cards and the board at that moment. They show the odds behind the move; a bot's own reasoning is below.",
+    why: {
+      title: "Why the bot chose it",
+      checkCall: "This bot always checks, or calls when it cannot check. It does not look at its cards.",
+      random: (n: number) => `This bot picks a legal move at random. It had ${n} to choose from.`,
+      strong: (s: string, raise: string) => `Its cards scored ${s}, at or above its raise line of ${raise}.`,
+      bluff: (s: string, raise: string, roll: string, rate: string) => `Its cards scored ${s}, under its raise line of ${raise}, but its bluff draw came up: ${roll} is under its bluff rate of ${rate}.`,
+      medium: (s: string, call: string, raise: string) => `Its cards scored ${s}: at or above its call line of ${call}, under its raise line of ${raise}.`,
+      weakCall: (s: string, call: string) => `Its cards scored ${s}, under its call line of ${call}.`,
+      weakRaise: (s: string, raise: string) => `Its cards scored ${s}, under its raise line of ${raise}.`,
+      carefulFold: (s: string, line: string) => `Its cards scored ${s}, under its line of ${line}, and a bet was waiting.`,
+      carefulCall: (s: string, line: string) => `Its cards scored ${s}, at or above its line of ${line}.`,
+      free: "Nobody had bet, so there was nothing to run from.",
+      wanted: (action: string) => `So it wanted to ${action}.`,
+      instead: (wanted: string, chosen: string) => `${wanted} was not allowed here, so it played ${chosen}.`,
+      scoreNote: "The score is the bot's own quick rating of its two hole cards from 0 to 100, not its chance to win.",
+      missing: "No reason was saved for this move (an older hand, a shared link, or a loaded file)."
+    }
   }
 };
 
@@ -645,7 +662,24 @@ const de: Dict = {
     toCall: (call, need) => `Ein Call kostete ${call} und musste in ${need} der Fälle gewinnen, damit er sich lohnte.`,
     equity: (win, n) => `Mit den eigenen Karten gewann die Hand etwa ${win} der simulierten Austeilungen gegen ${n === 1 ? "1 zufällige Hand" : `${n} zufällige Hände`}.`,
     computing: "Rechne…",
-    note: "Die Zahlen stammen aus der aufgezeichneten Hand und aus simulierten Austeilungen, nur mit den eigenen Karten dieses Spielers und dem Brett in diesem Moment. Sie zeigen die Chancen hinter dem Zug, nicht die Überlegung des Bots."
+    note: "Die Zahlen stammen aus der aufgezeichneten Hand und aus simulierten Austeilungen, nur mit den eigenen Karten dieses Spielers und dem Brett in diesem Moment. Sie zeigen die Chancen hinter dem Zug; die eigene Überlegung eines Bots steht weiter unten.",
+    why: {
+      title: "Warum der Bot so spielte",
+      checkCall: "Dieser Bot checkt immer oder callt, wenn er nicht checken kann. Seine Karten schaut er nicht an.",
+      random: (n) => `Dieser Bot wählt einen erlaubten Zug zufällig. Er hatte ${n} zur Auswahl.`,
+      strong: (s, raise) => `Seine Karten erreichten ${s}, mindestens seine Raise-Grenze von ${raise}.`,
+      bluff: (s, raise, roll, rate) => `Seine Karten erreichten ${s}, unter seiner Raise-Grenze von ${raise}, aber sein Bluff-Wurf traf: ${roll} liegt unter seiner Bluff-Rate von ${rate}.`,
+      medium: (s, call, raise) => `Seine Karten erreichten ${s}: mindestens seine Call-Grenze von ${call}, unter seiner Raise-Grenze von ${raise}.`,
+      weakCall: (s, call) => `Seine Karten erreichten ${s}, unter seiner Call-Grenze von ${call}.`,
+      weakRaise: (s, raise) => `Seine Karten erreichten ${s}, unter seiner Raise-Grenze von ${raise}.`,
+      carefulFold: (s, line) => `Seine Karten erreichten ${s}, unter seiner Grenze von ${line}, und eine Wette stand an.`,
+      carefulCall: (s, line) => `Seine Karten erreichten ${s}, mindestens seine Grenze von ${line}.`,
+      free: "Niemand hatte gesetzt, also gab es nichts zu fürchten.",
+      wanted: (action) => `Darum wollte er ${action}.`,
+      instead: (wanted, chosen) => `${wanted} war hier nicht erlaubt, also spielte er ${chosen}.`,
+      scoreNote: "Die Punktzahl ist die schnelle eigene Bewertung des Bots für seine zwei Karten, von 0 bis 100, nicht seine Gewinnchance.",
+      missing: "Für diesen Zug wurde kein Grund gespeichert (eine ältere Hand, ein geteilter Link oder eine geladene Datei)."
+    }
   }
 };
 
@@ -957,7 +991,24 @@ const fr: Dict = {
     toCall: (call, need) => `Un call coûtait ${call} et devait gagner ${need} du temps pour être rentable.`,
     equity: (win, n) => `Avec ses propres cartes, la main gagnait environ ${win} des donnes simulées contre ${n === 1 ? "1 main aléatoire" : `${n} mains aléatoires`}.`,
     computing: "Calcul…",
-    note: "Les chiffres viennent de la main enregistrée et de donnes simulées, avec seulement les cartes de ce joueur et le board à ce moment. Ils montrent les chances derrière le coup, pas le raisonnement du bot."
+    note: "Les chiffres viennent de la main enregistrée et de donnes simulées, avec seulement les cartes de ce joueur et le board à ce moment. Ils montrent les chances derrière le coup ; le raisonnement propre d'un bot est plus bas.",
+    why: {
+      title: "Pourquoi le bot a joué ça",
+      checkCall: "Ce bot checke toujours, ou suit quand il ne peut pas checker. Il ne regarde pas ses cartes.",
+      random: (n) => `Ce bot choisit un coup permis au hasard. Il en avait ${n} au choix.`,
+      strong: (s, raise) => `Ses cartes ont obtenu ${s}, au moins son seuil de relance de ${raise}.`,
+      bluff: (s, raise, roll, rate) => `Ses cartes ont obtenu ${s}, sous son seuil de relance de ${raise}, mais son tirage de bluff est tombé : ${roll} est sous son taux de bluff de ${rate}.`,
+      medium: (s, call, raise) => `Ses cartes ont obtenu ${s} : au moins son seuil de suivi de ${call}, sous son seuil de relance de ${raise}.`,
+      weakCall: (s, call) => `Ses cartes ont obtenu ${s}, sous son seuil de suivi de ${call}.`,
+      weakRaise: (s, raise) => `Ses cartes ont obtenu ${s}, sous son seuil de relance de ${raise}.`,
+      carefulFold: (s, line) => `Ses cartes ont obtenu ${s}, sous son seuil de ${line}, et une mise attendait.`,
+      carefulCall: (s, line) => `Ses cartes ont obtenu ${s}, au moins son seuil de ${line}.`,
+      free: "Personne n'avait misé, donc rien à fuir.",
+      wanted: (action) => `Il voulait donc jouer ${action}.`,
+      instead: (wanted, chosen) => `${wanted} n'était pas permis ici, donc il a joué ${chosen}.`,
+      scoreNote: "Le score est la note rapide que le bot donne à ses deux cartes, de 0 à 100, pas sa chance de gagner.",
+      missing: "Aucune raison n'a été enregistrée pour ce coup (une main plus ancienne, un lien partagé ou un fichier chargé)."
+    }
   }
 };
 
@@ -1270,7 +1321,24 @@ const it: Dict = {
     toCall: (call, need) => `Un call costava ${call} e doveva vincere ${need} delle volte per andare in pari.`,
     equity: (win, n) => `Con le sue carte la mano vinceva circa ${win} delle distribuzioni simulate contro ${n === 1 ? "1 mano casuale" : `${n} mani casuali`}.`,
     computing: "Calcolo…",
-    note: "I numeri vengono dalla mano registrata e da distribuzioni simulate, con le sole carte di questo giocatore e il board in quel momento. Mostrano le probabilità dietro la mossa, non il ragionamento del bot."
+    note: "I numeri vengono dalla mano registrata e da distribuzioni simulate, con le sole carte di questo giocatore e il board in quel momento. Mostrano le probabilità dietro la mossa; il ragionamento del bot è più sotto.",
+    why: {
+      title: "Perché il bot ha giocato così",
+      checkCall: "Questo bot fa sempre check, o chiama quando non può fare check. Non guarda le sue carte.",
+      random: (n) => `Questo bot sceglie a caso una mossa permessa. Ne aveva ${n} tra cui scegliere.`,
+      strong: (s, raise) => `Le sue carte hanno ottenuto ${s}, almeno la sua soglia di rilancio di ${raise}.`,
+      bluff: (s, raise, roll, rate) => `Le sue carte hanno ottenuto ${s}, sotto la sua soglia di rilancio di ${raise}, ma l'estrazione del bluff è riuscita: ${roll} è sotto il suo tasso di bluff di ${rate}.`,
+      medium: (s, call, raise) => `Le sue carte hanno ottenuto ${s}: almeno la sua soglia di chiamata di ${call}, sotto la sua soglia di rilancio di ${raise}.`,
+      weakCall: (s, call) => `Le sue carte hanno ottenuto ${s}, sotto la sua soglia di chiamata di ${call}.`,
+      weakRaise: (s, raise) => `Le sue carte hanno ottenuto ${s}, sotto la sua soglia di rilancio di ${raise}.`,
+      carefulFold: (s, line) => `Le sue carte hanno ottenuto ${s}, sotto la sua soglia di ${line}, e c'era una puntata da pagare.`,
+      carefulCall: (s, line) => `Le sue carte hanno ottenuto ${s}, almeno la sua soglia di ${line}.`,
+      free: "Nessuno aveva puntato, quindi non c'era niente da cui fuggire.",
+      wanted: (action) => `Quindi voleva giocare ${action}.`,
+      instead: (wanted, chosen) => `${wanted} qui non era permesso, quindi ha giocato ${chosen}.`,
+      scoreNote: "Il punteggio è la valutazione rapida che il bot dà alle sue due carte, da 0 a 100, non la sua probabilità di vincere.",
+      missing: "Per questa mossa non è stato salvato nessun motivo (una mano più vecchia, un link condiviso o un file caricato)."
+    }
   }
 };
 

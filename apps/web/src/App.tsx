@@ -383,7 +383,9 @@ export function App() {
     setHistory((entries) => [...entries, event("action", {
       playerId: game.players[playerIndex].id,
       actor: "bot",
-      action: decision.action
+      action: decision.action,
+      // Why it moved, saved with the hand so the Replay tab can explain it later (roadmap 2.3).
+      ...(decision.reason ? { reason: decision.reason } : {})
     }, entries[0]!.eventSchemaVersion)]);
   }, [botEnabled, botRngState, explanationsEnabled, game, opponent, replayMode, settlement, viewingReplay]);
 

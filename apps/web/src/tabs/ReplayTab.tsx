@@ -1,5 +1,6 @@
 import type { GameEvent } from "@ai-poker/poker-engine";
 import { useI18n, type I18n } from "../i18n.js";
+import { explainReason, reasonText } from "../botReason.js";
 import type { DecisionRecord } from "../review.js";
 
 export const REPLAY_SPEEDS = [1, 4, 16] as const;
@@ -75,6 +76,17 @@ export function ReplayTab({ history, position, playing, speed, decisions, curren
               <p>{equity === null ? t.review.computing : t.review.equity(percent(equity), current.opponents)}</p>
             )}
             <p className="note">{t.review.note}</p>
+            {current.actor === "bot" && (
+              <div className="review-why" aria-label={t.review.why.title}>
+                <h3>{t.review.why.title}</h3>
+                {current.reason ? (
+                  <>
+                    <p>{explainReason(reasonText(current.reason, current.action.type, t.num), t.review.why).join(" ")}</p>
+                    {current.reason.strength !== undefined && <p className="note">{t.review.why.scoreNote}</p>}
+                  </>
+                ) : <p className="note">{t.review.why.missing}</p>}
+              </div>
+            )}
           </div>
         ) : <p className="note">{t.review.none}</p>}
         {decisions.length > 0 && (

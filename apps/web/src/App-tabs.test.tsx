@@ -247,6 +247,22 @@ describe("hand review", () => {
     expect(panel("replay").textContent).not.toContain("Counting…");
   });
 
+  it("says why the bot moved, from the reason saved with its move, and not for your own moves", () => {
+    act(() => button("call 1").click());
+    openTab("Replay");
+    stepTo("To the start");
+    stepTo("One step forward");
+    expect(panel("replay").querySelector(".review-why")).toBeNull();
+    const entries = [...panel("replay").querySelectorAll<HTMLButtonElement>(".decision-list button")];
+    expect(entries.length).toBeGreaterThan(1);
+    act(() => entries[1]!.click());
+    const why = panel("replay").querySelector(".review-why")!;
+    expect(why.textContent).toContain("Why the bot chose it");
+    // The default opponent is the Caller, which does not look at its cards.
+    expect(why.textContent).toContain("This bot always checks, or calls when it cannot check.");
+    expect(why.textContent).not.toContain("No reason was saved");
+  });
+
   it("is available in the other languages", () => {
     act(() => button("call 1").click());
     act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
