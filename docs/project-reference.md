@@ -211,7 +211,7 @@ based on. It names the habits an opponent could use:
   heads-up you act first before the flop, so raising about half your hands is ordinary play).
 
 Folding to bets hides "raises a lot", because the two call for opposite moves. Hands against the
-Adaptive bot itself are left out of the profile, so it cannot learn from the effect of its own bluffs.
+Adaptive bot and the Reader are left out of the profile, so neither can learn from the effect of its own bluffs.
 The Adaptive bot plays a whole hand with the bluff rate it had when the hand was dealt.
 
 The **Adaptive** bot (an opponent option, also in the Bots tab) plays like a normal heuristic bot but
@@ -224,6 +224,26 @@ only strong hands won more chips from a bot that bluffed 15 points more. `profil
 these results. Changing the call or raise thresholds showed no reliable gain, so they are not
 adapted. The profile is a few numbers from at most 100 hands, so it can be wrong; the report says
 how many hands it rests on.
+
+### The Reader (opponent modelling, roadmap 2.2)
+
+The **Reader** is the Thinker (see [The Thinker](#the-thinker-strategy-search)) plus the same profile.
+It is rebuilt after every saved hand, so it keeps reading you while you play, and plays each hand with
+the settings it had when the hand was dealt. Its note on the Game tab says what it has read.
+
+| What it read | What it changes | Measured gain over the plain Thinker |
+|---|---|---|
+| Fewer than 10 hands, or no habit | Nothing: it plays like the Thinker | n/a |
+| Folds too much | Bluffs 30% of the time instead of 5% | about +0.15 chips per deal against a bot that folds to most bets |
+| Never folds, or raises a lot | Never bluffs, and raises from 1.1 instead of 1.3 times a fair share | about +0.4 to +0.7 against a bot that never folds or raises almost everything |
+
+The gains are paired: the Reader's settings and the plain Thinker play the same deals, two at a time, so
+the luck of the cards cancels out. They were found on seeds from 9,000,000 and re-checked on fresh seeds
+(7,000,000 on) and, for bluffing, 6,000,000 on, with the whole 95% range above zero. Using the wrong
+read costs: bluffing 30% against a player who never folds loses chips, which a test also checks.
+Raising thinner also helped against most other bots but not against the Thinker itself, so it is kept
+for the players it is aimed at instead of becoming the Thinker's normal style. `profile.test.ts`
+re-checks all of this (about 15 seconds).
 
 ## Coach
 

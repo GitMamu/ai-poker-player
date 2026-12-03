@@ -865,7 +865,7 @@ describe("Exploit me report and the Adaptive bot", () => {
     openTab("Stats");
     expect(statsText()).toContain("You fold to 100% of the bets you face (12 bets). A smart opponent bluffs you more often.");
     expect(statsText()).toContain("The Adaptive bot now bluffs 27% of the time (normal: 12%).");
-    expect(statsText()).toContain("Based on your 12 saved hands against the other bots (hands against the Adaptive bot are left out). A small sample can mislead.");
+    expect(statsText()).toContain("Based on your 12 saved hands against the other bots (hands against the Adaptive bot and the Reader are left out). A small sample can mislead.");
   });
 
   it("sees a player who never folds, and has the bot stop bluffing", () => {
@@ -934,6 +934,55 @@ describe("Exploit me report and the Adaptive bot", () => {
     expect(statsText()).not.toContain("The Adaptive bot now bluffs");
     act(() => button("Play against the Adaptive bot", panel("stats")).click());
     expect(panel("play").textContent).toContain("Still learning you: 0 of 10 hands.");
+  });
+
+  describe("the Reader", () => {
+    const chooseOpponent = (id: string) => act(() => {
+      const select = opponentSelect();
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, id);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    it("is offered as an opponent, plays like the Thinker while it learns, and is not a custom opponent", () => {
+      preload(hands(3, foldsToRealBets));
+      expect([...opponentSelect().options].map((option) => option.textContent)).toContain("Reader");
+      chooseOpponent("reader");
+      expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 READER");
+      expect(panel("play").textContent).toContain("Still learning you: 3 of 10 hands.");
+      expect(panel("play").textContent).toContain("Thinks like the Thinker and reads how you play.");
+      expect(panel("play").textContent).not.toContain("Custom opponent");
+    });
+
+    it("says what it read: it bluffs a player who folds, and stops bluffing one who calls everything", () => {
+      preload(hands(12, foldsToRealBets));
+      chooseOpponent("reader");
+      expect(panel("play").textContent).toContain("It has read you: you fold to many bets, so it bluffs 30% of the time.");
+      remount();
+      preload(hands(12, callsEveryBet));
+      chooseOpponent("reader");
+      expect(panel("play").textContent).toContain("It has read you: you rarely fold or you raise a lot, so it never bluffs and bets more of its good hands.");
+    });
+
+    it("sends the settings it chose to the worker when you compare it with another bot", () => {
+      vi.stubGlobal("Worker", MockWorker);
+      preload(hands(12, foldsToRealBets));
+      openTab("Bots");
+      const botA = [...panel("bots").querySelectorAll("label.field")].find((label) => label.querySelector("span")?.textContent === "Bot A")!
+        .querySelector<HTMLSelectElement>("select")!;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(botA, "reader");
+        botA.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      act(() => button("Start comparison").click());
+      const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "matchup")![0];
+      expect(request.botA).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.3, callMargin: 0.05, bluffFrequency: 0.3 } });
+    });
+
+    it("leaves hands against itself out of what it learns", () => {
+      preload(Array.from({ length: 12 }, (_, index) => archiveHand(playHand(700 + index, 2, foldsToRealBets), "reader", 700 + index)));
+      chooseOpponent("reader");
+      expect(panel("play").textContent).toContain("Still learning you: 0 of 10 hands.");
+    });
   });
 
   it("does not call the Adaptive bot a custom opponent", () => {

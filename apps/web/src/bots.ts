@@ -5,13 +5,15 @@ import {
   createHeuristicAgent,
   probabilityAwareAgent,
   randomAgent,
+  createSearchAgent,
   searchAgent,
   type Agent,
-  type HeuristicGenome
+  type HeuristicGenome,
+  type SearchSettings
 } from "@ai-poker/agents";
 
 /** A serializable reference to a bot, safe to send to a Web Worker. */
-export type BotRef = Readonly<{ id: string; genome?: HeuristicGenome }>;
+export type BotRef = Readonly<{ id: string; genome?: HeuristicGenome; search?: SearchSettings }>;
 
 /** English names for workers and tests; the page shows translated names from i18n.tsx. */
 export type BotInfo = Readonly<{
@@ -21,6 +23,8 @@ export type BotInfo = Readonly<{
   agent: Agent;
   /** Set for evolved bots, so the page can describe them in any language. */
   genome?: HeuristicGenome;
+  /** Set for the Reader: the search settings it chose from your profile. */
+  search?: SearchSettings;
 }>;
 
 /** The seeded evolution run (Evolve tab settings) that produced the Champion's genome. */
@@ -107,6 +111,22 @@ export function adaptiveBot(genome: HeuristicGenome): BotInfo {
   };
 }
 
+export const READER_ID = "reader";
+
+/**
+ * The Reader (roadmap 2.2): the Thinker with settings chosen from your profile (readerSettings in
+ * profile.ts). Like the Adaptive bot, the page builds it and passes its settings along with BotRef.search.
+ */
+export function readerBot(search: SearchSettings): BotInfo {
+  return {
+    id: READER_ID,
+    label: "Reader",
+    description: "Thinks like the Thinker and reads how you play. After 10 finished hands it bluffs players who fold a lot, and stops bluffing players who call or raise a lot.",
+    agent: createSearchAgent(search),
+    search
+  };
+}
+
 export function evolvedBot(id: string, genome: HeuristicGenome): BotInfo {
   return {
     id,
@@ -121,6 +141,10 @@ export function resolveBot(ref: BotRef): BotInfo {
   if (ref.id === ADAPTIVE_ID) {
     if (!ref.genome) throw new Error("The Adaptive bot needs the genome it learned from your hands (BotRef.genome)");
     return adaptiveBot(ref.genome);
+  }
+  if (ref.id === READER_ID) {
+    if (!ref.search) throw new Error("The Reader needs the settings it chose from your hands (BotRef.search)");
+    return readerBot(ref.search);
   }
   if (ref.genome) return evolvedBot(ref.id, ref.genome);
   const found = BUILT_IN_BOTS.find((bot) => bot.id === ref.id);

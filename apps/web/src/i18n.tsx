@@ -71,7 +71,7 @@ const en = {
   payout: "Payout", pots: "Pots", potN: (n: number) => `Pot ${n}`, winnings: "Winnings",
   rawHistory: "Hand history (raw data)", noMoves: "No moves yet.",
   // Bots
-  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion", search: "Thinker", adaptive: "Adaptive" } as Record<string, string>,
+  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion", search: "Thinker", adaptive: "Adaptive", reader: "Reader" } as Record<string, string>,
   botDescriptions: {
     "check-call": "Never folds and never raises. Checks when it can, otherwise calls.",
     random: "Picks any legal move completely at random.",
@@ -80,7 +80,8 @@ const en = {
     probability: "Raises with strong cards, calls with medium ones, folds weak ones and bluffs 12% of the time.",
     champion: "The strongest bot that only rates its own two cards: bred over many generations and then checked on deals it had never seen.",
     search: "The strongest bot here. Before every move it simulates how the hand could end with its cards and the board, and compares its chance to win with the price of a call.",
-    adaptive: "Learns how you play. After 10 finished hands it adapts: it bluffs more if you fold a lot, and stops bluffing if you rarely fold or raise a lot."
+    adaptive: "Learns how you play. After 10 finished hands it adapts: it bluffs more if you fold a lot, and stops bluffing if you rarely fold or raise a lot.",
+    reader: "Thinks like the Thinker and reads how you play. After 10 finished hands it bluffs players who fold a lot, and stops bluffing players who call or raise a lot."
   } as Record<string, string>,
   difficulty: "Difficulty",
   levels: { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", champion: "Champion", master: "Master" },
@@ -138,6 +139,9 @@ const en = {
   backToLive: "Back to the live hand",
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
+  readerFolds: (bluff: string) => `It has read you: you fold to many bets, so it bluffs ${bluff} of the time.`,
+  readerCalls: "It has read you: you rarely fold or you raise a lot, so it never bluffs and bets more of its good hands.",
+  readerNothing: "It found no habit to use yet, so it plays like the Thinker.",
   evolveLive: {
     title: "How the breeding is going",
     intro: (opponents: string, deals: number) => `After each generation, its best bot plays ${opponents}, ${deals} deals against each, on the same fresh deals every time. Those deals were never used to breed or to pick anyone, so the generations can be compared.`,
@@ -273,7 +277,7 @@ const en = {
     raisesFix: "To stop it: mix in checks and calls, so your raises are harder to read.",
     adapted: (bluff: string, normal: string) => `The Adaptive bot now bluffs ${bluff} of the time (normal: ${normal}).`,
     keeps: (normal: string) => `The Adaptive bot keeps its normal bluff rate of ${normal}.`,
-    sample: (hands: number) => `Based on your ${hands} saved ${hands === 1 ? "hand" : "hands"} against the other bots (hands against the Adaptive bot are left out). A small sample can mislead.`,
+    sample: (hands: number) => `Based on your ${hands} saved ${hands === 1 ? "hand" : "hands"} against the other bots (hands against the Adaptive bot and the Reader are left out). A small sample can mislead.`,
     usedGenome: (bluff: string) => `The Adaptive bot bluffed ${bluff} of the time in this comparison.`,
     play: "Play against the Adaptive bot"
   },
@@ -415,7 +419,7 @@ const de: Dict = {
   save: "Speichern", load: "Laden", invalidText: (detail) => `Text ungültig: ${detail}`,
   payout: "Auszahlung", pots: "Töpfe", potN: (n) => `Topf ${n}`, winnings: "Gewinne",
   rawHistory: "Spielverlauf (Rohdaten)", noMoves: "Noch keine Züge.",
-  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion", search: "Denker", adaptive: "Anpassend" },
+  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion", search: "Denker", adaptive: "Anpassend", reader: "Leser" },
   botDescriptions: {
     "check-call": "Gibt nie auf und erhöht nie. Wartet ab, wenn es geht, sonst geht er mit.",
     random: "Wählt jeden erlaubten Zug rein zufällig.",
@@ -424,7 +428,8 @@ const de: Dict = {
     probability: "Erhöht mit starken Karten, geht mit mittleren mit, gibt schwache auf und blufft in 12 % der Fälle.",
     champion: "Der stärkste Bot, der nur seine eigenen zwei Karten bewertet: über viele Generationen gezüchtet und danach mit Karten getestet, die er nie gesehen hat.",
     search: "Der stärkste Bot hier. Vor jedem Zug simuliert er, wie die Hand mit seinen Karten und dem Board ausgehen könnte, und vergleicht seine Gewinnchance mit dem Preis eines Calls.",
-    adaptive: "Lernt, wie du spielst. Nach 10 fertigen Händen passt er sich an: Er blufft mehr, wenn du oft aufgibst, und hört auf zu bluffen, wenn du selten aufgibst oder viel erhöhst."
+    adaptive: "Lernt, wie du spielst. Nach 10 fertigen Händen passt er sich an: Er blufft mehr, wenn du oft aufgibst, und hört auf zu bluffen, wenn du selten aufgibst oder viel erhöhst.",
+    reader: "Denkt wie der Denker und liest, wie du spielst. Nach 10 fertigen Händen blufft er Spieler, die oft aufgeben, und hört auf zu bluffen bei Spielern, die viel callen oder erhöhen."
   },
   difficulty: "Schwierigkeit",
   levels: { beginner: "Anfänger", easy: "Leicht", medium: "Mittel", hard: "Schwer", expert: "Experte", champion: "Champion", master: "Meister" },
@@ -476,6 +481,9 @@ const de: Dict = {
   backToLive: "Zurück zur laufenden Hand",
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
+  readerFolds: (bluff) => `Er hat dich gelesen: Du gibst bei vielen Wetten auf, darum blufft er in ${bluff} der Fälle.`,
+  readerCalls: "Er hat dich gelesen: Du gibst selten auf oder erhöhst viel, darum blufft er nie und setzt mehr seiner guten Hände.",
+  readerNothing: "Er hat noch keine Gewohnheit gefunden, die er nutzen kann, darum spielt er wie der Denker.",
   evolveLive: {
     title: "So läuft die Zucht",
     intro: (opponents, deals) => `Nach jeder Generation spielt ihr bester Bot gegen ${opponents}, je ${deals} Austeilungen, jedes Mal auf denselben neuen Austeilungen. Diese Austeilungen wurden nie zum Züchten oder Auswählen benutzt, darum lassen sich die Generationen vergleichen.`,
@@ -611,7 +619,7 @@ const de: Dict = {
     raisesFix: "Dagegen hilft: Mische Check und Call dazu, damit deine Erhöhungen schwerer zu lesen sind.",
     adapted: (bluff, normal) => `Der anpassende Bot blufft jetzt in ${bluff} der Fälle (normal: ${normal}).`,
     keeps: (normal) => `Der anpassende Bot bleibt bei seiner normalen Bluff-Rate von ${normal}.`,
-    sample: (hands) => `Gestützt auf deine ${hands} gespeicherten ${hands === 1 ? "Hand" : "Hände"} gegen die anderen Bots (Hände gegen den anpassenden Bot zählen nicht). Wenige Hände können täuschen.`,
+    sample: (hands) => `Gestützt auf deine ${hands} gespeicherten ${hands === 1 ? "Hand" : "Hände"} gegen die anderen Bots (Hände gegen den anpassenden Bot und den Leser zählen nicht). Wenige Hände können täuschen.`,
     usedGenome: (bluff) => `Der anpassende Bot hat in diesem Vergleich in ${bluff} der Fälle geblufft.`,
     play: "Gegen den anpassenden Bot spielen"
   },
@@ -751,7 +759,7 @@ const fr: Dict = {
   save: "Sauver", load: "Charger", invalidText: (detail) => `Texte invalide : ${detail}`,
   payout: "Paiement", pots: "Pots", potN: (n) => `Pot ${n}`, winnings: "Gains",
   rawHistory: "Historique (données brutes)", noMoves: "Aucun coup pour l'instant.",
-  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion", search: "Penseur", adaptive: "Adaptatif" },
+  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion", search: "Penseur", adaptive: "Adaptatif", reader: "Lecteur" },
   botDescriptions: {
     "check-call": "N'abandonne jamais et ne relance jamais. Attend si possible, sinon suit.",
     random: "Choisit un coup permis au hasard.",
@@ -760,7 +768,8 @@ const fr: Dict = {
     probability: "Relance avec de fortes cartes, suit avec les moyennes, abandonne les faibles et bluffe dans 12 % des cas.",
     champion: "Le bot le plus fort parmi ceux qui ne notent que leurs deux cartes : élevé sur de nombreuses générations, puis testé sur des donnes qu'il n'avait jamais vues.",
     search: "Le bot le plus fort ici. Avant chaque coup, il simule comment la main pourrait finir avec ses cartes et le board, et compare sa chance de gagner avec le prix d'un suivi.",
-    adaptive: "Apprend ta façon de jouer. Après 10 mains terminées, il s'adapte : il bluffe plus si tu abandonnes souvent, et arrête de bluffer si tu abandonnes rarement ou relances beaucoup."
+    adaptive: "Apprend ta façon de jouer. Après 10 mains terminées, il s'adapte : il bluffe plus si tu abandonnes souvent, et arrête de bluffer si tu abandonnes rarement ou relances beaucoup.",
+    reader: "Pense comme le Penseur et lit ta façon de jouer. Après 10 mains terminées, il bluffe les joueurs qui abandonnent souvent, et arrête de bluffer contre ceux qui suivent ou relancent beaucoup."
   },
   difficulty: "Difficulté",
   levels: { beginner: "Débutant", easy: "Facile", medium: "Moyen", hard: "Difficile", expert: "Expert", champion: "Champion", master: "Maître" },
@@ -812,6 +821,9 @@ const fr: Dict = {
   backToLive: "Retour à la main en cours",
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
+  readerFolds: (bluff) => `Il t'a lu : tu abandonnes face à beaucoup de mises, donc il bluffe dans ${bluff} des cas.`,
+  readerCalls: "Il t'a lu : tu abandonnes rarement ou tu relances beaucoup, donc il ne bluffe jamais et mise plus de ses bonnes mains.",
+  readerNothing: "Il n'a pas encore trouvé d'habitude à exploiter, donc il joue comme le Penseur.",
   evolveLive: {
     title: "Où en est l'élevage",
     intro: (opponents, deals) => `Après chaque génération, son meilleur bot joue contre ${opponents}, ${deals} donnes contre chacun, toujours sur les mêmes donnes neuves. Ces donnes n'ont jamais servi à élever ni à choisir quelqu'un, donc les générations sont comparables.`,
@@ -947,7 +959,7 @@ const fr: Dict = {
     raisesFix: "Pour y remédier : mélange des checks et des calls, pour que tes relances soient plus difficiles à lire.",
     adapted: (bluff, normal) => `Le bot adaptatif bluffe maintenant dans ${bluff} des cas (normal : ${normal}).`,
     keeps: (normal) => `Le bot adaptatif garde son taux de bluff normal de ${normal}.`,
-    sample: (hands) => `Basé sur tes ${hands} ${hands === 1 ? "main enregistrée" : "mains enregistrées"} contre les autres bots (les mains contre le bot adaptatif sont exclues). Un petit échantillon peut tromper.`,
+    sample: (hands) => `Basé sur tes ${hands} ${hands === 1 ? "main enregistrée" : "mains enregistrées"} contre les autres bots (les mains contre le bot adaptatif et le Lecteur sont exclues). Un petit échantillon peut tromper.`,
     usedGenome: (bluff) => `Le bot adaptatif a bluffé dans ${bluff} des cas dans cette comparaison.`,
     play: "Jouer contre le bot adaptatif"
   },
@@ -1087,7 +1099,7 @@ const it: Dict = {
   save: "Salva", load: "Carica", invalidText: (detail) => `Testo non valido: ${detail}`,
   payout: "Pagamento", pots: "Piatti", potN: (n) => `Piatto ${n}`, winnings: "Vincite",
   rawHistory: "Cronologia (dati grezzi)", noMoves: "Ancora nessuna mossa.",
-  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione", search: "Pensatore", adaptive: "Adattivo" },
+  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione", search: "Pensatore", adaptive: "Adattivo", reader: "Lettore" },
   botDescriptions: {
     "check-call": "Non lascia mai e non rilancia mai. Aspetta se può, altrimenti vede.",
     random: "Sceglie una mossa permessa del tutto a caso.",
@@ -1096,7 +1108,8 @@ const it: Dict = {
     probability: "Rilancia con carte forti, vede con quelle medie, lascia quelle deboli e bluffa nel 12 % dei casi.",
     champion: "Il bot più forte tra quelli che valutano solo le proprie due carte: selezionato per molte generazioni e poi provato su mani mai viste.",
     search: "Il bot più forte qui. Prima di ogni mossa simula come potrebbe finire la mano con le sue carte e il board, e confronta la sua probabilità di vincere con il prezzo di una chiamata.",
-    adaptive: "Impara come giochi. Dopo 10 mani finite si adatta: bluffa di più se lasci spesso e smette di bluffare se lasci di rado o rilanci molto."
+    adaptive: "Impara come giochi. Dopo 10 mani finite si adatta: bluffa di più se lasci spesso e smette di bluffare se lasci di rado o rilanci molto.",
+    reader: "Pensa come il Pensatore e legge come giochi. Dopo 10 mani finite bluffa chi lascia spesso, e smette di bluffare contro chi chiama o rilancia molto."
   },
   difficulty: "Difficoltà",
   levels: { beginner: "Principiante", easy: "Facile", medium: "Medio", hard: "Difficile", expert: "Esperto", champion: "Campione", master: "Maestro" },
@@ -1149,6 +1162,9 @@ const it: Dict = {
   backToLive: "Torna alla mano in corso",
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
+  readerFolds: (bluff) => `Ti ha letto: lasci contro molte puntate, quindi bluffa nel ${bluff} dei casi.`,
+  readerCalls: "Ti ha letto: lasci di rado o rilanci molto, quindi non bluffa mai e punta più spesso con le mani buone.",
+  readerNothing: "Non ha ancora trovato un'abitudine da sfruttare, quindi gioca come il Pensatore.",
   evolveLive: {
     title: "Come procede la selezione",
     intro: (opponents, deals) => `Dopo ogni generazione, il suo bot migliore gioca contro ${opponents}, ${deals} distribuzioni contro ciascuno, ogni volta sulle stesse distribuzioni nuove. Quelle distribuzioni non sono mai servite per allevare o scegliere nessuno, quindi le generazioni sono confrontabili.`,
@@ -1284,7 +1300,7 @@ const it: Dict = {
     raisesFix: "Per smettere: mescola check e call, così i tuoi rilanci sono più difficili da leggere.",
     adapted: (bluff, normal) => `Il bot adattivo ora bluffa nel ${bluff} dei casi (normale: ${normal}).`,
     keeps: (normal) => `Il bot adattivo mantiene il suo bluff normale del ${normal}.`,
-    sample: (hands) => `Basato sulle tue ${hands} ${hands === 1 ? "mano salvata" : "mani salvate"} contro gli altri bot (le mani contro il bot adattivo sono escluse). Pochi dati possono ingannare.`,
+    sample: (hands) => `Basato sulle tue ${hands} ${hands === 1 ? "mano salvata" : "mani salvate"} contro gli altri bot (le mani contro il bot adattivo e il Lettore sono escluse). Pochi dati possono ingannare.`,
     usedGenome: (bluff) => `Il bot adattivo ha bluffato nel ${bluff} dei casi in questo confronto.`,
     play: "Gioca contro il bot adattivo"
   },

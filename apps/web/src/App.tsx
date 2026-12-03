@@ -20,7 +20,7 @@ import {
   type GameState,
   type Settlement
 } from "@ai-poker/poker-engine";
-import { ADAPTIVE_ID, BUILT_IN_BOTS, adaptiveBot, evolvedBot, type BotInfo, type BotRef } from "./bots.js";
+import { ADAPTIVE_ID, BUILT_IN_BOTS, READER_ID, adaptiveBot, evolvedBot, readerBot, type BotInfo, type BotRef } from "./bots.js";
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
@@ -28,7 +28,7 @@ import { replayEvents, type ReplayResult } from "./replay.js";
 import { ARCHIVE_KEY, addHand, archiveHand, clearArchive, loadArchive, mergeArchives, saveArchive, withEquities, type ArchivedHand } from "./handArchive.js";
 import { decisionAt, reviewHand } from "./review.js";
 import { coachedHand } from "./handAnalysis.js";
-import { MIN_PROFILE_HANDS, adaptGenome, buildProfile, findLeaks } from "./profile.js";
+import { MIN_PROFILE_HANDS, adaptGenome, buildProfile, findLeaks, readerSettings } from "./profile.js";
 import { computeStats } from "./stats.js";
 import { CoachPanel } from "./CoachPanel.js";
 import { DAILY_KEY, DAILY_SEATS, addDailyResult, clearDaily, dailyChallenge, dateKey, loadDaily, mergeDailyResults, saveDaily, type DailyChallenge, type DailyResult } from "./daily.js";
@@ -167,12 +167,14 @@ export function App() {
   // What the Adaptive bot has learned about you from your saved hands. The genome is compared by value,
   // so the bot is only rebuilt when what it learned actually changes.
   const stats = useMemo(() => computeStats(archive), [archive]);
-  // Hands against the Adaptive bot are left out, so it cannot learn from the effect of its own bluffs.
-  const profile = useMemo(() => buildProfile(computeStats(archive.filter((hand) => hand.opponentId !== ADAPTIVE_ID))), [archive]);
+  // Hands against the Adaptive bot and the Reader are left out, so they cannot learn from the effect of their own bluffs.
+  const profile = useMemo(() => buildProfile(computeStats(archive.filter((hand) => hand.opponentId !== ADAPTIVE_ID && hand.opponentId !== READER_ID))), [archive]);
   const adaptiveGenomeText = JSON.stringify(adaptGenome(profile));
   const adaptive = useMemo(() => adaptiveBot(JSON.parse(adaptiveGenomeText)), [adaptiveGenomeText]);
+  const readerSettingsText = JSON.stringify(readerSettings(profile));
+  const reader = useMemo(() => readerBot(JSON.parse(readerSettingsText)), [readerSettingsText]);
   const customInfos = useMemo(() => customBots.map(customBotInfo), [customBots]);
-  const bots = useMemo(() => [...BUILT_IN_BOTS, adaptive, ...customInfos, ...evolvedBots], [adaptive, customInfos, evolvedBots]);
+  const bots = useMemo(() => [...BUILT_IN_BOTS, adaptive, reader, ...customInfos, ...evolvedBots], [adaptive, reader, customInfos, evolvedBots]);
   const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
   // The opponent plays a whole hand as it was when the hand was dealt: the Adaptive bot with the genome it had
   // then, and a bot you built as it was even if you edit it in the Bots tab meanwhile. (Choosing another opponent
@@ -677,6 +679,7 @@ export function App() {
     selectTab("play");
   };
   const toRef = (id: string): BotRef => {
+    if (id === READER_ID) return { id, search: reader.search! };
     const genome = id === ADAPTIVE_ID ? adaptive.genome
       : customInfos.find((bot) => bot.id === id)?.genome ?? evolvedGenomes.get(id)?.genome;
     return genome ? { id, genome } : { id };
@@ -819,7 +822,7 @@ export function App() {
                       );
                     })}
                   </div>
-                  {botEnabled && levelForBot(opponent.id) === null && opponent.id !== ADAPTIVE_ID && <p className="note">{t.customOpponent}</p>}
+                  {botEnabled && levelForBot(opponent.id) === null && opponent.id !== ADAPTIVE_ID && opponent.id !== READER_ID && <p className="note">{t.customOpponent}</p>}
                 </div>
                 <div className="field-grid">
                   <label className="field">
@@ -852,6 +855,14 @@ export function App() {
                     {profile.ready
                       ? t.adaptiveReady(`${t.num((adaptive.genome?.bluffFrequency ?? 0) * 100, 0)}%`, `${t.num(defaultHeuristicGenome.bluffFrequency * 100, 0)}%`)
                       : t.adaptiveLearning(profile.hands, MIN_PROFILE_HANDS)}
+                  </p>
+                )}
+                {botEnabled && opponent.id === READER_ID && (
+                  <p className="note">
+                    {!profile.ready ? t.adaptiveLearning(profile.hands, MIN_PROFILE_HANDS)
+                      : findLeaks(profile).includes("folds-too-much") ? t.readerFolds(`${t.num((reader.search?.bluffFrequency ?? 0) * 100, 0)}%`)
+                      : findLeaks(profile).length > 0 ? t.readerCalls
+                      : t.readerNothing}
                   </p>
                 )}
                 <p className="note">

@@ -1,4 +1,4 @@
-import { defaultHeuristicGenome, validateHeuristicGenome, type HeuristicGenome } from "@ai-poker/agents";
+import { defaultHeuristicGenome, defaultSearchSettings, validateHeuristicGenome, type HeuristicGenome, type SearchSettings } from "@ai-poker/agents";
 import type { Stats } from "./stats.js";
 
 /**
@@ -86,4 +86,24 @@ export function adaptGenome(profile: Profile, base: HeuristicGenome = defaultHeu
   const adapted = { ...base, bluffFrequency };
   validateHeuristicGenome(adapted);
   return adapted;
+}
+
+/**
+ * The Reader (roadmap 2.2): the Thinker (strategy search, 2.1) plus this profile of you. Measured the same
+ * way as the Adaptive bot, in paired mirrored deals (profile.test.ts re-checks it on fresh seeds):
+ * - against a player who folds to many bets, bluffing 30% of the time instead of 5% won about 0.1 to 0.3
+ *   more chips per deal; against every other kind of player it lost 0.1 to 0.5, so it is used only here;
+ * - against a player who rarely folds or raises a lot, never bluffing and raising with thinner hands
+ *   (1.1 instead of 1.3 times a fair share) won about 0.3 to 0.7 more.
+ * Raising thinner also helped against most other bots, but not against the Thinker itself, so it is
+ * kept for the players it is aimed at rather than made the Thinker's normal style.
+ */
+export const READER_BLUFF = 0.3;
+export const READER_RAISE_EDGE = 1.1;
+
+export function readerSettings(profile: Profile, base: SearchSettings = defaultSearchSettings): SearchSettings {
+  const leaks = findLeaks(profile);
+  if (leaks.includes("folds-too-much")) return { ...base, bluffFrequency: READER_BLUFF };
+  if (leaks.includes("calls-too-much") || leaks.includes("raises-a-lot")) return { ...base, bluffFrequency: 0, raiseEdge: READER_RAISE_EDGE };
+  return base;
 }
