@@ -12,7 +12,7 @@ import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang, makeI18n } from "./i18n.js";
-import { runArenaLab, runChartLab, runEvolveLab, runGauntletLab, runMatchupLab } from "./lab.js";
+import { runArenaLab, runChartLab, runEvolveLab, runExploitLab, runGauntletLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
 
 // The app picks a random seed on load and for each new hand; tests pin it so hands are known.
@@ -2235,6 +2235,35 @@ describe("strategy chart", () => {
     select("Bot", "reader");
     act(() => button("Draw the chart", chart()).click());
     expect(chartRequest().bot).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.3, callMargin: 0.05, bluffFrequency: 0.05 } });
+  });
+});
+
+describe("exploitability meter", () => {
+  const meter = () => panel("bots").querySelector<HTMLElement>('section[aria-label="Exploitability meter"]')!;
+
+  it("measures the chosen bot in a worker and says how much it can be beaten by, and how that was measured", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    expect(meter().textContent).toContain("Kuhn poker is small enough for an exact number");
+    act(() => button("Measure", meter()).click());
+    const request = MockWorker.latest.postMessage.mock.calls.filter(([call]) => call.kind === "exploit").at(-1)![0];
+    expect(request).toEqual({ kind: "exploit", bot: { id: "champion" }, deals: 300, seed: 42 });
+    const result = runExploitLab({ ...request, bot: { id: "random" }, deals: 20 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    expect(meter().textContent).toMatch(/Random can be beaten by at least \d+\.\d{2} chips per deal\./);
+    expect(meter().textContent).toMatch(/Best exploiter: .+, -?\d+\.\d{2} chips per deal on fresh deals/);
+    expect(meter().querySelectorAll("details tbody tr")).toHaveLength(10);
+    expect(meter().textContent).toContain("It is a lower bound and an estimate, not an exact best response.");
+  });
+
+  it("says plainly when no exploiter on the panel won, without calling the bot unbeatable", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    act(() => button("Measure", meter()).click());
+    const request = MockWorker.latest.postMessage.mock.calls.filter(([call]) => call.kind === "exploit").at(-1)![0];
+    const result = { kind: "exploit", request, report: { search: [], confirmed: null, score: 0, deals: 300, seed: 42, confirmSeed: 7 } };
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    expect(meter().textContent).toContain("No player on the panel beat Champion on these deals. That does not make it unbeatable");
   });
 });
 

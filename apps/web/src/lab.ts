@@ -15,6 +15,7 @@ import {
 } from "@ai-poker/rl";
 import { BUILT_IN_BOTS, resolveBot, type BotRef } from "./bots.js";
 import { CHART_SPOTS, strategyChart, type ChartSpot, type StrategyChart } from "./chart.js";
+import { measureExploitability, type ExploitReport } from "./exploit.js";
 import { measureLeader, type GenerationPoint } from "./evolveTrend.js";
 
 /**
@@ -35,7 +36,8 @@ export const LAB_LIMITS = {
   evolveChildrenPerParent: { min: 1, max: 3 },
   evolveDealsPerMatchup: { min: 10, max: 500 },
   evolveMutationRate: { min: 0.01, max: 0.3 },
-  chartSamples: { min: 1, max: 50 }
+  chartSamples: { min: 1, max: 50 },
+  exploitDeals: { min: 20, max: 2_000 }
 } as const;
 
 export type MatchupRequest = Readonly<{ kind: "matchup"; botA: BotRef; botB: BotRef; deals: number; seed: number }>;
@@ -55,7 +57,9 @@ export type EvolveRequest = Readonly<{
 export type ArenaRequest = Readonly<{ kind: "arena"; bots: readonly BotRef[]; deals: number; seed: number }>;
 /** What one bot does before the flop with each kind of starting hand (see chart.ts). */
 export type ChartRequest = Readonly<{ kind: "chart"; bot: BotRef; spot: ChartSpot; samples: number; seed: number }>;
-export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest | ChartRequest;
+/** How easily one bot can be beaten by a panel of exploiters (see exploit.ts). */
+export type ExploitRequest = Readonly<{ kind: "exploit"; bot: BotRef; deals: number; seed: number }>;
+export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest | ChartRequest | ExploitRequest;
 
 /**
  * The most games one arena may play: pairs of bots times deals per pair. The arena runs in a background
@@ -132,7 +136,9 @@ export type LabProgress = Readonly<{ kind: "evolve"; total: number; step: Evolut
 
 export type ChartLabResult = Readonly<{ kind: "chart"; request: ChartRequest; chart: StrategyChart }>;
 
-export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult | ChartLabResult;
+export type ExploitLabResult = Readonly<{ kind: "exploit"; request: ExploitRequest; report: ExploitReport }>;
+
+export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult | ChartLabResult | ExploitLabResult;
 export type LabResponse =
   | Readonly<{ ok: true; result: LabResult }>
   | Readonly<{ ok: true; progress: LabProgress }>
@@ -308,6 +314,13 @@ export function runChartLab(request: ChartRequest): ChartLabResult {
   return { kind: "chart", request, chart: strategyChart(bot.agent, request.spot, request.seed, request.samples) };
 }
 
+export function runExploitLab(request: ExploitRequest): ExploitLabResult {
+  requireInteger("deals", request.deals, LAB_LIMITS.exploitDeals);
+  requireSeed(request.seed);
+  const bot = resolveBot(request.bot);
+  return { kind: "exploit", request, report: measureExploitability(bot.agent, bot.id, request.deals, request.seed) };
+}
+
 export function runLab(request: LabRequest, onProgress?: (progress: LabProgress) => void): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);
@@ -316,5 +329,6 @@ export function runLab(request: LabRequest, onProgress?: (progress: LabProgress)
     case "kuhn": return runKuhnLab(request);
     case "evolve": return runEvolveLab(request, onProgress);
     case "chart": return runChartLab(request);
+    case "exploit": return runExploitLab(request);
   }
 }

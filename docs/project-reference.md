@@ -333,6 +333,36 @@ What it shows: the Caller calls every hand. The Thinker raises only its best han
 and, facing a raise, folds less than 5% of hands: in this limit game a call needs only about a third of
 the pot, and even 7-2 offsuit wins about 35% against a random hand, so calling is right.
 
+## Exploitability meter
+
+The Bots tab measures how easily a bot can be beaten (roadmap 2.7, `apps/web/src/exploit.ts`). An exact
+answer, a best response, is out of reach for Hold'em, so this is an approximation with a stated method:
+
+1. A fixed panel of exploiters plays the bot on mirrored deals: every built-in bot, plus four players built
+   to punish one weakness each: the **Maniac** (always bets or raises), and the Thinker bluffing 30%
+   (**Bluffing Thinker**), raising thinner and never bluffing (**Value Thinker**), or raising thinner and
+   calling with no safety margin (**Loose Thinker**). A bot is never its own exploiter.
+2. The exploiter that wins most is picked on that first set of deals, then plays a fresh set (its own seed,
+   derived from the first). The score is that second result in chips per deal, or 0 when no exploiter won.
+   Picking the best of ten results on the same deals would overstate it: the Caller's best result fell
+   from 2.90 to 2.63 when re-measured.
+
+The score is a **lower bound**: a better exploiter than the panel could win more, and 0 only means no
+panel member won. On 300 deals from seed 42 (2,000 games per exploiter):
+
+| Bot | Can be beaten by (chips per deal) | Best exploiter |
+| --- | --- | --- |
+| Random | about 9.4 | Maniac |
+| Aggressive | about 4.2 | Value Thinker |
+| Caller | about 2.6 | Value Thinker |
+| Calculator | about 2.6 | Thinker |
+| Champion | about 2.1 | Value Thinker |
+| Careful | about 2.1 | Value Thinker |
+| Thinker | 0 (no panel member won) | n/a |
+
+`exploit.test.ts` checks that the score falls from Random to the Champion to the Thinker. Kuhn poker is
+small enough for an exact exploitability, which the Learn tab shows for CFR.
+
 ## Live breeding
 
 The Evolve tab shows a breeding run while it is going. The worker sends each generation back as soon as it is

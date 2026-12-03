@@ -81,7 +81,7 @@ confidence interval.
 |---|---|---|---|
 | 0 | Baseline and housekeeping | No | Done |
 | 1 | Product features on the current bots | No | Done |
-| 2 | Smarter agents and analysis | No | **In progress** (2.1, 2.2, 2.3 and 2.6 done) |
+| 2 | Smarter agents and analysis | No | **In progress** (2.1, 2.2, 2.3, 2.6 and 2.7 done; 2.4 left) |
 | 3 | A learned policy network (Python) | No (offline training) | Planned |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
@@ -182,7 +182,7 @@ agents in `packages/agents`, runnable in a Web Worker.
 | 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. Reuses the coach's rules (1.4) on the bot's own decisions rather than building a second judge. |
 | 2.5 | **Ask the coach** (moved to 5.4) | A chat about a hand needs a language model to be useful, so it is built with Phase 5 (5.4). The number stays so links do not break. |
 | 2.6 | **Strategy visualiser** (done) | Hand charts showing which hands a bot raises or folds from each position. **Built** in the Bots tab: the 13 x 13 grid of starting hands for any bot, first to act or facing a raise, coloured by how often it raises, calls, checks or folds (see [Strategy charts](project-reference.md#strategy-charts)). Before the flop only; later streets depend on the board and are not charted. |
-| 2.7 | **Exploitability meter** | A score for how easily a bot can be beaten, which should fall as bots improve. Exact on Kuhn first; Hold'em uses an approximation with a clearly labelled method. |
+| 2.7 | **Exploitability meter** (done) | A score for how easily a bot can be beaten, which should fall as bots improve. Exact on Kuhn first; Hold'em uses an approximation with a clearly labelled method. **Built** in the Bots tab: a panel of ten exploiters plays the bot, the best is picked on one set of deals and re-measured on a fresh set, and the score is that lower bound in chips per deal (see [Exploitability meter](project-reference.md#exploitability-meter)). Kuhn's exact number stays in the Learn tab. |
 
 **Done when:** each agent is covered by seeded tests, and the explain agent is
 shown to use only recorded numbers (a test that fails if an answer cites a

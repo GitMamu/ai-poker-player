@@ -71,7 +71,7 @@ const en = {
   payout: "Payout", pots: "Pots", potN: (n: number) => `Pot ${n}`, winnings: "Winnings",
   rawHistory: "Hand history (raw data)", noMoves: "No moves yet.",
   // Bots
-  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion", search: "Thinker", adaptive: "Adaptive", reader: "Reader" } as Record<string, string>,
+  botLabels: { "check-call": "Caller", random: "Random", conservative: "Careful", aggressive: "Aggressive", probability: "Calculator", champion: "Champion", search: "Thinker", adaptive: "Adaptive", reader: "Reader", maniac: "Maniac", "thinker-bluffer": "Bluffing Thinker", "thinker-value": "Value Thinker", "thinker-loose": "Loose Thinker" } as Record<string, string>,
   botDescriptions: {
     "check-call": "Never folds and never raises. Checks when it can, otherwise calls.",
     random: "Picks any legal move completely at random.",
@@ -167,6 +167,19 @@ const en = {
     resultLabel: (bot: string, spot: string) => `Strategy chart of ${bot}, ${spot}`,
     totals: (raise: string, call: string, fold: string) => `Over all starting hands it raises ${raise}, calls or checks ${call} and folds ${fold}.`,
     note: (samples: number, seed: number) => `Each hand was played ${samples} ${samples === 1 ? "time" : "times"} with different random draws, so a cell with several colours shows a mix. Seed ${seed}. Hover over or select a cell for its numbers.`
+  },
+  meter: {
+    title: "Exploitability meter",
+    intro: "How easily can a bot be beaten? A panel of players, each built to punish one kind of weakness, plays it. The lower the score, the harder it is to beat.",
+    bot: "Bot", run: "Measure",
+    resultLabel: (bot: string) => `Exploitability of ${bot}`,
+    score: (bot: string, chips: string) => `${bot} can be beaten by at least ${chips} chips per deal.`,
+    best: (exploiter: string, mean: string, low: string, high: string) => `Best exploiter: ${exploiter}, ${mean} chips per deal on fresh deals (95% range ${low} … ${high}).`,
+    none: (bot: string) => `No player on the panel beat ${bot} on these deals. That does not make it unbeatable: a better exploiter could.`,
+    panel: "Every exploiter on the first set of deals",
+    colExploiter: "Exploiter", colChips: "Chips per deal won",
+    method: (deals: string, seed: number, confirm: number) => `Method: every exploiter plays ${deals} deals, each twice with the seats swapped, from seed ${seed}. The one that wins most plays ${deals} fresh deals (seed ${confirm}), and the score is that second result, so picking the luckiest result does not inflate it. It is a lower bound and an estimate, not an exact best response.`,
+    kuhn: "Kuhn poker is small enough for an exact number: the Learn tab shows CFR's exploitability."
   },
   arena: {
     title: "Bot arena",
@@ -434,7 +447,7 @@ const de: Dict = {
   save: "Speichern", load: "Laden", invalidText: (detail) => `Text ungültig: ${detail}`,
   payout: "Auszahlung", pots: "Töpfe", potN: (n) => `Topf ${n}`, winnings: "Gewinne",
   rawHistory: "Spielverlauf (Rohdaten)", noMoves: "Noch keine Züge.",
-  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion", search: "Denker", adaptive: "Anpassend", reader: "Leser" },
+  botLabels: { "check-call": "Mitgeher", random: "Zufall", conservative: "Vorsichtig", aggressive: "Angriffig", probability: "Rechner", champion: "Champion", search: "Denker", adaptive: "Anpassend", reader: "Leser", maniac: "Wilder", "thinker-bluffer": "Bluffender Denker", "thinker-value": "Wert-Denker", "thinker-loose": "Lockerer Denker" },
   botDescriptions: {
     "check-call": "Gibt nie auf und erhöht nie. Wartet ab, wenn es geht, sonst geht er mit.",
     random: "Wählt jeden erlaubten Zug rein zufällig.",
@@ -524,6 +537,19 @@ const de: Dict = {
     resultLabel: (bot, spot) => `Strategie-Karte von ${bot}, ${spot}`,
     totals: (raise, call, fold) => `Über alle Starthände erhöht er ${raise}, callt oder checkt ${call} und gibt ${fold} auf.`,
     note: (samples, seed) => `Jede Hand wurde ${samples}-mal mit anderen Zufallszahlen gespielt, darum zeigt ein Feld mit mehreren Farben eine Mischung. Startzahl ${seed}. Fahr über ein Feld oder wähle es für seine Zahlen.`
+  },
+  meter: {
+    title: "Ausnutzbarkeits-Messer",
+    intro: "Wie leicht lässt sich ein Bot schlagen? Eine Gruppe von Spielern, jeder gebaut, um eine Schwäche zu bestrafen, spielt gegen ihn. Je tiefer die Zahl, desto schwerer ist er zu schlagen.",
+    bot: "Bot", run: "Messen",
+    resultLabel: (bot) => `Ausnutzbarkeit von ${bot}`,
+    score: (bot, chips) => `${bot} lässt sich um mindestens ${chips} Chips pro Austeilung schlagen.`,
+    best: (exploiter, mean, low, high) => `Bester Ausnutzer: ${exploiter}, ${mean} Chips pro Austeilung auf neuen Austeilungen (95%-Bereich ${low} … ${high}).`,
+    none: (bot) => `Kein Spieler der Gruppe hat ${bot} auf diesen Austeilungen geschlagen. Unschlagbar ist er damit nicht: Ein besserer Ausnutzer könnte es.`,
+    panel: "Alle Ausnutzer auf der ersten Reihe Austeilungen",
+    colExploiter: "Ausnutzer", colChips: "Gewonnene Chips pro Austeilung",
+    method: (deals, seed, confirm) => `Methode: Jeder Ausnutzer spielt ${deals} Austeilungen, jede zweimal mit getauschten Plätzen, ab Startzahl ${seed}. Wer am meisten gewinnt, spielt ${deals} neue Austeilungen (Startzahl ${confirm}), und die Zahl ist dieses zweite Ergebnis, damit das glücklichste Ergebnis sie nicht aufbläht. Sie ist eine Untergrenze und eine Schätzung, keine exakte beste Antwort.`,
+    kuhn: "Kuhn-Poker ist klein genug für eine exakte Zahl: Der Lernen-Tab zeigt die Ausnutzbarkeit von CFR."
   },
   arena: {
     title: "Bot-Arena",
@@ -789,7 +815,7 @@ const fr: Dict = {
   save: "Sauver", load: "Charger", invalidText: (detail) => `Texte invalide : ${detail}`,
   payout: "Paiement", pots: "Pots", potN: (n) => `Pot ${n}`, winnings: "Gains",
   rawHistory: "Historique (données brutes)", noMoves: "Aucun coup pour l'instant.",
-  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion", search: "Penseur", adaptive: "Adaptatif", reader: "Lecteur" },
+  botLabels: { "check-call": "Suiveur", random: "Hasard", conservative: "Prudent", aggressive: "Agressif", probability: "Calculateur", champion: "Champion", search: "Penseur", adaptive: "Adaptatif", reader: "Lecteur", maniac: "Fou", "thinker-bluffer": "Penseur bluffeur", "thinker-value": "Penseur de valeur", "thinker-loose": "Penseur large" },
   botDescriptions: {
     "check-call": "N'abandonne jamais et ne relance jamais. Attend si possible, sinon suit.",
     random: "Choisit un coup permis au hasard.",
@@ -879,6 +905,19 @@ const fr: Dict = {
     resultLabel: (bot, spot) => `Carte de stratégie de ${bot}, ${spot}`,
     totals: (raise, call, fold) => `Sur toutes les mains de départ, il relance ${raise}, suit ou checke ${call} et se couche ${fold}.`,
     note: (samples, seed) => `Chaque main a été jouée ${samples} fois avec d'autres tirages au hasard, donc une case à plusieurs couleurs montre un mélange. Seed ${seed}. Survole ou choisis une case pour ses chiffres.`
+  },
+  meter: {
+    title: "Mesure d'exploitabilité",
+    intro: "À quel point un bot est-il facile à battre ? Un groupe de joueurs, chacun conçu pour punir une faiblesse, joue contre lui. Plus le score est bas, plus il est dur à battre.",
+    bot: "Bot", run: "Mesurer",
+    resultLabel: (bot) => `Exploitabilité de ${bot}`,
+    score: (bot, chips) => `${bot} peut être battu d'au moins ${chips} jetons par donne.`,
+    best: (exploiter, mean, low, high) => `Meilleur exploiteur : ${exploiter}, ${mean} jetons par donne sur de nouvelles donnes (plage à 95 % ${low} … ${high}).`,
+    none: (bot) => `Aucun joueur du groupe n'a battu ${bot} sur ces donnes. Cela ne le rend pas imbattable : un meilleur exploiteur pourrait.`,
+    panel: "Tous les exploiteurs sur la première série de donnes",
+    colExploiter: "Exploiteur", colChips: "Jetons gagnés par donne",
+    method: (deals, seed, confirm) => `Méthode : chaque exploiteur joue ${deals} donnes, chacune deux fois en échangeant les places, à partir du seed ${seed}. Celui qui gagne le plus joue ${deals} nouvelles donnes (seed ${confirm}), et le score est ce second résultat, pour que le résultat le plus chanceux ne le gonfle pas. C'est une borne inférieure et une estimation, pas une meilleure réponse exacte.`,
+    kuhn: "Le poker de Kuhn est assez petit pour un chiffre exact : l'onglet Apprendre montre l'exploitabilité de CFR."
   },
   arena: {
     title: "Arène des bots",
@@ -1144,7 +1183,7 @@ const it: Dict = {
   save: "Salva", load: "Carica", invalidText: (detail) => `Testo non valido: ${detail}`,
   payout: "Pagamento", pots: "Piatti", potN: (n) => `Piatto ${n}`, winnings: "Vincite",
   rawHistory: "Cronologia (dati grezzi)", noMoves: "Ancora nessuna mossa.",
-  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione", search: "Pensatore", adaptive: "Adattivo", reader: "Lettore" },
+  botLabels: { "check-call": "Seguace", random: "Caso", conservative: "Prudente", aggressive: "Aggressivo", probability: "Calcolatore", champion: "Campione", search: "Pensatore", adaptive: "Adattivo", reader: "Lettore", maniac: "Scatenato", "thinker-bluffer": "Pensatore bluffatore", "thinker-value": "Pensatore di valore", "thinker-loose": "Pensatore largo" },
   botDescriptions: {
     "check-call": "Non lascia mai e non rilancia mai. Aspetta se può, altrimenti vede.",
     random: "Sceglie una mossa permessa del tutto a caso.",
@@ -1235,6 +1274,19 @@ const it: Dict = {
     resultLabel: (bot, spot) => `Mappa della strategia di ${bot}, ${spot}`,
     totals: (raise, call, fold) => `Su tutte le mani iniziali rilancia il ${raise}, chiama o fa check il ${call} e lascia il ${fold}.`,
     note: (samples, seed) => `Ogni mano è stata giocata ${samples} volte con estrazioni casuali diverse, quindi una casella con più colori mostra un misto. Seed ${seed}. Passa sopra o scegli una casella per i suoi numeri.`
+  },
+  meter: {
+    title: "Misuratore di sfruttabilità",
+    intro: "Quanto è facile battere un bot? Un gruppo di giocatori, ognuno costruito per punire una debolezza, gioca contro di lui. Più basso il punteggio, più è difficile da battere.",
+    bot: "Bot", run: "Misura",
+    resultLabel: (bot) => `Sfruttabilità di ${bot}`,
+    score: (bot, chips) => `${bot} può essere battuto di almeno ${chips} chip per mano.`,
+    best: (exploiter, mean, low, high) => `Miglior sfruttatore: ${exploiter}, ${mean} chip per mano su mani nuove (intervallo al 95% ${low} … ${high}).`,
+    none: (bot) => `Nessun giocatore del gruppo ha battuto ${bot} su queste mani. Non per questo è imbattibile: uno sfruttatore migliore potrebbe.`,
+    panel: "Tutti gli sfruttatori sulla prima serie di mani",
+    colExploiter: "Sfruttatore", colChips: "Chip vinte per mano",
+    method: (deals, seed, confirm) => `Metodo: ogni sfruttatore gioca ${deals} mani, ognuna due volte scambiando i posti, dal seed ${seed}. Chi vince di più gioca ${deals} mani nuove (seed ${confirm}), e il punteggio è questo secondo risultato, così il risultato più fortunato non lo gonfia. È un limite inferiore e una stima, non una migliore risposta esatta.`,
+    kuhn: "Il poker di Kuhn è abbastanza piccolo per un numero esatto: la scheda Impara mostra la sfruttabilità di CFR."
   },
   arena: {
     title: "Arena dei bot",
