@@ -239,7 +239,7 @@ explain agent (2.3).
 
 | # | Feature | What it does |
 |---|---|---|
-| 5.1 | **Model choice and hosting** | At most 1B parameters, ideally right at 1B. The model file is hosted statically (for example on Hugging Face). Fine-tuning and export are done in Python. |
+| 5.1 | **Model choice, fine-tuning and hosting** | At most 1B parameters, ideally right at 1B. Fine-tuned locally in **Unsloth Studio** with LoRA or QLoRA (not yet decided), on training text built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted statically (for example on Hugging Face). |
 | 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. |
 | 5.3 | **Table-talk personalities** | Each bot gets a voice and style (tight, bluffer, and so on). |
 | 5.4 | **Natural wording for explanations and coaching** | The model rephrases recorded decision data for the explain agent (2.3) and coach chat (2.5). It does not decide actions or invent numbers. |
@@ -309,6 +309,8 @@ policy is written and linked from the app.
 - All new machine learning is written in Python (`ml/`).
 - Online tables support 2–8 seats.
 - The language model is at most 1B parameters, ideally 1B.
+- The language model is fine-tuned locally in Unsloth Studio, with LoRA or
+  QLoRA (see Open questions). No hosted training.
 - Phases, not milestones, structure this roadmap.
 - The daily challenge is one fixed hand a day, scored in chips (the first try
   counts). A short session per day stays possible later if one hand proves too
@@ -330,8 +332,11 @@ These need a decision before the phase that depends on them starts.
   under-20 MB target still hold for the first version?
 - **Realtime provider (Phase 6):** Cloudflare or PartyKit, and how nicknames,
   rate limits, and data deletion are handled.
-- **Language model choice (feature 5.1):** which 1B-class model, how it is
-  fine-tuned in Python, and where its file is hosted.
+- **Language model choice (feature 5.1):** which 1B-class base model, where its
+  file is hosted, and how the model Unsloth Studio exports is converted for the
+  browser's WebGPU runtime (5.2), for example to ONNX for Transformers.js or to
+  the MLC format for WebLLM. Also LoRA or QLoRA: the tool, Unsloth Studio, is
+  decided.
 
 ## Coverage checklist
 
