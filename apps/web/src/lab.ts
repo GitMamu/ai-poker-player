@@ -14,6 +14,7 @@ import {
   type KuhnStrategy
 } from "@ai-poker/rl";
 import { BUILT_IN_BOTS, resolveBot, type BotRef } from "./bots.js";
+import { CHART_SPOTS, strategyChart, type ChartSpot, type StrategyChart } from "./chart.js";
 import { measureLeader, type GenerationPoint } from "./evolveTrend.js";
 
 /**
@@ -33,7 +34,8 @@ export const LAB_LIMITS = {
   evolveEliteCount: { min: 1, max: 3 },
   evolveChildrenPerParent: { min: 1, max: 3 },
   evolveDealsPerMatchup: { min: 10, max: 500 },
-  evolveMutationRate: { min: 0.01, max: 0.3 }
+  evolveMutationRate: { min: 0.01, max: 0.3 },
+  chartSamples: { min: 1, max: 50 }
 } as const;
 
 export type MatchupRequest = Readonly<{ kind: "matchup"; botA: BotRef; botB: BotRef; deals: number; seed: number }>;
@@ -51,7 +53,9 @@ export type EvolveRequest = Readonly<{
 }>;
 /** Every bot against every other, on the same deals: who is best? */
 export type ArenaRequest = Readonly<{ kind: "arena"; bots: readonly BotRef[]; deals: number; seed: number }>;
-export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest;
+/** What one bot does before the flop with each kind of starting hand (see chart.ts). */
+export type ChartRequest = Readonly<{ kind: "chart"; bot: BotRef; spot: ChartSpot; samples: number; seed: number }>;
+export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest | ChartRequest;
 
 /**
  * The most games one arena may play: pairs of bots times deals per pair. The arena runs in a background
@@ -126,7 +130,9 @@ export type EvolveLabResult = Readonly<{
 /** Sent while a run is going, once for each generation that finishes, before the final result. */
 export type LabProgress = Readonly<{ kind: "evolve"; total: number; step: EvolutionStep; point: GenerationPoint }>;
 
-export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult;
+export type ChartLabResult = Readonly<{ kind: "chart"; request: ChartRequest; chart: StrategyChart }>;
+
+export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult | ChartLabResult;
 export type LabResponse =
   | Readonly<{ ok: true; result: LabResult }>
   | Readonly<{ ok: true; progress: LabProgress }>
@@ -294,6 +300,14 @@ export function pickChampion(evolution: EvolutionResult): EvolvedGenome {
   return best;
 }
 
+export function runChartLab(request: ChartRequest): ChartLabResult {
+  requireInteger("samples", request.samples, LAB_LIMITS.chartSamples);
+  requireSeed(request.seed);
+  if (!CHART_SPOTS.includes(request.spot)) throw new Error("Unknown chart spot");
+  const bot = resolveBot(request.bot);
+  return { kind: "chart", request, chart: strategyChart(bot.agent, request.spot, request.seed, request.samples) };
+}
+
 export function runLab(request: LabRequest, onProgress?: (progress: LabProgress) => void): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);
@@ -301,5 +315,6 @@ export function runLab(request: LabRequest, onProgress?: (progress: LabProgress)
     case "arena": return runArenaLab(request);
     case "kuhn": return runKuhnLab(request);
     case "evolve": return runEvolveLab(request, onProgress);
+    case "chart": return runChartLab(request);
   }
 }

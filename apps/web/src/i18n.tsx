@@ -153,6 +153,21 @@ const en = {
     noteBest: "A generation's best bot is picked by how it did against the bots of its own generation. The champion is picked from the last generation on separate fresh deals, so it can be a different bot from the last row.",
     rangeLabel: (range: string) => `±${range}`
   },
+  chart: {
+    title: "Strategy chart",
+    intro: "What a bot does before the flop with each of the 169 kinds of starting hand. Pairs are on the diagonal, suited hands (s) above it, offsuit hands (o) below it.",
+    bot: "Bot", spot: "Situation",
+    spots: { open: "First to act (small blind)", "facing-raise": "Facing a raise (big blind)" } as Record<string, string>,
+    samples: "Tries per hand",
+    run: "Draw the chart",
+    moves: { raise: "raise", call: "call", check: "check", fold: "fold" } as Record<string, string>,
+    legend: "Colours",
+    corner: "Rank",
+    heading: (bot: string, spot: string) => `${bot}: ${spot}`,
+    resultLabel: (bot: string, spot: string) => `Strategy chart of ${bot}, ${spot}`,
+    totals: (raise: string, call: string, fold: string) => `Over all starting hands it raises ${raise}, calls or checks ${call} and folds ${fold}.`,
+    note: (samples: number, seed: number) => `Each hand was played ${samples} ${samples === 1 ? "time" : "times"} with different random draws, so a cell with several colours shows a mix. Seed ${seed}. Hover over or select a cell for its numbers.`
+  },
   arena: {
     title: "Bot arena",
     intro: "Pick bots and let every one play every other, on the same deals. The table ranks them by chips won per deal.",
@@ -495,6 +510,21 @@ const de: Dict = {
     noteBest: "Der beste Bot einer Generation wird danach gewählt, wie er gegen die Bots seiner eigenen Generation abgeschnitten hat. Der Champion wird aus der letzten Generation auf getrennten, neuen Austeilungen gewählt, darum kann er ein anderer Bot sein als in der letzten Zeile.",
     rangeLabel: (range) => `±${range}`
   },
+  chart: {
+    title: "Strategie-Karte",
+    intro: "Was ein Bot vor dem Flop mit jeder der 169 Arten von Starthänden tut. Paare stehen auf der Diagonale, gleichfarbige Hände (s) darüber, verschiedenfarbige (o) darunter.",
+    bot: "Bot", spot: "Situation",
+    spots: { open: "Zuerst am Zug (Small Blind)", "facing-raise": "Gegen eine Erhöhung (Big Blind)" },
+    samples: "Versuche pro Hand",
+    run: "Karte zeichnen",
+    moves: { raise: "raise", call: "call", check: "check", fold: "fold" },
+    legend: "Farben",
+    corner: "Rang",
+    heading: (bot, spot) => `${bot}: ${spot}`,
+    resultLabel: (bot, spot) => `Strategie-Karte von ${bot}, ${spot}`,
+    totals: (raise, call, fold) => `Über alle Starthände erhöht er ${raise}, callt oder checkt ${call} und gibt ${fold} auf.`,
+    note: (samples, seed) => `Jede Hand wurde ${samples}-mal mit anderen Zufallszahlen gespielt, darum zeigt ein Feld mit mehreren Farben eine Mischung. Startzahl ${seed}. Fahr über ein Feld oder wähle es für seine Zahlen.`
+  },
   arena: {
     title: "Bot-Arena",
     intro: "Wähle Bots und lass jeden gegen jeden spielen, auf denselben Austeilungen. Die Tabelle reiht sie nach gewonnenen Chips pro Austeilung.",
@@ -834,6 +864,21 @@ const fr: Dict = {
     note: "Le taux de victoire ne compte que les donnes qui n'étaient pas nulles ; les trois chiffres sont sous chaque ligne. La valeur après les jetons est la plage à 95 % : si les plages de deux générations se recouvrent, la différence peut être due au hasard. L'élevage choisit des bots qui se battent entre eux ; un bot peut donc progresser contre sa propre famille sans progresser contre les bots intégrés.",
     noteBest: "Le meilleur bot d'une génération est choisi selon ses résultats contre les bots de sa propre génération. Le champion est choisi dans la dernière génération sur des donnes neuves et séparées, donc ce peut être un autre bot que celui de la dernière ligne.",
     rangeLabel: (range) => `±${range}`
+  },
+  chart: {
+    title: "Carte de stratégie",
+    intro: "Ce qu'un bot fait avant le flop avec chacun des 169 types de mains de départ. Les paires sont sur la diagonale, les mains assorties (s) au-dessus, les dépareillées (o) en dessous.",
+    bot: "Bot", spot: "Situation",
+    spots: { open: "Premier à parler (petite blinde)", "facing-raise": "Face à une relance (grosse blinde)" },
+    samples: "Essais par main",
+    run: "Dessiner la carte",
+    moves: { raise: "raise", call: "call", check: "check", fold: "fold" },
+    legend: "Couleurs",
+    corner: "Rang",
+    heading: (bot, spot) => `${bot} : ${spot}`,
+    resultLabel: (bot, spot) => `Carte de stratégie de ${bot}, ${spot}`,
+    totals: (raise, call, fold) => `Sur toutes les mains de départ, il relance ${raise}, suit ou checke ${call} et se couche ${fold}.`,
+    note: (samples, seed) => `Chaque main a été jouée ${samples} fois avec d'autres tirages au hasard, donc une case à plusieurs couleurs montre un mélange. Seed ${seed}. Survole ou choisis une case pour ses chiffres.`
   },
   arena: {
     title: "Arène des bots",
@@ -1175,6 +1220,21 @@ const it: Dict = {
     note: "Il tasso di vittoria conta solo le distribuzioni non pari; tutti e tre i conteggi sono sotto ogni riga. Il valore dopo le fiches è l'intervallo al 95%: se gli intervalli di due generazioni si sovrappongono, la differenza può essere fortuna. La selezione sceglie bot che si battono tra loro; un bot può quindi migliorare contro la propria famiglia senza migliorare contro i bot integrati.",
     noteBest: "Il bot migliore di una generazione è scelto in base ai risultati contro i bot della sua stessa generazione. Il campione è scelto dall'ultima generazione su distribuzioni nuove e separate, quindi può essere un bot diverso da quello dell'ultima riga.",
     rangeLabel: (range) => `±${range}`
+  },
+  chart: {
+    title: "Mappa della strategia",
+    intro: "Cosa fa un bot prima del flop con ciascuno dei 169 tipi di mano iniziale. Le coppie sono sulla diagonale, le mani dello stesso seme (s) sopra, quelle di semi diversi (o) sotto.",
+    bot: "Bot", spot: "Situazione",
+    spots: { open: "Primo a parlare (small blind)", "facing-raise": "Contro un rilancio (big blind)" },
+    samples: "Prove per mano",
+    run: "Disegna la mappa",
+    moves: { raise: "raise", call: "call", check: "check", fold: "fold" },
+    legend: "Colori",
+    corner: "Rango",
+    heading: (bot, spot) => `${bot}: ${spot}`,
+    resultLabel: (bot, spot) => `Mappa della strategia di ${bot}, ${spot}`,
+    totals: (raise, call, fold) => `Su tutte le mani iniziali rilancia il ${raise}, chiama o fa check il ${call} e lascia il ${fold}.`,
+    note: (samples, seed) => `Ogni mano è stata giocata ${samples} volte con estrazioni casuali diverse, quindi una casella con più colori mostra un misto. Seed ${seed}. Passa sopra o scegli una casella per i suoi numeri.`
   },
   arena: {
     title: "Arena dei bot",

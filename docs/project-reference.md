@@ -317,6 +317,22 @@ tuned: the defaults beat every built-in bot on the first try (seed 9,000,000, 1,
 and on the test seeds. Its reason is explained in the Replay tab like any bot's (see
 [Why a bot moved](#why-a-bot-moved)).
 
+## Strategy charts
+
+The Bots tab draws a **strategy chart** for any bot (roadmap 2.6, `apps/web/src/chart.ts`): the 13 x 13
+grid of the 169 kinds of starting hand, pairs on the diagonal, suited hands above it and offsuit hands
+below it, each coloured by what the bot does with it before the flop: raise (pink), call (cyan), check
+(amber) or fold (grey). There are two heads-up spots: first to act as the small blind, and as the big
+blind after the small blind raised. Each hand is played several times with different random draws
+(10 by default), so a cell with bands of colour shows a mix, for a bot that bluffs or simulates. Only the
+acting bot's own cards are set; the position, pot and legal moves come from a real engine deal. Totals
+are weighted by how common each hand is (6 combinations for a pair, 4 suited, 12 offsuit, 1,326 in all).
+The chart runs in the background worker and is seeded, so the same settings draw the same chart.
+
+What it shows: the Caller calls every hand. The Thinker raises only its best hands first in (about 7%)
+and, facing a raise, folds less than 5% of hands: in this limit game a call needs only about a third of
+the pot, and even 7-2 offsuit wins about 35% against a random hand, so calling is right.
+
 ## Live breeding
 
 The Evolve tab shows a breeding run while it is going. The worker sends each generation back as soon as it is

@@ -12,7 +12,7 @@ import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang, makeI18n } from "./i18n.js";
-import { runArenaLab, runEvolveLab, runGauntletLab, runMatchupLab } from "./lab.js";
+import { runArenaLab, runChartLab, runEvolveLab, runGauntletLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
 
 // The app picks a random seed on load and for each new hand; tests pin it so hands are known.
@@ -2196,6 +2196,45 @@ describe("bot arena", () => {
     expect(german.textContent).toContain("Wähle Bots und lass jeden gegen jeden spielen");
     expect(button("Arena starten", german)).toBeTruthy();
     expect(german.textContent).toContain("Der Tab «Lernen» zeigt CFR gegen andere Kuhn-Spieler.");
+  });
+});
+
+describe("strategy chart", () => {
+  const chart = () => panel("bots").querySelector<HTMLElement>('section[aria-label="Strategy chart"]')!;
+  const chartRequest = () => MockWorker.latest.postMessage.mock.calls.filter(([call]) => call.kind === "chart").at(-1)![0];
+
+  it("draws the Thinker's chart in a worker, with a cell for every starting hand and its numbers", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    act(() => button("Draw the chart", chart()).click());
+    const request = chartRequest();
+    expect(request).toEqual({ kind: "chart", bot: { id: "search" }, spot: "open", samples: 10, seed: 7 });
+    expect(chart().textContent).toContain("Running in the background");
+    const result = runChartLab({ ...request, samples: 2 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    expect(chart().querySelectorAll(".hand-chart td")).toHaveLength(169);
+    expect(chart().querySelector('.hand-chart td[aria-label="AA: raise 100%"]')).not.toBeNull();
+    expect(chart().textContent).toContain("Thinker: First to act (small blind)");
+    expect(chart().textContent).toMatch(/Over all starting hands it raises \d+%, calls or checks \d+% and folds \d+%\./);
+    expect(chart().textContent).toContain("Each hand was played 2 times with different random draws");
+  });
+
+  it("sends the bot and situation you pick, including the Reader with its settings", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    const select = (label: string, value: string) => act(() => {
+      const field = [...chart().querySelectorAll("label.field")].find((entry) => entry.querySelector("span")?.textContent === label)!;
+      const element = field.querySelector<HTMLSelectElement>("select")!;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(element, value);
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    select("Bot", "champion");
+    select("Situation", "facing-raise");
+    act(() => button("Draw the chart", chart()).click());
+    expect(chartRequest()).toMatchObject({ bot: { id: "champion" }, spot: "facing-raise" });
+    select("Bot", "reader");
+    act(() => button("Draw the chart", chart()).click());
+    expect(chartRequest().bot).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.3, callMargin: 0.05, bluffFrequency: 0.05 } });
   });
 });
 

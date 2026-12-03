@@ -539,3 +539,17 @@ button.joker:active:not(:disabled) { transform: translate(0, calc(-50% + 3px)); 
 }
 /* While open, the Joker rides on the panel's right edge so it can close it again. */
 button.joker.on { left: min(360px, 100vw - 64px); z-index: 75; border-left: 3px solid var(--ink); }
+
+/* Strategy chart (roadmap 2.6) */
+:root { --chart-raise: var(--pink); --chart-call: var(--cyan); --chart-check: var(--amber); --chart-fold: var(--grey); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chart-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 8px 0; }
+.chart-legend li { display: flex; align-items: center; gap: 6px; }
+.chart-swatch { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--ink); }
+.chart-swatch.chart-raise { background: var(--chart-raise); }
+.chart-swatch.chart-call { background: var(--chart-call); }
+.chart-swatch.chart-check { background: var(--chart-check); }
+.chart-swatch.chart-fold { background: var(--chart-fold); }
+.hand-chart { border-collapse: collapse; font-family: var(--font-term); font-size: .95rem; }
+.hand-chart th { color: var(--yellow); padding: 2px 4px; text-align: center; }
+.hand-chart td { color: var(--ink); text-align: center; padding: 4px 2px; min-width: 2.6em; border: 1px solid var(--ink); }
