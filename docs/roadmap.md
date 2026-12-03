@@ -51,9 +51,10 @@ confidence interval.
   decision is reproducible from an explicit seed. A neural-network bot receives
   its RNG state as input and returns it as output, like the existing agents, so
   a replay always gives the same hand.
-- **Models and generated text never change game state.** A model proposes an
-  action; the engine validates it against the legal actions. Explanations, coach
-  messages, and table talk read recorded decision data and never write to it.
+- **Models and generated text never change game state.** A model, including
+  the language-model agent (5.3), only proposes an action; the engine validates
+  it against the legal actions. Explanations and coach messages read recorded
+  decision data and never write to it.
 - **Ship on evidence.** A new model, bot, or setting replaces the current one
   only if it wins on held-out seeds that never influenced training or selection
   (the M5 rule, extended). The decision and its numbers are logged.
@@ -231,22 +232,24 @@ new champion or recorded why not.
 
 ## Phase 5: Language model
 
-**Goal:** give bots a voice and make explanations read naturally, without
-letting a language model touch decisions.
+**Goal:** an opponent you can play against that is a language-model agent,
+not a rule-based bot, and explanations that read naturally.
 
-**Depends on:** Phase 3 (a policy network for the model to talk about) and the
-explain agent (2.3).
+**Depends on:** the explain agent (2.3), whose recorded decisions and reasons
+are the training data. It does not need Phase 3.
 
 | # | Feature | What it does |
 |---|---|---|
 | 5.1 | **Model choice, fine-tuning and hosting** | At most 1B parameters, ideally right at 1B. Fine-tuned locally in **Unsloth Studio** with LoRA or QLoRA (not yet decided), on training text built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted statically (for example on Hugging Face). |
 | 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. |
-| 5.3 | **Table-talk personalities** | Each bot gets a voice and style (tight, bluffer, and so on). |
+| 5.3 | **Language-model agent opponent** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
 | 5.4 | **Natural wording for explanations and coaching** | The model rephrases recorded decision data for the explain agent (2.3) and coach chat (2.5). It does not decide actions or invent numbers. |
 
-**Done when:** the app works fully with the model turned off, tests use a mock
-model through the existing provider-neutral interface, and a test confirms the
-model's text never changes game state.
+**Done when:** the app works fully with the model turned off; tests use a mock
+model through the existing provider-neutral interface; tests confirm the agent
+only ever plays legal moves (including when the mock answers nonsense), that its
+prompt never contains another player's hidden cards, and that explanation text
+never changes game state.
 
 ---
 
@@ -351,7 +354,7 @@ means it is already built (Phase 0 baseline).
 | Hosting on Vercel as static files | exists |
 | Tiny policy network, under 20 MB, ONNX, browser worker | 3.5 |
 | Fine-tuning: imitate best bot or CFR, then self-play | 3.3, 3.4 |
-| Optional 1B LLM (Hugging Face, WebGPU) for table talk and explanations | 5.1–5.4 |
+| Optional 1B LLM (Hugging Face, WebGPU) as an agent opponent and for explanations | 5.1–5.4 |
 | Agents play each other, worst die, best survive (network weights) | 4.2 |
 | Hall of fame of past champions | 4.1 |
 | League mode with an exploiter agent | 4.3 |
@@ -385,4 +388,4 @@ means it is already built (Phase 0 baseline).
 | Spectator mode (bots or friends) | 6.3 |
 | Share-a-hand links | 1.7 |
 | Collusion checks | 6.10 |
-| Table-talk personalities | 5.3 |
+| Play against a language-model agent | 5.3 |
