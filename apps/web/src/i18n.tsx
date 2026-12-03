@@ -181,6 +181,19 @@ const en = {
     method: (deals: string, seed: number, confirm: number) => `Method: every exploiter plays ${deals} deals, each twice with the seats swapped, from seed ${seed}. The one that wins most plays ${deals} fresh deals (seed ${confirm}), and the score is that second result, so picking the luckiest result does not inflate it. It is a lower bound and an estimate, not an exact best response.`,
     kuhn: "Kuhn poker is small enough for an exact number: the Learn tab shows CFR's exploitability."
   },
+  critique: {
+    title: "Self-critique",
+    intro: "A bot plays seeded hands, and the coach judges every one of its own decisions with the same rules it uses on yours: its chance to win against the price of a call.",
+    bot: "Bot to review", opponent: "Against", run: "Review its play",
+    resultLabel: (bot: string) => `Self-critique of ${bot}`,
+    summary: (bot: string, mistakes: number, decisions: number, rate: string, lost: string) => `${bot} made ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"} in ${decisions} decisions (${rate}), costing about ${lost} chips per 100 decisions.`,
+    kinds: { "bad-call": "Called without the odds", "bad-fold": "Folded with the odds", "free-fold": "Folded when checking was free" } as Record<string, string>,
+    worst: "The most expensive mistakes",
+    line: (street: string, cards: string, action: string, better: string, equity: string, needed: string, lost: string) => `${street} · ${cards} · ${action} (better: ${better}): it had about ${equity}, a call needed ${needed}, about ${lost} chips lost`,
+    download: (n: number) => `Download the ${n} ${n === 1 ? "mistake" : "mistakes"} as training data (JSON Lines)`,
+    none: "The coach found no mistake. That does not make the bot perfect: a bot that decides by its chance to win against the pot odds, like the Thinker, uses the coach's own yardstick, so the coach cannot catch it.",
+    note: (hands: string, seed: number) => `${hands} hands: every deal twice, with the seats swapped. Seed ${seed}. Like the coach, it only calls a decision a mistake when the numbers are clearly against it.`
+  },
   arena: {
     title: "Bot arena",
     intro: "Pick bots and let every one play every other, on the same deals. The table ranks them by chips won per deal.",
@@ -551,6 +564,19 @@ const de: Dict = {
     method: (deals, seed, confirm) => `Methode: Jeder Ausnutzer spielt ${deals} Austeilungen, jede zweimal mit getauschten Plätzen, ab Startzahl ${seed}. Wer am meisten gewinnt, spielt ${deals} neue Austeilungen (Startzahl ${confirm}), und die Zahl ist dieses zweite Ergebnis, damit das glücklichste Ergebnis sie nicht aufbläht. Sie ist eine Untergrenze und eine Schätzung, keine exakte beste Antwort.`,
     kuhn: "Kuhn-Poker ist klein genug für eine exakte Zahl: Der Lernen-Tab zeigt die Ausnutzbarkeit von CFR."
   },
+  critique: {
+    title: "Selbstkritik",
+    intro: "Ein Bot spielt Hände mit fester Startzahl, und der Coach beurteilt jede seiner eigenen Entscheidungen mit den gleichen Regeln wie deine: seine Gewinnchance gegen den Preis eines Calls.",
+    bot: "Bot prüfen", opponent: "Gegen", run: "Spiel prüfen",
+    resultLabel: (bot) => `Selbstkritik von ${bot}`,
+    summary: (bot, mistakes, decisions, rate, lost) => `${bot} machte ${mistakes} ${mistakes === 1 ? "Fehler" : "Fehler"} in ${decisions} Entscheidungen (${rate}) und verlor dadurch etwa ${lost} Chips pro 100 Entscheidungen.`,
+    kinds: { "bad-call": "Gecallt ohne die Chancen", "bad-fold": "Aufgegeben trotz guter Chancen", "free-fold": "Aufgegeben, obwohl Checken gratis war" },
+    worst: "Die teuersten Fehler",
+    line: (street, cards, action, better, equity, needed, lost) => `${street} · ${cards} · ${action} (besser: ${better}): er hatte etwa ${equity}, ein Call brauchte ${needed}, etwa ${lost} Chips verloren`,
+    download: (n) => `Die ${n} Fehler als Trainingsdaten herunterladen (JSON Lines)`,
+    none: "Der Coach fand keinen Fehler. Perfekt ist der Bot damit nicht: Ein Bot, der nach seiner Gewinnchance gegen die Pot Odds entscheidet, wie der Denker, benutzt den Massstab des Coachs selbst, darum kann der Coach ihn nicht erwischen.",
+    note: (hands, seed) => `${hands} Hände: jede Austeilung zweimal, mit getauschten Plätzen. Startzahl ${seed}. Wie der Coach nennt er eine Entscheidung nur einen Fehler, wenn die Zahlen klar dagegen sprechen.`
+  },
   arena: {
     title: "Bot-Arena",
     intro: "Wähle Bots und lass jeden gegen jeden spielen, auf denselben Austeilungen. Die Tabelle reiht sie nach gewonnenen Chips pro Austeilung.",
@@ -918,6 +944,19 @@ const fr: Dict = {
     colExploiter: "Exploiteur", colChips: "Jetons gagnés par donne",
     method: (deals, seed, confirm) => `Méthode : chaque exploiteur joue ${deals} donnes, chacune deux fois en échangeant les places, à partir du seed ${seed}. Celui qui gagne le plus joue ${deals} nouvelles donnes (seed ${confirm}), et le score est ce second résultat, pour que le résultat le plus chanceux ne le gonfle pas. C'est une borne inférieure et une estimation, pas une meilleure réponse exacte.`,
     kuhn: "Le poker de Kuhn est assez petit pour un chiffre exact : l'onglet Apprendre montre l'exploitabilité de CFR."
+  },
+  critique: {
+    title: "Autocritique",
+    intro: "Un bot joue des mains à seed fixe, et le coach juge chacune de ses propres décisions avec les mêmes règles que les tiennes : sa chance de gagner face au prix d'un suivi.",
+    bot: "Bot à examiner", opponent: "Contre", run: "Examiner son jeu",
+    resultLabel: (bot) => `Autocritique de ${bot}`,
+    summary: (bot, mistakes, decisions, rate, lost) => `${bot} a fait ${mistakes} ${mistakes === 1 ? "erreur" : "erreurs"} sur ${decisions} décisions (${rate}), pour environ ${lost} jetons perdus par 100 décisions.`,
+    kinds: { "bad-call": "A suivi sans la cote", "bad-fold": "S'est couché avec la cote", "free-fold": "S'est couché alors que checker était gratuit" },
+    worst: "Les erreurs les plus chères",
+    line: (street, cards, action, better, equity, needed, lost) => `${street} · ${cards} · ${action} (mieux : ${better}) : il avait environ ${equity}, un suivi demandait ${needed}, environ ${lost} jetons perdus`,
+    download: (n) => `Télécharger ${n === 1 ? "l'erreur" : `les ${n} erreurs`} comme données d'entraînement (JSON Lines)`,
+    none: "Le coach n'a trouvé aucune erreur. Cela ne rend pas le bot parfait : un bot qui décide selon sa chance de gagner face à la cote, comme le Penseur, utilise la mesure du coach lui-même, donc le coach ne peut pas le prendre en faute.",
+    note: (hands, seed) => `${hands} mains : chaque donne deux fois, en échangeant les places. Seed ${seed}. Comme le coach, il ne parle d'erreur que quand les chiffres sont clairement contre la décision.`
   },
   arena: {
     title: "Arène des bots",
@@ -1287,6 +1326,19 @@ const it: Dict = {
     colExploiter: "Sfruttatore", colChips: "Chip vinte per mano",
     method: (deals, seed, confirm) => `Metodo: ogni sfruttatore gioca ${deals} mani, ognuna due volte scambiando i posti, dal seed ${seed}. Chi vince di più gioca ${deals} mani nuove (seed ${confirm}), e il punteggio è questo secondo risultato, così il risultato più fortunato non lo gonfia. È un limite inferiore e una stima, non una migliore risposta esatta.`,
     kuhn: "Il poker di Kuhn è abbastanza piccolo per un numero esatto: la scheda Impara mostra la sfruttabilità di CFR."
+  },
+  critique: {
+    title: "Autocritica",
+    intro: "Un bot gioca mani con seed fisso, e il coach giudica ogni sua decisione con le stesse regole che usa per le tue: la sua probabilità di vincere contro il prezzo di una chiamata.",
+    bot: "Bot da esaminare", opponent: "Contro", run: "Esamina il suo gioco",
+    resultLabel: (bot) => `Autocritica di ${bot}`,
+    summary: (bot, mistakes, decisions, rate, lost) => `${bot} ha fatto ${mistakes} ${mistakes === 1 ? "errore" : "errori"} in ${decisions} decisioni (${rate}), perdendo circa ${lost} chip ogni 100 decisioni.`,
+    kinds: { "bad-call": "Ha chiamato senza le probabilità", "bad-fold": "Ha lasciato con le probabilità", "free-fold": "Ha lasciato quando il check era gratis" },
+    worst: "Gli errori più cari",
+    line: (street, cards, action, better, equity, needed, lost) => `${street} · ${cards} · ${action} (meglio: ${better}): aveva circa il ${equity}, una chiamata richiedeva il ${needed}, circa ${lost} chip persi`,
+    download: (n) => `Scarica ${n === 1 ? "l'errore" : `i ${n} errori`} come dati di addestramento (JSON Lines)`,
+    none: "Il coach non ha trovato errori. Non per questo il bot è perfetto: un bot che decide con la sua probabilità di vincere contro le pot odds, come il Pensatore, usa il metro del coach stesso, quindi il coach non può coglierlo in fallo.",
+    note: (hands, seed) => `${hands} mani: ogni distribuzione due volte, scambiando i posti. Seed ${seed}. Come il coach, chiama errore una decisione solo quando i numeri sono chiaramente contro.`
   },
   arena: {
     title: "Arena dei bot",

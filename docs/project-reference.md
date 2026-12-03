@@ -363,6 +363,26 @@ panel member won. On 300 deals from seed 42 (2,000 games per exploiter):
 `exploit.test.ts` checks that the score falls from Random to the Champion to the Thinker. Kuhn poker is
 small enough for an exact exploitability, which the Learn tab shows for CFR.
 
+## Self-critique
+
+The Bots tab reviews a bot's own play (roadmap 2.4, `apps/web/src/critique.ts`). The bot plays seeded
+heads-up hands against an opponent you pick, every deal twice with the seats swapped, and every one of its
+decisions is judged by the coach's own rules (`coach.ts`): its share of the pot from its own cards and the
+board against random hands, against the pot odds. Nothing new decides what a mistake is. Equity uses the
+Thinker's fast seeded simulator (1,000 run-outs), which ranks hands exactly like the engine.
+
+The report gives the mistakes by kind (called without the odds, folded with the odds, folded when checking
+was free), the chips they cost per 100 decisions, and the five most expensive. The flagged mistakes download
+as **JSON Lines**, one versioned record per line: the deal's seed and the bot's seat (so the hand can be
+dealt again), the street, the bot's own cards and the board, pot, cost of a call, the move, the better move,
+equity, pot odds, chips lost, and the bot's own recorded reason. These are training data for later rounds
+(roadmap 4.5).
+
+On 100 deals against the Thinker (seed 42): Random makes mistakes in 30% of its decisions; the Calculator in
+3.8%, mostly **folding when checking was free**, because its rule folds weak cards even when nobody bet; the
+Champion 1.7%; the Thinker none. The Thinker decides by the same yardstick the coach judges with, so the coach
+cannot catch it, and the page says so instead of calling it perfect.
+
 ## Live breeding
 
 The Evolve tab shows a breeding run while it is going. The worker sends each generation back as soon as it is

@@ -12,7 +12,7 @@ import { encodeHand } from "./shareHand.js";
 import { archiveHand } from "./handArchive.js";
 import { callsEveryBet, checkOrCall, foldWhenPossible, foldsToRealBets, playHand, raisesEveryTime } from "./testHands.js";
 import { detectLang, makeI18n } from "./i18n.js";
-import { runArenaLab, runChartLab, runEvolveLab, runExploitLab, runGauntletLab, runMatchupLab } from "./lab.js";
+import { runArenaLab, runChartLab, runCritiqueLab, runEvolveLab, runExploitLab, runGauntletLab, runMatchupLab } from "./lab.js";
 import { randomSeed } from "./randomSeed.js";
 
 // The app picks a random seed on load and for each new hand; tests pin it so hands are known.
@@ -2264,6 +2264,36 @@ describe("exploitability meter", () => {
     const result = { kind: "exploit", request, report: { search: [], confirmed: null, score: 0, deals: 300, seed: 42, confirmSeed: 7 } };
     act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
     expect(meter().textContent).toContain("No player on the panel beat Champion on these deals. That does not make it unbeatable");
+  });
+});
+
+describe("self-critique", () => {
+  const section = () => panel("bots").querySelector<HTMLElement>('section[aria-label="Self-critique"]')!;
+
+  it("reviews a bot's own play in a worker, lists its costliest mistakes, and offers them as training data", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    act(() => button("Review its play", section()).click());
+    const request = MockWorker.latest.postMessage.mock.calls.filter(([call]) => call.kind === "critique").at(-1)![0];
+    expect(request).toEqual({ kind: "critique", bot: { id: "champion" }, opponent: { id: "search" }, deals: 100, seed: 42 });
+    const result = runCritiqueLab({ ...request, bot: { id: "random" }, deals: 20 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    const text = section().textContent!;
+    expect(text).toMatch(/Random made \d+ mistakes in \d+ decisions \(\d+(\.\d)?%\), costing about \d+(\.\d)? chips per 100 decisions\./);
+    expect(text).toContain("Folded when checking was free:");
+    expect(section().querySelectorAll("ol.bot-list li").length).toBe(Math.min(5, result.report.records.length));
+    expect(button(`Download the ${result.report.records.length} mistakes as training data (JSON Lines)`, section())).toBeTruthy();
+    expect(text).toContain("40 hands: every deal twice, with the seats swapped. Seed 42.");
+  });
+
+  it("says why finding no mistake does not mean the bot is perfect", () => {
+    vi.stubGlobal("Worker", MockWorker);
+    openTab("Bots");
+    act(() => button("Review its play", section()).click());
+    const request = MockWorker.latest.postMessage.mock.calls.filter(([call]) => call.kind === "critique").at(-1)![0];
+    const result = runCritiqueLab({ ...request, bot: { id: "search" }, opponent: { id: "champion" }, deals: 10 });
+    act(() => MockWorker.latest.onmessage?.({ data: { ok: true, result } } as MessageEvent));
+    expect(section().textContent).toContain("The coach found no mistake. That does not make the bot perfect");
   });
 });
 

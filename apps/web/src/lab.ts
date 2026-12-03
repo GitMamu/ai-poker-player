@@ -15,6 +15,7 @@ import {
 } from "@ai-poker/rl";
 import { BUILT_IN_BOTS, resolveBot, type BotRef } from "./bots.js";
 import { CHART_SPOTS, strategyChart, type ChartSpot, type StrategyChart } from "./chart.js";
+import { critiqueBot, type CritiqueReport } from "./critique.js";
 import { measureExploitability, type ExploitReport } from "./exploit.js";
 import { measureLeader, type GenerationPoint } from "./evolveTrend.js";
 
@@ -37,7 +38,8 @@ export const LAB_LIMITS = {
   evolveDealsPerMatchup: { min: 10, max: 500 },
   evolveMutationRate: { min: 0.01, max: 0.3 },
   chartSamples: { min: 1, max: 50 },
-  exploitDeals: { min: 20, max: 2_000 }
+  exploitDeals: { min: 20, max: 2_000 },
+  critiqueDeals: { min: 10, max: 1_000 }
 } as const;
 
 export type MatchupRequest = Readonly<{ kind: "matchup"; botA: BotRef; botB: BotRef; deals: number; seed: number }>;
@@ -59,7 +61,9 @@ export type ArenaRequest = Readonly<{ kind: "arena"; bots: readonly BotRef[]; de
 export type ChartRequest = Readonly<{ kind: "chart"; bot: BotRef; spot: ChartSpot; samples: number; seed: number }>;
 /** How easily one bot can be beaten by a panel of exploiters (see exploit.ts). */
 export type ExploitRequest = Readonly<{ kind: "exploit"; bot: BotRef; deals: number; seed: number }>;
-export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest | ChartRequest | ExploitRequest;
+/** One bot's own decisions, judged with the coach's rules (see critique.ts). */
+export type CritiqueRequest = Readonly<{ kind: "critique"; bot: BotRef; opponent: BotRef; deals: number; seed: number }>;
+export type LabRequest = MatchupRequest | GauntletRequest | ArenaRequest | KuhnRequest | EvolveRequest | ChartRequest | ExploitRequest | CritiqueRequest;
 
 /**
  * The most games one arena may play: pairs of bots times deals per pair. The arena runs in a background
@@ -138,7 +142,9 @@ export type ChartLabResult = Readonly<{ kind: "chart"; request: ChartRequest; ch
 
 export type ExploitLabResult = Readonly<{ kind: "exploit"; request: ExploitRequest; report: ExploitReport }>;
 
-export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult | ChartLabResult | ExploitLabResult;
+export type CritiqueLabResult = Readonly<{ kind: "critique"; request: CritiqueRequest; report: CritiqueReport }>;
+
+export type LabResult = MatchupLabResult | GauntletLabResult | ArenaLabResult | KuhnLabResult | EvolveLabResult | ChartLabResult | ExploitLabResult | CritiqueLabResult;
 export type LabResponse =
   | Readonly<{ ok: true; result: LabResult }>
   | Readonly<{ ok: true; progress: LabProgress }>
@@ -321,6 +327,14 @@ export function runExploitLab(request: ExploitRequest): ExploitLabResult {
   return { kind: "exploit", request, report: measureExploitability(bot.agent, bot.id, request.deals, request.seed) };
 }
 
+export function runCritiqueLab(request: CritiqueRequest): CritiqueLabResult {
+  requireInteger("deals", request.deals, LAB_LIMITS.critiqueDeals);
+  requireSeed(request.seed);
+  const bot = resolveBot(request.bot);
+  const opponent = resolveBot(request.opponent);
+  return { kind: "critique", request, report: critiqueBot(bot.agent, bot.id, opponent.agent, opponent.id, request.deals, request.seed) };
+}
+
 export function runLab(request: LabRequest, onProgress?: (progress: LabProgress) => void): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);
@@ -330,5 +344,6 @@ export function runLab(request: LabRequest, onProgress?: (progress: LabProgress)
     case "evolve": return runEvolveLab(request, onProgress);
     case "chart": return runChartLab(request);
     case "exploit": return runExploitLab(request);
+    case "critique": return runCritiqueLab(request);
   }
 }

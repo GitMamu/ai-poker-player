@@ -117,13 +117,13 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
 | Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian |
 | Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
-| Roadmap | Phase 0 and Phase 1 done, Phase 2 in progress (2.1, 2.2, 2.3, 2.6 and 2.7 done; 2.4 left); see [docs/roadmap.md](docs/roadmap.md) |
+| Roadmap | Phase 0 and Phase 1 done, Phase 0, Phase 1 and Phase 2 done; Phase 3 to 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 Next, in order (the full plan, with features and open questions, is in [docs/roadmap.md](docs/roadmap.md)):
 
 1. **Product features on the current bots:** done (roadmap Phase 1, all of 1.1 to 1.11; the MIT license in `LICENSE` is done).
-2. **Smarter agents:** only self-critique (2.4) is left in Phase 2. The strategy-search Thinker (2.1), the Reader (2.2), the explain agent (2.3), strategy charts (2.6) and the exploitability meter (2.7) are done.
+2. **Smarter agents:** done (roadmap Phase 2): the strategy-search Thinker, the Reader, the explain agent, self-critique, strategy charts and the exploitability meter. Ask the coach (2.5) moved to Phase 5.
 3. **Deeper learning:** a small learned policy network (imitation first, then self-play), evolving learned policies alongside heuristic bots, hall of fame and league mode (Phases 3-4).
 4. **Optional language model:** an agent opponent you can play against, whose moves the engine checks, and natural wording for explanations (Phase 5).
 5. **Online play:** server-authoritative multiplayer, leaderboard, and opt-in crowd data on a small realtime service (Phase 6).

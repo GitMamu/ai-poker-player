@@ -8,6 +8,7 @@ import { LAB_LIMITS, type MatchupLabResult } from "../lab.js";
 import { ArenaSection } from "./ArenaSection.js";
 import { ChartSection } from "./ChartSection.js";
 import { ExploitSection } from "./ExploitSection.js";
+import { CritiqueSection } from "./CritiqueSection.js";
 import { BotBuilder } from "./BotBuilder.js";
 import { useLabJob } from "../useLabJob.js";
 
@@ -76,6 +77,7 @@ export function BotsTab({ bots, toRef, customBots, onSaveCustom, onDeleteCustom,
       <ArenaSection bots={bots} toRef={toRef} />
       <ChartSection bots={bots} toRef={toRef} />
       <ExploitSection bots={bots} toRef={toRef} />
+      <CritiqueSection bots={bots} toRef={toRef} />
     </div>
   );
 }
