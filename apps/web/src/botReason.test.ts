@@ -50,7 +50,10 @@ describe("why a bot moved", () => {
     for (const decision of decisions) expect(decision.reason).toBeDefined();
     const rules = new Set(decisions.map((decision) => decision.reason!.rule));
     // The sample reaches every branch, so the explanation test below covers every sentence.
-    expect([...rules].sort()).toEqual(["bluff", "check-call", "default", "medium", "random", "strong", "weak", "weak-facing-bet"]);
+    expect([...rules].sort()).toEqual([
+      "bluff", "check-call", "default", "equity-bluff", "equity-call", "equity-check", "equity-fold", "equity-raise",
+      "medium", "random", "strong", "weak", "weak-facing-bet"
+    ]);
   });
 
   it("only quotes numbers that are in the record, in every language", () => {

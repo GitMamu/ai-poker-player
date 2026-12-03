@@ -9,13 +9,20 @@ import type { Dict } from "./i18n.js";
  * explanation may show. An explanation quotes these numbers and nothing else, so it cannot invent a reason.
  */
 
-const RULES: readonly BotRule[] = ["check-call", "random", "strong", "bluff", "medium", "weak", "weak-facing-bet", "default"];
+const RULES: readonly BotRule[] = [
+  "check-call", "random", "strong", "bluff", "medium", "weak", "weak-facing-bet", "default",
+  "equity-raise", "equity-call", "equity-fold", "equity-bluff", "equity-check"
+];
 const ACTION_TYPES: readonly Action["type"][] = ["fold", "check", "call", "raise"];
-const SHARES = ["strength", "callThreshold", "raiseThreshold", "bluffFrequency", "bluffRoll"] as const;
+const SHARES = ["strength", "equity", "potOdds", "callThreshold", "raiseThreshold", "bluffFrequency", "bluffRoll"] as const;
+/** Whole numbers a reason may hold, with the largest value accepted. */
+const COUNTS = { options: 10, iterations: 100_000, opponents: 7 } as const;
 type Share = (typeof SHARES)[number];
+type Field = Share | keyof typeof COUNTS;
+const SEARCH: readonly Field[] = ["equity", "raiseThreshold", "iterations", "opponents"];
 
 /** The fields each rule needs before it can be explained, and the comparison its name claims. */
-const NEEDS: Readonly<Record<BotRule, readonly Share[]>> = {
+const NEEDS: Readonly<Record<BotRule, readonly Field[]>> = {
   "check-call": [],
   random: [],
   strong: ["strength", "raiseThreshold"],
@@ -23,11 +30,16 @@ const NEEDS: Readonly<Record<BotRule, readonly Share[]>> = {
   medium: ["strength", "callThreshold", "raiseThreshold"],
   weak: ["strength"],
   "weak-facing-bet": ["strength", "callThreshold"],
-  default: ["strength", "callThreshold"]
+  default: ["strength", "callThreshold"],
+  "equity-raise": SEARCH,
+  "equity-call": [...SEARCH, "potOdds", "callThreshold"],
+  "equity-fold": [...SEARCH, "potOdds", "callThreshold"],
+  "equity-bluff": [...SEARCH, "bluffFrequency", "bluffRoll"],
+  "equity-check": SEARCH
 };
 
 function consistent(reason: BotReason): boolean {
-  const { strength = 0, callThreshold, raiseThreshold, bluffFrequency, bluffRoll } = reason;
+  const { strength = 0, equity = 0, callThreshold, raiseThreshold, bluffFrequency, bluffRoll } = reason;
   switch (reason.rule) {
     case "strong": return strength >= raiseThreshold!;
     case "bluff": return strength < raiseThreshold! && bluffRoll! < bluffFrequency!;
@@ -38,6 +50,13 @@ function consistent(reason: BotReason): boolean {
     case "weak-facing-bet": return reason.facingBet && strength < callThreshold!;
     case "default": return !reason.facingBet || strength >= callThreshold!;
     case "random": return reason.options !== undefined;
+    case "equity-raise": return equity >= raiseThreshold!;
+    case "equity-call": return reason.facingBet && equity < raiseThreshold! && equity >= callThreshold!;
+    case "equity-fold": return reason.facingBet && equity < raiseThreshold! && equity < callThreshold!;
+    case "equity-bluff": return !reason.facingBet && equity < raiseThreshold! && bluffRoll! < bluffFrequency!;
+    case "equity-check":
+      return !reason.facingBet && equity < raiseThreshold! &&
+        (bluffRoll === undefined || bluffFrequency === undefined || bluffRoll >= bluffFrequency);
     default: return true;
   }
 }
@@ -60,9 +79,11 @@ export function readReason(payload: unknown): BotReason | undefined {
     if (typeof share !== "number" || !Number.isFinite(share) || share < 0 || share > 1) return undefined;
     reason[key] = share;
   }
-  if (value.options !== undefined) {
-    if (typeof value.options !== "number" || !Number.isInteger(value.options) || value.options < 1 || value.options > 10) return undefined;
-    reason.options = value.options;
+  for (const [key, max] of Object.entries(COUNTS)) {
+    const count = value[key];
+    if (count === undefined) continue;
+    if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > max) return undefined;
+    reason[key] = count;
   }
   const clean = reason as BotReason;
   if (NEEDS[clean.rule].some((key) => clean[key] === undefined) || !consistent(clean)) return undefined;
@@ -75,7 +96,8 @@ export function readReason(payload: unknown): BotReason | undefined {
  */
 export function scoreDigits(reason: BotReason): number {
   const pairs: [number | undefined, number | undefined][] = [
-    [reason.strength, reason.callThreshold], [reason.strength, reason.raiseThreshold], [reason.bluffRoll, reason.bluffFrequency]
+    [reason.strength, reason.callThreshold], [reason.strength, reason.raiseThreshold], [reason.bluffRoll, reason.bluffFrequency],
+    [reason.equity, reason.callThreshold], [reason.equity, reason.raiseThreshold]
   ];
   for (let digits = 0; digits < 4; digits += 1) {
     const round = (value: number) => Math.round(value * 100 * 10 ** digits);
@@ -84,11 +106,12 @@ export function scoreDigits(reason: BotReason): number {
   return 4;
 }
 
-/** Every number an explanation of this reason may show, on the 0-100 score scale, plus the Random bot's move count. */
+/** Every number an explanation of this reason may show: the shares on the 0-100 scale, and the whole-number counts. */
 export function reasonNumbers(reason: BotReason): number[] {
   const digits = scoreDigits(reason);
   const numbers = SHARES.flatMap((key) => (reason[key] === undefined ? [] : [Number((reason[key]! * 100).toFixed(digits))]));
-  return reason.options === undefined ? numbers : [...numbers, reason.options];
+  const counts = (Object.keys(COUNTS) as (keyof typeof COUNTS)[]).flatMap((key) => (reason[key] === undefined ? [] : [reason[key]!]));
+  return [...numbers, ...counts];
 }
 
 /** The text pieces an explanation needs, in a language-neutral form: which sentence, and its numbers as shown. */
@@ -101,6 +124,11 @@ export type ReasonText = Readonly<{
   roll?: string;
   rate?: string;
   options?: number;
+  /** Thinker: its simulated share of the pot, the pot odds, how many run-outs, against how many hands. */
+  equity?: string;
+  odds?: string;
+  iterations?: number;
+  opponents?: number;
   wanted: Action["type"];
   /** The move actually played, when the wanted one was not allowed. */
   instead?: Action["type"];
@@ -113,6 +141,7 @@ export function reasonText(reason: BotReason, chosen: Action["type"], format: (v
     rule: reason.rule, facingBet: reason.facingBet, wanted: reason.wanted,
     strength: score(reason.strength), call: score(reason.callThreshold), raise: score(reason.raiseThreshold),
     roll: score(reason.bluffRoll), rate: score(reason.bluffFrequency), options: reason.options,
+    equity: score(reason.equity), odds: score(reason.potOdds), iterations: reason.iterations, opponents: reason.opponents,
     instead: chosen === reason.wanted ? undefined : chosen
   };
   for (const key of Object.keys(text)) if (text[key] === undefined) delete text[key];
@@ -132,9 +161,16 @@ export function explainReason(text: ReasonText, why: Dict["review"]["why"]): str
       case "weak": return text.call === undefined ? why.weakRaise(s, raise) : why.weakCall(s, call);
       case "weak-facing-bet": return why.carefulFold(s, call);
       case "default": return text.facingBet ? why.carefulCall(s, call) : why.free;
+      case "equity-raise": return why.equityRaise(raise);
+      case "equity-call": return why.equityCall(call, text.odds ?? "");
+      case "equity-fold": return why.equityFold(call, text.odds ?? "");
+      case "equity-bluff": return why.equityBluff(raise, text.roll ?? "", text.rate ?? "");
+      case "equity-check": return why.equityCheck(raise);
     }
   })();
-  const sentences = [first];
+  const sentences = text.rule.startsWith("equity-")
+    ? [why.simulated(text.iterations ?? 0, text.opponents ?? 0, text.equity ?? ""), first]
+    : [first];
   if (text.rule !== "check-call" && text.rule !== "random") sentences.push(why.wanted(text.wanted));
   if (text.instead !== undefined) sentences.push(why.instead(text.wanted, text.instead));
   return sentences;

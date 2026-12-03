@@ -26,15 +26,16 @@ describe("bot registry", () => {
 
 describe("arena lab", () => {
   const builtIns = BUILT_IN_BOTS.map((bot) => ({ id: bot.id }));
+  const others = builtIns.length - 1;
   const request = { kind: "arena", bots: builtIns, deals: 60, seed: 11 } as const;
   const genome = { callThreshold: 0.3, raiseThreshold: 0.6, bluffFrequency: 0.1 };
 
   it("plays every bot against every other, once, on the same deals", () => {
     const result = runArenaLab(request);
     expect(result.kind).toBe("arena");
-    expect(result.matches).toHaveLength((6 * 5) / 2);
+    expect(result.matches).toHaveLength((builtIns.length * others) / 2);
     const pairs = result.matches.map((match) => `${match.botA}|${match.botB}`);
-    expect(new Set(pairs).size).toBe(15);
+    expect(new Set(pairs).size).toBe((builtIns.length * others) / 2);
     for (const match of result.matches) {
       expect(match.evaluation.deals).toBe(60);
       expect(match.evaluation.seed).toBe(11);
@@ -47,10 +48,10 @@ describe("arena lab", () => {
     const result = runArenaLab(request);
     for (const standing of result.standings) {
       const mine = result.matches.filter((match) => match.botA === standing.botId || match.botB === standing.botId);
-      expect(mine).toHaveLength(5);
-      const expected = mine.reduce((sum, match) => sum + (match.botA === standing.botId ? 1 : -1) * match.evaluation.meanAgentANetChipsPerDeal, 0) / 5;
+      expect(mine).toHaveLength(others);
+      const expected = mine.reduce((sum, match) => sum + (match.botA === standing.botId ? 1 : -1) * match.evaluation.meanAgentANetChipsPerDeal, 0) / others;
       expect(standing.score).toBeCloseTo(expected, 12);
-      expect(standing.beats + standing.loses + standing.even).toBe(5);
+      expect(standing.beats + standing.loses + standing.even).toBe(others);
     }
     // Chips only move between bots, so what one wins another loses.
     expect(result.standings.reduce((sum, standing) => sum + standing.score, 0)).toBeCloseTo(0, 9);
@@ -63,7 +64,7 @@ describe("arena lab", () => {
     const { standings } = runArenaLab(request);
     expect(standings.map((standing) => standing.score)).toEqual([...standings.map((standing) => standing.score)].sort((a, b) => b - a));
     expect(standings.at(-1)!.botId).toBe("random");
-    expect(standings.at(-1)).toMatchObject({ beats: 0, loses: 5, even: 0 });
+    expect(standings.at(-1)).toMatchObject({ beats: 0, loses: others, even: 0 });
     expect(standings[0]!.score).toBeGreaterThan(0);
   });
 

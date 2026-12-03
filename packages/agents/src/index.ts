@@ -1,4 +1,5 @@
 import { legalActions, mulberry32, type Action, type GameState } from "@ai-poker/poker-engine";
+import { chooseAction } from "./choose.js";
 
 export type AgentInput = Readonly<{
   state: GameState;
@@ -18,7 +19,12 @@ export type BotRule =
   | "medium"          // reached the call threshold
   | "weak"            // below every threshold
   | "weak-facing-bet" // Careful: weak cards and a bet to answer
-  | "default";        // Careful: nothing to run from, so it checks or calls
+  | "default"         // Careful: nothing to run from, so it checks or calls
+  | "equity-raise"    // Thinker: its simulated chance to win reached its raise line
+  | "equity-call"     // Thinker: facing a bet, its chance beat what the pot odds asked for
+  | "equity-fold"     // Thinker: facing a bet, its chance fell short of what a call needed
+  | "equity-bluff"    // Thinker: nothing to call, weaker than its raise line, but the bluff draw came up
+  | "equity-check";   // Thinker: nothing to call and not strong enough to bet
 
 /**
  * Why a bot chose its move, recorded at the moment it decided. Plain JSON-safe numbers and words, and
@@ -40,6 +46,15 @@ export type BotReason = Readonly<{
   bluffRoll?: number;
   /** How many legal moves the Random bot picked from. */
   options?: number;
+  /**
+   * Thinker (strategy search): its share of the pot over `iterations` simulated run-outs of its own cards
+   * and the board against `opponents` random hands, from 0 to 1. Unlike `strength`, it sees the board.
+   */
+  equity?: number;
+  /** The share of the pot a call had to win to break even: to call / (pot + to call). */
+  potOdds?: number;
+  iterations?: number;
+  opponents?: number;
 }>;
 
 export type AgentOutput = Readonly<{
@@ -51,14 +66,6 @@ export type AgentOutput = Readonly<{
 
 export type Agent = (input: AgentInput) => AgentOutput;
 
-function chooseAction(actions: readonly Action[], index: number, rngState: number, reason?: BotReason): AgentOutput {
-  const action = actions[index];
-  if (!action) throw new Error("Agent selected an unavailable action");
-  const random = mulberry32(rngState);
-  random();
-  const next = Math.floor(random() * 0x1_0000_0000) >>> 0;
-  return reason ? { action, rngState: next, reason } : { action, rngState: next };
-}
 
 function handStrength(state: GameState, playerIndex: number): number {
   const cards = state.players[playerIndex].holeCards;
@@ -229,6 +236,9 @@ export function recordDecision(telemetry: DecisionTelemetry, action: Action): De
 }
 
 export { evaluateDecisions, evaluateMirroredMatchup } from "./evaluate.js";
+export { createSearchAgent, defaultSearchSettings, searchAgent, simulateEquity } from "./search.js";
+export type { SearchSettings } from "./search.js";
+export { fastHandScore } from "./fastHand.js";
 export type { AgentEvaluation, MatchupEvaluation } from "./evaluate.js";
 export { benchmarkHeadsUp } from "./benchmark.js";
 export type { SimulationBenchmark } from "./benchmark.js";

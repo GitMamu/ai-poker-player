@@ -2,6 +2,13 @@ import { hashSeed } from "@ai-poker/poker-engine";
 import { DIFFICULTY_LEVELS, type DifficultyId } from "./difficulty.js";
 
 /**
+ * The levels the daily opponent cycles through: the six that existed when the daily challenge
+ * started. A level added later (Master) must not shift the cycle, or the opponent of a date would
+ * change and earlier results would no longer compare.
+ */
+export const DAILY_LEVELS = DIFFICULTY_LEVELS.slice(0, 6);
+
+/**
  * The daily challenge: one fixed hand a day, the same for everyone, so scores compare.
  *
  * The hand is dealt from a seed derived from the UTC date, and the opponent of the day is one of the
@@ -45,7 +52,7 @@ export function dailyChallenge(key: string): DailyChallenge {
   const ms = parseDateKey(key);
   if (ms === null) throw new Error("A daily challenge needs a date like 2026-11-25");
   const day = Math.floor(ms / DAY_MS);
-  const level = DIFFICULTY_LEVELS[((day % DIFFICULTY_LEVELS.length) + DIFFICULTY_LEVELS.length) % DIFFICULTY_LEVELS.length]!;
+  const level = DAILY_LEVELS[((day % DAILY_LEVELS.length) + DAILY_LEVELS.length) % DAILY_LEVELS.length]!;
   return { dateKey: key, seed: hashSeed(DAILY_MASTER_SEED, `daily/${key}`), level: level.id, opponentId: level.botId };
 }
 

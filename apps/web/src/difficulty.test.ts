@@ -16,13 +16,14 @@ describe("difficulty levels", () => {
     const botIds = DIFFICULTY_LEVELS.map((level) => level.botId);
     expect(new Set(botIds).size).toBe(botIds.length);
     for (const botId of botIds) expect(BUILT_IN_BOTS.some((bot) => bot.id === botId)).toBe(true);
-    expect(DIFFICULTY_LEVELS.map((level) => level.id)).toEqual(["beginner", "easy", "medium", "hard", "expert", "champion"]);
+    expect(DIFFICULTY_LEVELS.map((level) => level.id)).toEqual(["beginner", "easy", "medium", "hard", "expert", "champion", "master"]);
   });
 
   it("find the level of a bot, and none for a bot you bred yourself", () => {
     expect(levelForBot("random")).toBe("beginner");
     expect(levelForBot("check-call")).toBe("medium");
     expect(levelForBot("champion")).toBe("champion");
+    expect(levelForBot("search")).toBe("master");
     expect(levelForBot("seed-balanced-g1-2")).toBeNull();
   });
 
@@ -50,12 +51,21 @@ describe("difficulty levels", () => {
     }
   }, 120_000);
 
-  it("make the Champion beat every other built-in bot, not only the level below it", () => {
+  it("make the Champion beat every bot below it, not only the level below it", () => {
     const champion = resolveBot({ id: "champion" }).agent;
-    for (const bot of BUILT_IN_BOTS.filter((candidate) => candidate.id !== "champion")) {
+    for (const bot of BUILT_IN_BOTS.filter((candidate) => candidate.id !== "champion" && candidate.id !== "search")) {
       const result = evaluateMirroredMatchup(champion, bot.agent, TEST_SEED, DEALS);
       const [low] = result.confidence95AgentANetChipsPerDeal;
       expect(low, `champion vs ${bot.id}: ${result.meanAgentANetChipsPerDeal.toFixed(2)} chips per deal`).toBeGreaterThan(0);
+    }
+  }, 120_000);
+
+  it("make the top level, the Thinker, beat every other built-in bot", () => {
+    const top = resolveBot({ id: DIFFICULTY_LEVELS.at(-1)!.botId }).agent;
+    for (const bot of BUILT_IN_BOTS.filter((candidate) => candidate.id !== DIFFICULTY_LEVELS.at(-1)!.botId)) {
+      const result = evaluateMirroredMatchup(top, bot.agent, TEST_SEED, DEALS);
+      const [low] = result.confidence95AgentANetChipsPerDeal;
+      expect(low, `master vs ${bot.id}: ${result.meanAgentANetChipsPerDeal.toFixed(2)} chips per deal`).toBeGreaterThan(0);
     }
   }, 120_000);
 });

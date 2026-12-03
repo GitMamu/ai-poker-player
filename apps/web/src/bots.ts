@@ -5,6 +5,7 @@ import {
   createHeuristicAgent,
   probabilityAwareAgent,
   randomAgent,
+  searchAgent,
   type Agent,
   type HeuristicGenome
 } from "@ai-poker/agents";
@@ -29,7 +30,8 @@ export const CHAMPION_RUN = {
 
 /**
  * The built-in Champion: the best bot of the evolution run CHAMPION_RUN, a heuristic genome like
- * any other evolved bot. It beats every other built-in bot on mirrored deals it was not bred on;
+ * any other evolved bot. It beats every other heuristic built-in bot on mirrored deals it was not bred on
+ * (the Thinker, which searches, beats it);
  * difficulty.test.ts checks that, so a rules change cannot silently make it weaker.
  * Regenerate or audit the genome with `npm run champion:verify` (about 20 seconds). If the
  * evolution code or the rules change, the command shows the new genome to paste here.
@@ -74,8 +76,14 @@ export const BUILT_IN_BOTS: readonly BotInfo[] = [
   {
     id: "champion",
     label: "Champion",
-    description: "The strongest bot here: bred over many generations and then checked on deals it had never seen.",
+    description: "The strongest bot that only rates its own two cards: bred over many generations and then checked on deals it had never seen.",
     agent: createHeuristicAgent(CHAMPION_GENOME)
+  },
+  {
+    id: "search",
+    label: "Thinker",
+    description: "The strongest bot here. Before every move it simulates how the hand could end with its cards and the board, and compares its chance to win with the price of a call.",
+    agent: searchAgent
   }
 ];
 

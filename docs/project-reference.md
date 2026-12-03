@@ -50,7 +50,7 @@ calls. Hands that cannot be replayed are left out and counted as unreadable.
 
 ## Bot arena
 
-The Bots tab has an arena: pick two to twelve bots (the six built-in bots are ticked at the start; the Adaptive
+The Bots tab has an arena: pick two to twelve bots (the seven built-in bots are ticked at the start; the Adaptive
 bot, bots you built and bots bred in the Evolve tab can join) and every one plays every other, in a background
 worker, on the same mirrored deals (200 deals per pair by default, seed 42, both shown on the page so a result
 can be repeated). The limit is 30,000 games in all (pairs times deals), checked before anything is played. It is
@@ -111,7 +111,7 @@ Every bot is a heuristic genome, like the evolved bots, so the sliders set the s
 Tests check that each slider really does what its label says: measured on mirrored deals, a more
 aggressive bot raises more, a tighter one folds more, and a bluffier one raises more with weak cards.
 
-**Test it against the built-in bots** plays 300 mirrored deals against each of the six built-in bots
+**Test it against the built-in bots** plays 300 mirrored deals against each of the seven built-in bots
 in a background worker (seed 4,242, shown on the page, so a result can be repeated) and says for each
 whether your bot is better, worse, or has no clear winner, using the 95% range. Moving a slider clears
 the result, because it would no longer describe the bot on screen.
@@ -177,8 +177,9 @@ who it is against, your score, your streak, and the latest days (`daily.ts`).
   UTC, so it is the same string for everyone at the same moment, and a new hand starts at 00:00 UTC,
   also in a page left open (it checks every minute and when the page gets focus). The seed is a pure
   function of the date, so anyone can work out any day's hand.
-- **The opponent:** one of the six difficulty levels, chosen by the day number, so it cycles through
-  Beginner to Champion and starts over after six days. Bots are deterministic from the seed, so the
+- **The opponent:** one of the first six difficulty levels, chosen by the day number, so it cycles through
+  Beginner to Champion and starts over after six days. Master, added later, is left out of the cycle
+  (`DAILY_LEVELS` in `daily.ts`), so the opponent of every date stays the same. Bots are deterministic from the seed, so the
   same actions always give the same score, for anyone.
 - **The score:** chips won or lost in the hand. Only your first finished try of a day counts; later
   tries are practice. The try counts only if you play the whole hand against the day's opponent with
@@ -253,7 +254,7 @@ recomputing anything, because only the raw equities are stored.
 
 ## Difficulty levels
 
-The Game tab offers six levels. Each is one built-in bot, ordered by measured strength:
+The Game tab offers seven levels. Each is one built-in bot, ordered by measured strength:
 
 | Level | Bot | Beats the level below by (chips per mirrored deal) |
 | --- | --- | --- |
@@ -263,14 +264,38 @@ The Game tab offers six levels. Each is one built-in bot, ordered by measured st
 | Hard | Aggressive | about 0.8 to 1.1 |
 | Expert | Calculator (probability-aware) | about 0.7 to 1.0 |
 | Champion | Champion (evolved) | about 0.5 to 0.6 |
+| Master | Thinker (strategy search) | about 1.3 to 1.7 |
 
 The figures are heads-up results on 2,000 mirrored deals from two fresh seed ranges, with every
 95% range above zero. `apps/web/src/difficulty.test.ts` re-checks the order on every test run.
 The Champion is the best bot of a seeded evolution run on the Evolve tab's own settings
 (8 generations, 3 survivors, 3 children each, 200 deals per duel, mutation 0.15, seed 21); its
 genome is stored in `apps/web/src/bots.ts`; `npm run champion:verify` re-runs that evolution
-(about 20 seconds) and checks that the stored genome matches. The levels rank bots against each other in heads-up
+(about 20 seconds) and checks that the stored genome matches. The Thinker (Master, roadmap 2.1) is described in
+[The Thinker](#the-thinker-strategy-search); it also beats every other built-in bot, and a test checks that too. The levels rank bots against each other in heads-up
 play, not against human players, and a lower level can still beat a stronger one in a short session.
+
+## The Thinker (strategy search)
+
+The Thinker (`packages/agents/src/search.ts`, roadmap 2.1) is the first bot that looks at the board.
+Every other built-in bot scores only its two hole cards, so a made flush on the river looks the same to
+it as before the flop. Before every move the Thinker plays the hand out 200 times in simulation: its own
+cards and the board against a random hand for each opponent still in, with the missing board cards dealt
+at random. Its share of the pot over those run-outs is its `equity`. Then:
+
+- **Raise** when its equity is at least 1.3 times a fair share (65% heads-up, about 43% against two).
+- **Facing a bet:** call when its equity is at least the pot odds plus a 5-point safety margin, else fold.
+- **Nobody has bet:** check, or bet as a bluff 5% of the time.
+
+It never sees another player's hidden cards (opponents are random hands from the cards it cannot see,
+and a test swaps their real cards without changing its move). The run-outs are seeded from its RNG
+state, so the same position always gives the same move, and the next RNG state does not depend on the
+search. To make 200 run-outs per move fast enough for the arena, it scores hands with
+`fastHandScore` (`packages/agents/src/fastHand.ts`), which `fastHand.test.ts` checks orders 30,000 random
+hands exactly like the engine's `evaluateHand`; the engine still settles every pot. The settings were not
+tuned: the defaults beat every built-in bot on the first try (seed 9,000,000, 1,000 mirrored deals each)
+and on the test seeds. Its reason is explained in the Replay tab like any bot's (see
+[Why a bot moved](#why-a-bot-moved)).
 
 ## Live breeding
 
@@ -311,12 +336,13 @@ decides. An agent returns `{ action, rngState, reason }`, and `reason` is a `Bot
 
 | Field | Meaning |
 |---|---|
-| `rule` | Which branch of its rules it took: `strong`, `bluff`, `medium`, `weak`, and for the simple bots `check-call`, `random`, `weak-facing-bet`, `default`. A strong hand wins over a bluff draw. |
+| `rule` | Which branch of its rules it took: `strong`, `bluff`, `medium`, `weak`, and for the simple bots `check-call`, `random`, `weak-facing-bet`, `default`. A strong hand wins over a bluff draw. The Thinker uses `equity-raise`, `equity-call`, `equity-fold`, `equity-bluff` and `equity-check`. |
 | `wanted` | The move that rule asked for first. It differs from the chosen move when that move was not legal (for example a raise after the raise cap). |
 | `strength` | How the bot scored its two hole cards, 0 to 1. This is the bot's own rough measure, not the chance to win. |
 | `facingBet` | A bet was waiting to be answered. |
 | `callThreshold`, `raiseThreshold`, `bluffFrequency`, `bluffRoll` | The numbers the bot compared `strength` and its random draw with. A bluff happens when `bluffRoll` is below `bluffFrequency`. |
 | `options` | For the Random bot, how many legal moves it picked from. |
+| `equity`, `potOdds`, `iterations`, `opponents` | For the Thinker: its simulated share of the pot, the share a call had to win to break even, how many run-outs it simulated, and against how many random hands. Its `callThreshold` is the pot odds plus its safety margin, and its `raiseThreshold` is 1.3 times a fair share. |
 
 A reason only **describes**: it is plain JSON, it never depends on an opponent's hidden cards, and it does not
 change the chosen move or the random-number state. That was checked against the previous agents on 7,209

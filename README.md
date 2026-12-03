@@ -64,7 +64,7 @@ also shows its chance to win on the table.
 
 | Tab | What you can do |
 | --- | --- |
-| **Game** | **Learn to play** has four short guided hands for beginners (the buttons, what beats what, pot odds, bluffing). The **Daily challenge** is here too: one fixed hand a day, the same cards for everyone, against an opponent that changes daily; your first try counts and you can copy your score to share. Choose 2–8 players and an opponent, either by difficulty (Beginner, Easy, Medium, Hard, Expert, Champion) or by picking a bot, then use the action buttons under the table. Turn on **Coach mode** and, after each hand, the coach says which of your decisions were fine and which cost chips. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
+| **Game** | **Learn to play** has four short guided hands for beginners (the buttons, what beats what, pot odds, bluffing). The **Daily challenge** is here too: one fixed hand a day, the same cards for everyone, against an opponent that changes daily; your first try counts and you can copy your score to share. Choose 2–8 players and an opponent, either by difficulty (Beginner, Easy, Medium, Hard, Expert, Champion, Master) or by picking a bot, then use the action buttons under the table. Turn on **Coach mode** and, after each hand, the coach says which of your decisions were fine and which cost chips. Turn off **Play against the computer** to control every seat yourself (pass-and-play). **New hand** deals the next seed. |
 | **Bots** | The **Bot arena** lets every bot you choose (any bot in the list: built-in, Adaptive, built by you, or bred in Evolve) play every other and ranks them. **Build your own bot** with three sliders (tightness, aggression, bluff rate), test it against every built-in bot, save it, and play against it. See the built-in bots and compare any two on mirrored deals: net chips, deals won, a 95% range, and how often each folds, checks, calls, or raises. |
 | **Learn** | Train CFR and Q-learning on Kuhn poker, a tiny 3-card game. Watch CFR's exploitability fall, test both against a cautious opponent, and read the strategy CFR learned. |
 | **Evolve** | Run generations of heuristic bots and **watch the run as it goes**: each generation appears the moment it finishes, with a progress bar and a table of its best bot's win rate and chips per deal against five built-in bots (the same fresh deals every time, so the generations can be compared) and how its strategy changed. Each generation also shows which bots were **kept** and which were **eliminated**, plus their mutated children. Then play against the champion. |
@@ -91,7 +91,8 @@ static host can serve.
   community cards, side pots, hand history, and replay import/export.
 - **Simple opponents:** seeded rule-based bots (check/call, random,
   conservative, aggressive, probability-aware, and an evolved Champion) compared on mirrored deals with
-  action counts, chip returns, and approximate confidence intervals.
+  action counts, chip returns, and approximate confidence intervals, plus the Thinker, which simulates
+  run-outs of its cards and the board before every move and beats all of them.
 - **Learning experiments:** Kuhn poker with CFR and Q-learning in the browser
   and from the command line, plus an early heads-up Hold'em Q-learning
   experiment against a fixed baseline (command line only). The Hold'em learner

@@ -1,0 +1,115 @@
+import { createDeck, legalActions, mulberry32, type Action, type Card } from "@ai-poker/poker-engine";
+import { chooseAction } from "./choose.js";
+import { fastHandScore } from "./fastHand.js";
+import type { Agent, BotReason, BotRule } from "./index.js";
+
+/**
+ * The strategy-search agent, "Thinker" (roadmap 2.1). Before every move it simulates seeded random
+ * run-outs (Monte Carlo) of its own two cards and the board against random hands for each opponent
+ * still in, which gives its share of the pot. It then compares that share with the pot odds.
+ * The other bots score only their two hole cards; this one sees the board.
+ *
+ * It never looks at another player's hidden cards: opponents are random hands from the cards it
+ * cannot see. Everything is seeded from its RNG state, so the same position gives the same move.
+ */
+export type SearchSettings = Readonly<{
+  /** Simulated run-outs per decision. */
+  iterations: number;
+  /** Raise when its share is at least this many times a fair share (1 / players in the hand). */
+  raiseEdge: number;
+  /** Extra share a call must win beyond the pot odds, because later betting can cost more. */
+  callMargin: number;
+  /** How often it bets with a weaker hand when nobody has bet. */
+  bluffFrequency: number;
+}>;
+
+export const defaultSearchSettings: SearchSettings = {
+  iterations: 200,
+  raiseEdge: 1.3,
+  callMargin: 0.05,
+  bluffFrequency: 0.05
+};
+
+const cardKey = (card: Card) => card.rank * 4 + ["clubs", "diamonds", "hearts", "spades"].indexOf(card.suit);
+
+/**
+ * Share of the pot that `hole` wins on average over `iterations` random run-outs against `opponents`
+ * random hands, splitting ties. Deterministic for a given `random`.
+ */
+export function simulateEquity(hole: readonly Card[], board: readonly Card[], opponents: number, iterations: number, random: () => number): number {
+  const known = new Set([...hole, ...board].map(cardKey));
+  const pool = createDeck().filter((card) => !known.has(cardKey(card)));
+  const missing = 5 - board.length;
+  const need = missing + opponents * 2;
+  if (need > pool.length) throw new Error("Not enough cards left to simulate");
+  let total = 0;
+  for (let run = 0; run < iterations; run += 1) {
+    for (let index = 0; index < need; index += 1) {
+      const pick = index + Math.floor(random() * (pool.length - index));
+      [pool[index], pool[pick]] = [pool[pick]!, pool[index]!];
+    }
+    const fullBoard = [...board, ...pool.slice(0, missing)];
+    const mine = fastHandScore([...hole, ...fullBoard]);
+    let best = true;
+    let tied = 0;
+    for (let opponent = 0; opponent < opponents; opponent += 1) {
+      const start = missing + opponent * 2;
+      const theirs = fastHandScore([pool[start]!, pool[start + 1]!, ...fullBoard]);
+      if (theirs > mine) { best = false; break; }
+      if (theirs === mine) tied += 1;
+    }
+    if (best) total += 1 / (tied + 1);
+  }
+  return total / iterations;
+}
+
+function validateSettings(settings: SearchSettings): void {
+  const { iterations, raiseEdge, callMargin, bluffFrequency } = settings;
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > 100_000 ||
+      !Number.isFinite(raiseEdge) || raiseEdge <= 0 || !Number.isFinite(callMargin) || callMargin < 0 || callMargin > 1 ||
+      !Number.isFinite(bluffFrequency) || bluffFrequency < 0 || bluffFrequency > 1) {
+    throw new Error("Search settings are invalid");
+  }
+}
+
+const first = (actions: readonly Action[], ...types: Action["type"][]) => {
+  for (const type of types) {
+    const found = actions.find((action) => action.type === type);
+    if (found) return found;
+  }
+  return actions[0]!;
+};
+
+export function createSearchAgent(settings: SearchSettings = defaultSearchSettings): Agent {
+  validateSettings(settings);
+  return ({ state, playerIndex, rngState }) => {
+    const actions = legalActions(state, playerIndex);
+    const player = state.players[playerIndex]!;
+    const opponents = state.players.filter((other, index) => index !== playerIndex && !other.folded).length;
+    const random = mulberry32(rngState);
+    const bluffRoll = random();
+    const equity = opponents === 0 ? 1 : simulateEquity(player.holeCards, state.board, opponents, settings.iterations, random);
+    const toCall = actions.find((action) => action.type === "call")?.amount ?? 0;
+    const facingBet = state.currentBet > player.streetCommitted;
+    const potOdds = toCall > 0 ? toCall / (state.pot + toCall) : 0;
+    const raiseThreshold = Math.min(1, settings.raiseEdge / (opponents + 1));
+    const callThreshold = Math.min(1, potOdds + settings.callMargin);
+    const rule: BotRule = equity >= raiseThreshold ? "equity-raise"
+      : facingBet ? (equity >= callThreshold ? "equity-call" : "equity-fold")
+      : bluffRoll < settings.bluffFrequency ? "equity-bluff" : "equity-check";
+    const wanted: Action["type"] = rule === "equity-raise" || rule === "equity-bluff" ? "raise"
+      : rule === "equity-call" ? "call" : rule === "equity-fold" ? "fold" : "check";
+    const preferred = wanted === "raise" ? first(actions, "raise", "call", "check")
+      : wanted === "call" ? first(actions, "call", "check")
+      : wanted === "fold" ? first(actions, "fold", "check")
+      : first(actions, "check", "call");
+    const reason: BotReason = {
+      rule, wanted, facingBet, equity, raiseThreshold, iterations: settings.iterations, opponents,
+      ...(facingBet ? { potOdds, callThreshold } : {}),
+      ...(facingBet ? {} : { bluffFrequency: settings.bluffFrequency, bluffRoll })
+    };
+    return chooseAction(actions, Math.max(0, actions.indexOf(preferred)), rngState, reason);
+  };
+}
+
+export const searchAgent: Agent = createSearchAgent();

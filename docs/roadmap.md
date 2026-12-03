@@ -81,7 +81,7 @@ confidence interval.
 |---|---|---|---|
 | 0 | Baseline and housekeeping | No | Done |
 | 1 | Product features on the current bots | No | Done |
-| 2 | Smarter agents and analysis | No | **In progress** (2.3 done) |
+| 2 | Smarter agents and analysis | No | **In progress** (2.1 and 2.3 done) |
 | 3 | A learned policy network (Python) | No (offline training) | Planned |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
@@ -142,7 +142,7 @@ and explanation package.
 | # | Feature | What it does | Builds on |
 |---|---|---|---|
 | 1.1 | **Hand review** (done) | Step through a hand with the pot, call cost, pot odds, and the acting player's win chance at every decision, plus a clickable list of all decisions. Any saved hand can be opened from the Stats tab. For a bot's move it also says why the bot chose it, from the reason the bot recorded (see 2.3). | Replay tab, `review.ts`, `handArchive.ts`, `odds.ts` |
-| 1.2 | **Difficulty levels** (done) | Pick opponents from Beginner to a built-in evolved Champion. Levels are ordered by measured strength and re-checked by a test. | Baseline bots, Evolve champion |
+| 1.2 | **Difficulty levels** (done) | Pick opponents from Beginner to a built-in evolved Champion, and since 2.1 the Thinker as Master. Levels are ordered by measured strength and re-checked by a test. | Baseline bots, Evolve champion |
 | 1.3 | **Stats dashboard** (done) | Win rate, chips, how often you fold, check, call, and raise, preflop habits, results per opponent, bluff rate, and your biggest mistakes, from hands saved in your browser. | Event log, `localStorage`, coach (1.4) |
 | 1.4 | **Coach mode** (done) | After each hand, says whether each decision was fine or a mistake, from pot odds and equity, and prices mistakes in chips. Also feeds the Stats coach section. | Odds worker, helper |
 | 1.5 | **Opponent profile and "Exploit me" report** (done) | After 10 hands the Adaptive bot profiles you (how often you fold to bets and raise before the flop) and changes its bluff rate; the Stats tab report shows what it learned and how it would beat you. Built from the saved hands in `localStorage`, no backend. Only the bluff rate adapts, because it is the one change shown to help. | Stats (1.3), bot parameters |
@@ -176,7 +176,7 @@ agents in `packages/agents`, runnable in a Web Worker.
 
 | # | Feature | What it does |
 |---|---|---|
-| 2.1 | **Strategy-search agent** | Before each decision, simulates seeded random outcomes (Monte Carlo) with the engine to estimate its chance to win from its own cards **and the board**, and compares it with the pot odds. Every other bot scores only its two hole cards and ignores the board, so this is the first bot that plays the flop, turn and river on what is really there. Has an iteration budget and a seed taken from its RNG state, so it stays deterministic, and records its numbers as a reason (2.3). |
+| 2.1 | **Strategy-search agent** (done) | Before each decision, simulates seeded random outcomes (Monte Carlo) with the engine to estimate its chance to win from its own cards **and the board**, and compares it with the pot odds. Every other bot scores only its two hole cards and ignores the board, so this is the first bot that plays the flop, turn and river on what is really there. Has an iteration budget and a seed taken from its RNG state, so it stays deterministic, and records its numbers as a reason (2.3). **Built as the Thinker**, the new top difficulty level Master: 200 run-outs per move, raises at 1.3 times a fair share, calls at the pot odds plus 5 points. It beats every built-in bot, the Champion by about 1.3 to 1.7 chips per deal (see [The Thinker](project-reference.md#the-thinker-strategy-search)). |
 | 2.2 | **Opponent-modelling agent** | Watches a player live and tells the bot, for example, "this player bluffs the river too often". Extends the 1.5 profile. |
 | 2.3 | **Explain agent** (done) | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Every bot records a `BotReason` with each move, the reason is saved inside the move in the hand's event log, and the Replay decision panel explains it in four languages (see [Why a bot moved](project-reference.md#why-a-bot-moved)). A test plays hands with every built-in bot and fails if any explanation, in any language, quotes a number that is not in the record. Shared-hand links do not carry reasons, so their bot moves say none was saved. |
 | 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. Reuses the coach's rules (1.4) on the bot's own decisions rather than building a second judge. |
