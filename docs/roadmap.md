@@ -35,7 +35,9 @@ the order can change when something turns out to be harder than expected.
    current champion on held-out deals.
 3. **Bots that adapt and explain:** opponents that profile the human player
    after about ten hands, adjust, and can say why they acted.
-4. **Online play:** multiplayer tables and shared data, once the single-player
+4. **A language-model opponent:** a small fine-tuned language model you can play
+   against in the browser, whose moves the engine checks like any bot's.
+5. **Online play:** multiplayer tables and shared data, once the single-player
    product is solid.
 
 This stays an educational project. Do not claim production-ready or strong
@@ -87,8 +89,8 @@ confidence interval.
 
 ```text
 Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 4
-                          │          │
-                          │          └────► Phase 5
+                          │
+                          ├──────────────► Phase 5 (needs 2.1 and 2.3; 3.2 only for RL training)
                           └──────────────► Phase 6 (also needs Phase 1 stats and Phase 3/4 bots)
 ```
 
@@ -174,17 +176,17 @@ agents in `packages/agents`, runnable in a Web Worker.
 
 | # | Feature | What it does |
 |---|---|---|
-| 2.1 | **Strategy-search agent** | Before big decisions, simulates thousands of seeded random outcomes (Monte Carlo) with the engine to estimate odds. Has an iteration budget and a fixed seed so it stays deterministic. |
+| 2.1 | **Strategy-search agent** | Before each decision, simulates seeded random outcomes (Monte Carlo) with the engine to estimate its chance to win from its own cards **and the board**, and compares it with the pot odds. Every other bot scores only its two hole cards and ignores the board, so this is the first bot that plays the flop, turn and river on what is really there. Has an iteration budget and a seed taken from its RNG state, so it stays deterministic, and records its numbers as a reason (2.3). |
 | 2.2 | **Opponent-modelling agent** | Watches a player live and tells the bot, for example, "this player bluffs the river too often". Extends the 1.5 profile. |
 | 2.3 | **Explain agent** (done) | Answers "why did you fold?" in plain language from the recorded decision data, so it cannot invent reasons. Every bot records a `BotReason` with each move, the reason is saved inside the move in the hand's event log, and the Replay decision panel explains it in four languages (see [Why a bot moved](project-reference.md#why-a-bot-moved)). A test plays hands with every built-in bot and fails if any explanation, in any language, quotes a number that is not in the record. Shared-hand links do not carry reasons, so their bot moves say none was saved. |
-| 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. |
-| 2.5 | **Ask the coach** | A chat about a hand, with answers tied to real equity and pot-odds numbers. |
+| 2.4 | **Self-critique agent** | After each hand, reviews whether the bot played well and records flagged mistakes as training data for later rounds. Reuses the coach's rules (1.4) on the bot's own decisions rather than building a second judge. |
+| 2.5 | **Ask the coach** (moved to 5.4) | A chat about a hand needs a language model to be useful, so it is built with Phase 5 (5.4). The number stays so links do not break. |
 | 2.6 | **Strategy visualiser** | Hand charts showing which hands a bot raises or folds from each position. |
 | 2.7 | **Exploitability meter** | A score for how easily a bot can be beaten, which should fall as bots improve. Exact on Kuhn first; Hold'em uses an approximation with a clearly labelled method. |
 
-**Done when:** each agent is covered by seeded tests, and the explain agent and
-the coach chat are shown to use only recorded numbers (a test that fails if an
-answer cites a figure not in the decision record).
+**Done when:** each agent is covered by seeded tests, and the explain agent is
+shown to use only recorded numbers (a test that fails if an answer cites a
+figure not in the decision record).
 
 ---
 
@@ -198,7 +200,7 @@ browser worker. Training is written in Python (PyTorch) in `ml/`.
 | # | Feature | What it does |
 |---|---|---|
 | 3.1 | **Observation and action spec** | A versioned, written spec for Hold'em encoding (reusing the legal-action masking approach from `packages/rl`) that both Python and TypeScript implement, with a test that both produce identical encodings on shared fixtures. |
-| 3.2 | **Python training environment** | A fast Hold'em simulator for training, kept consistent with the TypeScript engine (see [Open questions](#open-questions)). |
+| 3.2 | **Python training environment** | A fast Hold'em simulator for training, kept consistent with the TypeScript engine (see [Open questions](#open-questions)). This is the riskiest step of the phase, so it starts with a short spike: port only dealing, betting and hand ranking, check it against TypeScript fixtures, and measure hands per second against the TypeScript engine before committing to the full port. |
 | 3.3 | **Imitation training** | Train the network to copy the best heuristic bot or a CFR-derived strategy. Gives a working baseline and checks the pipeline end to end. |
 | 3.4 | **Self-play fine-tuning** | Continue training against past champions and fixed baselines, never only against itself. |
 | 3.5 | **ONNX export and browser agent** | Export to ONNX and run it in a worker behind the same pure agent interface as every other bot. A parity test checks browser output against PyTorch on fixed inputs within a stated tolerance. |
@@ -236,14 +238,16 @@ new champion or recorded why not.
 not a rule-based bot, and explanations that read naturally.
 
 **Depends on:** the explain agent (2.3), whose recorded decisions and reasons
-are the training data. It does not need Phase 3.
+are the training data, and the strategy-search agent (2.1), which is the
+teacher. It does not need Phase 3, except the Python simulator (3.2) if the model
+is also trained with reinforcement learning.
 
 | # | Feature | What it does |
 |---|---|---|
 | 5.1 | **Model choice, fine-tuning and hosting** | At most 1B parameters, ideally right at 1B. Fine-tuned locally in **Unsloth Studio** with LoRA or QLoRA (not yet decided), on training text built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted statically (for example on Hugging Face). |
 | 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. |
-| 5.3 | **Language-model agent opponent** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
-| 5.4 | **Natural wording for explanations and coaching** | The model rephrases recorded decision data for the explain agent (2.3) and coach chat (2.5). It does not decide actions or invent numbers. |
+| 5.3 | **Language-model agent opponent** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Training data:** the model learns from the decisions and reasons of the strongest bot available, the strategy-search agent (2.1) first, never from the heuristic bots alone, because a model can only be as good as its teacher. A later round may add reinforcement learning (for example GRPO in Unsloth) with chips won as the reward, which needs the Python simulator (3.2). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
+| 5.4 | **Natural wording for explanations, and Ask the coach** | The model rephrases recorded decision data for the explain agent (2.3), and answers questions about a hand in a chat (moved here from 2.5), with every figure tied to recorded equity and pot-odds numbers. It does not decide actions or invent numbers. |
 
 **Done when:** the app works fully with the model turned off; tests use a mock
 model through the existing provider-neutral interface; tests confirm the agent
@@ -285,6 +289,7 @@ code can run inside the service.
 | 6.3 | **Spectator mode** | Read-only view of bots or friends playing, with hole cards hidden. |
 | 6.4 | **Tournaments** | Sit-and-go first, then scheduled events, with bots filling seats. |
 | 6.5 | **Leaderboard** | Anonymous nicknames and play-money rankings, with basic abuse limits. |
+| | *6.6–6.9 are optional extras: multiplayer (6.1–6.5, 6.10) can ship without them.* | |
 | 6.6 | **Crowd data** | Opt-in, anonymous hand logs. The server replays each hand through the engine and rejects any that do not verify, which blocks poisoned data. |
 | 6.7 | **Human-vs-AI counter** | Public count of hands played against the model and who is winning. |
 | 6.8 | **Human-style opponents** | Built from the crowd data, with retraining done offline in Python. |
@@ -304,7 +309,8 @@ policy is written and linked from the app.
    decisions).
 3. Phase 3 and Phase 4 together: the promotion gate (3.6) and hall of fame
    (4.1) should exist before the first network is trained for real.
-4. Phase 5 once there is a policy network to talk about.
+4. Phase 5 after 2.1 (its teacher) and 2.3 (its training data); it can run
+   alongside Phase 3.
 5. Phase 6 once there is a bot and a product worth playing online.
 
 ## Decided

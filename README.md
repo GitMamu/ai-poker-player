@@ -160,7 +160,7 @@ poker player:
 - hand review, difficulty levels, a stats dashboard, coach mode, bots that
   profile your play after about 10 hands, and a daily challenge;
 - smarter agents (opponent modelling, Monte Carlo search, self-critique);
-- Leduc poker, a small learned policy network, league training, and an
+- a small learned policy network, league training, and an
   optional language-model agent to play against;
 - online play (multiplayer rooms, leaderboard, opt-in shared hand data).
 

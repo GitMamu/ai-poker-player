@@ -108,7 +108,7 @@ Bring every milestone into one page so a visitor can play, compare bots, watch l
 
 Every lab run is deterministic from an explicit seed, validated against browser-size limits, and executed in a Web Worker. No engine rules, rewards, or payouts change in this milestone; tests cover tab behavior, hidden cards, replay, and the lab runners.
 
-## Status (2026-11-15)
+## Status (2026-12-03)
 
 | Milestone | State |
 |---|---|
@@ -117,16 +117,17 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
 | Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian |
 | Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
+| Roadmap | Phase 0 and Phase 1 done, Phase 2 in progress (2.3 done); see [docs/roadmap.md](docs/roadmap.md) |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 Next, in order (the full plan, with features and open questions, is in [docs/roadmap.md](docs/roadmap.md)):
 
 1. **Product features on the current bots:** done (roadmap Phase 1, all of 1.1 to 1.11; the MIT license in `LICENSE` is done).
 2. **Smarter agents:** opponent modelling, Monte Carlo strategy search, self-critique, exploitability meter (Phase 2). The explain agent (2.3) is done.
-3. **Deeper learning:** Leduc poker, a small learned policy network (imitation first, then self-play), evolving learned policies alongside heuristic bots, hall of fame and league mode (Phases 3-4).
+3. **Deeper learning:** a small learned policy network (imitation first, then self-play), evolving learned policies alongside heuristic bots, hall of fame and league mode (Phases 3-4).
 4. **Optional language model:** an agent opponent you can play against, whose moves the engine checks, and natural wording for explanations (Phase 5).
-6. **Online play:** server-authoritative multiplayer, leaderboard, and opt-in crowd data on a small realtime service (Phase 6).
-7. **Offline training in Python:** all new machine learning is written in Python under `ml/`, runs on a developer machine, and ships finished exported model files. The TypeScript engine stays authoritative, and a hosted training service stays out of scope unless it is documented behind a narrow API.
+5. **Online play:** server-authoritative multiplayer, leaderboard, and opt-in crowd data on a small realtime service (Phase 6).
+6. **Offline training in Python:** all new machine learning is written in Python under `ml/`, runs on a developer machine, and ships finished exported model files. The TypeScript engine stays authoritative, and a hosted training service stays out of scope unless it is documented behind a narrow API.
 
 ## RL and evolution design notes
 
