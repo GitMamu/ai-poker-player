@@ -23,11 +23,19 @@ export type SearchSettings = Readonly<{
   bluffFrequency: number;
 }>;
 
+/**
+ * Tuned on 2026-12-03 (roadmap Phase 2 follow-up). A grid of 24 settings was scored against every built-in
+ * bot on seeds 11,000,000 on (600 deals each); the pick was then checked on fresh seeds 12,000,000 on
+ * (2,000 deals, paired against the first Thinker, which raised from 1.3 and bluffed 5%): better against every
+ * built-in bot, +0.48 chips per deal on average (95% range 0.38 to 0.58), and +0.14 head-to-head against
+ * the first Thinker (0.001 to 0.29). Raising thinner wins more from every kind of opponent here, and
+ * bluffing did not pay against the built-in bots.
+ */
 export const defaultSearchSettings: SearchSettings = {
   iterations: 200,
-  raiseEdge: 1.3,
+  raiseEdge: 1.1,
   callMargin: 0.05,
-  bluffFrequency: 0.05
+  bluffFrequency: 0
 };
 
 const cardKey = (card: Card) => card.rank * 4 + ["clubs", "diamonds", "hearts", "spades"].indexOf(card.suit);

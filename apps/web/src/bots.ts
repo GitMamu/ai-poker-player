@@ -121,7 +121,7 @@ export function readerBot(search: SearchSettings): BotInfo {
   return {
     id: READER_ID,
     label: "Reader",
-    description: "Thinks like the Thinker and reads how you play. After 10 finished hands it bluffs players who fold a lot, and stops bluffing players who call or raise a lot.",
+    description: "Thinks like the Thinker and reads how you play. After 10 finished hands it starts bluffing if you fold to a lot of bets.",
     agent: createSearchAgent(search),
     search
   };

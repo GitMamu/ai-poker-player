@@ -956,11 +956,11 @@ describe("Exploit me report and the Adaptive bot", () => {
     it("says what it read: it bluffs a player who folds, and stops bluffing one who calls everything", () => {
       preload(hands(12, foldsToRealBets));
       chooseOpponent("reader");
-      expect(panel("play").textContent).toContain("It has read you: you fold to many bets, so it bluffs 30% of the time.");
+      expect(panel("play").textContent).toContain("It has read you: you fold to many bets, so it bluffs 10% of the time.");
       remount();
       preload(hands(12, callsEveryBet));
       chooseOpponent("reader");
-      expect(panel("play").textContent).toContain("It has read you: you rarely fold or you raise a lot, so it never bluffs and bets more of its good hands.");
+      expect(panel("play").textContent).toContain("It has read you: you rarely fold or you raise a lot. Bluffing you would not pay, so it plays like the Thinker, which never bluffs.");
     });
 
     it("sends the settings it chose to the worker when you compare it with another bot", () => {
@@ -975,7 +975,7 @@ describe("Exploit me report and the Adaptive bot", () => {
       });
       act(() => button("Start comparison").click());
       const request = MockWorker.latest.postMessage.mock.calls.find(([call]) => call.kind === "matchup")![0];
-      expect(request.botA).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.3, callMargin: 0.05, bluffFrequency: 0.3 } });
+      expect(request.botA).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.1, callMargin: 0.05, bluffFrequency: 0.1 } });
     });
 
     it("leaves hands against itself out of what it learns", () => {
@@ -2234,7 +2234,7 @@ describe("strategy chart", () => {
     expect(chartRequest()).toMatchObject({ bot: { id: "champion" }, spot: "facing-raise" });
     select("Bot", "reader");
     act(() => button("Draw the chart", chart()).click());
-    expect(chartRequest().bot).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.3, callMargin: 0.05, bluffFrequency: 0.05 } });
+    expect(chartRequest().bot).toEqual({ id: "reader", search: { iterations: 200, raiseEdge: 1.1, callMargin: 0.05, bluffFrequency: 0 } });
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Agent, BotReason } from "@ai-poker/agents";
+import { createSearchAgent, defaultSearchSettings, type Agent, type BotReason } from "@ai-poker/agents";
 import {
   applyAction, createMultiwayGame, dealNextStreet, event, isBettingRoundComplete, type GameEvent
 } from "@ai-poker/poker-engine";
@@ -30,8 +30,13 @@ function botHand(agent: Agent, seed: number, seatCount: number): GameEvent[] {
   return events;
 }
 
-/** Every bot decision from a spread of real hands, with its reason as read back from the stored events. */
-const decisions = BUILT_IN_BOTS.flatMap((bot) =>
+/**
+ * Every bot decision from a spread of real hands, with its reason as read back from the stored events. The
+ * Thinker no longer bluffs, so a bluffing Thinker (as the Reader plays against a player who folds a lot) is
+ * added to reach its bluff sentence too.
+ */
+const sampleBots = [...BUILT_IN_BOTS, { agent: createSearchAgent({ ...defaultSearchSettings, bluffFrequency: 0.3 }) }];
+const decisions = sampleBots.flatMap((bot) =>
   [2, 3, 6].flatMap((seats) => Array.from({ length: 12 }, (_, index) => reviewHand(botHand(bot.agent, 1000 + index * 7 + seats, seats))).flat()));
 
 /** Numbers in a sentence, read the way the four languages write them (a decimal point or a decimal comma). */

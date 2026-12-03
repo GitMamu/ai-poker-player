@@ -81,7 +81,7 @@ const en = {
     champion: "The strongest bot that only rates its own two cards: bred over many generations and then checked on deals it had never seen.",
     search: "The strongest bot here. Before every move it simulates how the hand could end with its cards and the board, and compares its chance to win with the price of a call.",
     adaptive: "Learns how you play. After 10 finished hands it adapts: it bluffs more if you fold a lot, and stops bluffing if you rarely fold or raise a lot.",
-    reader: "Thinks like the Thinker and reads how you play. After 10 finished hands it bluffs players who fold a lot, and stops bluffing players who call or raise a lot."
+    reader: "Thinks like the Thinker and reads how you play. After 10 finished hands it starts bluffing if you fold to a lot of bets."
   } as Record<string, string>,
   difficulty: "Difficulty",
   levels: { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", champion: "Champion", master: "Master" },
@@ -140,7 +140,7 @@ const en = {
   adaptiveLearning: (hands: number, min: number) => `Still learning you: ${hands} of ${min} hands.`,
   adaptiveReady: (bluff: string, normal: string) => `Adapted to you: it bluffs ${bluff} of the time (normal: ${normal}).`,
   readerFolds: (bluff: string) => `It has read you: you fold to many bets, so it bluffs ${bluff} of the time.`,
-  readerCalls: "It has read you: you rarely fold or you raise a lot, so it never bluffs and bets more of its good hands.",
+  readerCalls: "It has read you: you rarely fold or you raise a lot. Bluffing you would not pay, so it plays like the Thinker, which never bluffs.",
   readerNothing: "It found no habit to use yet, so it plays like the Thinker.",
   evolveLive: {
     title: "How the breeding is going",
@@ -470,7 +470,7 @@ const de: Dict = {
     champion: "Der stärkste Bot, der nur seine eigenen zwei Karten bewertet: über viele Generationen gezüchtet und danach mit Karten getestet, die er nie gesehen hat.",
     search: "Der stärkste Bot hier. Vor jedem Zug simuliert er, wie die Hand mit seinen Karten und dem Board ausgehen könnte, und vergleicht seine Gewinnchance mit dem Preis eines Calls.",
     adaptive: "Lernt, wie du spielst. Nach 10 fertigen Händen passt er sich an: Er blufft mehr, wenn du oft aufgibst, und hört auf zu bluffen, wenn du selten aufgibst oder viel erhöhst.",
-    reader: "Denkt wie der Denker und liest, wie du spielst. Nach 10 fertigen Händen blufft er Spieler, die oft aufgeben, und hört auf zu bluffen bei Spielern, die viel callen oder erhöhen."
+    reader: "Denkt wie der Denker und liest, wie du spielst. Nach 10 fertigen Händen fängt er an zu bluffen, wenn du bei vielen Wetten aufgibst."
   },
   difficulty: "Schwierigkeit",
   levels: { beginner: "Anfänger", easy: "Leicht", medium: "Mittel", hard: "Schwer", expert: "Experte", champion: "Champion", master: "Meister" },
@@ -523,7 +523,7 @@ const de: Dict = {
   adaptiveLearning: (hands, min) => `Lernt dich noch: ${hands} von ${min} Händen.`,
   adaptiveReady: (bluff, normal) => `An dich angepasst: Er blufft in ${bluff} der Fälle (normal: ${normal}).`,
   readerFolds: (bluff) => `Er hat dich gelesen: Du gibst bei vielen Wetten auf, darum blufft er in ${bluff} der Fälle.`,
-  readerCalls: "Er hat dich gelesen: Du gibst selten auf oder erhöhst viel, darum blufft er nie und setzt mehr seiner guten Hände.",
+  readerCalls: "Er hat dich gelesen: Du gibst selten auf oder erhöhst viel. Bluffen würde sich nicht lohnen, darum spielt er wie der Denker, der nie blufft.",
   readerNothing: "Er hat noch keine Gewohnheit gefunden, die er nutzen kann, darum spielt er wie der Denker.",
   evolveLive: {
     title: "So läuft die Zucht",
@@ -851,7 +851,7 @@ const fr: Dict = {
     champion: "Le bot le plus fort parmi ceux qui ne notent que leurs deux cartes : élevé sur de nombreuses générations, puis testé sur des donnes qu'il n'avait jamais vues.",
     search: "Le bot le plus fort ici. Avant chaque coup, il simule comment la main pourrait finir avec ses cartes et le board, et compare sa chance de gagner avec le prix d'un suivi.",
     adaptive: "Apprend ta façon de jouer. Après 10 mains terminées, il s'adapte : il bluffe plus si tu abandonnes souvent, et arrête de bluffer si tu abandonnes rarement ou relances beaucoup.",
-    reader: "Pense comme le Penseur et lit ta façon de jouer. Après 10 mains terminées, il bluffe les joueurs qui abandonnent souvent, et arrête de bluffer contre ceux qui suivent ou relancent beaucoup."
+    reader: "Pense comme le Penseur et lit ta façon de jouer. Après 10 mains terminées, il se met à bluffer si tu te couches face à beaucoup de mises."
   },
   difficulty: "Difficulté",
   levels: { beginner: "Débutant", easy: "Facile", medium: "Moyen", hard: "Difficile", expert: "Expert", champion: "Champion", master: "Maître" },
@@ -904,7 +904,7 @@ const fr: Dict = {
   adaptiveLearning: (hands, min) => `Il apprend encore ta façon de jouer : ${hands} mains sur ${min}.`,
   adaptiveReady: (bluff, normal) => `Adapté à toi : il bluffe dans ${bluff} des cas (normal : ${normal}).`,
   readerFolds: (bluff) => `Il t'a lu : tu abandonnes face à beaucoup de mises, donc il bluffe dans ${bluff} des cas.`,
-  readerCalls: "Il t'a lu : tu abandonnes rarement ou tu relances beaucoup, donc il ne bluffe jamais et mise plus de ses bonnes mains.",
+  readerCalls: "Il t'a lu : tu abandonnes rarement ou tu relances beaucoup. Bluffer ne paierait pas, donc il joue comme le Penseur, qui ne bluffe jamais.",
   readerNothing: "Il n'a pas encore trouvé d'habitude à exploiter, donc il joue comme le Penseur.",
   evolveLive: {
     title: "Où en est l'élevage",
@@ -1232,7 +1232,7 @@ const it: Dict = {
     champion: "Il bot più forte tra quelli che valutano solo le proprie due carte: selezionato per molte generazioni e poi provato su mani mai viste.",
     search: "Il bot più forte qui. Prima di ogni mossa simula come potrebbe finire la mano con le sue carte e il board, e confronta la sua probabilità di vincere con il prezzo di una chiamata.",
     adaptive: "Impara come giochi. Dopo 10 mani finite si adatta: bluffa di più se lasci spesso e smette di bluffare se lasci di rado o rilanci molto.",
-    reader: "Pensa come il Pensatore e legge come giochi. Dopo 10 mani finite bluffa chi lascia spesso, e smette di bluffare contro chi chiama o rilancia molto."
+    reader: "Pensa come il Pensatore e legge come giochi. Dopo 10 mani finite inizia a bluffare se lasci contro molte puntate."
   },
   difficulty: "Difficoltà",
   levels: { beginner: "Principiante", easy: "Facile", medium: "Medio", hard: "Difficile", expert: "Esperto", champion: "Campione", master: "Maestro" },
@@ -1286,7 +1286,7 @@ const it: Dict = {
   adaptiveLearning: (hands, min) => `Sta ancora imparando come giochi: ${hands} mani su ${min}.`,
   adaptiveReady: (bluff, normal) => `Adattato a te: bluffa nel ${bluff} dei casi (normale: ${normal}).`,
   readerFolds: (bluff) => `Ti ha letto: lasci contro molte puntate, quindi bluffa nel ${bluff} dei casi.`,
-  readerCalls: "Ti ha letto: lasci di rado o rilanci molto, quindi non bluffa mai e punta più spesso con le mani buone.",
+  readerCalls: "Ti ha letto: lasci di rado o rilanci molto. Bluffare non pagherebbe, quindi gioca come il Pensatore, che non bluffa mai.",
   readerNothing: "Non ha ancora trovato un'abitudine da sfruttare, quindi gioca come il Pensatore.",
   evolveLive: {
     title: "Come procede la selezione",

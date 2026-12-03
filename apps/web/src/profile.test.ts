@@ -6,7 +6,7 @@ import {
 } from "@ai-poker/agents";
 import {
   BLUFF_BOOST, BLUFF_CEILING, CALLS_TOO_MUCH, FOLDS_TOO_MUCH, MIN_BETS_FACED, MIN_PROFILE_HANDS, RAISES_A_LOT,
-  READER_BLUFF, READER_RAISE_EDGE, adaptGenome, buildProfile, findLeaks, readerSettings, type Profile
+  READER_BLUFF, adaptGenome, buildProfile, findLeaks, readerSettings, type Profile
 } from "./profile.js";
 import { computeStats } from "./stats.js";
 
@@ -132,11 +132,10 @@ describe("the Reader's settings", () => {
     expect(readerSettings(profile({ ready: false, hands: 3, foldToBet: 1 }))).toEqual(defaultSearchSettings);
   });
 
-  it("bluff a player who folds a lot, and stop bluffing and bet thinner against one who calls or raises a lot", () => {
+  it("bluff a player who folds a lot, and play like the Thinker against one who calls or raises a lot", () => {
     expect(readerSettings(profile({ foldToBet: 0.8 }))).toEqual({ ...defaultSearchSettings, bluffFrequency: READER_BLUFF });
-    const value = { ...defaultSearchSettings, bluffFrequency: 0, raiseEdge: READER_RAISE_EDGE };
-    expect(readerSettings(profile({ foldToBet: 0.05 }))).toEqual(value);
-    expect(readerSettings(profile({ pfr: 0.9 }))).toEqual(value);
+    expect(readerSettings(profile({ foldToBet: 0.05 }))).toEqual(defaultSearchSettings);
+    expect(readerSettings(profile({ pfr: 0.9 }))).toEqual(defaultSearchSettings);
     // A player who folds is still bluffed, whatever else they do (the same priority as findLeaks).
     expect(readerSettings(profile({ foldToBet: 0.8, pfr: 0.9 })).bluffFrequency).toBe(READER_BLUFF);
   });
@@ -162,13 +161,13 @@ describe("reading helps the Thinker against the habit it found", () => {
   const caller = pick((actions) => first(actions, "check", "call"));
   const raiser = createHeuristicAgent({ callThreshold: 0.1, raiseThreshold: 0.2, bluffFrequency: 0.4 });
   /** Mean extra chips per deal of `settings` over the plain Thinker, with a 95% range, from paired blocks of two deals. */
-  const gain = (settings: SearchSettings, opponent: Agent, deals = DEALS) => {
+  const gain = (settings: SearchSettings, opponent: Agent, deals = DEALS, seed = SEED) => {
     const changed = createSearchAgent(settings);
     const plain = createSearchAgent(defaultSearchSettings);
     const blocks: number[] = [];
     for (let offset = 0; offset < deals; offset += 2) {
-      blocks.push(evaluateMirroredMatchup(changed, opponent, SEED + offset, 2).meanAgentANetChipsPerDeal -
-        evaluateMirroredMatchup(plain, opponent, SEED + offset, 2).meanAgentANetChipsPerDeal);
+      blocks.push(evaluateMirroredMatchup(changed, opponent, seed + offset, 2).meanAgentANetChipsPerDeal -
+        evaluateMirroredMatchup(plain, opponent, seed + offset, 2).meanAgentANetChipsPerDeal);
     }
     const mean = blocks.reduce((sum, value) => sum + value, 0) / blocks.length;
     const sd = Math.sqrt(blocks.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (blocks.length - 1));
@@ -176,19 +175,15 @@ describe("reading helps the Thinker against the habit it found", () => {
     return { mean, low: mean - half, high: mean + half };
   };
   const bluffs = readerSettings(profile({ foldToBet: 0.8 }));
-  const valueBets = readerSettings(profile({ foldToBet: 0.05 }));
 
   it("wins more against a player who folds to most bets once it bluffs more", () => {
-    // The gain is smaller (about 0.15 chips per deal), so it needs more deals to show.
-    expect(gain(bluffs, folder, 4_000).low).toBeGreaterThan(0);
+    // The gain is small (about 0.04 chips per deal), so it needs more deals to show. The bluff rate was chosen
+    // on seeds 6,000,000 and 7,000,000 on, so it is confirmed here on a set it was not chosen on.
+    expect(gain(bluffs, folder, 6_000, 13_000_000).low).toBeGreaterThan(0);
   });
 
   it.each([["never folds", caller], ["raises almost everything", raiser]])(
-    "wins more against a player who %s once it stops bluffing and bets thinner", (_name, opponent) => {
-      expect(gain(valueBets, opponent).low).toBeGreaterThan(0);
+    "would lose chips by bluffing against a player who %s: reading the player matters", (_name, opponent) => {
+      expect(gain(bluffs, opponent).high).toBeLessThan(0);
     });
-
-  it("would lose chips by bluffing more against a player who never folds: reading the player matters", () => {
-    expect(gain(bluffs, caller).high).toBeLessThan(0);
-  });
 }, 120_000);

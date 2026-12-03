@@ -234,16 +234,21 @@ the settings it had when the hand was dealt. Its note on the Game tab says what 
 | What it read | What it changes | Measured gain over the plain Thinker |
 |---|---|---|
 | Fewer than 10 hands, or no habit | Nothing: it plays like the Thinker | n/a |
-| Folds too much | Bluffs 30% of the time instead of 5% | about +0.15 chips per deal against a bot that folds to most bets |
-| Never folds, or raises a lot | Never bluffs, and raises from 1.1 instead of 1.3 times a fair share | about +0.4 to +0.7 against a bot that never folds or raises almost everything |
+| Folds too much | Bluffs 10% of the time instead of never | about +0.04 to +0.05 chips per deal against a bot that folds to most bets |
+| Never folds, or raises a lot | Nothing: the tuned Thinker already never bluffs and raises thin | n/a |
 
-The gains are paired: the Reader's settings and the plain Thinker play the same deals, two at a time, so
-the luck of the cards cancels out. They were found on seeds from 9,000,000 and re-checked on fresh seeds
-(7,000,000 on) and, for bluffing, 6,000,000 on, with the whole 95% range above zero. Using the wrong
-read costs: bluffing 30% against a player who never folds loses chips, which a test also checks.
-Raising thinner also helped against most other bots but not against the Thinker itself, so it is kept
-for the players it is aimed at instead of becoming the Thinker's normal style. `profile.test.ts`
-re-checks all of this (about 15 seconds).
+The gain is paired: the Reader's settings and the plain Thinker play the same deals, two at a time, so
+the luck of the cards cancels out. The 10% rate was the only one with the whole 95% range above zero on two
+fresh seed sets (6,000,000 and 7,000,000 on, 4,000 deals each; 20% and 30% were within noise), and
+`profile.test.ts` confirms it on a third set it was not chosen on (13,000,000 on, 6,000 deals). Using the
+wrong read costs: bluffing against a player who never folds or who raises almost everything loses chips,
+which the tests also check.
+
+The gain is small because the Thinker was tuned after the Reader was first built: the Reader's first
+version (bluff 30% against folders; never bluff and raise thinner against callers and raisers) won 0.15 to
+0.7 chips per deal over the first Thinker, but raising thinner and never bluffing is now the Thinker's
+normal style, and it already wins most of what a folder gives away. Against callers and raisers, raising
+even thinner or calling with no safety margin was within noise, so the Reader leaves those alone.
 
 ## Coach
 
@@ -284,7 +289,7 @@ The Game tab offers seven levels. Each is one built-in bot, ordered by measured 
 | Hard | Aggressive | about 0.8 to 1.1 |
 | Expert | Calculator (probability-aware) | about 0.7 to 1.0 |
 | Champion | Champion (evolved) | about 0.5 to 0.6 |
-| Master | Thinker (strategy search) | about 1.3 to 1.7 |
+| Master | Thinker (strategy search) | about 1.6 to 1.9 |
 
 The figures are heads-up results on 2,000 mirrored deals from two fresh seed ranges, with every
 95% range above zero. `apps/web/src/difficulty.test.ts` re-checks the order on every test run.
@@ -303,18 +308,24 @@ it as before the flop. Before every move the Thinker plays the hand out 200 time
 cards and the board against a random hand for each opponent still in, with the missing board cards dealt
 at random. Its share of the pot over those run-outs is its `equity`. Then:
 
-- **Raise** when its equity is at least 1.3 times a fair share (65% heads-up, about 43% against two).
+- **Raise** when its equity is at least 1.1 times a fair share (55% heads-up, about 37% against two).
 - **Facing a bet:** call when its equity is at least the pot odds plus a 5-point safety margin, else fold.
-- **Nobody has bet:** check, or bet as a bluff 5% of the time.
+- **Nobody has bet:** check. It does not bluff.
 
 It never sees another player's hidden cards (opponents are random hands from the cards it cannot see,
 and a test swaps their real cards without changing its move). The run-outs are seeded from its RNG
 state, so the same position always gives the same move, and the next RNG state does not depend on the
 search. To make 200 run-outs per move fast enough for the arena, it scores hands with
 `fastHandScore` (`packages/agents/src/fastHand.ts`), which `fastHand.test.ts` checks orders 30,000 random
-hands exactly like the engine's `evaluateHand`; the engine still settles every pot. The settings were not
-tuned: the defaults beat every built-in bot on the first try (seed 9,000,000, 1,000 mirrored deals each)
-and on the test seeds. Its reason is explained in the Replay tab like any bot's (see
+hands exactly like the engine's `evaluateHand`; the engine still settles every pot.
+
+**Tuning.** The first Thinker raised from 1.3 times a fair share and bluffed 5%; with those untuned
+settings it already beat every built-in bot. It was then tuned: 24 settings (raise line 1.0 to 1.3, call
+margin 0 to 0.1, bluff 0 or 5%) were scored against every built-in bot on seeds 11,000,000 on (600 deals
+each), and the pick was checked on fresh seeds 12,000,000 on (2,000 deals, paired against the first
+Thinker). It won more against every built-in bot, +0.48 chips per deal on average (95% range 0.38 to 0.58),
+and +0.14 head-to-head against the first Thinker (0.001 to 0.29). Raise line 1.0 scored a little higher on
+average on the tuning seeds but worse head-to-head and against the Champion, so 1.1 was kept. Its reason is explained in the Replay tab like any bot's (see
 [Why a bot moved](#why-a-bot-moved)).
 
 ## Strategy charts
@@ -329,8 +340,8 @@ acting bot's own cards are set; the position, pot and legal moves come from a re
 are weighted by how common each hand is (6 combinations for a pair, 4 suited, 12 offsuit, 1,326 in all).
 The chart runs in the background worker and is seeded, so the same settings draw the same chart.
 
-What it shows: the Caller calls every hand. The Thinker raises only its best hands first in (about 7%)
-and, facing a raise, folds less than 5% of hands: in this limit game a call needs only about a third of
+What it shows: the Caller calls every hand. The Thinker raises about 31% of hands, both first in and
+facing a raise, and folds less than 1% of hands to a raise: in this limit game a call needs only about a third of
 the pot, and even 7-2 offsuit wins about 35% against a random hand, so calling is right.
 
 ## Exploitability meter
@@ -340,24 +351,24 @@ answer, a best response, is out of reach for Hold'em, so this is an approximatio
 
 1. A fixed panel of exploiters plays the bot on mirrored deals: every built-in bot, plus four players built
    to punish one weakness each: the **Maniac** (always bets or raises), and the Thinker bluffing 30%
-   (**Bluffing Thinker**), raising thinner and never bluffing (**Value Thinker**), or raising thinner and
-   calling with no safety margin (**Loose Thinker**). A bot is never its own exploiter.
+   (**Bluffing Thinker**), raising from 1.0 times a fair share instead of 1.1 (**Value Thinker**), or
+   raising from 1.0 and calling with no safety margin (**Loose Thinker**). A bot is never its own exploiter.
 2. The exploiter that wins most is picked on that first set of deals, then plays a fresh set (its own seed,
    derived from the first). The score is that second result in chips per deal, or 0 when no exploiter won.
    Picking the best of ten results on the same deals would overstate it: the Caller's best result fell
-   from 2.90 to 2.63 when re-measured.
+   from 2.90 to 2.54 when re-measured.
 
 The score is a **lower bound**: a better exploiter than the panel could win more, and 0 only means no
 panel member won. On 300 deals from seed 42 (2,000 games per exploiter):
 
 | Bot | Can be beaten by (chips per deal) | Best exploiter |
 | --- | --- | --- |
-| Random | about 9.4 | Maniac |
-| Aggressive | about 4.2 | Value Thinker |
-| Caller | about 2.6 | Value Thinker |
-| Calculator | about 2.6 | Thinker |
-| Champion | about 2.1 | Value Thinker |
-| Careful | about 2.1 | Value Thinker |
+| Random | about 9.8 | Maniac |
+| Aggressive | about 4.5 | Value Thinker |
+| Calculator | about 3.6 | Value Thinker |
+| Caller | about 2.5 | Value Thinker |
+| Champion | about 2.3 | Thinker |
+| Careful | about 2.3 | Value Thinker |
 | Thinker | 0 (no panel member won) | n/a |
 
 `exploit.test.ts` checks that the score falls from Random to the Champion to the Thinker. Kuhn poker is
@@ -428,7 +439,7 @@ decides. An agent returns `{ action, rngState, reason }`, and `reason` is a `Bot
 | `facingBet` | A bet was waiting to be answered. |
 | `callThreshold`, `raiseThreshold`, `bluffFrequency`, `bluffRoll` | The numbers the bot compared `strength` and its random draw with. A bluff happens when `bluffRoll` is below `bluffFrequency`. |
 | `options` | For the Random bot, how many legal moves it picked from. |
-| `equity`, `potOdds`, `iterations`, `opponents` | For the Thinker: its simulated share of the pot, the share a call had to win to break even, how many run-outs it simulated, and against how many random hands. Its `callThreshold` is the pot odds plus its safety margin, and its `raiseThreshold` is 1.3 times a fair share. |
+| `equity`, `potOdds`, `iterations`, `opponents` | For the Thinker: its simulated share of the pot, the share a call had to win to break even, how many run-outs it simulated, and against how many random hands. Its `callThreshold` is the pot odds plus its safety margin, and its `raiseThreshold` is 1.1 times a fair share. |
 
 A reason only **describes**: it is plain JSON, it never depends on an opponent's hidden cards, and it does not
 change the chosen move or the random-number state. That was checked against the previous agents on 7,209

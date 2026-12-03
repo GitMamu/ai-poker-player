@@ -90,20 +90,19 @@ export function adaptGenome(profile: Profile, base: HeuristicGenome = defaultHeu
 
 /**
  * The Reader (roadmap 2.2): the Thinker (strategy search, 2.1) plus this profile of you. Measured the same
- * way as the Adaptive bot, in paired mirrored deals (profile.test.ts re-checks it on fresh seeds):
- * - against a player who folds to many bets, bluffing 30% of the time instead of 5% won about 0.1 to 0.3
- *   more chips per deal; against every other kind of player it lost 0.1 to 0.5, so it is used only here;
- * - against a player who rarely folds or raises a lot, never bluffing and raising with thinner hands
- *   (1.1 instead of 1.3 times a fair share) won about 0.3 to 0.7 more.
- * Raising thinner also helped against most other bots, but not against the Thinker itself, so it is
- * kept for the players it is aimed at rather than made the Thinker's normal style.
+ * way as the Adaptive bot, in paired mirrored deals against the plain Thinker (profile.test.ts re-checks it
+ * on fresh seeds): against a player who folds to many bets, bluffing 10% of the time instead of never won
+ * about 0.04 to 0.05 chips per deal more, with the 95% range above zero on two fresh seed sets (6,000,000 and
+ * 7,000,000 on, 4,000 deals each), where 20% and 30% were within noise; profile.test.ts confirms it on a
+ * third set (13,000,000 on). Against every other kind of player bluffing loses chips, so it is used only here.
+ * The gain is small because the tuned Thinker already wins most of what a folder gives away.
+ *
+ * Against a player who rarely folds or raises a lot, never bluffing and raising thinner used to help, but
+ * since the Thinker was tuned that is its normal style, and nothing further measurably helped (raising even
+ * thinner or calling with no margin were within noise), so the Reader plays like the Thinker there.
  */
-export const READER_BLUFF = 0.3;
-export const READER_RAISE_EDGE = 1.1;
+export const READER_BLUFF = 0.1;
 
 export function readerSettings(profile: Profile, base: SearchSettings = defaultSearchSettings): SearchSettings {
-  const leaks = findLeaks(profile);
-  if (leaks.includes("folds-too-much")) return { ...base, bluffFrequency: READER_BLUFF };
-  if (leaks.includes("calls-too-much") || leaks.includes("raises-a-lot")) return { ...base, bluffFrequency: 0, raiseEdge: READER_RAISE_EDGE };
-  return base;
+  return findLeaks(profile).includes("folds-too-much") ? { ...base, bluffFrequency: READER_BLUFF } : base;
 }
