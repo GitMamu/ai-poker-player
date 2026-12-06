@@ -83,7 +83,7 @@ confidence interval.
 | 0 | Baseline and housekeeping | No | Done |
 | 1 | Product features on the current bots | No | Done |
 | 2 | Smarter agents and analysis | No | Done |
-| 3 | A learned policy network (Python) | No (offline training) | In progress (3.1 done) |
+| 3 | A learned policy network (Python) | No (offline training) | In progress (3.1 and 3.2 done) |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
 | 6 | Online play and shared data | **Yes** | Planned |
@@ -203,7 +203,7 @@ multi-player evaluation (2.8) before the spec (3.1) is written.
 | # | Feature | What it does |
 |---|---|---|
 | 3.1 | **Observation and action spec** (done) | A versioned, written spec for Hold'em encoding (reusing the legal-action masking approach from `packages/rl`) that both Python and TypeScript implement, with a test that both produce identical encodings on shared fixtures. **Built:** [docs/observation-spec.md](observation-spec.md), version 1: 178 numbers (own cards, board, street, betting, and 8 seat slots ordered from the player, so any table of 2 to 8 seats fits) and 3 actions (fold, check or call, raise) with the engine's legal-action mask. `encodeObservation` in `packages/agents` and `ml/poker_ml/observation.py` give identical numbers on 220 shared decisions at 2, 3, 6 and 8 seats, short stacks included, and CI checks both. Betting history from earlier streets is left for a version 2 if training needs it. |
-| 3.2 | **Python training environment** | A fast Hold'em simulator for training, kept consistent with the TypeScript engine (see [Open questions](#open-questions)). This is the riskiest step of the phase, so it starts with a short spike: port only dealing, betting and hand ranking, check it against TypeScript fixtures, and measure hands per second against the TypeScript engine before committing to the full port. |
+| 3.2 | **Python training environment** (done) | A fast Hold'em simulator for training, kept consistent with the TypeScript engine (see [Open questions](#open-questions)). This is the riskiest step of the phase, so it starts with a short spike: port only dealing, betting and hand ranking, check it against TypeScript fixtures, and measure hands per second against the TypeScript engine before committing to the full port. **Built** (see [ml/README.md](../ml/README.md)): the spike chose option (a), a Python port of the engine in `ml/poker_ml/engine.py`. It reproduces the TypeScript engine exactly on shared fixtures: seeds, shuffles, 609 hand rankings and 112 whole hands at 2 to 8 seats compared state by state, with side pots and odd chips. Speed on one core: 12,500 hands per second heads-up and 3,700 at 6 seats, against TypeScript's 56,000 and 7,000, after a direct seven-card hand ranking (tested against the step-for-step port). `HoldemEnv` in `ml/poker_ml/env.py` plays one hand at a time from the learner's seat with the 3.1 observation and mask, opponents in the other seats, and the net chips in big blinds as the reward. The TypeScript bots are not ported; 3.3 can take its teacher's decisions from TypeScript as data. |
 | 3.3 | **Imitation training** | Train the network to copy the best heuristic bot or a CFR-derived strategy. Gives a working baseline and checks the pipeline end to end. |
 | 3.4 | **Self-play fine-tuning** | Continue training against past champions and fixed baselines, never only against itself. |
 | 3.5 | **ONNX export and browser agent** | Export to ONNX and run it in a worker behind the same pure agent interface as every other bot. A parity test checks browser output against PyTorch on fixed inputs within a stated tolerance. |
@@ -408,7 +408,8 @@ These need a decision before the phase that depends on them starts.
   from Python through a Node process, which avoids a second implementation but is
   slower and more fragile; (c) PokerKit as the simulator, which is already used
   for fixtures but follows different conventions (raise cap, odd-chip rule).
-  Recommended: (a).
+  Recommended: (a). **The 3.2 spike built (a)**: the port matches the TypeScript
+  engine exactly on shared fixtures and runs at about half its speed at 6 seats.
 - **Network size (Phase 3):** the input is settled by the observation spec
   (3.1, 178 numbers); a network of two hidden layers of 256 is under 0.5 MB, so
   the 20 MB target holds easily. Open: how big the first network should be,

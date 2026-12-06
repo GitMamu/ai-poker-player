@@ -26,7 +26,9 @@
     "dev": "tsc -b packages/poker-engine/tsconfig.json && npm run dev --workspace @ai-poker/web",
     "build": "tsc -b packages/poker-engine/tsconfig.json && npm run build --workspace @ai-poker/web",
     "tables:evaluate": "tsx scripts/evaluate-tables.ts",
-    "observation:fixtures": "tsx scripts/generate-observation-fixtures.ts"
+    "observation:fixtures": "tsx scripts/generate-observation-fixtures.ts",
+    "engine:py-fixtures": "tsx scripts/generate-engine-py-fixtures.ts",
+    "engine:benchmark-scripted": "tsx scripts/benchmark-scripted.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
