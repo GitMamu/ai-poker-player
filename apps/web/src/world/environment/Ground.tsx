@@ -1,12 +1,18 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { CASINO, FHMM, FOUNTAIN, ISLAND, PARK, RHINE, SIDE_STREET, STREET } from "../layout.js";
-import { G, kit } from "../kit.js";
-import { ashlar, asphalt, grass, paving, PALETTE, strata } from "../textures.js";
+import {
+  CASINO, CROSS_STREETS, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, STATION, STREET, riverBank, riverZ
+} from "../layout.js";
+import { G, kit, type Part } from "../kit.js";
+import { asphalt, grass, paving, PALETTE } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
 
 const KERB = 0.15;
+/** Kleinbasel's own street, parallel to the river between its two rows of blocks. */
+export const KLEINBASEL_STREET = { minX: -62, maxX: 122, z: -108, halfWidth: 4 } as const;
+/** The road from the main street down to the station. */
+export const STATION_ROAD = { x: 54, halfWidth: 4 } as const;
 
 /** A flat slab of ground with its top painted and its sides inked: road, pavement, lawn. */
 function Slab({ minX, maxX, minZ, maxZ, height, top, side = PALETTE.kerb, y = 0 }: {
@@ -20,66 +26,99 @@ function Slab({ minX, maxX, minZ, maxZ, height, top, side = PALETTE.kerb, y = 0 
   return <Inked geometry={geometry} material={materials} position={[(minX + maxX) / 2, y + height / 2, (minZ + maxZ) / 2]} shadows={false} />;
 }
 
-export function Ground() {
-  const m = useMemo(() => {
-    const w = ISLAND.maxX - ISLAND.minX, d = ISLAND.maxZ - ISLAND.minZ;
-    const side = toon({ map: strata([w / 12, 1]), halftone: false });
-    const sideZ = toon({ map: strata([d / 12, 1]), halftone: false });
-    return {
-      // Two banks either side of the Rhine; the walls facing the river are stone quays.
-      east: [sideZ, toon({ map: ashlar([d / 4, 1]) }), toon({ map: grass([w / 6, d / 6]) }), sideZ, side, side],
-      west: [toon({ map: ashlar([d / 4, 1]) }), sideZ, toon({ map: grass([2, d / 6]) }), sideZ, side, side],
-      road: toon({ map: asphalt([(STREET.maxX - STREET.minX) / 8, 10 / 8]) }),
-      pavement: toon({ map: paving([(STREET.maxX - STREET.minX) / 2.4, 1]) }),
-      backyard: toon({ map: paving([40, 2], "#8d8f9a") }),
-      plaza: toon({ map: paving([(FHMM.plaza.maxX - FHMM.plaza.minX) / 3, (FHMM.plaza.maxZ - FHMM.plaza.minZ) / 3], PALETTE.plaza) }),
-      sideRoad: toon({ map: asphalt([1, (SIDE_STREET.maxZ - SIDE_STREET.minZ) / 8]) }),
-      sidePavement: toon({ map: paving([0.5, (SIDE_STREET.maxZ - SIDE_STREET.minZ) / 2.4]) }),
-      forecourt: toon({ map: paving([10, 10], "#b8b2a8") }),
-      lawn: toon({ map: grass([3, 3]) }),
-      path: toon({ map: paving([1, 4], PALETTE.plaza) })
-    };
-  }, []);
+/**
+ * A flat outline in plan (x, z), extruded downwards from y = 0 by `depth`. The cap carries
+ * map-space UVs in metres, so a texture's repeat is "tiles per metre".
+ */
+export function plate(points: readonly (readonly [number, number])[], depth: number) {
+  const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate(0, -depth, 0);
+  return geometry;
+}
 
-  const banks = useMemo(() => ({
-    east: new THREE.BoxGeometry(ISLAND.maxX - RHINE.maxX, ISLAND.depth, ISLAND.maxZ - ISLAND.minZ),
-    west: new THREE.BoxGeometry(RHINE.minX - ISLAND.minX, ISLAND.depth, ISLAND.maxZ - ISLAND.minZ)
+export function Ground() {
+  const m = useMemo(() => ({
+    lawn: toon({ map: grass([1 / 6, 1 / 6]) }),
+    quay: toon({ color: PALETTE.sandstone }),
+    road: toon({ map: asphalt([1, 12]) }),
+    roadX: toon({ map: asphalt([(STREET.maxX - STREET.minX) / 8, 10 / 8]) }),
+    pavement: toon({ map: paving([(STREET.maxX - STREET.minX) / 2.4, 1]) }),
+    walk: toon({ map: paving([1, 30]) }),
+    square: toon({ map: paving([12, 8], "#c8a89a") }),
+    plaza: toon({ map: paving([(FHMM.plaza.maxX - FHMM.plaza.minX) / 3, 2], PALETTE.plaza) }),
+    forecourt: toon({ map: paving([10, 10], "#b8b2a8") }),
+    gravel: toon({ map: paving([60, 4], "#77717a") }),
+    park: toon({ map: grass([3, 3]) }),
+    path: toon({ map: paving([1, 4], PALETTE.plaza) })
   }), []);
 
-  /** Tram tracks: two pairs of rails set into the road, and zebra crossings. */
+  /** The two banks: Grossbasel south and west of the river, Kleinbasel north and east of it. */
+  const banks = useMemo(() => ({
+    gross: plate([...riverBank(1), [MAP.minX, MAP.minZ], [MAP.minX, MAP.maxZ], [MAP.maxX, MAP.maxZ]], MAP.depth),
+    klein: plate([...riverBank(-1), [MAP.maxX, MAP.minZ]], MAP.depth)
+  }), []);
+
+  /** Tram rails down the main street, zebra crossings, and the railway's tracks. */
   const markings = useMemo(() => {
     const length = STREET.maxX - STREET.minX - 1, cx = (STREET.minX + STREET.maxX) / 2;
-    const rails = [-2.2, -1.2, 1.2, 2.2].map((z) => ({ geometry: G.box, color: "#c9ccd6", position: [cx, 0.02, z] as const, scale: [length, 0.03, 0.12] as const }));
-    const zebra = (x: number) => Array.from({ length: 7 }, (_, i) => ({ geometry: G.box, color: "#f2efe6", position: [x, 0.015, -4.2 + i * 1.4] as const, scale: [3, 0.02, 0.7] as const }));
-    return kit([...rails, ...zebra(FHMM.door[0] + 4), ...zebra(22)]);
+    const parts: Part[] = [-2.2, -1.2, 1.2, 2.2].map((z) => ({ geometry: G.box, color: "#c9ccd6", position: [cx, 0.02, z], scale: [length, 0.03, 0.12] }));
+    const zebra = (x: number): Part[] => Array.from({ length: 7 }, (_, i) => ({ geometry: G.box, color: "#f2efe6", position: [x, 0.015, -4.2 + i * 1.4], scale: [3, 0.02, 0.7] }));
+    parts.push(...zebra(FHMM.door[0] + 6), ...zebra(-32), ...zebra(STATION_ROAD.x + 8));
+    for (let i = 0; i < 4; i++) for (const off of [-0.7, 0.7]) {
+      parts.push({ geometry: G.box, color: "#c9ccd6", position: [0, 0.14, RAILWAY.minZ + 2.6 + i * 3.6 + off], scale: [MAP.maxX - MAP.minX, 0.08, 0.14] });
+    }
+    for (let x = MAP.minX + 1; x < MAP.maxX; x += 2.2) for (let i = 0; i < 4; i++) {
+      parts.push({ geometry: G.box, color: "#5a4a40", position: [x, 0.1, RAILWAY.minZ + 2.6 + i * 3.6], scale: [0.5, 0.06, 2.2] });
+    }
+    return kit(parts);
   }, []);
 
-  const south = STREET.halfWidth, north = -STREET.halfWidth, pave = STREET.pavement;
+  const south = STREET.halfWidth, north = -STREET.halfWidth, pave = STREET.pavement, edge = north - pave - 0.6;
   return (
     <group>
-      <Inked geometry={banks.east} material={m.east} position={[(ISLAND.maxX + RHINE.maxX) / 2, -ISLAND.depth / 2, 0]} shadows={false} />
-      <Inked geometry={banks.west} material={m.west} position={[(ISLAND.minX + RHINE.minX) / 2, -ISLAND.depth / 2, 0]} shadows={false} />
-      {/* The road, then a kerb-high pavement on each side. */}
-      <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={north} maxZ={south} height={0.02} top={m.road} />
-      <mesh geometry={markings} material={kitToon} receiveShadow />
+      <Inked geometry={banks.gross} material={[m.lawn, m.quay]} shadows={false} />
+      <Inked geometry={banks.klein} material={[m.lawn, m.quay]} shadows={false} />
+
+      {/* The main street: the road, then a kerb-high pavement on each side. */}
+      <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={north} maxZ={south} height={0.02} top={m.roadX} />
       <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={south} maxZ={south + pave + 0.6} height={KERB} top={m.pavement} />
-      <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={north - pave - 0.6} maxZ={north} height={KERB} top={m.pavement} />
-      {/* Behind the north row: a paved yard to the back blocks. */}
-      <Slab minX={RHINE.maxX} maxX={CASINO.center[0] - CASINO.depth / 2} minZ={-24.5} maxZ={-21.6} height={0.05} top={m.backyard} />
-      <Slab minX={RHINE.maxX} maxX={ISLAND.maxX} minZ={-42.5} maxZ={-34.5} height={0.05} top={m.backyard} />
-      {/* The side street running north. */}
-      <Slab minX={SIDE_STREET.minX + 1.5} maxX={SIDE_STREET.maxX - 1.5} minZ={SIDE_STREET.minZ} maxZ={SIDE_STREET.maxZ} height={0.02} top={m.sideRoad} />
-      <Slab minX={SIDE_STREET.minX} maxX={SIDE_STREET.minX + 1.5} minZ={SIDE_STREET.minZ} maxZ={SIDE_STREET.maxZ} height={KERB} top={m.sidePavement} />
-      <Slab minX={SIDE_STREET.maxX - 1.5} maxX={SIDE_STREET.maxX} minZ={SIDE_STREET.minZ} maxZ={SIDE_STREET.maxZ} height={KERB} top={m.sidePavement} />
-      {/* FHMM's forecourt by the river, and the plaza with the red planters in front of the tall bar. */}
-      <Slab minX={RHINE.maxX} maxX={FHMM.plaza.minX} minZ={south + pave + 0.6} maxZ={FHMM.wing.minZ} height={KERB} top={m.pavement} />
+      <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={edge} maxZ={north} height={KERB} top={m.pavement} />
+
+      {/* Streets north to the bridges, then on through Kleinbasel to the edge of the map. */}
+      {CROSS_STREETS.map((c) => {
+        const bankSouth = riverZ(c.x) + RHINE.width / 2 - 1, bankNorth = riverZ(c.x) - RHINE.width / 2 + 1;
+        const w = c.halfWidth, p = c.pavement;
+        return (
+          <group key={c.x}>
+            <Slab minX={c.x - w} maxX={c.x + w} minZ={bankSouth} maxZ={edge} height={0.02} top={m.road} />
+            <Slab minX={c.x - w - p} maxX={c.x - w} minZ={bankSouth} maxZ={edge} height={KERB} top={m.walk} />
+            <Slab minX={c.x + w} maxX={c.x + w + p} minZ={bankSouth} maxZ={edge} height={KERB} top={m.walk} />
+            <Slab minX={c.x - w} maxX={c.x + w} minZ={MAP.minZ} maxZ={bankNorth} height={0.02} top={m.road} />
+            <Slab minX={c.x - w - p} maxX={c.x - w} minZ={MAP.minZ} maxZ={bankNorth} height={KERB} top={m.walk} />
+            <Slab minX={c.x + w} maxX={c.x + w + p} minZ={MAP.minZ} maxZ={bankNorth} height={KERB} top={m.walk} />
+          </group>
+        );
+      })}
+      <Slab minX={KLEINBASEL_STREET.minX} maxX={KLEINBASEL_STREET.maxX} minZ={KLEINBASEL_STREET.z - KLEINBASEL_STREET.halfWidth} maxZ={KLEINBASEL_STREET.z + KLEINBASEL_STREET.halfWidth} height={0.03} top={m.roadX} />
+      <Slab minX={STATION_ROAD.x - STATION_ROAD.halfWidth} maxX={STATION_ROAD.x + STATION_ROAD.halfWidth} minZ={south + pave + 0.6} maxZ={STATION.minZ - 10} height={0.02} top={m.road} />
+
+      {/* Squares: the Marktplatz, the Münsterplatz, the station forecourt, FHMM's plaza, the casino's forecourt. */}
+      <Slab minX={MARKTPLATZ.minX} maxX={MARKTPLATZ.maxX} minZ={MARKTPLATZ.minZ} maxZ={MARKTPLATZ.maxZ} height={KERB} top={m.square} />
+      <Slab minX={MUENSTER.minX - 4} maxX={MUENSTER.maxX + 2} minZ={MUENSTER.maxZ} maxZ={edge} height={KERB} top={m.square} />
+      <Slab minX={STATION.minX - 4} maxX={STATION.maxX + 4} minZ={STATION.minZ - 10} maxZ={STATION.minZ} height={KERB} top={m.forecourt} />
       <Slab minX={FHMM.plaza.minX} maxX={FHMM.plaza.maxX} minZ={FHMM.plaza.minZ} maxZ={FHMM.plaza.maxZ} height={KERB + 0.02} top={m.plaza} />
+      <Slab minX={STREET.maxX} maxX={CASINO.center[0] + CASINO.depth / 2 + 6} minZ={-18} maxZ={18} height={KERB} top={m.forecourt} />
+
       {/* The park: lawn with a cross of paths and the fountain in the middle. */}
-      <Slab minX={PARK.minX} maxX={PARK.maxX} minZ={PARK.minZ} maxZ={PARK.maxZ} height={0.2} top={m.lawn} side={PALETTE.sandstone} />
+      <Slab minX={PARK.minX} maxX={PARK.maxX} minZ={PARK.minZ} maxZ={PARK.maxZ} height={0.2} top={m.park} side={PALETTE.sandstone} />
       <Slab minX={PARK.minX + 0.2} maxX={PARK.maxX - 0.2} minZ={FOUNTAIN.z - 1} maxZ={FOUNTAIN.z + 1} height={0.22} top={m.path} />
       <Slab minX={FOUNTAIN.x - 1} maxX={FOUNTAIN.x + 1} minZ={PARK.minZ + 0.2} maxZ={PARK.maxZ - 0.2} height={0.22} top={m.path} />
-      {/* The casino's forecourt closes the street. */}
-      <Slab minX={STREET.maxX} maxX={ISLAND.maxX} minZ={-16} maxZ={16} height={KERB} top={m.forecourt} />
+
+      {/* The railway: a gravel bed with four tracks right across the map. */}
+      <Slab minX={MAP.minX} maxX={MAP.maxX} minZ={RAILWAY.minZ} maxZ={RAILWAY.maxZ} height={0.08} top={m.gravel} side="#5e5966" />
+      <mesh geometry={markings} material={kitToon} receiveShadow />
     </group>
   );
 }

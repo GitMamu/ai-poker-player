@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
 import type { Box } from "./layout.js";
 import {
-  BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
+  BACK_ROWS, BRIDGES, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, RATHAUS, RHINE, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -119,7 +119,7 @@ describe("city plan", () => {
     for (const [x, z] of route) expect(free(x, z), `${x},${z}`).toBe(true);
     let p: { x: number; z: number } = { x: SPAWN.x, z: SPAWN.z };
     for (const [x, z] of route.slice(1)) {
-      for (let i = 0; i < 400 && Math.hypot(x - p.x, z - p.z) > 0.05; i++) {
+      for (let i = 0; i < 2000 && Math.hypot(x - p.x, z - p.z) > 0.05; i++) {
         const d = Math.hypot(x - p.x, z - p.z);
         const step = Math.min(0.2, d);
         p = move(p, ((x - p.x) / d) * step, ((z - p.z) / d) * step, 0.45, COLLIDERS, WALKABLE);
@@ -127,6 +127,34 @@ describe("city plan", () => {
       expect(Math.hypot(x - p.x, z - p.z), `blocked before ${x},${z}`).toBeLessThan(0.1);
     }
     expect(spotAt(p, CITY_SPOTS)).toBe("casino");
+  });
+
+  it("keeps FHMM and the casino at opposite ends of the city", () => {
+    expect(CASINO.center[0] - (FHMM.minX + FHMM.maxX) / 2).toBeGreaterThan(200);
+  });
+
+  it("builds nothing in the Rhine and everything on the map", () => {
+    const segDist = (x: number, z: number) => {
+      let best = Infinity;
+      for (let i = 0; i < RHINE.path.length - 1; i++) {
+        const [ax, az] = RHINE.path[i]!, [bx, bz] = RHINE.path[i + 1]!;
+        const dx = bx - ax, dz = bz - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+        best = Math.min(best, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
+      }
+      return best;
+    };
+    const boxes = [...FHMM_BLOCKS, ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1)), { ...MUENSTER }, { ...RATHAUS }, { ...STATION }];
+    for (const b of boxes) {
+      for (const [x, z] of [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ], [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2]] as const) {
+        expect(segDist(x, z), `${b.minX},${b.minZ}`).toBeGreaterThan(RHINE.width / 2 + 1);
+        expect(x > MAP.minX && x < MAP.maxX && z > MAP.minZ && z < MAP.maxZ).toBe(true);
+      }
+    }
+  });
+
+  it("lands each bridge on the river's east–west stretch", () => {
+    for (const b of BRIDGES) expect(riverZ(b.x)).toBeLessThan(-50);
   });
 
   it("opens the casino hall on free floor, away from the exit, with the table spot and seat reachable", () => {

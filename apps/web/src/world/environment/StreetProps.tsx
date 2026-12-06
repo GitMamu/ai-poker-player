@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS } from "../layout.js";
+import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS, TRAM } from "../layout.js";
 import { G, kit, placements, type Part } from "../kit.js";
 import { PALETTE, softDisc } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -49,16 +49,21 @@ function Trees() {
     ]);
     const spots: (readonly [number, number, number, number?, number?])[] = [
       ...PARK_TREES.map(([x, z]) => [x, 0.2, z, 0, 1] as const),
-      // Gardens behind FHMM.
-      [-62, 0, 43], [-54, 0, 47], [-46, 0, 43], [-38, 0, 47], [-30, 0, 43], [-22, 0, 47], [-14, 0, 43],
-      // Gardens behind the low south row.
-      [-3, 0, 27.5], [9, 0, 26.5], [14, 0, 25], [22, 0, 26], [30, 0, 25.5], [33, 0, 31], [33, 0, 40], [-3, 0, 42], [6, 0, 46], [16, 0, 45], [28, 0, 45],
-      // Kleinbasel bank.
-      [-105, 0, -30], [-105, 0, -40], [-105, 0, 24], [-105, 0, 32], [-122, 0, 22], [-108, 0, 43], [-120, 0, 45], [-110, 0, -61],
-      // Between the north rows, and along the back edge.
-      [-51, 0, -38], [-33, 0, -38], [-4, 0, -38], [20, 0, -38], [37, 0, -37], [-40, 0, -61], [8, 0, -61], [40, 0, -58],
+      // Lawns round FHMM.
+      [-170, 0, 18], [-168, 0, 34], [-172, 0, 50], [-150, 0, 48], [-130, 0, 50], [-110, 0, 48], [-90, 0, 46], [-86, 0, 30], [-88, 0, 18],
+      // Along the Grossbasel quay.
+      [-150, 0, -48], [-122, 0, -48], [-94, 0, -46], [-66, 0, -46], [-8, 0, -45], [44, 0, -44], [88, 0, -46], [126, 0, -46], [168, 0, -46],
+      // Along the Kleinbasel quay.
+      [-56, 0, -80], [-32, 0, -77], [10, 0, -76], [40, 0, -74], [80, 0, -79], [120, 0, -80], [160, 0, -80], [186, 0, -80],
+      // Squares and side yards.
+      [-48, 0, -14], [-30, 0, -14], [8, 0, -14], [-96, 0, -20], [-62, 0, -40], [62, 0, -30], [126, 0, -30],
+      // South of the street, between the blocks and by the station.
+      [-48, 0, 30], [-14, 0, 40], [10, 0, 30], [30, 0, 32], [46, 0, 28], [64, 0, 30], [100, 0, 30], [124, 0, 26], [-90, 0, 64], [-120, 0, 70], [-150, 0, 66],
+      [-40, 0, 66], [-10, 0, 72], [80, 0, 70], [110, 0, 68], [130, 0, 76], [170, 0, 70], [180, 0, 20], [-188, 0, 110], [-120, 0, 112], [-40, 0, 114], [40, 0, 112], [120, 0, 114], [180, 0, 112],
+      // Kleinbasel back streets and St. Johann.
+      [-60, 0, -140], [-14, 0, -140], [62, 0, -142], [120, 0, -142], [170, 0, -100], [-130, 0, -138], [-180, 0, -140], [-186, 0, -40],
       // Round the casino.
-      [39, 0, -26], [40, 0, 24], [48, 0, 27], [55, 0, 22]
+      [146, 0, -18], [146, 0, 18], [158, 0, 0]
     ];
     return { geometry, matrices: placements(spots.map(([x, y, z], i) => [x, y, z, i, 0.85 + ((i * 37) % 10) / 30] as const)) };
   }, []);
@@ -144,9 +149,9 @@ function Tram() {
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
-    const t = (clock.elapsedTime % 60) / 60;
+    const t = (clock.elapsedTime % 90) / 90;
     const leg = (u: number) => THREE.MathUtils.smootherstep(u, 0, 1);
-    const from = -100, stopX = -2, to = 14;
+    const { fromX: from, stopX, toX: to } = TRAM;
     let x: number;
     if (t < 0.3) x = THREE.MathUtils.lerp(from, stopX, leg(t / 0.3));
     else if (t < 0.45) x = stopX;
@@ -157,11 +162,11 @@ function Tram() {
   });
   return (
     <>
-      <group ref={ref} position={[-2, 0.05, -1.7]}>
+      <group ref={ref} position={[TRAM.stopX, 0.05, -1.7]}>
         <Inked geometry={body} material={kitToon} />
         <mesh geometry={windows} material={windowMaterial} />
       </group>
-      <Inked geometry={stop} material={kitToon} position={[-2, 0.15, -7.4]} />
+      <Inked geometry={stop} material={kitToon} position={[TRAM.stopX, 0.15, -7.4]} />
     </>
   );
 }
