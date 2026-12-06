@@ -24,7 +24,8 @@
     "rl:q-learning": "tsx packages/rl/src/q-learning-cli.ts",
     "rl:compare": "tsx packages/rl/src/compare-cli.ts",
     "dev": "tsc -b packages/poker-engine/tsconfig.json && npm run dev --workspace @ai-poker/web",
-    "build": "tsc -b packages/poker-engine/tsconfig.json && npm run build --workspace @ai-poker/web"
+    "build": "tsc -b packages/poker-engine/tsconfig.json && npm run build --workspace @ai-poker/web",
+    "tables:evaluate": "tsx scripts/evaluate-tables.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -242,7 +242,9 @@ the luck of the cards cancels out. The 10% rate was the only one with the whole 
 fresh seed sets (6,000,000 and 7,000,000 on, 4,000 deals each; 20% and 30% were within noise), and
 `profile.test.ts` confirms it on a third set it was not chosen on (13,000,000 on, 6,000 deals). Using the
 wrong read costs: bluffing against a player who never folds or who raises almost everything loses chips,
-which the tests also check.
+which the tests also check. The Reader bluffs only in hands dealt heads-up: at 3 and 6 seats its bluffs lost
+chips even against players who fold a lot, so there it plays exactly like the Thinker (see
+[Bigger tables](#bigger-tables)).
 
 The gain is small because the Thinker was tuned after the Reader was first built: the Reader's first
 version (bluff 30% against folders; never bluff and raise thinner against callers and raisers) won 0.15 to
@@ -299,6 +301,57 @@ genome is stored in `apps/web/src/bots.ts`; `npm run champion:verify` re-runs th
 (about 20 seconds) and checks that the stored genome matches. The Thinker (Master, roadmap 2.1) is described in
 [The Thinker](#the-thinker-strategy-search); it also beats every other built-in bot, and a test checks that too. The levels rank bots against each other in heads-up
 play, not against human players, and a lower level can still beat a stronger one in a short session.
+
+## Bigger tables
+
+The levels above, the Thinker and the Reader were all measured heads-up, but the game seats 2 to 8.
+`npm run tables:evaluate` (roadmap 2.8, several minutes) re-measures them at 2, 3 and 6 seats. Each deal is
+played once with the bot being measured in every seat, so it gets every seat's cards and position once and
+the luck of the cards cancels out, the multi-seat version of a mirrored deal. Figures are chips per hand,
+2,000 deals from seed 20,000,000, with 95% ranges.
+
+**Each level against a table full of the level below**
+
+| Step | 2 seats | 3 seats | 6 seats |
+|---|---|---|---|
+| Easy over Beginner | +1.31 | +3.11 | +10.26 |
+| Medium over Easy | +0.09 | +0.01 (no clear winner) | **-0.09 (loses)** |
+| Hard over Medium | +0.40 | +0.54 | +0.51 |
+| Expert over Hard | +0.63 | +1.11 | +1.38 |
+| Champion over Expert | +0.37 | +0.41 | +0.55 |
+| Master over Champion | +0.68 | +1.30 | +2.10 |
+
+Every other step holds with its whole 95% range above zero, and most grow with more players. The one that
+does not is **Medium over Easy**: calling everything barely beats a careful player heads-up and loses to a
+table of them, because with more players someone usually holds a good hand. The Thinker's lead over the
+Champion grows the most, since it is the only bot that counts its opponents when it works out its chances.
+
+**Each level against every other level as the field** (wins and losses count fields with the 95% range
+above or below zero; six fields each)
+
+| Level | 2 seats | 3 seats | 6 seats |
+|---|---|---|---|
+| Beginner | 0 wins, 6 losses | 0, 6 | 0, 6 |
+| Easy | 1, 5 | 2, 3 | **3, 2** |
+| Medium | 2, 4 | 1, 4 | 1, 4 |
+| Hard | 3, 3 | 2, 3 | 2, 4 |
+| Expert | 4, 2 | 4, 2 | 4, 2 |
+| Champion | 5, 1 | 5, 1 | 5, 1 |
+| Master | 6, 0 | 6, 0 | 6, 0 |
+
+From Expert up the order is the same at every table size. Below that it changes: at 6 seats Easy (the
+careful bot) beats more fields than Medium or Hard. The levels stay in their heads-up order, since a level
+is a single opponent; for multi-seat tables, read Easy as no weaker than Medium or Hard.
+
+**The Reader:** before this check it bluffed 10% against a player who folds a lot at any table size. Against
+tables of such players it lost to the plain Thinker by -0.02 at 3 seats and -0.04 at 6 seats (95% ranges
+below zero, confirmed on seeds 23,000,000 on), even when bluffing only once the others had folded, because
+whoever is still in a multiway pot has a hand. It now bluffs only in hands dealt heads-up, where it keeps
+its gain (+0.03); at 3 and 6 seats it plays exactly like the Thinker.
+
+`apps/web/src/tables.test.ts` re-checks on fresh seeds (21,000,000 on) that the order from Medium to Master
+holds at 3 and 6 seats, that Medium loses to Easy at 6, and that the Reader matches the Thinker at bigger
+tables.
 
 ## The Thinker (strategy search)
 
@@ -479,6 +532,7 @@ npm run hand:simulate -- 42
 npm run agents:benchmark -- 5000 42
 npm run tournament:run -- 10
 npm run champion:verify
+npm run tables:evaluate -- 2000
 npm run rl:kuhn -- 1000 42
 npm run rl:evaluate -- 1000 1000 42
 npm run rl:q-learning -- 1000 1000 42

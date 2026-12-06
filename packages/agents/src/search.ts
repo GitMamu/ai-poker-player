@@ -19,7 +19,7 @@ export type SearchSettings = Readonly<{
   raiseEdge: number;
   /** Extra share a call must win beyond the pot odds, because later betting can cost more. */
   callMargin: number;
-  /** How often it bets with a weaker hand when nobody has bet. */
+  /** How often it bets with a weaker hand when nobody has bet, in hands dealt heads-up only (none at bigger tables). */
   bluffFrequency: number;
 }>;
 
@@ -102,9 +102,13 @@ export function createSearchAgent(settings: SearchSettings = defaultSearchSettin
     const potOdds = toCall > 0 ? toCall / (state.pot + toCall) : 0;
     const raiseThreshold = Math.min(1, settings.raiseEdge / (opponents + 1));
     const callThreshold = Math.min(1, potOdds + settings.callMargin);
+    // Bluffs only in hands dealt heads-up. At 3 and 6 seats the Reader's bluffs lost chips, even once the
+    // others had folded: whoever is still in a multiway pot has a hand (roadmap 2.8, see
+    // docs/project-reference.md#bigger-tables).
+    const bluffFrequency = state.players.length === 2 ? settings.bluffFrequency : 0;
     const rule: BotRule = equity >= raiseThreshold ? "equity-raise"
       : facingBet ? (equity >= callThreshold ? "equity-call" : "equity-fold")
-      : bluffRoll < settings.bluffFrequency ? "equity-bluff" : "equity-check";
+      : bluffRoll < bluffFrequency ? "equity-bluff" : "equity-check";
     const wanted: Action["type"] = rule === "equity-raise" || rule === "equity-bluff" ? "raise"
       : rule === "equity-call" ? "call" : rule === "equity-fold" ? "fold" : "check";
     const preferred = wanted === "raise" ? first(actions, "raise", "call", "check")
@@ -114,7 +118,7 @@ export function createSearchAgent(settings: SearchSettings = defaultSearchSettin
     const reason: BotReason = {
       rule, wanted, facingBet, equity, raiseThreshold, iterations: settings.iterations, opponents,
       ...(facingBet ? { potOdds, callThreshold } : {}),
-      ...(facingBet ? {} : { bluffFrequency: settings.bluffFrequency, bluffRoll })
+      ...(facingBet ? {} : { bluffFrequency, bluffRoll })
     };
     return chooseAction(actions, Math.max(0, actions.indexOf(preferred)), rngState, reason);
   };

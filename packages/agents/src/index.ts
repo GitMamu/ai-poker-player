@@ -241,6 +241,8 @@ export type { SearchSettings } from "./search.js";
 export { fastHandScore } from "./fastHand.js";
 export type { AgentEvaluation, MatchupEvaluation } from "./evaluate.js";
 export { benchmarkHeadsUp } from "./benchmark.js";
+export { compareOnTable, evaluateTable, simulateTableHand } from "./table.js";
+export type { TableComparison, TableEvaluation, TableHand } from "./table.js";
 export type { SimulationBenchmark } from "./benchmark.js";
 export { adaptObservationAgent, observeHoldem } from "./observation.js";
 export type { HoldemObservation, ObservationAgent } from "./observation.js";
