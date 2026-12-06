@@ -27,14 +27,14 @@ export const STREET = { minX: ISLAND.minX, maxX: 30, halfWidth: 5, pavement: 4 }
 
 /**
  * FHMM, after the new FHNW Campus Dreispitz: one long bar. A wide five-storey base, and on top of it a
- * thinner four-storey block that runs the full length, flush with the back, so a long roof terrace
- * faces the street. Dark slatted bands alternate with ribbon windows. `length` runs along the street (x).
+ * thinner four-storey block that runs the full length, flush with the street facade, so the street
+ * sees one tall dark wall and a long roof terrace looks south over the gardens (and the overview camera). Dark slatted bands alternate with ribbon windows. `length` runs along the street (x).
  */
 export const FHMM = {
   center: [-39, 19] as const,
   length: 30,
   depth: 15,
-  /** Depth of the upper block, measured from the back (south) face. */
+  /** Depth of the upper block, measured from the street (north) face. */
   topDepth: 8,
   /** Storey heights, ground floor first. */
   baseStoreys: [4.4, 3.3, 3.3, 3.3, 3.3] as const,
@@ -47,17 +47,21 @@ export const FHMM_BASE_HEIGHT = FHMM.baseStoreys.reduce((sum, h) => sum + h, 0);
 export const FHMM_HEIGHT = FHMM_BASE_HEIGHT + FHMM.topStoreys.reduce((sum, h) => sum + h, 0);
 
 /**
- * AI CASINO: the red, finned box of the casino near Basel's airport, with a deep entrance canopy.
- * It stands across the end of the street and faces west, back down it. `width` runs along the
- * facade (north–south), `depth` away from it (east).
+ * AI CASINO, after Grand Casino Basel: a tall, nearly cubic block whose facades are a grid of red
+ * glass panels that glow at night, an LED band wrapped round it a third of the way up, and a flat
+ * canopy over the entrance. It stands across the end of the street and faces west, back down it.
+ * `width` runs along the facade (north–south), `depth` away from it (east).
  */
 export const CASINO = {
-  center: [45, 0] as const,
-  width: 28,
-  depth: 18,
-  height: 10.5,
+  center: [47, 0] as const,
+  width: 26,
+  depth: 22,
+  height: 21,
+  storeys: 6,
+  /** The LED band: its bottom edge and height. */
+  band: { y: 6.6, height: 1.3 },
   /** The canopy reaches out over the forecourt, towards the street. */
-  canopy: { minX: 30.2, maxX: 36, minZ: -7, maxZ: 7, height: 4.6 },
+  canopy: { minX: 31.5, maxX: 36, minZ: -4, maxZ: 4, height: 4.2 },
   door: [36, 0] as const
 } as const;
 
@@ -88,23 +92,23 @@ export const STREET_ROWS: readonly Building[] = [
   north(16.5, 11, 11, 1, { shop: "CAFÉ RHY" }),
   north(26.5, 8.5, 13.5, 0),
   // FHMM's plaza with the red planters: x −24 … −18.
-  south(-12.5, 11, 16, 0),
+  south(-12.5, 11, 9.5, 0),
   // A small park with a Basel fountain: x −7 … 4.
-  south(9, 9.5, 12.5, 0, { shop: "COPY SHOP" }),
-  south(19.5, 11, 10, 0),
-  south(29, 7.5, 14, 1)
+  south(9, 9.5, 7.5, 0, { shop: "COPY SHOP" }),
+  south(19.5, 11, 8.5, 0),
+  south(29, 7.5, 10, 0)
 ];
 
-/** Taller blocks behind the rows: they give the street a skyline and close off the diorama. */
+/**
+ * Taller blocks behind the north row give the street a skyline. The south side stays low (the camera
+ * looks over it), with gardens behind, so nothing hides the street.
+ */
 export const BACK_ROWS: readonly Building[] = [
   { x: -44, z: -29, w: 14, d: 11, h: 21, front: "south", style: 1 },
   { x: -24, z: -29, w: 13, d: 11, h: 26, front: "south", style: 1 },
   { x: -6, z: -29, w: 12, d: 11, h: 18, front: "south", style: 0 },
   { x: 12, z: -29, w: 14, d: 11, h: 24, front: "south", style: 1 },
-  { x: 29, z: -29, w: 12, d: 11, h: 19, front: "south", style: 0 },
-  { x: -15, z: 29, w: 13, d: 11, h: 22, front: "north", style: 1 },
-  { x: 6, z: 29, w: 14, d: 11, h: 19, front: "north", style: 1 },
-  { x: 25, z: 29, w: 12, d: 11, h: 24, front: "north", style: 0 }
+  { x: 29, z: -29, w: 12, d: 11, h: 19, front: "south", style: 0 }
 ];
 
 export const LANE = { minX: -14.25, maxX: -9.5 } as const;

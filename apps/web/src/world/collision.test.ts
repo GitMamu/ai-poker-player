@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt } from "./collision.js";
+import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
+import type { Box } from "./layout.js";
 import {
   BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
 } from "./layout.js";
@@ -67,7 +68,7 @@ describe("helpers", () => {
 });
 
 describe("city plan", () => {
-  const free = (x: number, z: number, boxes = COLLIDERS, bounds = WALKABLE) => {
+  const free = (x: number, z: number, boxes: readonly Box[] = COLLIDERS, bounds: Bounds = WALKABLE) => {
     const p = resolveCircle({ x, z }, 0.45, boxes, bounds);
     return Math.hypot(p.x - x, p.z - z) < 1e-6;
   };
