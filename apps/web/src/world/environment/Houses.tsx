@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { BACK_ROWS, STREET_ROWS, type Building } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
-import { awning, modernFacade, oldTownFacade, PALETTE, PLASTER, RENDER, roofTiles, signBoard, type PaintedFacade } from "../textures.js";
+import { awning, CITY, modernFacade, oldTownFacade, PALETTE, PLASTER, RENDER, roofTiles, signBoard, type PaintedFacade } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { boxMaterials, Decal, Inked } from "./common.js";
 
@@ -87,7 +87,8 @@ function OldTownHouse({ b, seed }: { b: Building; seed: number }) {
 
 function ModernBlock({ b, seed }: { b: Building; seed: number }) {
   const floors = Math.max(2, Math.round(b.h / 3.1));
-  const color = RENDER[seed % RENDER.length]!;
+  const plain = b.style === 2;
+  const color = plain ? CITY[seed % CITY.length]! : RENDER[seed % RENDER.length]!;
   const parts = useMemo(() => {
     const front = facadeMaterial(modernFacade(seed, color, b.w, b.h, floors, { shop: !!b.shop }));
     const back = facadeMaterial(modernFacade(seed + 50, color, b.w, b.h, floors));
@@ -98,7 +99,7 @@ function ModernBlock({ b, seed }: { b: Building; seed: number }) {
     const bays = Math.max(2, Math.round(b.w / 2.4)), bayW = b.w / bays, floorH = b.h / floors;
     const extras: Part[] = [];
     // Balconies with glass rails on the two outer bays of every upper floor.
-    for (let f = 1; f < floors; f++) for (const bay of [0, bays - 1]) {
+    if (!plain) for (let f = 1; f < floors; f++) for (const bay of [0, bays - 1]) {
       const x = -b.w / 2 + (bay + 0.5) * bayW, y = f * floorH + 0.1;
       extras.push(
         { geometry: G.box, color: "#c9ccd3", position: [x, y, fz + sign * 0.6], scale: [bayW * 0.9, 0.18, 1.2] },
@@ -114,13 +115,13 @@ function ModernBlock({ b, seed }: { b: Building; seed: number }) {
       { geometry: G.box, color, position: [-b.w / 2 + 0.15, top + 0.35, 0], scale: [0.3, 0.7, b.d] },
       { geometry: G.box, color: "#9aa0ad", position: [b.w * 0.22, top + 0.8, -sign * b.d * 0.2], scale: [2.2, 1.6, 1.8] }
     );
-    for (let i = 0; i < 3; i++) extras.push({ geometry: G.box, color: "#2e4a8a", position: [-b.w * 0.28 + i * 1.6, top + 0.5, sign * b.d * 0.15], rotation: [sign * -0.5, 0, 0], scale: [1.4, 0.08, 2.2] });
+    if (!plain) for (let i = 0; i < 3; i++) extras.push({ geometry: G.box, color: "#2e4a8a", position: [-b.w * 0.28 + i * 1.6, top + 0.5, sign * b.d * 0.15], rotation: [sign * -0.5, 0, 0], scale: [1.4, 0.08, 2.2] });
     return {
       body: boxMaterials({ east: side, west: side, top: flatRoof, ...faces }),
       bodyGeometry: new THREE.BoxGeometry(b.w, b.h, b.d),
       extras: kit(extras)
     };
-  }, [b, seed, color, floors]);
+  }, [b, seed, color, floors, plain]);
   return (
     <group position={[b.x, 0, b.z]}>
       <Inked geometry={parts.bodyGeometry} material={parts.body} position={[0, b.h / 2, 0]} />

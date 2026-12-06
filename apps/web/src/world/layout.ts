@@ -6,7 +6,7 @@
  * One street, running west → east. The overview camera looks at it from the south-west, so on
  * screen the street runs from the bottom-left to the top-right:
  *
- *        north row (Basel old-town houses, modern blocks)          ┌──────────┐
+ *   Rhine  north rows (old-town houses, city blocks, a side street)  ┌──────────┐
  *   ═══════════════════ the street ═══════════════════════════ │ AI CASINO│  ← closes the street
  *   FHMM campus │ south row, a small park with a fountain        └──────────┘
  */
@@ -19,39 +19,49 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The diorama slab and the part of it you may walk on. */
-export const ISLAND = { minX: -98, maxX: 60, minZ: -36, maxZ: 36, depth: 3 } as const;
+export const ISLAND = { minX: -126, maxX: 62, minZ: -64, maxZ: 50, depth: 3 } as const;
 
 /**
  * West of FHMM the street crosses the Rhine on the Mittlere Brücke: stone arches, a tram on the
  * deck, and the little chapel (the Käppelijoch) on its parapet. `water` is the river's surface height.
  */
-export const RHINE = { minX: -84, maxX: -62, water: -2.2, bed: -2.95 } as const;
-export const BRIDGE = { halfWidth: 9.6, arches: 5 } as const;
-export const WALKABLE = { minX: -56, maxX: 56, minZ: -9.3, maxZ: 13.1 } as const;
+export const RHINE = { minX: -104, maxX: -68, water: -2.2, bed: -2.95 } as const;
+export const BRIDGE = { halfWidth: 9.6, arches: 8 } as const;
+export const WALKABLE = { minX: -64, maxX: 56, minZ: -9.3, maxZ: 19 } as const;
 
 /** Road from the west edge to the casino forecourt; pavements either side. */
 export const STREET = { minX: ISLAND.minX, maxX: 30, halfWidth: 5, pavement: 4 } as const;
+/** A side street running north from the main street to the back of the diorama. */
+export const SIDE_STREET = { minX: -16, maxX: -8, minZ: ISLAND.minZ, maxZ: -9.6 } as const;
+
+const STOREY = [4.4, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.6] as const;
+const storeys = (n: number) => STOREY.slice(0, n);
+const height = (list: readonly number[]) => list.reduce((sum, h) => sum + h, 0);
 
 /**
- * FHMM, after the new FHNW Campus Dreispitz: a very long, low five-storey bar, and in its middle a
- * taller block rising five more storeys, so the street sees a long -T- of dark slatted bands and
- * ribbon windows. The tall middle is thinner than the bar and flush with the street facade; the
- * bar's roof either side of it is a terrace. `length` runs along the street (x).
+ * FHMM, after the new FHNW Campus Dreispitz, drawn from the sketch: a long, tall ten-storey bar in
+ * the middle; along its whole south side a low five-storey bar with a roof terrace; and on its street
+ * side, at the west end only, a short five-storey wing reaching forward. In front of the tall bar, a
+ * wide plaza with red planters. Every part runs along the street (x) for the given span.
  */
 export const FHMM = {
-  center: [-34, 21] as const,
-  length: 52,
-  depth: 15,
-  /** The tall middle block: its length along the street and its depth from the street facade. */
-  tower: { length: 20, depth: 9 },
-  /** Storey heights, ground floor first. */
-  baseStoreys: [4.4, 3.3, 3.3, 3.3, 3.3] as const,
-  towerStoreys: [3.3, 3.3, 3.3, 3.3, 3.6] as const,
-  /** The entrance: in the middle of the street facade, under the tall block. */
-  door: [-34, 13.5] as const
+  minX: -65,
+  maxX: -5,
+  tall: { minZ: 19.5, maxZ: 28.5, storeys: storeys(10) },
+  low: { minZ: 28.5, maxZ: 37.5, storeys: storeys(5) },
+  wing: { minX: -65, maxX: -54, minZ: 13.5, maxZ: 19.5, storeys: storeys(5) },
+  /** The entrance, in the tall bar's street facade. */
+  door: [-38, 19.5] as const,
+  plaza: { minX: -54, maxX: -5, minZ: 9.6, maxZ: 19.5 }
 } as const;
-export const FHMM_BASE_HEIGHT = FHMM.baseStoreys.reduce((sum, h) => sum + h, 0);
-export const FHMM_HEIGHT = FHMM_BASE_HEIGHT + FHMM.towerStoreys.reduce((sum, h) => sum + h, 0);
+export const FHMM_LOW_HEIGHT = height(FHMM.low.storeys);
+export const FHMM_HEIGHT = height(FHMM.tall.storeys);
+/** The three blocks, as boxes. */
+export const FHMM_BLOCKS: readonly Box[] = [
+  { minX: FHMM.minX, maxX: FHMM.maxX, minZ: FHMM.tall.minZ, maxZ: FHMM.tall.maxZ, height: FHMM_HEIGHT },
+  { minX: FHMM.minX, maxX: FHMM.maxX, minZ: FHMM.low.minZ, maxZ: FHMM.low.maxZ, height: FHMM_LOW_HEIGHT },
+  { minX: FHMM.wing.minX, maxX: FHMM.wing.maxX, minZ: FHMM.wing.minZ, maxZ: FHMM.wing.maxZ, height: height(FHMM.wing.storeys) }
+];
 
 /**
  * AI CASINO, after Grand Casino Basel: a tall, nearly cubic block whose facades are a grid of red
@@ -77,8 +87,8 @@ export type Building = Readonly<{
   x: number; z: number; w: number; d: number; h: number;
   /** The face that looks onto the street. */
   front: Facing;
-  /** 0 old-town house (plaster, shutters, tiled roof) · 1 modern block (light render, balconies) */
-  style: 0 | 1;
+  /** 0 old-town house (plaster, shutters, tiled roof) · 1 modern block with balconies · 2 plain city block */
+  style: 0 | 1 | 2;
   shop?: string;
 }>;
 
@@ -86,60 +96,80 @@ const north = (x: number, w: number, h: number, style: Building["style"], extra:
   ({ x, z: -9.6 - 6, w, d: 12, h, front: "south", style, ...extra });
 const south = (x: number, w: number, h: number, style: Building["style"], extra: Partial<Building> = {}): Building =>
   ({ x, z: 9.6 + 6, w, d: 12, h, front: "north", style, ...extra });
+const block = (x: number, z: number, w: number, d: number, h: number, style: Building["style"], front: Facing = "south"): Building =>
+  ({ x, z, w, d, h, front, style });
 
 /** The two rows of houses that make the street. */
 export const STREET_ROWS: readonly Building[] = [
   // Kleinbasel, across the river.
-  north(-91, 11, 12, 0, { shop: "RHYBAR" }),
-  north(-50, 9.5, 13, 0, { shop: "APOTHEKE" }),
-  north(-40, 10, 10, 0),
-  north(-29.5, 10.5, 17, 1, { shop: "BÄCKEREI" }),
-  north(-19, 10, 12, 0),
-  // A narrow lane between the houses: x −14 … −9.
-  north(-4.5, 9, 9.5, 1, { shop: "BUCHHANDLUNG" }),
-  north(5.5, 10.5, 15, 0),
-  north(16.5, 11, 11, 1, { shop: "CAFÉ RHY" }),
-  north(26.5, 8.5, 13.5, 0),
-  south(-91, 11, 10, 0),
-  // FHMM fills x −60 … −8.
-  // A small park with a Basel fountain: x −7 … 4.
-  south(9, 9.5, 7.5, 0, { shop: "COPY SHOP" }),
-  south(19.5, 11, 8.5, 0),
-  south(29, 7.5, 10, 0)
+  north(-118.5, 12, 14, 0),
+  north(-109.5, 6, 12, 0, { shop: "RHYBAR" }),
+  south(-118.5, 12, 11, 0, { shop: "FISCHMARKT" }),
+  south(-109.5, 6, 10, 0),
+  // Grossbasel, between the river and the casino.
+  north(-61, 9, 12, 0, { shop: "APOTHEKE" }),
+  north(-51, 10, 13, 0),
+  north(-41, 10, 10, 0),
+  north(-30.5, 10.5, 17, 1, { shop: "BÄCKEREI" }),
+  north(-20.5, 9, 12, 0),
+  // The side street: x −16 … −8.
+  north(-3.5, 9, 9.5, 1, { shop: "BUCHHANDLUNG" }),
+  north(6.5, 10.5, 15, 0),
+  north(16.5, 9.5, 11, 2, { shop: "CAFÉ RHY" }),
+  north(26.25, 9.5, 13.5, 0),
+  // FHMM fills x −65 … −5; then the park with the fountain: x −2 … 9.
+  south(15.5, 10, 8.5, 0, { shop: "COPY SHOP" }),
+  south(25.75, 8.5, 9.5, 0)
 ];
 
 /**
- * Taller blocks behind the north row give the street a skyline. The south side stays low (the camera
- * looks over it), with gardens behind, so nothing hides the street.
+ * The city behind the street: two more rows of blocks to the north, rising towards the back so the
+ * street has a skyline; on the south side (the camera looks over it) only low houses and gardens.
  */
 export const BACK_ROWS: readonly Building[] = [
-  { x: -44, z: -29, w: 14, d: 11, h: 21, front: "south", style: 1 },
-  { x: -24, z: -29, w: 13, d: 11, h: 26, front: "south", style: 1 },
-  { x: -6, z: -29, w: 12, d: 11, h: 18, front: "south", style: 0 },
-  { x: 12, z: -29, w: 14, d: 11, h: 24, front: "south", style: 1 },
-  { x: 29, z: -29, w: 12, d: 11, h: 19, front: "south", style: 0 }
+  // Second row north.
+  block(-58, -29, 12, 11, 20, 2),
+  block(-44, -29, 14, 11, 21, 1),
+  block(-24, -29, 13, 11, 26, 2),
+  block(-2, -29, 12, 11, 18, 0),
+  block(12, -29, 14, 11, 24, 1),
+  block(28.5, -29, 13, 11, 19, 2),
+  // Third row north: taller city blocks.
+  block(-60, -48, 14, 14, 30, 2),
+  block(-43, -48, 16, 14, 24, 1),
+  block(-25, -48, 14, 14, 34, 2),
+  block(-1, -48, 14, 14, 28, 2),
+  block(15, -48, 14, 14, 22, 1),
+  block(31, -48, 14, 14, 31, 2),
+  block(49, -40, 18, 14, 26, 2),
+  // Kleinbasel behind the river.
+  block(-115, -31, 18, 12, 18, 0),
+  block(-115, -50, 18, 14, 24, 2),
+  block(-115, 33, 18, 12, 9, 0, "north"),
+  // Low houses behind the south row.
+  block(6, 35, 14, 10, 8, 0, "north"),
+  block(22, 35, 12, 10, 9.5, 2, "north")
 ];
 
-export const LANE = { minX: -14.25, maxX: -9.5 } as const;
-export const PARK = { minX: -7, maxX: 4.25, minZ: 9.6, maxZ: 21.6 } as const;
+export const PARK = { minX: -2, maxX: 10, minZ: 9.6, maxZ: 21.6 } as const;
 /** The park's stone fountain, one of Basel's many drinking fountains. */
-export const FOUNTAIN = { x: -1.4, z: 15.5, radius: 1.5 } as const;
-export const PARK_TREES: readonly (readonly [number, number])[] = [[-5, 12.5], [2.6, 12.5], [-5, 19.5], [2.6, 19.5]];
-export const BENCHES: readonly (readonly [number, number, number])[] = [[-1.4, 19.8, Math.PI], [-1.4, 11.6, 0]];
+export const FOUNTAIN = { x: 4, z: 15.6, radius: 1.5 } as const;
+export const PARK_TREES: readonly (readonly [number, number])[] = [[0.4, 12.2], [7.6, 12.2], [0.4, 19.2], [7.6, 19.2]];
+export const BENCHES: readonly (readonly [number, number, number])[] = [[4, 19.8, Math.PI], [4, 11.5, 0]];
 
 /** Streetlights: [x, z, rotation]. The arm points over the road. */
 export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
-  [-46, 8.2, 0], [-30, 8.2, 0], [-16, 8.2, 0], [0, 8.2, 0], [16, 8.2, 0],
-  [-38, -8.2, Math.PI], [-22, -8.2, Math.PI], [-6, -8.2, Math.PI], [10, -8.2, Math.PI], [24, -8.2, Math.PI],
-  // On the bridge.
-  [-79, 8.2, 0], [-67, 8.2, 0], [-73, -8.2, Math.PI]
+  [-56, 8.2, 0], [-44, 8.2, 0], [-30, 8.2, 0], [-18, 8.2, 0], [0, 8.2, 0], [16, 8.2, 0],
+  [-60, -8.2, Math.PI], [-38, -8.2, Math.PI], [-24, -8.2, Math.PI], [-5, -8.2, Math.PI], [10, -8.2, Math.PI], [24, -8.2, Math.PI],
+  // On the bridge and across the river.
+  [-99, 8.2, 0], [-89, 8.2, 0], [-79, 8.2, 0], [-94, -8.2, Math.PI], [-74, -8.2, Math.PI], [-112, 8.2, 0]
 ];
 
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 
 /** Everything you cannot walk through. */
 export const COLLIDERS: readonly Box[] = [
-  box(FHMM.center[0], FHMM.center[1], FHMM.length, FHMM.depth, FHMM_HEIGHT),
+  ...FHMM_BLOCKS,
   box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, CASINO.height),
   // The canopy's two front pillars.
   box(CASINO.canopy.minX + 0.6, CASINO.canopy.minZ + 0.6, 0.8, 0.8, CASINO.canopy.height),

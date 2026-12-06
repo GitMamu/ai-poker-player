@@ -35,6 +35,8 @@ export const PALETTE = {
 export const PLASTER = ["#e2b66c", "#a9c1d6", "#d6977a", "#bfcb9c", "#efdcb2", "#d3a7b0", "#c8b8e0"] as const;
 /** Light renders of the newer blocks. */
 export const RENDER = ["#e6e4df", "#d4d8dd", "#e9e0d0"] as const;
+/** Plain city blocks: muted renders, a little colour without competing with the old town. */
+export const CITY = ["#b9b2c9", "#c9b59a", "#9fb4ba", "#d6c7a8", "#aeb7a0", "#c4a9a0"] as const;
 
 export function rng(seed: number) {
   let s = seed >>> 0;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
 import type { Box } from "./layout.js";
 import {
-  BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BASE_HEIGHT, FHMM_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
+  BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -84,26 +84,29 @@ describe("city plan", () => {
   });
 
   it("has both doors on the street: FHMM's north face, the casino's west face closing the street", () => {
-    expect(FHMM.door[1]).toBeCloseTo(FHMM.center[1] - FHMM.depth / 2);
+    expect(FHMM.door[1]).toBeCloseTo(FHMM.tall.minZ);
+    expect(FHMM.door[0]).toBeGreaterThan(FHMM.wing.maxX);
     expect(CASINO.door[0]).toBeCloseTo(CASINO.center[0] - CASINO.depth / 2);
     expect(Math.abs(CASINO.door[1])).toBeLessThan(STREET.halfWidth);
   });
 
-  it("shapes FHMM as the real campus: a long low bar with a taller, thinner block in its middle", () => {
-    expect(FHMM.length).toBeGreaterThan(FHMM.depth * 3);
-    expect(FHMM.tower.length).toBeLessThan(FHMM.length / 2);
-    expect(FHMM.tower.depth).toBeLessThan(FHMM.depth);
-    expect(FHMM_HEIGHT).toBeGreaterThan(FHMM_BASE_HEIGHT * 1.6);
+  it("shapes FHMM as the sketch: a long tall bar, a low bar along one side, a short low wing on the other", () => {
+    const length = FHMM.maxX - FHMM.minX;
+    expect(length).toBeGreaterThan(50);
+    expect(FHMM.low.minZ).toBe(FHMM.tall.maxZ);
+    expect(FHMM.wing.maxZ).toBe(FHMM.tall.minZ);
+    expect(FHMM.wing.maxX - FHMM.wing.minX).toBeLessThan(length / 4);
+    expect(FHMM_HEIGHT).toBeGreaterThan(FHMM_LOW_HEIGHT * 1.6);
   });
 
   it("puts FHMM at the start of the street and the casino at its end", () => {
-    expect(FHMM.center[0]).toBeLessThan(-30);
+    expect((FHMM.minX + FHMM.maxX) / 2).toBeLessThan(-30);
     expect(CASINO.center[0] - CASINO.depth / 2).toBeGreaterThanOrEqual(STREET.maxX);
   });
 
   it("keeps every street house clear of the others and of both landmarks", () => {
     const boxes = [
-      box(FHMM.center[0], FHMM.center[1], FHMM.length, FHMM.depth, 1),
+      ...FHMM_BLOCKS.slice(0, 2), // the wing sits against the tall bar
       box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, 1),
       ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1))
     ];
