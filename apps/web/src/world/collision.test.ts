@@ -84,18 +84,17 @@ describe("city plan", () => {
   });
 
   it("has both doors on the street: FHMM's north face, the casino's west face closing the street", () => {
-    expect(FHMM.door[1]).toBeCloseTo(FHMM.tall.minZ);
-    expect(FHMM.door[0]).toBeGreaterThan(FHMM.wing.maxX);
+    expect(FHMM.door[1]).toBeCloseTo(FHMM.wing.minZ);
     expect(CASINO.door[0]).toBeCloseTo(CASINO.center[0] - CASINO.depth / 2);
     expect(Math.abs(CASINO.door[1])).toBeLessThan(STREET.halfWidth);
   });
 
-  it("shapes FHMM as the sketch: a long tall bar, a low bar along one side, a short low wing on the other", () => {
+  it("shapes FHMM as the sketch: a long tall bar with a low bar of the same length on each side", () => {
     const length = FHMM.maxX - FHMM.minX;
     expect(length).toBeGreaterThan(50);
     expect(FHMM.low.minZ).toBe(FHMM.tall.maxZ);
     expect(FHMM.wing.maxZ).toBe(FHMM.tall.minZ);
-    expect(FHMM.wing.maxX - FHMM.wing.minX).toBeLessThan(length / 4);
+    expect(FHMM.wing.maxX - FHMM.wing.minX).toBe(length);
     expect(FHMM_HEIGHT).toBeGreaterThan(FHMM_LOW_HEIGHT * 1.6);
   });
 
@@ -106,7 +105,7 @@ describe("city plan", () => {
 
   it("keeps every street house clear of the others and of both landmarks", () => {
     const boxes = [
-      ...FHMM_BLOCKS.slice(0, 2), // the wing sits against the tall bar
+      ...FHMM_BLOCKS,
       box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, 1),
       ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1))
     ];

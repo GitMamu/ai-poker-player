@@ -7,9 +7,9 @@ import { kitToon, toon } from "../toon.js";
 import { boxMaterials, Inked, Instanced } from "./common.js";
 
 /**
- * FHMM, after the new FHNW Campus Dreispitz and drawn from the sketch: a long, tall bar in the middle;
- * a low bar along its whole south side, its roof a terrace with pergolas; and a short low wing reaching
- * towards the street at the west end. Dark slatted bands alternate with ribbon windows, the "fh|mm"
+ * FHMM, after the new FHNW Campus Dreispitz and drawn from the sketch: a long, tall bar in the middle
+ * with a low bar of the same length along each side, stepping low–tall–low. The south bar's roof is a
+ * terrace with pergolas, the north bar's a green roof. Dark slatted bands alternate with ribbon windows, the "fh|mm"
  * mark sits on the tall bar's crown, and big red planters with young trees stand on the plaza in front.
  */
 
@@ -32,9 +32,9 @@ function blockMaterials(b: Block) {
 export function FHMMCampus() {
   const blocks = useMemo(() => {
     const list: Block[] = [
-      { key: "tall", minX: FHMM.minX, maxX: FHMM.maxX, ...FHMM.tall, crown: true, logo: true, door: (FHMM.door[0] - FHMM.minX) / (FHMM.maxX - FHMM.minX) },
+      { key: "tall", minX: FHMM.minX, maxX: FHMM.maxX, ...FHMM.tall, crown: true, logo: true },
       { key: "low", minX: FHMM.minX, maxX: FHMM.maxX, ...FHMM.low },
-      { key: "wing", ...FHMM.wing }
+      { key: "wing", ...FHMM.wing, door: (FHMM.door[0] - FHMM.minX) / (FHMM.maxX - FHMM.minX) }
     ];
     return list.map((b, i) => {
       const box = FHMM_BLOCKS[i]!;
@@ -74,7 +74,7 @@ export function FHMMCampus() {
       t.push({ geometry: G.box, color: "#3a3c44", position: [x, y + 0.35, maxZ - 1], scale: [1.6, 0.6, 0.8] });
       t.push({ geometry: G.blob, color: PALETTE.foliage, position: [x, y + 0.9, maxZ - 1], scale: [1.6, 0.8, 0.9] });
     }
-    // The wing's roof: a small green roof with a rail.
+    // The north bar's roof: a green roof with a rail.
     const w = FHMM.wing, wy = FHMM_BLOCKS[2]!.height;
     t.push({ geometry: G.box, color: "#5f8a52", position: [(w.minX + w.maxX) / 2, wy + 0.08, (w.minZ + w.maxZ) / 2], scale: [w.maxX - w.minX - 0.6, 0.16, w.maxZ - w.minZ - 0.6] });
     t.push({ geometry: G.box, color: rail, position: [(w.minX + w.maxX) / 2, wy + 0.6, w.minZ + 0.1], scale: [w.maxX - w.minX, 1.1, 0.06] });
@@ -113,11 +113,11 @@ function Plaza() {
     ]);
     const p = FHMM.plaza;
     const spots: (readonly [number, number, number])[] = [];
-    for (let x = p.minX + 3; x < p.maxX - 2; x += 6.5) {
-      if (Math.abs(x - FHMM.door[0]) < 4) continue;
-      spots.push([x, 0.17, 12.6], [x + 3.2, 0.17, 16.6]);
+    for (let x = p.minX + 4; x < p.maxX - 2; x += 6) {
+      if (Math.abs(x - FHMM.door[0]) < 5) continue;
+      spots.push([x, 0.17, (p.minZ + p.maxZ) / 2 + 0.2]);
     }
-    const bikes = placements([0, 1, 2, 3, 4, 5].map((i) => [FHMM.door[0] + 5 + i * 0.75, 0.17, 18.2, Math.PI / 2] as const));
+    const bikes = placements([0, 1, 2, 3, 4, 5].map((i) => [FHMM.door[0] + 5.5 + i * 0.75, 0.17, p.maxZ - 1.2, Math.PI / 2] as const));
     return { planter, bike, planters: placements(spots), bikes };
   }, []);
   return (

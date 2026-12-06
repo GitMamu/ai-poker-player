@@ -40,19 +40,19 @@ const height = (list: readonly number[]) => list.reduce((sum, h) => sum + h, 0);
 
 /**
  * FHMM, after the new FHNW Campus Dreispitz, drawn from the sketch: a long, tall ten-storey bar in
- * the middle; along its whole south side a low five-storey bar with a roof terrace; and on its street
- * side, at the west end only, a short five-storey wing reaching forward. In front of the tall bar, a
- * wide plaza with red planters. Every part runs along the street (x) for the given span.
+ * the middle, with a low five-storey bar along each side, all three the same length. Seen end-on it
+ * steps low–tall–low. The south bar's roof is a terrace; red planters line the plaza on the street.
+ * Every part runs along the street (x) for the full span.
  */
 export const FHMM = {
   minX: -65,
   maxX: -5,
   tall: { minZ: 19.5, maxZ: 28.5, storeys: storeys(10) },
   low: { minZ: 28.5, maxZ: 37.5, storeys: storeys(5) },
-  wing: { minX: -65, maxX: -54, minZ: 13.5, maxZ: 19.5, storeys: storeys(5) },
-  /** The entrance, in the tall bar's street facade. */
-  door: [-38, 19.5] as const,
-  plaza: { minX: -54, maxX: -5, minZ: 9.6, maxZ: 19.5 }
+  wing: { minX: -65, maxX: -5, minZ: 13.5, maxZ: 19.5, storeys: storeys(5) },
+  /** The entrance, in the street facade of the low north bar. */
+  door: [-38, 13.5] as const,
+  plaza: { minX: -65, maxX: -5, minZ: 9.6, maxZ: 13.5 }
 } as const;
 export const FHMM_LOW_HEIGHT = height(FHMM.low.storeys);
 export const FHMM_HEIGHT = height(FHMM.tall.storeys);
