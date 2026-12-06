@@ -6,9 +6,9 @@
  * One street, running west → east. The overview camera looks at it from the south-west, so on
  * screen the street runs from the bottom-left to the top-right:
  *
- *        north row (brick, fire escapes, water towers)          ┌──────────┐
+ *        north row (Basel old-town houses, modern blocks)          ┌──────────┐
  *   ═══════════════════ the street ═══════════════════════════ │ AI CASINO│  ← closes the street
- *   FHMM tower │ south row, an empty lot behind a fence          └──────────┘
+ *   FHMM campus │ south row, a small park with a fountain        └──────────┘
  */
 
 export type Box = Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number; height: number }>;
@@ -66,10 +66,8 @@ export type Building = Readonly<{
   x: number; z: number; w: number; d: number; h: number;
   /** The face that looks onto the street. */
   front: Facing;
-  /** 0 red brick · 1 dark brick · 2 painted render · 3 grey concrete */
-  style: 0 | 1 | 2 | 3;
-  waterTower?: boolean;
-  fireEscape?: boolean;
+  /** 0 old-town house (plaster, shutters, tiled roof) · 1 modern block (light render, balconies) */
+  style: 0 | 1;
   shop?: string;
 }>;
 
@@ -80,47 +78,47 @@ const south = (x: number, w: number, h: number, style: Building["style"], extra:
 
 /** The two rows of houses that make the street. */
 export const STREET_ROWS: readonly Building[] = [
-  north(-50, 9.5, 13, 0, { fireEscape: true, shop: "PFANDLEIHE" }),
-  north(-40, 10, 10, 2, { waterTower: true }),
-  north(-29.5, 10.5, 17, 1, { fireEscape: true, shop: "SPÄTI 24" }),
-  north(-19, 10, 12, 0, { waterTower: true }),
-  // An alley with a fence and the bins: x −14 … −9.
-  north(-4.5, 9, 9.5, 3, { shop: "RECORDS 4056" }),
-  north(5.5, 10.5, 15, 0, { fireEscape: true, waterTower: true }),
-  north(16.5, 11, 11, 1, { shop: "BLUFF BURGER" }),
-  north(26.5, 8.5, 13.5, 0, { fireEscape: true }),
+  north(-50, 9.5, 13, 0, { shop: "APOTHEKE" }),
+  north(-40, 10, 10, 0),
+  north(-29.5, 10.5, 17, 1, { shop: "BÄCKEREI" }),
+  north(-19, 10, 12, 0),
+  // A narrow lane between the houses: x −14 … −9.
+  north(-4.5, 9, 9.5, 1, { shop: "BUCHHANDLUNG" }),
+  north(5.5, 10.5, 15, 0),
+  north(16.5, 11, 11, 1, { shop: "CAFÉ RHY" }),
+  north(26.5, 8.5, 13.5, 0),
   // FHMM's plaza with the red planters: x −24 … −18.
-  south(-12.5, 11, 16, 0, { waterTower: true }),
-  // The empty lot behind its chain-link fence: x −7 … 4.
-  south(9, 9.5, 12.5, 2, { fireEscape: true, shop: "COPY SHOP" }),
-  south(19.5, 11, 10, 0, { waterTower: true }),
-  south(29, 7.5, 14, 1, { fireEscape: true })
+  south(-12.5, 11, 16, 0),
+  // A small park with a Basel fountain: x −7 … 4.
+  south(9, 9.5, 12.5, 0, { shop: "COPY SHOP" }),
+  south(19.5, 11, 10, 0),
+  south(29, 7.5, 14, 1)
 ];
 
 /** Taller blocks behind the rows: they give the street a skyline and close off the diorama. */
 export const BACK_ROWS: readonly Building[] = [
-  { x: -44, z: -29, w: 14, d: 11, h: 21, front: "south", style: 1, waterTower: true },
-  { x: -24, z: -29, w: 13, d: 11, h: 26, front: "south", style: 3 },
-  { x: -6, z: -29, w: 12, d: 11, h: 18, front: "south", style: 0, waterTower: true },
+  { x: -44, z: -29, w: 14, d: 11, h: 21, front: "south", style: 1 },
+  { x: -24, z: -29, w: 13, d: 11, h: 26, front: "south", style: 1 },
+  { x: -6, z: -29, w: 12, d: 11, h: 18, front: "south", style: 0 },
   { x: 12, z: -29, w: 14, d: 11, h: 24, front: "south", style: 1 },
-  { x: 29, z: -29, w: 12, d: 11, h: 19, front: "south", style: 0, waterTower: true },
-  { x: -15, z: 29, w: 13, d: 11, h: 22, front: "north", style: 3, waterTower: true },
+  { x: 29, z: -29, w: 12, d: 11, h: 19, front: "south", style: 0 },
+  { x: -15, z: 29, w: 13, d: 11, h: 22, front: "north", style: 1 },
   { x: 6, z: 29, w: 14, d: 11, h: 19, front: "north", style: 1 },
-  { x: 25, z: 29, w: 12, d: 11, h: 24, front: "north", style: 0, waterTower: true }
+  { x: 25, z: 29, w: 12, d: 11, h: 24, front: "north", style: 0 }
 ];
 
-export const ALLEY = { minX: -14.25, maxX: -9.5 } as const;
-export const EMPTY_LOT = { minX: -7, maxX: 4.25, minZ: 9.6, maxZ: 21.6 } as const;
+export const LANE = { minX: -14.25, maxX: -9.5 } as const;
+export const PARK = { minX: -7, maxX: 4.25, minZ: 9.6, maxZ: 21.6 } as const;
+/** The park's stone fountain, one of Basel's many drinking fountains. */
+export const FOUNTAIN = { x: -1.4, z: 15.5, radius: 1.5 } as const;
+export const PARK_TREES: readonly (readonly [number, number])[] = [[-5, 12.5], [2.6, 12.5], [-5, 19.5], [2.6, 19.5]];
+export const BENCHES: readonly (readonly [number, number, number])[] = [[-1.4, 19.8, Math.PI], [-1.4, 11.6, 0]];
 
-/** Sodium streetlights: [x, z, rotation]. The arm points over the road. */
+/** Streetlights: [x, z, rotation]. The arm points over the road. */
 export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
   [-46, 8.2, 0], [-30, 8.2, 0], [-16, 8.2, 0], [0, 8.2, 0], [16, 8.2, 0],
   [-38, -8.2, Math.PI], [-22, -8.2, Math.PI], [-6, -8.2, Math.PI], [10, -8.2, Math.PI], [24, -8.2, Math.PI]
 ];
-/** Manholes that steam: [x, z]. */
-export const MANHOLES: readonly (readonly [number, number])[] = [[-34, 1.8], [-8, -2.2], [14, 2.4]];
-export const HYDRANTS: readonly (readonly [number, number])[] = [[-26, 8.4], [20, -8.4]];
-export const DUMPSTERS: readonly (readonly [number, number, number])[] = [[-12.6, -12.5, Math.PI / 2], [-1, 17.5, 0]];
 
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 
@@ -133,11 +131,10 @@ export const COLLIDERS: readonly Box[] = [
   box(CASINO.canopy.minX + 0.6, CASINO.canopy.maxZ - 0.6, 0.8, 0.8, CASINO.canopy.height),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
-  // The fences across the alley and the empty lot.
-  box((ALLEY.minX + ALLEY.maxX) / 2, -9.7, ALLEY.maxX - ALLEY.minX, 0.2, 3),
-  box((EMPTY_LOT.minX + EMPTY_LOT.maxX) / 2, 9.7, EMPTY_LOT.maxX - EMPTY_LOT.minX, 0.2, 3),
   ...STREETLIGHTS.map(([x, z]) => box(x, z, 0.4, 0.4, 6)),
-  ...HYDRANTS.map(([x, z]) => box(x, z, 0.5, 0.5, 0.9))
+  box(FOUNTAIN.x, FOUNTAIN.z, FOUNTAIN.radius * 2, FOUNTAIN.radius * 2, 1.4),
+  ...PARK_TREES.map(([x, z]) => box(x, z, 0.7, 0.7, 6)),
+  ...BENCHES.map(([x, z]) => box(x, z, 2, 0.7, 0.9))
 ];
 
 export const SPAWN = { x: -38, z: 7.6, yaw: Math.PI / 2 } as const;
