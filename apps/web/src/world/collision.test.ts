@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt } from "./collision.js";
 import {
-  CASINO, CITY_SPOTS, COLLIDERS, FHMM, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, WALKABLE, box
+  BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -82,14 +82,30 @@ describe("city plan", () => {
     }
   });
 
-  it("has the casino door on the casino's street side, and FHMM's on the tower's", () => {
-    const casinoFront = CASINO.center[1] + CASINO.depth / 2;
-    expect(CASINO.door[1]).toBeCloseTo(casinoFront);
-    expect(FHMM.door[1]).toBeCloseTo(FHMM.center[1] + FHMM.depth / 2);
+  it("has both doors on the street: FHMM's north face, the casino's west face closing the street", () => {
+    expect(FHMM.door[1]).toBeCloseTo(FHMM.center[1] - FHMM.depth / 2);
+    expect(CASINO.door[0]).toBeCloseTo(CASINO.center[0] - CASINO.depth / 2);
+    expect(Math.abs(CASINO.door[1])).toBeLessThan(STREET.halfWidth);
+  });
+
+  it("puts FHMM at the start of the street and the casino at its end", () => {
+    expect(FHMM.center[0]).toBeLessThan(-30);
+    expect(CASINO.center[0] - CASINO.depth / 2).toBeGreaterThanOrEqual(STREET.maxX);
+  });
+
+  it("keeps every street house clear of the others and of both landmarks", () => {
+    const boxes = [
+      box(FHMM.center[0], FHMM.center[1], FHMM.width, FHMM.depth, 1),
+      box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, 1),
+      ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1))
+    ];
+    const overlap = (a: (typeof boxes)[number], b: (typeof boxes)[number]) =>
+      a.minX < b.maxX - 0.01 && b.minX < a.maxX - 0.01 && a.minZ < b.maxZ - 0.01 && b.minZ < a.maxZ - 0.01;
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b, j) => expect(overlap(a, b), `${i} and ${i + j + 1}`).toBe(false)));
   });
 
   it("lets you walk from the start to the casino door along the street", () => {
-    const route: [number, number][] = [[SPAWN.x, SPAWN.z], [-30, 3], [20, 3], [CITY_SPOTS.casino.x, 3], [CITY_SPOTS.casino.x, CITY_SPOTS.casino.z]];
+    const route: [number, number][] = [[SPAWN.x, SPAWN.z], [-30, 3], [20, 3], [CITY_SPOTS.casino.x, CITY_SPOTS.casino.z]];
     for (const [x, z] of route) expect(free(x, z), `${x},${z}`).toBe(true);
     let p: { x: number; z: number } = { x: SPAWN.x, z: SPAWN.z };
     for (const [x, z] of route.slice(1)) {
