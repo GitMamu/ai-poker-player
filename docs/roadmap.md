@@ -318,7 +318,8 @@ in 6.9), a classifier labels each player and the dataset is cleaned.
   version goes up.
 - **Input:** a player's session stats, the same ones `stats.ts` and
   `profile.ts` compute (plays and raises before the flop, folds when facing a
-  bet, raises per call), plus actions per street and bet sizes. Python reads
+  bet, raises per call), plus how often they bet, raise and fold on each
+  street. The game is fixed-limit, so there are no bet sizes to read. Python reads
   them from the engine's event logs, checked against fixtures generated from
   the TypeScript engine, like all rules logic on the Python side.
 - **Stored with the data:** every player session gets a row with its style,
