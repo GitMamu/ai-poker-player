@@ -519,3 +519,74 @@ export function loadImage(url: string, repeat?: readonly [number, number]) {
   cache.set(url, texture);
   return repeat ? repeated(texture, repeat) : texture;
 }
+
+/* ---------- The Rhine ---------- */
+
+/** Sandstone blocks in courses: quay walls and bridge masonry. */
+export function ashlar(repeat: readonly [number, number], color: string = PALETTE.sandstone) {
+  return flat(color, `ashlar:${color}`, repeat, (ctx, w, h) => {
+    const random = rng(21);
+    const rows = 6, rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = r % 2 ? -w / 8 : 0;
+      while (x < w) {
+        const bw = w / 4 + (random() - 0.5) * w / 10;
+        ctx.fillStyle = `rgba(${random() > 0.5 ? "255,240,220" : "60,30,20"},${0.05 + random() * 0.07})`;
+        ctx.fillRect(x, r * rh, bw, rh);
+        ink(ctx, 2); ctx.beginPath(); ctx.moveTo(x, r * rh); ctx.lineTo(x, (r + 1) * rh); ctx.stroke();
+        x += bw;
+      }
+      ink(ctx, 2); ctx.beginPath(); ctx.moveTo(0, r * rh); ctx.lineTo(w, r * rh); ctx.stroke();
+    }
+  });
+}
+
+/** River water: deep blue with drawn ripple strokes. */
+export function riverWater(repeat: readonly [number, number]) {
+  return flat("#2c5f9e", "river", repeat, (ctx, w, h) => {
+    const random = rng(33);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      const x = random() * w, y = random() * h, l = 20 + random() * 40;
+      ctx.strokeStyle = random() > 0.4 ? "rgba(160,210,255,.45)" : "rgba(15,30,70,.5)";
+      ctx.lineWidth = 2 + random() * 2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l / 2, y - 4, x + l, y); ctx.stroke();
+    }
+  });
+}
+
+/**
+ * The side of the Mittlere Brücke: sandstone with round arches springing from the water,
+ * their insides in deep shadow. `waterFromTop` is where the river meets the wall, in metres.
+ */
+export function bridgeSide(widthM: number, heightM: number, arches: number, waterFromTop: number) {
+  return canvasTexture(`bridge:${widthM}:${heightM}:${arches}:${waterFromTop}`, widthM * 40, heightM * 40, (ctx, w, h) => {
+    const m = w / widthM;
+    ctx.fillStyle = PALETTE.sandstone; ctx.fillRect(0, 0, w, h);
+    const random = rng(44);
+    for (let y = 0; y < h; y += m * 0.5) for (let x = (y / (m * 0.5)) % 2 ? -m * 0.6 : 0; x < w; x += m * 1.2) {
+      ctx.fillStyle = `rgba(${random() > 0.5 ? "255,240,220" : "60,30,20"},${0.04 + random() * 0.06})`;
+      ctx.fillRect(x, y, m * 1.2, m * 0.5);
+    }
+    const water = waterFromTop * m, span = w / arches;
+    for (let i = 0; i < arches; i++) {
+      const cx = (i + 0.5) * span, rx = span * 0.38, ry = water - m * 0.45;
+      ctx.fillStyle = "#151a30";
+      ctx.beginPath(); ctx.ellipse(cx, water, rx, ry, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+      // Voussoirs round the arch.
+      ink(ctx, 4); ctx.beginPath(); ctx.ellipse(cx, water, rx, ry, 0, Math.PI, 0); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, water, rx + m * 0.35, ry + m * 0.3, 0, Math.PI, 0); ctx.stroke();
+      for (let k = 1; k < 9; k++) {
+        const a = Math.PI + (k / 9) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * rx, water + Math.sin(a) * ry);
+        ctx.lineTo(cx + Math.cos(a) * (rx + m * 0.35), water + Math.sin(a) * (ry + m * 0.3));
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#2c5f9e"; ctx.fillRect(0, water, w, h - water);
+    ink(ctx, 3); ctx.beginPath(); ctx.moveTo(0, m * 0.25); ctx.lineTo(w, m * 0.25); ctx.stroke();
+    ink(ctx, 5); ctx.strokeRect(0, 0, w, h);
+  });
+}

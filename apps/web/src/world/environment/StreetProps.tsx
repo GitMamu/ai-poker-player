@@ -50,10 +50,12 @@ function Trees() {
     const spots: (readonly [number, number, number, number?, number?])[] = [
       ...PARK_TREES.map(([x, z]) => [x, 0.2, z, 0, 1] as const),
       // Behind FHMM and between the back blocks.
-      [-52, 0, 30], [-44, 0, 31.5], [-36, 0, 30], [-28, 0, 31.5], [-22, 0, 33],
+      [-56, 0, 32], [-48, 0, 33.5], [-40, 0, 32], [-32, 0, 33.5], [-24, 0, 32], [-16, 0, 33.5],
+      // Kleinbasel bank.
+      [-92, 0, -28], [-88, 0, -32], [-93, 0, 26], [-89, 0, 31],
       [39, 0, -26], [44, 0, -31], [40, 0, 24], [48, 0, 27], [55, 0, 22],
       // Gardens behind the low south row.
-      [-16, 0, 27], [-10, 0, 31.5], [-3, 0, 27.5], [3, 0, 32], [9, 0, 27], [16, 0, 31.5], [22, 0, 27.5], [28, 0, 32], [33, 0, 27]
+      [-3, 0, 27.5], [3, 0, 32], [9, 0, 27], [16, 0, 31.5], [22, 0, 27.5], [28, 0, 32], [33, 0, 27]
     ];
     return { geometry, matrices: placements(spots.map(([x, y, z], i) => [x, y, z, i, 0.85 + ((i * 37) % 10) / 30] as const)) };
   }, []);
@@ -141,7 +143,7 @@ function Tram() {
     if (!g) return;
     const t = (clock.elapsedTime % 60) / 60;
     const leg = (u: number) => THREE.MathUtils.smootherstep(u, 0, 1);
-    const from = -44, stopX = -2, to = 14;
+    const from = -78, stopX = -2, to = 14;
     let x: number;
     if (t < 0.3) x = THREE.MathUtils.lerp(from, stopX, leg(t / 0.3));
     else if (t < 0.45) x = stopX;

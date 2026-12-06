@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
 import type { Box } from "./layout.js";
 import {
-  BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
+  BACK_ROWS, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BASE_HEIGHT, FHMM_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, SEAT, SPAWN, STREET, STREET_ROWS, WALKABLE, box
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -89,9 +89,11 @@ describe("city plan", () => {
     expect(Math.abs(CASINO.door[1])).toBeLessThan(STREET.halfWidth);
   });
 
-  it("shapes FHMM as the real campus: a full-length upper block, thinner than the base", () => {
-    expect(FHMM.topDepth).toBeLessThan(FHMM.depth);
-    expect(FHMM.length).toBeGreaterThan(FHMM.depth * 1.5);
+  it("shapes FHMM as the real campus: a long low bar with a taller, thinner block in its middle", () => {
+    expect(FHMM.length).toBeGreaterThan(FHMM.depth * 3);
+    expect(FHMM.tower.length).toBeLessThan(FHMM.length / 2);
+    expect(FHMM.tower.depth).toBeLessThan(FHMM.depth);
+    expect(FHMM_HEIGHT).toBeGreaterThan(FHMM_BASE_HEIGHT * 1.6);
   });
 
   it("puts FHMM at the start of the street and the casino at its end", () => {

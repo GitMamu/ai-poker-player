@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { CASINO, FHMM, ISLAND, PARK, STREET } from "../layout.js";
+import { CASINO, FHMM, ISLAND, PARK, RHINE, STREET } from "../layout.js";
 import { G, kit } from "../kit.js";
-import { asphalt, grass, paving, PALETTE, strata } from "../textures.js";
+import { ashlar, asphalt, grass, paving, PALETTE, strata } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
 
@@ -26,18 +26,22 @@ export function Ground() {
     const side = toon({ map: strata([w / 12, 1]), halftone: false });
     const sideZ = toon({ map: strata([d / 12, 1]), halftone: false });
     return {
-      island: [sideZ, sideZ, toon({ map: grass([w / 6, d / 6]) }), sideZ, side, side],
+      // Two banks either side of the Rhine; the walls facing the river are stone quays.
+      east: [sideZ, toon({ map: ashlar([d / 4, 1]) }), toon({ map: grass([w / 6, d / 6]) }), sideZ, side, side],
+      west: [toon({ map: ashlar([d / 4, 1]) }), sideZ, toon({ map: grass([2, d / 6]) }), sideZ, side, side],
       road: toon({ map: asphalt([(STREET.maxX - STREET.minX) / 8, 10 / 8]) }),
       pavement: toon({ map: paving([(STREET.maxX - STREET.minX) / 2.4, 1]) }),
       backyard: toon({ map: paving([20, 2], "#8d8f9a") }),
-      plaza: toon({ map: paving([4, 8], PALETTE.plaza) }),
       forecourt: toon({ map: paving([10, 10], "#b8b2a8") }),
       lawn: toon({ map: grass([3, 3]) }),
       path: toon({ map: paving([1, 4], PALETTE.plaza) })
     };
   }, []);
 
-  const islandGeometry = useMemo(() => new THREE.BoxGeometry(ISLAND.maxX - ISLAND.minX, ISLAND.depth, ISLAND.maxZ - ISLAND.minZ), []);
+  const banks = useMemo(() => ({
+    east: new THREE.BoxGeometry(ISLAND.maxX - RHINE.maxX, ISLAND.depth, ISLAND.maxZ - ISLAND.minZ),
+    west: new THREE.BoxGeometry(RHINE.minX - ISLAND.minX, ISLAND.depth, ISLAND.maxZ - ISLAND.minZ)
+  }), []);
 
   /** Tram tracks: two pairs of rails set into the road, and zebra crossings. */
   const markings = useMemo(() => {
@@ -50,17 +54,17 @@ export function Ground() {
   const south = STREET.halfWidth, north = -STREET.halfWidth, pave = STREET.pavement;
   return (
     <group>
-      <Inked geometry={islandGeometry} material={m.island} position={[0, -ISLAND.depth / 2, 0]} shadows={false} />
+      <Inked geometry={banks.east} material={m.east} position={[(ISLAND.maxX + RHINE.maxX) / 2, -ISLAND.depth / 2, 0]} shadows={false} />
+      <Inked geometry={banks.west} material={m.west} position={[(ISLAND.minX + RHINE.minX) / 2, -ISLAND.depth / 2, 0]} shadows={false} />
       {/* The road, then a kerb-high pavement on each side. */}
       <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={north} maxZ={south} height={0.02} top={m.road} />
       <mesh geometry={markings} material={kitToon} receiveShadow />
       <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={south} maxZ={south + pave + 0.6} height={KERB} top={m.pavement} />
       <Slab minX={STREET.minX} maxX={STREET.maxX} minZ={north - pave - 0.6} maxZ={north} height={KERB} top={m.pavement} />
       {/* Behind the north row: a paved yard to the back blocks. */}
-      <Slab minX={ISLAND.minX} maxX={CASINO.center[0] - CASINO.depth / 2} minZ={-24.5} maxZ={-21.6} height={0.05} top={m.backyard} />
-      {/* FHMM's forecourt and the plaza with its red planters. */}
-      <Slab minX={STREET.minX} maxX={FHMM.plaza.maxX} minZ={south + pave + 0.6} maxZ={FHMM.center[1] - FHMM.depth / 2} height={KERB} top={m.pavement} />
-      <Slab minX={FHMM.plaza.minX} maxX={FHMM.plaza.maxX} minZ={FHMM.plaza.minZ} maxZ={FHMM.plaza.maxZ} height={KERB + 0.02} top={m.plaza} />
+      <Slab minX={RHINE.maxX} maxX={CASINO.center[0] - CASINO.depth / 2} minZ={-24.5} maxZ={-21.6} height={0.05} top={m.backyard} />
+      {/* FHMM's forecourt, where the red planters stand. */}
+      <Slab minX={RHINE.maxX} maxX={FHMM.center[0] + FHMM.length / 2} minZ={south + pave + 0.6} maxZ={FHMM.center[1] - FHMM.depth / 2} height={KERB} top={m.pavement} />
       {/* The park: lawn with a cross of paths and the fountain in the middle. */}
       <Slab minX={PARK.minX} maxX={PARK.maxX} minZ={PARK.minZ} maxZ={PARK.maxZ} height={0.2} top={m.lawn} side={PALETTE.sandstone} />
       <Slab minX={PARK.minX + 0.2} maxX={PARK.maxX - 0.2} minZ={15.5 - 1} maxZ={15.5 + 1} height={0.22} top={m.path} />

@@ -7,6 +7,7 @@ import { ComicSync } from "./environment/common.js";
 import { FHMMCampus } from "./environment/FHMM.js";
 import { Ground } from "./environment/Ground.js";
 import { Houses } from "./environment/Houses.js";
+import { Rhine } from "./environment/Rhine.js";
 import { StreetProps } from "./environment/StreetProps.js";
 import { ISLAND } from "./layout.js";
 
@@ -14,6 +15,9 @@ import { ISLAND } from "./layout.js";
  * The street as an isometric diorama at night. The camera looks from the south-west, so FHMM sits
  * bottom-left and AI CASINO closes the street at the top right.
  */
+
+/** The middle of the island, where the camera looks. */
+const CENTER = (ISLAND.minX + ISLAND.maxX) / 2;
 
 /** Pick an orthographic zoom that fits the island on screen. */
 function FitZoom() {
@@ -57,7 +61,7 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       shadows
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true }}
-      camera={{ position: [-62, 112, 152], near: 1, far: 600, zoom: 6 }}
+      camera={{ position: [CENTER - 62, 112, 152], near: 1, far: 600, zoom: 6 }}
       style={{ position: "absolute", inset: 0 }}
     >
       <ComicSync />
@@ -68,10 +72,11 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       <FHMMCampus />
       <AICasino />
       <StreetProps />
+      <Rhine />
       {interactive && (
         <OrbitControls
           makeDefault
-          target={[0, 0, 0]}
+          target={[CENTER, 0, 0]}
           enableDamping
           minPolarAngle={0.55}
           maxPolarAngle={1.1}

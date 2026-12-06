@@ -19,32 +19,39 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The diorama slab and the part of it you may walk on. */
-export const ISLAND = { minX: -60, maxX: 60, minZ: -36, maxZ: 36, depth: 3 } as const;
-export const WALKABLE = { minX: -56, maxX: 56, minZ: -9.3, maxZ: 10.6 } as const;
+export const ISLAND = { minX: -98, maxX: 60, minZ: -36, maxZ: 36, depth: 3 } as const;
+
+/**
+ * West of FHMM the street crosses the Rhine on the Mittlere Brücke: stone arches, a tram on the
+ * deck, and the little chapel (the Käppelijoch) on its parapet. `water` is the river's surface height.
+ */
+export const RHINE = { minX: -84, maxX: -62, water: -2.2, bed: -2.95 } as const;
+export const BRIDGE = { halfWidth: 9.6, arches: 5 } as const;
+export const WALKABLE = { minX: -56, maxX: 56, minZ: -9.3, maxZ: 13.1 } as const;
 
 /** Road from the west edge to the casino forecourt; pavements either side. */
 export const STREET = { minX: ISLAND.minX, maxX: 30, halfWidth: 5, pavement: 4 } as const;
 
 /**
- * FHMM, after the new FHNW Campus Dreispitz: one long bar. A wide five-storey base, and on top of it a
- * thinner four-storey block that runs the full length, flush with the street facade, so the street
- * sees one tall dark wall and a long roof terrace looks south over the gardens (and the overview camera). Dark slatted bands alternate with ribbon windows. `length` runs along the street (x).
+ * FHMM, after the new FHNW Campus Dreispitz: a very long, low five-storey bar, and in its middle a
+ * taller block rising five more storeys, so the street sees a long -T- of dark slatted bands and
+ * ribbon windows. The tall middle is thinner than the bar and flush with the street facade; the
+ * bar's roof either side of it is a terrace. `length` runs along the street (x).
  */
 export const FHMM = {
-  center: [-39, 19] as const,
-  length: 30,
+  center: [-34, 21] as const,
+  length: 52,
   depth: 15,
-  /** Depth of the upper block, measured from the street (north) face. */
-  topDepth: 8,
+  /** The tall middle block: its length along the street and its depth from the street facade. */
+  tower: { length: 20, depth: 9 },
   /** Storey heights, ground floor first. */
   baseStoreys: [4.4, 3.3, 3.3, 3.3, 3.3] as const,
-  topStoreys: [3.3, 3.3, 3.3, 3.6] as const,
-  /** The entrance: on the street side, near the plaza at the east end. */
-  door: [-29, 11.5] as const,
-  plaza: { minX: -24, maxX: -18.2, minZ: 10.6, maxZ: 26.5 }
+  towerStoreys: [3.3, 3.3, 3.3, 3.3, 3.6] as const,
+  /** The entrance: in the middle of the street facade, under the tall block. */
+  door: [-34, 13.5] as const
 } as const;
 export const FHMM_BASE_HEIGHT = FHMM.baseStoreys.reduce((sum, h) => sum + h, 0);
-export const FHMM_HEIGHT = FHMM_BASE_HEIGHT + FHMM.topStoreys.reduce((sum, h) => sum + h, 0);
+export const FHMM_HEIGHT = FHMM_BASE_HEIGHT + FHMM.towerStoreys.reduce((sum, h) => sum + h, 0);
 
 /**
  * AI CASINO, after Grand Casino Basel: a tall, nearly cubic block whose facades are a grid of red
@@ -82,6 +89,8 @@ const south = (x: number, w: number, h: number, style: Building["style"], extra:
 
 /** The two rows of houses that make the street. */
 export const STREET_ROWS: readonly Building[] = [
+  // Kleinbasel, across the river.
+  north(-91, 11, 12, 0, { shop: "RHYBAR" }),
   north(-50, 9.5, 13, 0, { shop: "APOTHEKE" }),
   north(-40, 10, 10, 0),
   north(-29.5, 10.5, 17, 1, { shop: "BÄCKEREI" }),
@@ -91,8 +100,8 @@ export const STREET_ROWS: readonly Building[] = [
   north(5.5, 10.5, 15, 0),
   north(16.5, 11, 11, 1, { shop: "CAFÉ RHY" }),
   north(26.5, 8.5, 13.5, 0),
-  // FHMM's plaza with the red planters: x −24 … −18.
-  south(-12.5, 11, 9.5, 0),
+  south(-91, 11, 10, 0),
+  // FHMM fills x −60 … −8.
   // A small park with a Basel fountain: x −7 … 4.
   south(9, 9.5, 7.5, 0, { shop: "COPY SHOP" }),
   south(19.5, 11, 8.5, 0),
@@ -121,7 +130,9 @@ export const BENCHES: readonly (readonly [number, number, number])[] = [[-1.4, 1
 /** Streetlights: [x, z, rotation]. The arm points over the road. */
 export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
   [-46, 8.2, 0], [-30, 8.2, 0], [-16, 8.2, 0], [0, 8.2, 0], [16, 8.2, 0],
-  [-38, -8.2, Math.PI], [-22, -8.2, Math.PI], [-6, -8.2, Math.PI], [10, -8.2, Math.PI], [24, -8.2, Math.PI]
+  [-38, -8.2, Math.PI], [-22, -8.2, Math.PI], [-6, -8.2, Math.PI], [10, -8.2, Math.PI], [24, -8.2, Math.PI],
+  // On the bridge.
+  [-79, 8.2, 0], [-67, 8.2, 0], [-73, -8.2, Math.PI]
 ];
 
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
