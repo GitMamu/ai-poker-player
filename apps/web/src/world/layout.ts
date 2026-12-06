@@ -25,17 +25,26 @@ export const WALKABLE = { minX: -56, maxX: 56, minZ: -9.3, maxZ: 10.6 } as const
 /** Road from the west edge to the casino forecourt; pavements either side. */
 export const STREET = { minX: ISLAND.minX, maxX: 30, halfWidth: 5, pavement: 4 } as const;
 
-/** FHMM: a stylised take on the nine-storey campus tower at Dreispitz (37 × 32 × 48 m, here at half size). */
+/**
+ * FHMM, after the new FHNW Campus Dreispitz: one long bar. A wide five-storey base, and on top of it a
+ * thinner four-storey block that runs the full length, flush with the back, so a long roof terrace
+ * faces the street. Dark slatted bands alternate with ribbon windows. `length` runs along the street (x).
+ */
 export const FHMM = {
-  center: [-38, 19] as const,
-  width: 18.5,
-  depth: 16,
-  /** Storey heights, ground floor first. They vary on purpose, as the bands on the real facade do. */
-  storeys: [4.2, 2.9, 2.9, 3.3, 2.9, 2.9, 3.3, 2.9, 2.6] as const,
-  /** The entrance is on the north face, onto the street. */
-  door: [-38, 11] as const
+  center: [-39, 19] as const,
+  length: 30,
+  depth: 15,
+  /** Depth of the upper block, measured from the back (south) face. */
+  topDepth: 8,
+  /** Storey heights, ground floor first. */
+  baseStoreys: [4.4, 3.3, 3.3, 3.3, 3.3] as const,
+  topStoreys: [3.3, 3.3, 3.3, 3.6] as const,
+  /** The entrance: on the street side, near the plaza at the east end. */
+  door: [-29, 11.5] as const,
+  plaza: { minX: -24, maxX: -18.2, minZ: 10.6, maxZ: 26.5 }
 } as const;
-export const FHMM_HEIGHT = FHMM.storeys.reduce((sum, h) => sum + h, 0) + 0.8;
+export const FHMM_BASE_HEIGHT = FHMM.baseStoreys.reduce((sum, h) => sum + h, 0);
+export const FHMM_HEIGHT = FHMM_BASE_HEIGHT + FHMM.topStoreys.reduce((sum, h) => sum + h, 0);
 
 /**
  * AI CASINO: the red, finned box of the casino near Basel's airport, with a deep entrance canopy.
@@ -80,7 +89,7 @@ export const STREET_ROWS: readonly Building[] = [
   north(5.5, 10.5, 15, 0, { fireEscape: true, waterTower: true }),
   north(16.5, 11, 11, 1, { shop: "BLUFF BURGER" }),
   north(26.5, 8.5, 13.5, 0, { fireEscape: true }),
-  south(-23, 9, 11, 1, { fireEscape: true, shop: "VELO LADE" }),
+  // FHMM's plaza with the red planters: x −24 … −18.
   south(-12.5, 11, 16, 0, { waterTower: true }),
   // The empty lot behind its chain-link fence: x −7 … 4.
   south(9, 9.5, 12.5, 2, { fireEscape: true, shop: "COPY SHOP" }),
@@ -117,7 +126,7 @@ const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 
 /** Everything you cannot walk through. */
 export const COLLIDERS: readonly Box[] = [
-  box(FHMM.center[0], FHMM.center[1], FHMM.width, FHMM.depth, FHMM_HEIGHT),
+  box(FHMM.center[0], FHMM.center[1], FHMM.length, FHMM.depth, FHMM_HEIGHT),
   box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, CASINO.height),
   // The canopy's two front pillars.
   box(CASINO.canopy.minX + 0.6, CASINO.canopy.minZ + 0.6, 0.8, 0.8, CASINO.canopy.height),

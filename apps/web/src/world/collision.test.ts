@@ -88,6 +88,11 @@ describe("city plan", () => {
     expect(Math.abs(CASINO.door[1])).toBeLessThan(STREET.halfWidth);
   });
 
+  it("shapes FHMM as the real campus: a full-length upper block, thinner than the base", () => {
+    expect(FHMM.topDepth).toBeLessThan(FHMM.depth);
+    expect(FHMM.length).toBeGreaterThan(FHMM.depth * 1.5);
+  });
+
   it("puts FHMM at the start of the street and the casino at its end", () => {
     expect(FHMM.center[0]).toBeLessThan(-30);
     expect(CASINO.center[0] - CASINO.depth / 2).toBeGreaterThanOrEqual(STREET.maxX);
@@ -95,7 +100,7 @@ describe("city plan", () => {
 
   it("keeps every street house clear of the others and of both landmarks", () => {
     const boxes = [
-      box(FHMM.center[0], FHMM.center[1], FHMM.width, FHMM.depth, 1),
+      box(FHMM.center[0], FHMM.center[1], FHMM.length, FHMM.depth, 1),
       box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, 1),
       ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1))
     ];
