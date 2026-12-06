@@ -25,7 +25,8 @@
     "rl:compare": "tsx packages/rl/src/compare-cli.ts",
     "dev": "tsc -b packages/poker-engine/tsconfig.json && npm run dev --workspace @ai-poker/web",
     "build": "tsc -b packages/poker-engine/tsconfig.json && npm run build --workspace @ai-poker/web",
-    "tables:evaluate": "tsx scripts/evaluate-tables.ts"
+    "tables:evaluate": "tsx scripts/evaluate-tables.ts",
+    "observation:fixtures": "tsx scripts/generate-observation-fixtures.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

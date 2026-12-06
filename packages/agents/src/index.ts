@@ -248,3 +248,17 @@ export { adaptObservationAgent, observeHoldem } from "./observation.js";
 export type { HoldemObservation, ObservationAgent } from "./observation.js";
 export { createHoldemQPolicy, holdemObservationKey, runHoldemLearningExperiment } from "./holdem-learning.js";
 export type { HoldemLearningResult } from "./holdem-learning.js";
+export {
+  ACTION_SPACE,
+  actionForIndex,
+  cardIndex,
+  encodeObservation,
+  hasDecision,
+  legalActionMask,
+  MAX_SEATS,
+  OBSERVATION_LAYOUT,
+  OBSERVATION_SIZE,
+  OBSERVATION_VERSION,
+  SEAT_FEATURES
+} from "./observationSpec.js";
+export type { ActionIndex } from "./observationSpec.js";
