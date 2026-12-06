@@ -289,16 +289,56 @@ code can run inside the service.
 | 6.3 | **Spectator mode** | Read-only view of bots or friends playing, with hole cards hidden. |
 | 6.4 | **Tournaments** | Sit-and-go first, then scheduled events, with bots filling seats. |
 | 6.5 | **Leaderboard** | Anonymous nicknames and play-money rankings, with basic abuse limits. |
-| | *6.6–6.9 are optional extras: multiplayer (6.1–6.5, 6.10) can ship without them.* | |
+| | *6.6–6.10 are optional extras: multiplayer (6.1–6.5, 6.11) can ship without them.* | |
 | 6.6 | **Crowd data** | Opt-in, anonymous hand logs. The server replays each hand through the engine and rejects any that do not verify, which blocks poisoned data. |
-| 6.7 | **Human-vs-AI counter** | Public count of hands played against the model and who is winning. |
-| 6.8 | **Human-style opponents** | Built from the crowd data, with retraining done offline in Python. |
-| 6.9 | **Human-vs-AI study** | Publish what players got wrong most often. |
-| 6.10 | **Collusion checks** | Needed as soon as real multiplayer is live, not before. |
+| 6.7 | **Player-style classifier** | Cleans and structures the crowd data (6.6) before anything trains on it. Offline Python in `ml/`, never shown in the app. See [the classifier](#player-style-classifier-67) below. |
+| 6.8 | **Human-vs-AI counter** | Public count of hands played against the model and who is winning. |
+| 6.9 | **Human-style opponents** | Built from the crowd data, with retraining done offline in Python. Trains one opponent per style from the classifier's (6.7) per-style sets. |
+| 6.10 | **Human-vs-AI study** | Publish what players got wrong most often. |
+| 6.11 | **Collusion checks** | Needed as soon as real multiplayer is live, not before. |
 
 **Done when:** a full table of humans and bots plays a hand to settlement with
 every chip accounted for, a poisoned log is rejected in a test, and the data
 policy is written and linked from the app.
+
+### Player-style classifier (6.7)
+
+Raw crowd hands are noisy: short sessions, scripted players, and every style
+mixed together. Before they are used to train or fine-tune any model (the
+policy network in Phase 3, the language model in Phase 5, human-style opponents
+in 6.9), a classifier labels each player and the dataset is cleaned.
+
+- **Categories are the app's bot styles:** Caller, Careful, Aggressive,
+  Maniac, Calculator, Thinker and its variants (bluffing, value, loose), and so
+  on. A player who fits none well enough is labelled `mixed`. Because the
+  styles are bots, training labels come for free: bots play each other in the
+  TypeScript engine with recorded seeds, and each hand's style is known. The
+  classifier is scored on held-out seeds it never trained on, and its accuracy
+  is logged. When the bot roster changes, the classifier is retrained and its
+  version goes up.
+- **Input:** a player's session stats, the same ones `stats.ts` and
+  `profile.ts` compute (plays and raises before the flop, folds when facing a
+  bet, raises per call), plus actions per street and bet sizes. Python reads
+  them from the engine's event logs, checked against fixtures generated from
+  the TypeScript engine, like all rules logic on the Python side.
+- **Stored with the data:** every player session gets a row with its style,
+  the classifier's confidence, the classifier version, and the number of hands
+  it is based on. The raw hands are kept, so the data can be re-labelled when
+  the classifier changes.
+- **Cleaning:**
+  - Sessions with too few hands are labelled `not-enough-data` and left out
+    of training sets. The minimum is set by measuring how many hands it takes
+    to classify bots reliably.
+  - Sessions that look scripted (for example the same decisions at the same
+    speed every hand) or like collusion (shared with 6.11) are flagged and
+    left out.
+- **Output:** a versioned, structured dataset split by style, ready for
+  training and fine-tuning.
+
+**The classifier is done when** it labels held-out bot hands with a logged accuracy
+and seed, a too-short session is labelled `not-enough-data` in a test, a
+flagged scripted session is left out of the training sets in a test, and every
+stored label records its classifier version.
 
 ---
 
@@ -321,6 +361,9 @@ policy is written and linked from the app.
 - The language model is fine-tuned locally in Unsloth Studio, with LoRA or
   QLoRA (see Open questions). No hosted training.
 - Phases, not milestones, structure this roadmap.
+- Crowd data is labelled by a player-style classifier (6.7) before any model
+  trains on it. It is offline Python, sorts players into the app's bot styles,
+  and drops sessions that are too short or look scripted.
 - The daily challenge is one fixed hand a day, scored in chips (the first try
   counts). A short session per day stays possible later if one hand proves too
   luck-driven to compare.
@@ -375,9 +418,10 @@ means it is already built (Phase 0 baseline).
 | Exploitability meter | 2.7 |
 | Multiplayer: room codes, server-authoritative, bots fill seats, play money | 6.1, 6.2 |
 | Crowd data: opt-in, anonymous, replay-verified | 6.6 |
-| Human-style opponents from crowd data | 6.8 |
-| Public counter of human vs AI hands / human vs AI score | 6.7 |
-| Human vs AI study | 6.9 |
+| Player-style classifier that cleans and labels crowd data | 6.7 |
+| Human-style opponents from crowd data | 6.9 |
+| Public counter of human vs AI hands / human vs AI score | 6.8 |
+| Human vs AI study | 6.10 |
 | Coach mode | 1.4 |
 | Explain agent ("why did you fold?") | 2.3 (wording: 5.4) |
 | Ask-the-coach chat | 2.5 (wording: 5.4) |
@@ -393,5 +437,5 @@ means it is already built (Phase 0 baseline).
 | Tournaments (sit-and-go, scheduled) | 6.4 |
 | Spectator mode (bots or friends) | 6.3 |
 | Share-a-hand links | 1.7 |
-| Collusion checks | 6.10 |
+| Collusion checks | 6.11 |
 | Play against a language-model agent | 5.3 |
