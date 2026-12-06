@@ -14,6 +14,8 @@ uv pip install --python ml/.venv/bin/python -r ml/requirements-train.txt
 | `poker_ml/engine.py` | A port of the TypeScript engine (`packages/poker-engine`) for training. The TypeScript engine stays authoritative. |
 | `poker_ml/env.py` | `HoldemEnv`: one hand at a time from one seat, with opponent policies in the other seats |
 | `train_imitation.py` | Imitation training (3.3): a network learns to copy the Thinker |
+| `poker_ml/bots.py` | The six rule-based bots, ported as training opponents; same moves as TypeScript (`bots-v1.json`) |
+| `train_selfplay.py` | Self-play fine-tuning (3.4): PPO from the imitation network |
 | `models/` | Trained models, each with its seeds, data summary and results |
 
 ```bash
@@ -75,3 +77,36 @@ wins less than its teacher, most at 6 seats: it copies the Thinker's choices wit
 simulated run-outs per decision. `packages/agents/src/network.ts` runs it in TypeScript; a test checks its
 scores against PyTorch's on samples stored in the model file, and another that it beats the Champion on fresh
 seeds.
+
+## Self-play fine-tuning (roadmap 3.4)
+
+```bash
+npm run selfplay:train -- --iterations 300 --hands 5000 --lr 3e-5 --mix 0.5,0.25,0.25   # about 11 minutes
+npm run network:evaluate -- ml/models/selfplay-v1.json 1000
+```
+
+PPO (clipped, with a separate value network trained alone for the first 3 rounds) starts from the imitation
+network. Each hand is a table of 2, 3 or 6 seats, and every other seat is drawn from three groups with fixed
+shares: the rule-based bots, the frozen imitation network (standing in for the Thinker, which is not ported),
+and the league (the learner itself and a snapshot every 10 rounds). The reward is the net chips at the end of
+the hand. Rollouts use seeds from 60,000,000 on.
+
+**What went wrong first.** The first two runs drew opponents evenly from one pool that gained a snapshot every
+10 rounds, so by the end about 30 of 37 opponents were copies of the learner. Their progress check (against
+the imitation network) kept rising, but in TypeScript they had lost much of their edge over the rule-based
+bots: against the Aggressive bot at 6 seats the faster run went from +2.21 to -0.07 chips per hand. Fixed
+shares per group, and a progress check against the Champion as well, solved it.
+
+**Choosing the model.** Three runs were measured on 1,000 deals from seed 50,000,000 (learning rate 3e-5 with
+the old pool, and shares 50/25/25 and 65/20/15). The 50/25/25 run was best against the Champion and the
+Thinker, and became `selfplay-v1`. Because it was picked on those deals, its key results were measured again
+on fresh seeds (52,000,000 on, 2,000 deals), and a test re-checks them on 53,000,000 on:
+
+| Opponents | 2 seats | 3 seats | 6 seats |
+|---|---|---|---|
+| Thinker (Master) | **+0.26** (0.13 to 0.39) | -0.04, level | 0.00, level |
+| Champion | +0.70 (imitation +0.51) | +1.13 (+0.82) | +1.47 (+1.47) |
+
+It is the first bot to beat the Thinker heads-up, and it beats every level at every table size. It still
+wins less than the imitation network from the weakest bots at 6 seats (for example +5.24 against a table of
+Random bots, against +6.88), where the Thinker's style of raising a lot pays most.

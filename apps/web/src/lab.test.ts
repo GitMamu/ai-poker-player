@@ -82,7 +82,7 @@ describe("arena lab", () => {
   it("is repeatable, and runLab dispatches it", () => {
     expect(runArenaLab(request)).toEqual(runArenaLab(request));
     expect(runLab(request)).toEqual(runArenaLab(request));
-  });
+  }, 30_000); // Three full arena runs; can pass 5 s while the heavy network tests run alongside.
 
   it("lets bots you built sit down, with the genome that defines them", () => {
     const result = runArenaLab({ ...request, bots: [{ id: "custom-1", genome }, { id: "champion" }, { id: "adaptive", genome }], deals: 20 });

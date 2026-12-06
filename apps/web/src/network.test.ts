@@ -17,3 +17,22 @@ describe("the imitation network", () => {
     expect(result.confidence95ChipsPerHand[0]).toBeGreaterThan(0);
   });
 }, 300_000);
+
+/**
+ * The self-play network (roadmap 3.4), chosen from three runs on seeds 50,000,000 on and confirmed on
+ * 52,000,000 on; checked here on 53,000,000 on. It is the first bot to beat the Thinker heads-up.
+ */
+describe("the self-play network", () => {
+  const network = createNetworkAgent(loadNetwork(JSON.parse(readFileSync("ml/models/selfplay-v1.json", "utf8"))));
+
+  it("beats the Thinker heads-up", () => {
+    const result = evaluateTable(network, [resolveBot({ id: "search" }).agent], 53_000_000, 2_000);
+    expect(result.confidence95ChipsPerHand[0]).toBeGreaterThan(0);
+  });
+
+  it.each([2, 6])("beats the Champion at %i seats", (seats) => {
+    const champion = resolveBot({ id: "champion" }).agent;
+    const result = evaluateTable(network, Array<Agent>(seats - 1).fill(champion), 53_000_000, 1_500);
+    expect(result.confidence95ChipsPerHand[0]).toBeGreaterThan(0);
+  });
+}, 300_000);

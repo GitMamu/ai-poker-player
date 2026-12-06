@@ -51,7 +51,7 @@ describe("self-critique", () => {
     const champion = critique("champion");
     expect(random.mistakes / random.decisions).toBeGreaterThan(champion.mistakes / champion.decisions);
     expect(critique("search", "champion").mistakes).toBe(0);
-  });
+  }, 30_000); // Plays the Thinker; can pass 5 s while the heavy network tests run alongside.
 
   it("keeps the bot's own reason with each mistake, and writes records as JSON Lines", () => {
     const { records } = critique("champion", "search", 40);
