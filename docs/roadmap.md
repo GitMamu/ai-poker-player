@@ -62,7 +62,8 @@ confidence interval.
   (the M5 rule, extended). The decision and its numbers are logged.
 - **Data stays in the browser by default.** Profiles, stats, and settings live in
   `localStorage`. Anything sent anywhere is opt-in, anonymous, and documented
-  before it is built. Stored formats are versioned, like `eventSchemaVersion`.
+  before it is built. Every player is asked before their hands are used, and
+  can decline or change their mind at any time. Stored formats are versioned, like `eventSchemaVersion`.
 - **All new machine learning is written in Python** (PyTorch and the usual
   ecosystem), under a top-level `ml/` folder with its own pinned requirements
   and tests. Existing TypeScript learning code (Kuhn CFR, Q-learning, evolution
@@ -81,7 +82,7 @@ confidence interval.
 |---|---|---|---|
 | 0 | Baseline and housekeeping | No | Done |
 | 1 | Product features on the current bots | No | Done |
-| 2 | Smarter agents and analysis | No | Done |
+| 2 | Smarter agents and analysis | No | Done except 2.8 |
 | 3 | A learned policy network (Python) | No (offline training) | Planned |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
@@ -183,6 +184,7 @@ agents in `packages/agents`, runnable in a Web Worker.
 | 2.5 | **Ask the coach** (moved to 5.4) | A chat about a hand needs a language model to be useful, so it is built with Phase 5 (5.4). The number stays so links do not break. |
 | 2.6 | **Strategy visualiser** (done) | Hand charts showing which hands a bot raises or folds from each position. **Built** in the Bots tab: the 13 x 13 grid of starting hands for any bot, first to act or facing a raise, coloured by how often it raises, calls, checks or folds (see [Strategy charts](project-reference.md#strategy-charts)). Before the flop only; later streets depend on the board and are not charted. |
 | 2.7 | **Exploitability meter** (done) | A score for how easily a bot can be beaten, which should fall as bots improve. Exact on Kuhn first; Hold'em uses an approximation with a clearly labelled method. **Built** in the Bots tab: a panel of ten exploiters plays the bot, the best is picked on one set of deals and re-measured on a fresh set, and the score is that lower bound in chips per deal (see [Exploitability meter](project-reference.md#exploitability-meter)). Kuhn's exact number stays in the Learn tab. |
+| 2.8 | **Multi-player evaluation** | Almost every measurement so far (the Thinker, the Reader, the difficulty levels) is heads-up, but online tables seat 2–8. Re-measure the bots, the difficulty order and the Reader's gain at 3 and 6 seats in mirrored deals, with seeds and 95% ranges, and record where a bot's strength does not hold up. Needed before 3.1, so the network's input spec handles any seat count from the start, and before 6.7, whose style labels come from bot play. |
 
 **Done when:** each agent is covered by seeded tests, and the explain agent is
 shown to use only recorded numbers (a test that fails if an answer cites a
@@ -195,7 +197,8 @@ figure not in the decision record).
 **Goal:** the main bot is a tiny learned network, under 20 MB, running in a
 browser worker. Training is written in Python (PyTorch) in `ml/`.
 
-**Depends on:** Phase 2 (search and critique supply data and baselines).
+**Depends on:** Phase 2 (search and critique supply data and baselines), and
+multi-player evaluation (2.8) before the spec (3.1) is written.
 
 | # | Feature | What it does |
 |---|---|---|
@@ -277,6 +280,14 @@ code can run inside the service.
 - **Keep the service small and replaceable:** the message protocol and event
   schema version are documented, so the provider can change without touching the
   engine or the UI.
+- **Players choose whether their data is used.** Before any hand is stored
+  for training or classified (6.6, 6.7), the player is asked in plain words
+  what is kept and what it is used for. Declining is one click and costs
+  nothing: they play the same game, and none of their hands are stored or
+  classified. A player can change their answer at any time, and deleting their
+  data deletes their style labels too. Because classifying how someone plays is
+  profiling under Swiss and EU data-protection law, the choice is never
+  pre-ticked.
 - **Before building:** write down what is stored, for how long, how a player
   opts out and deletes their data, how nicknames are moderated, and how rate
   limiting works. Keep keys and tokens in environment variables, never in the
@@ -315,7 +326,21 @@ in 6.9), a classifier labels each player and the dataset is cleaned.
   TypeScript engine with recorded seeds, and each hand's style is known. The
   classifier is scored on held-out seeds it never trained on, and its accuracy
   is logged. When the bot roster changes, the classifier is retrained and its
-  version goes up.
+  version goes up. Labels are per session, not per player, because people
+  change style between sessions.
+- **Checked without labelling anything by hand:**
+  - **Human-like bots:** bots with random Bot builder settings, bots that
+    switch style mid-session, and bots that play looser after losing a big pot.
+    Their style is known at every hand, so this tests whether the classifier
+    copes with inconsistent players.
+  - **Split-half check:** each human session is split in two and both halves
+    are classified. A session whose halves disagree is labelled `mixed`.
+  - **Move agreement:** the bot a player was matched to should predict that
+    player's moves better than the other bots do. If it does not, the label is
+    not trusted.
+  - **The `mixed` share:** its threshold is measured, not guessed. A large or
+    growing `mixed` group, or a cluster no bot matches, points to a human style
+    the bots lack: a hint to add a bot, not to label people.
 - **Input:** a player's session stats, the same ones `stats.ts` and
   `profile.ts` compute (plays and raises before the flop, folds when facing a
   bet, raises per call), plus how often they bet, raise and fold on each
@@ -348,10 +373,13 @@ stored label records its classifier version.
 1. Phase 0, then Phase 1 in numbered order (1.1 first).
 2. Phase 2, starting with 2.1 and 2.3 (they reuse the odds code and recorded
    decisions).
-3. Phase 3 and Phase 4 together: the promotion gate (3.6) and hall of fame
-   (4.1) should exist before the first network is trained for real.
+3. Multi-player evaluation (2.8), then Phase 3 and Phase 4 together, starting
+   with the 3.2 spike. The promotion gate (3.6) and hall of fame (4.1) should
+   exist before the first network is trained for real.
 4. Phase 5 after 2.1 (its teacher) and 2.3 (its training data); it can run
-   alongside Phase 3.
+   alongside Phase 3. Start with a speed test: one move of any 1B model in the
+   browser on a mid-range laptop, timed against the 3-second target, before
+   any fine-tuning.
 5. Phase 6 once there is a bot and a product worth playing online.
 
 ## Decided
@@ -383,6 +411,15 @@ These need a decision before the phase that depends on them starts.
   Recommended: (a).
 - **Network size and input (Phase 3):** which observation features, and does the
   under-20 MB target still hold for the first version?
+- **Fixed-limit or no-limit (all phases):** the engine is fixed-limit with a
+  three-raise cap, while most real poker and public hand datasets are no-limit.
+  Switching later changes the engine, every bot, the classifier (6.7), and the
+  language model's training data, so decide before Phase 3. Recommended: stay
+  fixed-limit unless there is a concrete reason to switch.
+- **Early hand data (before Phase 6):** the app could offer an opt-in "donate
+  my hands" export now, using the existing export and JSON Lines formats, so
+  the classifier (6.7) can be prototyped without waiting for multiplayer. Same
+  consent rule as Phase 6: asked first, easy to decline.
 - **Realtime provider (Phase 6):** Cloudflare or PartyKit, and how nicknames,
   rate limits, and data deletion are handled.
 - **Language model choice (feature 5.1):** which 1B-class base model, where its
@@ -417,6 +454,7 @@ means it is already built (Phase 0 baseline).
 | Self-critique agent | 2.4, 4.5 |
 | Strategy visualiser (hand charts by position) | 2.6 |
 | Exploitability meter | 2.7 |
+| Bots measured at 3 and 6 seats, not only heads-up | 2.8 |
 | Multiplayer: room codes, server-authoritative, bots fill seats, play money | 6.1, 6.2 |
 | Crowd data: opt-in, anonymous, replay-verified | 6.6 |
 | Player-style classifier that cleans and labels crowd data | 6.7 |
