@@ -28,7 +28,10 @@
     "tables:evaluate": "tsx scripts/evaluate-tables.ts",
     "observation:fixtures": "tsx scripts/generate-observation-fixtures.ts",
     "engine:py-fixtures": "tsx scripts/generate-engine-py-fixtures.ts",
-    "engine:benchmark-scripted": "tsx scripts/benchmark-scripted.ts"
+    "engine:benchmark-scripted": "tsx scripts/benchmark-scripted.ts",
+    "imitation:data": "tsx scripts/imitation-data.ts",
+    "network:evaluate": "tsx scripts/evaluate-network.ts",
+    "imitation:train": "ml/.venv/bin/python ml/train_imitation.py"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

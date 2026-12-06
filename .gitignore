@@ -7,3 +7,6 @@ coverage
 __pycache__/
 .vercel
 .env*
+
+# Generated training data (npm run imitation:data)
+ml/data/

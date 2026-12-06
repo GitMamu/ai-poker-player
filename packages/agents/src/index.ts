@@ -262,3 +262,5 @@ export {
   SEAT_FEATURES
 } from "./observationSpec.js";
 export type { ActionIndex } from "./observationSpec.js";
+export { createNetworkAgent, loadNetwork, networkScores } from "./network.js";
+export type { Network, NetworkFile } from "./network.js";
