@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { AICasino } from "./environment/AICasino.js";
+import { Altstadt } from "./environment/Altstadt.js";
 import { CityFill } from "./environment/CityFill.js";
 import { ComicSync } from "./environment/common.js";
 import { FHMMCampus } from "./environment/FHMM.js";
@@ -124,6 +125,7 @@ function City() {
       <Rhine />
       <Landmarks />
       <CityFill />
+      <Altstadt />
     </>
   );
 }

@@ -6,7 +6,8 @@
  * bridges, never into the Rhine. Every building stops you: the hand-placed ones as boxes, the
  * generated houses as rectangles turned to their own angle.
  */
-import { BRIDGE, BRIDGES, COLLIDERS, MAP, RHINE, riverZ, type Box } from "./layout.js";
+import { BRIDGE, BRIDGES, COLLIDERS, MAP, RHINE, box, riverZ, type Box } from "./layout.js";
+import { altstadt, SQUARES } from "./altstadt.js";
 import { cityFill, riverDistance, type FillHouse } from "./fill.js";
 
 export type Obstacle = Readonly<{ cx: number; cz: number; w: number; d: number; angle: number; height: number }>;
@@ -32,7 +33,10 @@ export function onGround(x: number, z: number) {
   return riverDistance(x, z) >= WATER_EDGE || onBridge(x, z);
 }
 
-export function walkWorld(houses: readonly FillHouse[] = cityFill(), boxes: readonly Box[] = COLLIDERS) {
+/** The Old Town's fountains: you walk round them. */
+const FOUNTAINS: Box[] = SQUARES.map((q) => box(q.x, q.z, q.fountain === "spire" ? 6.4 : 3, q.fountain === "spire" ? 6.4 : 2, 2));
+
+export function walkWorld(houses: readonly FillHouse[] = [...cityFill(), ...altstadt()], boxes: readonly Box[] = [...COLLIDERS, ...FOUNTAINS]) {
   const obstacles: Obstacle[] = [...boxes.map(fromBox), ...houses.map(fromHouse)];
   const grid = new Map<string, number[]>();
   obstacles.forEach((o, i) => {

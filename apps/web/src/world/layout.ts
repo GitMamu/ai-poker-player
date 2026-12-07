@@ -317,6 +317,9 @@ export const CLARA_ROWS: readonly Building[] = (() => {
 /** A Clarastrasse building's footprint in the world: the street runs north (−z), across is ±x. */
 export const claraWorld = (b: Building): Box => box(CLARA.x + b.z, CLARA.from - b.x, b.d, b.w, b.h);
 
+/** The Old Town quarter south-west of the Marktplatz (see altstadt.ts): the city fill stays out of it. */
+export const ALTSTADT = { minX: -86, maxX: -6, minZ: 22, maxZ: 79 } as const;
+
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
 export type Facing = "north" | "south";
@@ -372,8 +375,6 @@ export const BACK_ROWS: readonly Building[] = [
   block(39, -124, 18, 18, 25, 2),
   block(92, -124, 24, 18, 21, 2),
   // South of the street, towards the station.
-  block(-62, 46, 22, 14, 12, 0, "north"),
-  block(-32, 46, 20, 14, 14, 2, "north"),
   block(96, 48, 24, 14, 16, 2, "north"),
   block(-176, 70, 20, 16, 14, 2, "north"),
   block(150, 46, 24, 16, 18, 2, "north"),
