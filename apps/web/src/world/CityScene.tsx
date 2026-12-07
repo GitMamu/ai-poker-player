@@ -9,7 +9,7 @@ import { FHMMCampus } from "./environment/FHMM.js";
 import { Ground } from "./environment/Ground.js";
 import { Houses } from "./environment/Houses.js";
 import { Landmarks } from "./environment/Landmarks.js";
-import { Player, walker } from "./environment/Player.js";
+import { Player, VIEWS, walker, type View } from "./environment/Player.js";
 import { Rhine } from "./environment/Rhine.js";
 import { StreetProps } from "./environment/StreetProps.js";
 import { ISLAND, MAP, type CitySpot } from "./layout.js";
@@ -24,6 +24,13 @@ const CENTER = (ISLAND.minX + ISLAND.maxX) / 2;
 const CENTER_Z = (ISLAND.minZ + ISLAND.maxZ) / 2;
 /** The overview looks from about 22° west of south; you can turn ±35° from there. */
 const AZIMUTH = Math.atan2(-62, 152);
+
+/** ?city&look=x,z points the overview somewhere else (handy while building the city). */
+const LOOK = (() => {
+  const v = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("look")?.split(",").map(Number);
+  return v && v.length === 2 && v.every(Number.isFinite) ? (v as [number, number]) : null;
+})();
+
 
 /**
  * Keep the view on the map: after every control update, find where the screen's corners meet the
@@ -65,7 +72,7 @@ function FitZoom() {
     const ortho = camera as THREE.OrthographicCamera;
     // Seen from ~22° west of south: the island spans about 140 m across the screen and 95 m up it.
     const across = (ISLAND.maxX - ISLAND.minX) * 1.0, tall = (ISLAND.maxZ - ISLAND.minZ) * 1.25;
-    ortho.zoom = Math.min(size.width / across, size.height / tall);
+    ortho.zoom = Math.min(size.width / across, size.height / tall) * (LOOK ? 2.6 : 1);
     ortho.updateProjectionMatrix();
   }, [camera, size]);
   return null;
@@ -134,19 +141,20 @@ function Night() {
 }
 
 /** Third person: walk the city. */
-export function WalkScene({ onSpot }: { onSpot?: (spot: CitySpot | null) => void }) {
+export function WalkScene({ onSpot, onHint, onView }: { onSpot?: (spot: CitySpot | null) => void; onHint?: (hint: string | null) => void; onView?: (view: View) => void }) {
   return (
     <Canvas flat shadows dpr={[1, 2]} gl={{ antialias: true }} camera={{ fov: 52, near: 0.25, far: 900 }} style={{ position: "absolute", inset: 0 }}>
       <ComicSync />
       <Night />
       <Lights walk />
       <City />
-      <Player onSpot={onSpot} />
+      <Player onSpot={onSpot} onHint={onHint} onView={onView} />
     </Canvas>
   );
 }
 
 export function CityScene({ interactive = true }: { interactive?: boolean }) {
+  const [lx, lz] = LOOK ?? [CENTER, CENTER_Z];
   return (
     <Canvas
       orthographic
@@ -156,7 +164,7 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       gl={{ antialias: true, alpha: true }}
       // Far back along the view line: an orthographic picture does not change with distance, and this keeps
       // the near plane from clipping the ground at the bottom of the screen when zoomed right out.
-      camera={{ position: [CENTER - 62 * 4, 112 * 4, CENTER_Z + 152 * 4], near: 1, far: 3000, zoom: 3 }}
+      camera={{ position: [lx - 62 * 4, 112 * 4, lz + 152 * 4], near: 1, far: 3000, zoom: 3 }}
       style={{ position: "absolute", inset: 0 }}
     >
       <ComicSync />
@@ -167,7 +175,7 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       {interactive && (
         <OrbitControls
           makeDefault
-          target={[CENTER, 0, CENTER_Z]}
+          target={[lx, 0, lz]}
           enableDamping
           minPolarAngle={0.55}
           maxPolarAngle={1.1}
@@ -196,13 +204,25 @@ const button = (active: boolean): React.CSSProperties => ({
 export default function CityPreview() {
   const [mode, setMode] = useState<"overview" | "walk">(() => (new URLSearchParams(location.search).has("walk") ? "walk" : "overview"));
   const [spot, setSpot] = useState<CitySpot | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const [view, setView] = useState<View>("shoulder");
   return (
     <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse at 60% 35%, #26315a 0%, #141a30 55%, #0b0e1c 100%)" }}>
-      {mode === "overview" ? <CityScene /> : <WalkScene onSpot={setSpot} />}
+      {mode === "overview" ? <CityScene /> : <WalkScene onSpot={setSpot} onHint={setHint} onView={setView} />}
       <div style={{ position: "absolute", top: 14, right: 16, display: "flex", gap: 8 }}>
         <button style={button(mode === "overview")} onClick={() => setMode("overview")}>Overview</button>
         <button style={button(mode === "walk")} onClick={() => { setSpot(null); setMode("walk"); }}>Walk</button>
       </div>
+      {mode === "walk" && (
+        <div style={{ position: "absolute", top: 18, left: 16, color: "#c9d0e8", font: "600 12px/1 system-ui, sans-serif", letterSpacing: ".06em", textTransform: "uppercase", opacity: 0.85, pointerEvents: "none" }}>
+          View: {VIEWS[view].label} · V to switch
+        </div>
+      )}
+      {mode === "walk" && hint && (
+        <div style={{ position: "absolute", left: "50%", bottom: spot ? 116 : 64, transform: "translateX(-50%)", padding: "10px 16px", borderRadius: 10, background: "rgba(20,26,48,.88)", border: "1px solid #7fd19a", color: "#d8f5e2", font: "600 15px/1.3 system-ui, sans-serif", pointerEvents: "none" }}>
+          {hint}
+        </div>
+      )}
       {mode === "walk" && spot && (
         <div style={{ position: "absolute", left: "50%", bottom: 64, transform: "translateX(-50%)", padding: "10px 16px", borderRadius: 10, background: "rgba(20,26,48,.85)", border: "1px solid #ffcf7a", color: "#ffe7b5", font: "600 15px/1.3 system-ui, sans-serif", pointerEvents: "none" }}>
           {SPOT_LABEL[spot]}
@@ -211,7 +231,7 @@ export default function CityPreview() {
       <div style={{ position: "absolute", left: 16, bottom: 14, color: "#c9d0e8", font: "500 13px/1.4 system-ui, sans-serif", opacity: 0.85, pointerEvents: "none" }}>
         {mode === "overview"
           ? "AI Poker City. Drag to turn, scroll to zoom, right-drag to pan. Press Walk to explore on foot."
-          : "WASD or arrows to walk · Shift to run · drag the mouse to turn and tilt the camera · scroll to zoom · Q / E to turn"}
+          : "WASD or arrows to walk · Shift to run · F to board or leave a tram · V to change the view · drag to turn the camera · scroll to zoom"}
       </div>
     </div>
   );

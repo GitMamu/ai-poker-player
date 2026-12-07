@@ -1,3 +1,5 @@
+import type { TramRoute } from "./trams.js";
+
 /**
  * The city plan, in metres, seen from above: x runs east, z runs south, y is up.
  * One source of truth for where things stand, so the meshes, the colliders and the
@@ -201,12 +203,31 @@ export const HIGHRISES: readonly Box[] = [
   { minX: -222, maxX: -202, minZ: 120, maxZ: 140, height: 46 },
   { minX: -62, maxX: -42, minZ: 140, maxZ: 160, height: 34 },
   { minX: 100, maxX: 120, minZ: 130, maxZ: 150, height: 40 },
-  { minX: 340, maxX: 360, minZ: 120, maxZ: 140, height: 36 },
   { minX: -62, maxX: -42, minZ: -202, maxZ: -182, height: 42 },
-  { minX: 80, maxX: 100, minZ: -222, maxZ: -202, height: 48 },
   { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
   { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
 ];
+
+/**
+ * Messe Basel on the Messeplatz, in Kleinbasel north of Wettstein: the Messeturm, the slim glass
+ * tower at the square's corner; Halle 1, whose upper storey bridges the square with the round
+ * "City Lounge" opening; and Halle 2 along its east side. Tram 15 stops at the square.
+ */
+export const MESSE = {
+  plaza: { minX: 66, maxX: 132, minZ: -272, maxZ: -232 },
+  tower: { minX: 66, maxX: 80, minZ: -300, maxZ: -280, height: 50 },
+  hall1: { minX: 86, maxX: 172, minZ: -314, maxZ: -278, height: 20 },
+  /** Halle 1's upper storey over the square, and the City Lounge opening through it. */
+  bridge: { minX: 86, maxX: 150, minZ: -278, maxZ: -246, bottom: 11, top: 20 },
+  lounge: { x: 112, z: -262, r: 9 },
+  hall2: { minX: 136, maxX: 192, minZ: -272, maxZ: -230, height: 15 }
+} as const;
+
+/**
+ * St. Jakob-Park, FC Basel's stadium, out to the south-east beyond the railway: a rectangular
+ * bowl of stands round the pitch under a roof, wrapped in a facade that glows red and blue.
+ */
+export const STADIUM = { minX: 256, maxX: 348, minZ: 150, maxZ: 226, height: 22, pitch: { minX: 278, maxX: 326, minZ: 172, maxZ: 204 } } as const;
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
@@ -303,18 +324,23 @@ export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
 ];
 
 /** The tram runs the length of the main street and stops at the Marktplatz. */
-export const TRAM = { fromX: -186, stopX: -36, toX: 100 } as const;
-
 /**
- * More tram lines, each a single track along its street, driven to and fro: over the Mittlere
- * Brücke into Kleinbasel; from the station up the Wettstein street and over the bridge; and along
- * Kleinbasel's riverside street past Roche. Routes are axis-aligned polylines [x, z].
+ * The tram lines and their stops (distance along the route). The main street's tram runs from
+ * FHMM's door past the Marktplatz to a stop well short of the casino, so the last stretch is a
+ * short walk. The others: over the Mittlere Brücke into Kleinbasel; from the station over the
+ * Wettstein bridge; and two along Kleinbasel's riverside street past Roche.
  */
-export const TRAM_LINES: readonly { name: string; route: readonly (readonly [number, number])[]; period: number; phase: number; color: string }[] = [
-  { name: "8", route: [[-18.8, -14], [-18.8, -330]], period: 70, phase: 0.2, color: "#2f8f4e" },
-  { name: "15", route: [[61.2, 48], [61.2, -330]], period: 80, phase: 0.55, color: "#2f8f4e" },
-  { name: "2", route: [[-50, -106.8], [400, -106.8]], period: 95, phase: 0.1, color: "#2f8f4e" },
-  { name: "1", route: [[-50, -109.2], [400, -109.2]], period: 110, phase: 0.7, color: "#e0c232" }
+export const TRAM_LINES: readonly TramRoute[] = [
+  { name: "3", route: [[-160, -1.7], [84, -1.7]], color: "#2f8f4e", offset: 0,
+    stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
+  { name: "8", route: [[-18.8, -14], [-18.8, -330]], color: "#2f8f4e", offset: 14,
+    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }] },
+  { name: "15", route: [[61.2, 48], [61.2, -330]], color: "#2f8f4e", offset: 40,
+    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Wettsteinplatz", at: 170 }, { name: "Messeplatz", at: 300 }, { name: "Badischer Bahnhof", at: 364 }] },
+  { name: "2", route: [[-50, -106.8], [400, -106.8]], color: "#2f8f4e", offset: 9,
+    stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] },
+  { name: "1", route: [[-50, -109.2], [400, -109.2]], color: "#e0c232", offset: 63,
+    stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] }
 ];
 
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
@@ -332,6 +358,12 @@ export const COLLIDERS: readonly Box[] = [
   ...ROCHE.towers.map((t, i) => ({ minX: t.minX, maxX: t.maxX, minZ: t.minZ, maxZ: t.maxZ, height: ROCHE_HEIGHTS[i]! })),
   ...ROCHE.buildings.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, height: b.h })),
   ...HIGHRISES,
+  { ...MESSE.tower },
+  { ...MESSE.hall1 },
+  { ...MESSE.hall2 },
+  // Halle 1's bridge stands on legs at its corners over the square.
+  ...[[MESSE.bridge.minX, MESSE.bridge.maxZ], [MESSE.bridge.maxX, MESSE.bridge.maxZ]].map(([x, z]) => box(x! + (x === MESSE.bridge.minX ? 1.5 : -1.5), z! - 1.5, 3, 3, MESSE.bridge.top)),
+  { ...STADIUM },
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
   ...STREETLIGHTS.map(([x, z]) => box(x, z, 0.4, 0.4, 6)),

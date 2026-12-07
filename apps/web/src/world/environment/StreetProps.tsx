@@ -1,7 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { tramPose, type TramRoute } from "../trams.js";
 import * as THREE from "three";
-import { BENCHES, FOUNTAIN, PARK_TREES, PROMENADE, STREETLIGHTS, TRAM, TRAM_LINES, TREES, promenadeSpots } from "../layout.js";
+import { BENCHES, FOUNTAIN, PARK_TREES, PROMENADE, STREETLIGHTS, TRAM_LINES, TREES, promenadeSpots } from "../layout.js";
 
 /** Along the promenade: trees on its inland edge, benches facing the water, lamps between. */
 const PROMENADE_TREES = promenadeSpots(PROMENADE - 1.4, 13, 4);
@@ -126,113 +127,58 @@ function tramParts(color: string = PALETTE.tram) {
   return { body: kit(parts), windows: kit(windowParts) };
 }
 
+/** A glass tram shelter with a bench and a sign, its back to the pavement's outer edge. */
+function shelterParts(): Part[] {
+  return [
+    { geometry: G.box, color: "#3a3e48", position: [0, 2.7, 0], scale: [5, 0.15, 2] },
+    { geometry: G.box, color: "#9fc0d8", position: [0, 1.4, -0.9], scale: [4.8, 2.4, 0.06] },
+    { geometry: G.box, color: "#9fc0d8", position: [-2.4, 1.4, 0], scale: [0.06, 2.4, 1.8] },
+    { geometry: G.box, color: "#3a3e48", position: [2.45, 1.35, -0.9], scale: [0.12, 2.7, 0.12] },
+    { geometry: G.box, color: "#9a6a42", position: [0, 0.5, -0.6], scale: [3, 0.1, 0.45] },
+    { geometry: G.box, color: "#1d1e24", position: [1.6, 2.3, -0.2], scale: [1.4, 0.4, 0.1] }
+  ];
+}
+
 /**
- * One more tram line: a single track of rails along its route, and a tram driving it end to end
- * and back, pausing at each end, turned to face the way it goes.
+ * A tram line: rails along its route (the main street has its own), and a tram driven by the
+ * timetable, so it is exactly where the walker can board it.
  */
-function TramLine({ route, period, phase, color }: (typeof TRAM_LINES)[number]) {
+function TramLine({ line }: { line: TramRoute }) {
   const ref = useRef<THREE.Group>(null);
-  const { body, windows, rails, length, segments } = useMemo(() => {
-    const { body, windows } = tramParts(color);
+  const main = line.name === "3";
+  const { body, windows, rails, shelters } = useMemo(() => {
+    const { body, windows } = tramParts(line.color);
     const r: Part[] = [];
-    const segments = route.slice(1).map((b, i) => {
-      const a = route[i]!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+    if (!main) line.route.slice(1).forEach((b, i) => {
+      const a = line.route[i]!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
       for (const off of [-0.7, 0.7]) {
         r.push({ geometry: G.box, color: "#c9ccd6", position: [(a[0] + b[0]) / 2 + (dz / l) * off, 0.05, (a[1] + b[1]) / 2 - (dx / l) * off], rotation: [0, -Math.atan2(dz, dx), 0], scale: [l, 0.04, 0.12] });
       }
-      return { a, dx, dz, l };
     });
-    return { body, windows, rails: kit(r), length: segments.reduce((sum, s) => sum + s.l, 0), segments };
-  }, [route, color]);
+    // The main street's stops get shelters on the north pavement.
+    const sh: Part[] = [];
+    if (main) for (const stop of line.stops) {
+      const x = line.route[0]![0] + stop.at;
+      for (const p of shelterParts()) sh.push({ ...p, position: [x + p.position![0], 0.15 + p.position![1], -7.4 + p.position![2]] });
+    }
+    return { body, windows, rails: r.length ? kit(r) : null, shelters: sh.length ? kit(sh) : null };
+  }, [line, main]);
   const windowMaterial = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), []);
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
-    const t = ((clock.elapsedTime / period + phase) % 1 + 1) % 1;
-    const ease = (u: number) => THREE.MathUtils.smootherstep(u, 0, 1);
-    // Out in the first 45%, wait, back in the next 45%, wait.
-    const out = t < 0.45 ? ease(t / 0.45) : t < 0.5 ? 1 : t < 0.95 ? 1 - ease((t - 0.5) / 0.45) : 0;
-    let d = 14 + out * (length - 28);
-    for (const s of segments) {
-      if (d <= s.l) {
-        g.position.set(s.a[0] + (s.dx / s.l) * d, 0.05, s.a[1] + (s.dz / s.l) * d);
-        g.rotation.y = -Math.atan2(s.dz, s.dx);
-        return;
-      }
-      d -= s.l;
-    }
+    const p = tramPose(line, clock.elapsedTime);
+    g.position.set(p.x, 0.05, p.z);
+    g.rotation.y = p.yaw;
   });
   return (
     <>
-      <mesh geometry={rails} material={kitToon} receiveShadow />
+      {rails && <mesh geometry={rails} material={kitToon} receiveShadow />}
+      {shelters && <Inked geometry={shelters} material={kitToon} />}
       <group ref={ref}>
         <Inked geometry={body} material={kitToon} />
         <mesh geometry={windows} material={windowMaterial} />
       </group>
-    </>
-  );
-}
-
-function Tram() {
-  const ref = useRef<THREE.Group>(null);
-  const { body, windows, stop } = useMemo(() => {
-    const parts: Part[] = [];
-    const windowParts: Part[] = [];
-    const sections = [-9.2, 0, 9.2];
-    sections.forEach((x, i) => {
-      const nose = i === 0 || i === 2;
-      parts.push(
-        { geometry: G.box, color: PALETTE.tram, position: [x, 1.75, 0], scale: [nose ? 8.4 : 8.8, 2.9, 2.4] },
-        { geometry: G.box, color: PALETTE.cream, position: [x, 0.75, 0], scale: [nose ? 8.45 : 8.85, 0.35, 2.42] },
-        { geometry: G.box, color: "#d9dde4", position: [x, 3.3, 0], scale: [nose ? 7.6 : 8.6, 0.25, 2.2] }
-      );
-      windowParts.push({ geometry: G.box, color: "#ffd88f", position: [x, 2.15, 0], scale: [nose ? 7.2 : 8.2, 1.05, 2.44] });
-    });
-    // The joints, the noses and the pantograph.
-    for (const x of [-4.6, 4.6]) parts.push({ geometry: G.box, color: "#22252e", position: [x, 1.75, 0], scale: [0.5, 2.7, 2.2] });
-    for (const s of [-1, 1]) {
-      parts.push({ geometry: G.box, color: PALETTE.tram, position: [s * 13.6, 1.6, 0], rotation: [0, 0, s * -0.25], scale: [0.8, 2.6, 2.3] });
-      windowParts.push({ geometry: G.box, color: "#ffe7b5", position: [s * 13.75, 2.3, 0], rotation: [0, 0, s * -0.25], scale: [0.4, 1.0, 2.0] });
-    }
-    parts.push(
-      { geometry: G.box, color: "#2a2d36", position: [0, 3.75, 0], rotation: [0, 0, 0.6], scale: [1.6, 0.08, 0.08] },
-      { geometry: G.box, color: "#2a2d36", position: [0.6, 4.25, 0], rotation: [0, 0, -0.6], scale: [1.6, 0.08, 0.08] },
-      { geometry: G.box, color: "#2a2d36", position: [0.1, 4.75, 0], scale: [0.12, 0.06, 1.8] }
-    );
-    const shelter: Part[] = [
-      { geometry: G.box, color: "#3a3e48", position: [0, 2.7, 0], scale: [5, 0.15, 2] },
-      { geometry: G.box, color: "#9fc0d8", position: [0, 1.4, -0.9], scale: [4.8, 2.4, 0.06] },
-      { geometry: G.box, color: "#9fc0d8", position: [-2.4, 1.4, 0], scale: [0.06, 2.4, 1.8] },
-      { geometry: G.box, color: "#3a3e48", position: [2.45, 1.35, -0.9], scale: [0.12, 2.7, 0.12] },
-      { geometry: G.box, color: "#9a6a42", position: [0, 0.5, -0.6], scale: [3, 0.1, 0.45] },
-      { geometry: G.box, color: "#1d1e24", position: [1.6, 2.3, -0.2], scale: [1.4, 0.4, 0.1] }
-    ];
-    return { body: kit(parts), windows: kit(windowParts), stop: kit(shelter) };
-  }, []);
-  const windowMaterial = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), []);
-
-  // Drive the length of the street on the north track, wait at the stop, drive back.
-  useFrame(({ clock }) => {
-    const g = ref.current;
-    if (!g) return;
-    const t = (clock.elapsedTime % 90) / 90;
-    const leg = (u: number) => THREE.MathUtils.smootherstep(u, 0, 1);
-    const { fromX: from, stopX, toX: to } = TRAM;
-    let x: number;
-    if (t < 0.3) x = THREE.MathUtils.lerp(from, stopX, leg(t / 0.3));
-    else if (t < 0.45) x = stopX;
-    else if (t < 0.6) x = THREE.MathUtils.lerp(stopX, to, leg((t - 0.45) / 0.15));
-    else if (t < 0.7) x = to;
-    else x = THREE.MathUtils.lerp(to, from, leg((t - 0.7) / 0.3));
-    g.position.x = x;
-  });
-  return (
-    <>
-      <group ref={ref} position={[TRAM.stopX, 0.05, -1.7]}>
-        <Inked geometry={body} material={kitToon} />
-        <mesh geometry={windows} material={windowMaterial} />
-      </group>
-      <Inked geometry={stop} material={kitToon} position={[TRAM.stopX, 0.15, -7.4]} />
     </>
   );
 }
@@ -244,8 +190,7 @@ export function StreetProps() {
       <Trees />
       <Fountain />
       <Benches />
-      <Tram />
-      {TRAM_LINES.map((line) => <TramLine key={line.name} {...line} />)}
+      {TRAM_LINES.map((line) => <TramLine key={line.name} line={line} />)}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BUSES, HIGHRISES, MUENSTER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BUSES, HIGHRISES, MESSE, MUENSTER, STADIUM, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -189,6 +189,77 @@ export function Landmarks() {
         k.push({ geometry: G.cyl, color: "#c9ced8", position: [t.maxX - 4, y + 7, (t.minZ + t.maxZ) / 2], scale: [0.4, 10, 0.4] });
       });
       ROCHE.buildings.forEach((b, i) => banded(b.minX, b.maxX, b.minZ, b.maxZ, 0, b.h, 101 + i * 13));
+    }
+
+    /** A box from its bounds and its bottom and top. */
+    const slab = (minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number, color: string) =>
+      k.push({ geometry: G.box, color, position: [(minX + maxX) / 2, (y0 + y1) / 2, (minZ + maxZ) / 2], scale: [maxX - minX, y1 - y0, maxZ - minZ] });
+
+    // Messe Basel: the paved Messeplatz, the dark glass Messeturm at its corner, and the halls in
+    // their silver skin of woven aluminium bands, Halle 1 bridging the square round the City Lounge.
+    {
+      const P = MESSE.plaza, T = MESSE.tower, H1 = MESSE.hall1, B = MESSE.bridge, L = MESSE.lounge, H2 = MESSE.hall2;
+      const skin = "#b9bec8", weave = "#868c99";
+      slab(P.minX, P.maxX, P.minZ, P.maxZ, 0, 0.12, "#aaa49b");
+      const woven = (minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number) => {
+        slab(minX, maxX, minZ, maxZ, y0, y1, skin);
+        for (let y = y0 + 1; y < y1 - 0.4; y += 1.6) slab(minX - 0.06, maxX + 0.06, minZ - 0.06, maxZ + 0.06, y, y + 0.4, weave);
+      };
+      // Halle 1: a lit glass ground floor, then the woven storeys.
+      slab(H1.minX, H1.maxX, H1.minZ, H1.maxZ, 0, 4, "#ffd58f");
+      woven(H1.minX, H1.maxX, H1.minZ, H1.maxZ, 4, H1.height);
+      // Its upper storey over the square, open round the City Lounge.
+      const h0 = L.x - L.r, h1 = L.x + L.r, z0 = L.z - L.r, z1 = L.z + L.r;
+      woven(B.minX, h0, B.minZ, B.maxZ, B.bottom, B.top);
+      woven(h1, B.maxX, B.minZ, B.maxZ, B.bottom, B.top);
+      woven(h0, h1, B.minZ, z0, B.bottom, B.top);
+      woven(h0, h1, z1, B.maxZ, B.bottom, B.top);
+      k.push({ geometry: G.cyl, color: "#ffcf7a", position: [L.x, (B.bottom + B.top) / 2, L.z], scale: [L.r * 2 - 0.4, B.top - B.bottom - 0.2, L.r * 2 - 0.4] });
+      for (const x of [B.minX + 1.5, B.maxX - 1.5]) slab(x - 1.5, x + 1.5, B.maxZ - 3, B.maxZ, 0, B.bottom, "#9aa0ac");
+      // Halle 2: lower, the same skin, a lit entrance along the square.
+      slab(H2.minX, H2.maxX, H2.minZ, H2.maxZ, 0, 4, "#ffd58f");
+      woven(H2.minX, H2.maxX, H2.minZ, H2.maxZ, 4, H2.height);
+      // The Messeturm: dark glass, lit storey bands, a sloped crown.
+      const tw = T.maxX - T.minX, td = T.maxZ - T.minZ, tx = (T.minX + T.maxX) / 2, tz = (T.minZ + T.maxZ) / 2;
+      slab(T.minX, T.maxX, T.minZ, T.maxZ, 0, T.height, "#2f3a55");
+      let n = 977;
+      for (let y = 2; y < T.height - 2; y += 3) {
+        n = (n * 16807) % 2147483647;
+        slab(T.minX - 0.06, T.maxX + 0.06, T.minZ - 0.06, T.maxZ + 0.06, y, y + 1.1, n % 3 === 0 ? "#ffd58f" : "#4d6a9a");
+      }
+      k.push({ geometry: G.box, color: "#2f3a55", position: [tx, T.height + 2, tz], rotation: [0.35, 0, 0], scale: [tw, 4.4, td * 0.9] });
+      k.push({ geometry: G.cyl, color: "#c9ced8", position: [tx, T.height + 9, tz - 3], scale: [0.35, 10, 0.35] });
+    }
+
+    // St. Jakob-Park: the stands stepping down to a floodlit pitch, the roof round them, and the
+    // facade in FC Basel's red and blue, glowing at night.
+    {
+      const S = STADIUM, red = "#ff3d55", blue = "#4a78ff";
+      /** The ring between the stadium's outline inset by `a` and by `b`, from y0 to y1. */
+      const ring = (a: number, b: number, y0: number, y1: number, color: string) => {
+        slab(S.minX + a, S.maxX - a, S.minZ + a, S.minZ + b, y0, y1, color);
+        slab(S.minX + a, S.maxX - a, S.maxZ - b, S.maxZ - a, y0, y1, color);
+        slab(S.minX + a, S.minX + b, S.minZ + b, S.maxZ - b, y0, y1, color);
+        slab(S.maxX - b, S.maxX - a, S.minZ + b, S.maxZ - b, y0, y1, color);
+      };
+      // The facade: panels in red and blue, row by row.
+      ring(0, 1.4, 0, S.height, "#2b2f3c");
+      for (let i = 0, y = 1; y < S.height - 1.5; i++, y += 2.6) ring(-0.08, 1.48, y, y + 1.9, i % 2 ? blue : red);
+      // The stands: three tiers, seats in red.
+      const tiers = [[1.4, 8, 17], [8, 14.5, 11], [14.5, 21, 5]] as const;
+      for (const [a, b, h] of tiers) { ring(a, b, 0, h - 0.5, "#4a4f5e"); ring(a, b, h - 0.5, h, "#b8242f"); }
+      // The pitch, floodlit, with its lines.
+      const pc = S.pitch, px = (pc.minX + pc.maxX) / 2, pz = (pc.minZ + pc.maxZ) / 2;
+      slab(S.minX + 21, S.maxX - 21, S.minZ + 21, S.maxZ - 21, 0, 0.15, "#3d8a45");
+      slab(pc.minX, pc.maxX, pc.minZ, pc.maxZ, 0.15, 0.2, "#4fae58");
+      for (let x = pc.minX + 4; x < pc.maxX; x += 8) slab(x, x + 4, pc.minZ, pc.maxZ, 0.2, 0.22, "#5cbd64");
+      slab(px - 0.15, px + 0.15, pc.minZ, pc.maxZ, 0.22, 0.25, "#f2f2ea");
+      for (const z of [pc.minZ, pc.maxZ - 0.3]) slab(pc.minX, pc.maxX, z, z + 0.3, 0.22, 0.25, "#f2f2ea");
+      for (const x of [pc.minX, pc.maxX - 0.3]) slab(x, x + 0.3, pc.minZ, pc.maxZ, 0.22, 0.25, "#f2f2ea");
+      k.push({ geometry: G.torus, color: "#f2f2ea", position: [px, 0.24, pz], rotation: [Math.PI / 2, 0, 0], scale: [8.4, 8.4, 0.5] });
+      // The roof over the stands, and floodlights along its inner edge.
+      ring(-0.5, 13, S.height, S.height + 1.4, "#3a3f4c");
+      for (let x = S.minX + 16; x < S.maxX - 12; x += 12) for (const z of [S.minZ + 13.2, S.maxZ - 13.6]) slab(x, x + 3, z, z + 0.4, S.height - 0.6, S.height, "#fff6d6");
     }
     return kit(k);
   }, []);

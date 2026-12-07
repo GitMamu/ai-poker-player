@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { angleDelta, damp, spotAt } from "../collision.js";
-import { CITY_SPOTS, SPAWN, type CitySpot } from "../layout.js";
+import { CITY_SPOTS, SPAWN, TRAM_LINES, type CitySpot } from "../layout.js";
+import { besideTram, tramDoors, tramPose, type TramRoute } from "../trams.js";
 import { G, kit } from "../kit.js";
 import { kitToon } from "../toon.js";
 import { walkWorld, type WalkWorld } from "../walk.js";
@@ -11,10 +12,21 @@ import { Inked } from "./common.js";
 /** Where the walker is, shared with the lights so the moon's shadows follow them. */
 export const walker: { x: number; z: number } = { x: SPAWN.x, z: SPAWN.z };
 
-const WALK = 4.2, RUN = 9, RADIUS = 0.45;
-const HEAD = 1.6;
-const DIST = { min: 3.2, max: 26, start: 8 };
-const PITCH = { min: 0.06, max: 1.35, start: 0.42 };
+const WALK = 6.5, RUN = 15, RADIUS = 0.45;
+const HEAD = 1.75;
+const PITCH = { min: -0.35, max: 1.35 };
+
+/**
+ * The camera views, switched with V: over the right shoulder (the default), further back and
+ * higher, and through the walker's own eyes.
+ */
+export const VIEWS = {
+  shoulder: { label: "Over the shoulder", dist: 3.6, min: 1.8, max: 9, pitch: 0.12, side: 0.75, fov: 62 },
+  classic: { label: "Behind and above", dist: 10, min: 5, max: 28, pitch: 0.45, side: 0, fov: 52 },
+  eyes: { label: "First person", dist: 0, min: 0, max: 0, pitch: -0.05, side: 0, fov: 72 }
+} as const;
+export type View = keyof typeof VIEWS;
+const VIEW_ORDER: View[] = ["shoulder", "classic", "eyes"];
 
 /** A comic city walker: orange hoodie, jeans, white trainers, a mop of dark hair. */
 function useFigure() {
@@ -50,7 +62,12 @@ function useFigure() {
  * mouse to turn the camera round the walker and tilt it, scroll to bring it closer or further.
  * The camera keeps out of walls by sliding in towards the walker's head.
  */
-export function Player({ onSpot }: { onSpot?: (spot: CitySpot | null) => void }) {
+export function Player({ onSpot, onHint, onView }: {
+  onSpot?: (spot: CitySpot | null) => void;
+  /** What you can do right now, e.g. board the tram that is waiting. */
+  onHint?: (hint: string | null) => void;
+  onView?: (view: View) => void;
+}) {
   const world: WalkWorld = useMemo(() => walkWorld(), []);
   const figure = useFigure();
   const { camera, gl } = useThree();
@@ -58,14 +75,35 @@ export function Player({ onSpot }: { onSpot?: (spot: CitySpot | null) => void })
   const limbs = useRef<{ legL: THREE.Group | null; legR: THREE.Group | null; armL: THREE.Group | null; armR: THREE.Group | null; body: THREE.Group | null }>({ legL: null, legR: null, armL: null, armR: null, body: null });
   // ?city&walk&at=x,z starts somewhere else (handy while building the city).
   const at = useMemo(() => new URLSearchParams(location.search).get("at")?.split(",").map(Number), []);
-  const start = at && at.length === 2 && at.every(Number.isFinite) && world.free({ x: at[0]!, z: at[1]! }) ? { x: at[0]!, z: at[1]! } : SPAWN;
-  const state = useRef({ x: start.x as number, z: start.z as number, heading: SPAWN.yaw as number, yaw: SPAWN.yaw + Math.PI, pitch: PITCH.start, dist: DIST.start, camDist: DIST.start, phase: 0, speed: 0, spot: null as CitySpot | null });
+  const start = useMemo(() => {
+    if (!at || at.length !== 2 || !at.every(Number.isFinite)) return SPAWN;
+    // The nearest free spot to the one asked for.
+    for (let r = 0; r <= 40; r += 1.5) for (let a = 0; a < Math.PI * 2; a += r ? 1.5 / r : 7) {
+      const p = { x: at[0]! + Math.cos(a) * r, z: at[1]! + Math.sin(a) * r };
+      if (world.free(p)) return p;
+    }
+    return SPAWN;
+  }, [at, world]);
+  const state = useRef({ x: start.x as number, z: start.z as number, heading: SPAWN.yaw as number, yaw: SPAWN.yaw + Math.PI, pitch: VIEWS.shoulder.pitch as number, dist: VIEWS.shoulder.dist as number, camDist: VIEWS.shoulder.dist as number, phase: 0, speed: 0, spot: null as CitySpot | null,
+    view: "shoulder" as View, riding: null as TramRoute | null, toggle: false, hint: null as string | null });
+  useEffect(() => { onView?.(state.current.view); }, [onView]);
   const keys = useRef(new Set<string>());
 
   // Keyboard, mouse drag and wheel.
   useEffect(() => {
     const el = gl.domElement;
-    const down = (e: KeyboardEvent) => keys.current.add(e.code);
+    const down = (e: KeyboardEvent) => {
+      keys.current.add(e.code);
+      if (e.repeat) return;
+      const s = state.current;
+      if (e.code === "KeyF" || e.code === "Enter") s.toggle = true;
+      if (e.code === "KeyV") {
+        s.view = VIEW_ORDER[(VIEW_ORDER.indexOf(s.view) + 1) % VIEW_ORDER.length]!;
+        const v = VIEWS[s.view];
+        s.dist = v.dist; s.camDist = v.dist; s.pitch = v.pitch;
+        onView?.(s.view);
+      }
+    };
     const up = (e: KeyboardEvent) => keys.current.delete(e.code);
     const blur = () => keys.current.clear();
     let drag: { x: number; y: number } | null = null;
@@ -81,7 +119,8 @@ export function Player({ onSpot }: { onSpot?: (spot: CitySpot | null) => void })
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const s = state.current;
-      s.dist = THREE.MathUtils.clamp(s.dist * Math.exp(e.deltaY * 0.0012), DIST.min, DIST.max);
+      const v = VIEWS[s.view];
+      s.dist = THREE.MathUtils.clamp(s.dist * Math.exp(e.deltaY * 0.0012), v.min, v.max);
     };
     const menu = (e: Event) => e.preventDefault();
     window.addEventListener("keydown", down);
@@ -102,19 +141,45 @@ export function Player({ onSpot }: { onSpot?: (spot: CitySpot | null) => void })
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("contextmenu", menu);
     };
-  }, [gl]);
+  }, [gl, onView]);
 
   const tmp = useMemo(() => ({ target: new THREE.Vector3(), cam: new THREE.Vector3() }), []);
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
-    const s = state.current, k = keys.current;
+    const s = state.current, k = keys.current, now = clock.elapsedTime;
+    const view = VIEWS[s.view];
+    const cam = camera as THREE.PerspectiveCamera;
+    if (cam.fov !== view.fov) { cam.fov = view.fov; cam.updateProjectionMatrix(); }
+
+    // Trams: board one waiting at its stop, ride it, get off at a stop.
+    let hint: string | null = null;
+    if (s.riding) {
+      const pose = tramPose(s.riding, now);
+      s.x = pose.x; s.z = pose.z; s.heading = pose.yaw + Math.PI / 2; s.speed = 0;
+      if (pose.stop) {
+        const door = tramDoors(pose).find(([x, z]) => world.free({ x, z }, RADIUS));
+        hint = door ? `F · get off at ${pose.stop.name}` : `${pose.stop.name}`;
+        if (s.toggle && door) { s.x = door[0]; s.z = door[1]; s.riding = null; }
+      } else hint = `Tram ${s.riding.name} · next stop ${pose.next.name}`;
+    } else {
+      for (const line of TRAM_LINES) {
+        const pose = tramPose(line, now);
+        if (pose.stop && besideTram(pose, s.x, s.z)) {
+          hint = `F · board tram ${line.name} to ${pose.next.name}`;
+          if (s.toggle) { s.riding = line; s.yaw = pose.yaw + Math.PI / 2 + Math.PI; hint = `Tram ${line.name} · next stop ${pose.next.name}`; }
+          break;
+        }
+      }
+    }
+    s.toggle = false;
+    if (hint !== s.hint) { s.hint = hint; onHint?.(hint); }
     // Input, relative to where the camera looks.
     const f = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
     const r = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
     if (k.has("KeyQ")) s.yaw += dt * 1.8;
     if (k.has("KeyE")) s.yaw -= dt * 1.8;
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), rx = -fz, rz = fx;
-    let mx = fx * f + rx * r, mz = fz * f + rz * r;
+    let mx = s.riding ? 0 : fx * f + rx * r, mz = s.riding ? 0 : fz * f + rz * r;
     const m = Math.hypot(mx, mz);
     const want = m > 0 ? (k.has("ShiftLeft") || k.has("ShiftRight") ? RUN : WALK) : 0;
     s.speed += (want - s.speed) * damp(10, dt);
@@ -132,6 +197,7 @@ export function Player({ onSpot }: { onSpot?: (spot: CitySpot | null) => void })
     // The figure: face the way you walk, swing arms and legs, bob a little.
     const g = root.current;
     if (g) {
+      g.visible = !s.riding && s.view !== "eyes" && s.camDist > 1.4;
       g.position.set(s.x, 0.15, s.z);
       g.rotation.y = s.heading;
       s.phase += dt * s.speed * 2.1;
@@ -144,12 +210,26 @@ export function Player({ onSpot }: { onSpot?: (spot: CitySpot | null) => void })
       if (L.body) L.body.position.y = Math.abs(Math.cos(s.phase)) * 0.05 * Math.min(1, s.speed / WALK);
     }
 
-    // The camera: orbit the head at yaw/pitch/distance, then pull in if a wall is in the way.
-    tmp.target.set(s.x, HEAD + 0.15, s.z);
-    const off = new THREE.Vector3(Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch));
-    const desired = tmp.cam.copy(tmp.target).addScaledVector(off, s.dist);
+    // The camera: orbit the head at yaw/pitch/distance (over the shoulder: shifted to the right),
+    // then pull in if a wall is in the way. Riding, it swings out to show the whole tram.
+    const pitch = s.riding ? Math.max(s.pitch, 0.42) : s.pitch;
+    const off = new THREE.Vector3(Math.sin(s.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(s.yaw) * Math.cos(pitch));
+    if (s.view === "eyes" && !s.riding) {
+      camera.position.set(s.x + Math.sin(s.heading) * 0.2, HEAD + 0.05, s.z + Math.cos(s.heading) * 0.2);
+      tmp.target.copy(camera.position).addScaledVector(off, -1);
+      camera.lookAt(tmp.target);
+      // Walking turns with the camera in first person.
+      s.heading = s.yaw + Math.PI;
+      const spot = spotAt({ x: s.x, z: s.z }, CITY_SPOTS);
+      if (spot !== s.spot) { s.spot = spot; onSpot?.(spot); }
+      return;
+    }
+    const side = s.riding ? 0 : view.side;
+    tmp.target.set(s.x + Math.cos(s.yaw) * side, s.riding ? 3 : HEAD, s.z - Math.sin(s.yaw) * side);
+    const dist = s.riding ? Math.max(s.dist, 24) : s.dist;
+    const desired = tmp.cam.copy(tmp.target).addScaledVector(off, dist);
     const clear = world.sightLine(tmp.target, desired);
-    const allowed = Math.max(0.8, s.dist * clear - 0.3);
+    const allowed = s.riding ? dist : Math.max(0.8, dist * clear - 0.3);
     // Pull in at once when blocked, ease back out when clear.
     s.camDist = allowed < s.camDist ? allowed : s.camDist + (allowed - s.camDist) * damp(3, dt);
     camera.position.copy(tmp.target).addScaledVector(off, s.camDist);
