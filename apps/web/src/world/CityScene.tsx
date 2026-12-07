@@ -13,6 +13,7 @@ import { Landmarks } from "./environment/Landmarks.js";
 import { Player, VIEWS, walker, type View } from "./environment/Player.js";
 import { Railway } from "./environment/Railway.js";
 import { Rhine } from "./environment/Rhine.js";
+import { Zoo } from "./environment/Zoo.js";
 import { Roads } from "./environment/Roads.js";
 import { StreetProps } from "./environment/StreetProps.js";
 import { ISLAND, MAP, type CitySpot } from "./layout.js";
@@ -128,6 +129,7 @@ function City() {
       <CityFill />
       <Altstadt />
       <Railway />
+      <Zoo />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, CLARA_ROWS, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, CLARA_ROWS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -95,5 +95,32 @@ describe("roundabouts and curving streets", () => {
       expect(z).toBeGreaterThan(BADISCHER.forecourt.minZ);
       expect(z).toBeLessThan(BADISCHER.forecourt.maxZ);
     }
+  });
+
+  it("lay Gundeli out behind the SBB station as a grid of closed blocks round courtyards", () => {
+    expect(GUNDELI.z[0]! - GUNDELI.half).toBeGreaterThan(RAILWAY.maxZ);
+    expect(GUNDELI.x[0]!).toBeLessThan(STATION.maxX);
+    expect(GUNDELI_BLOCKS.length).toBe(16);
+    const houses = cityFill();
+    for (const st of GUNDELI_STREETS) {
+      for (const b of solid) expect(b.maxX <= st.minX || b.minX >= st.maxX || b.maxZ <= st.minZ || b.minZ >= st.maxZ, JSON.stringify(b)).toBe(true);
+      for (const h of houses) expect(h.maxX <= st.minX || h.minX >= st.maxX || h.maxZ <= st.minZ || h.minZ >= st.maxZ).toBe(true);
+    }
+    for (const b of GUNDELI_BLOCKS) {
+      const ring = houses.filter((h) => h.cx > b.minX && h.cx < b.maxX && h.cz > b.minZ && h.cz < b.maxZ);
+      expect(ring.length).toBeGreaterThanOrEqual(7);
+      const yard = { minX: b.minX + GUNDELI.depth, maxX: b.maxX - GUNDELI.depth, minZ: b.minZ + GUNDELI.depth, maxZ: b.maxZ - GUNDELI.depth };
+      for (const h of ring) expect(h.maxX <= yard.minX + 0.5 || h.minX >= yard.maxX - 0.5 || h.maxZ <= yard.minZ + 0.5 || h.minZ >= yard.maxZ - 0.5).toBe(true);
+    }
+  });
+
+  it("put the zoo in the bottom-right corner with a street and houses between it and the stadium", () => {
+    expect(ZOO.minX).toBeGreaterThan(0);
+    expect(ZOO.maxZ).toBeLessThanOrEqual(MAP.maxZ - 4);
+    const street = GUNDELI_STREETS.find((s) => s.minZ < ZOO.minZ && s.maxZ <= ZOO.minZ && s.maxX === MAP.maxX)!;
+    expect(street.minZ).toBeGreaterThan(STADIUM.maxZ + 10);
+    const between = cityFill().filter((h) => h.minZ > STADIUM.maxZ && h.maxZ < street.minZ && h.minX > STADIUM.minX - 10);
+    expect(between.length).toBeGreaterThan(3);
+    for (const b of solid) if (b.maxZ - b.minZ < 30) continue; else expect(b.maxX <= ZOO.minX || b.minX >= ZOO.maxX || b.maxZ <= ZOO.minZ || b.minZ >= ZOO.maxZ).toBe(true);
   });
 });

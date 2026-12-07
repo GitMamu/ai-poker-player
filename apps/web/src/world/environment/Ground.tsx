@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  BADISCHER, CASINO, CROSS_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  BADISCHER, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -119,6 +119,26 @@ export function Ground() {
         );
       })}
       <Slab minX={KLEINBASEL_STREET.minX} maxX={KLEINBASEL_STREET.maxX} minZ={KLEINBASEL_STREET.z - KLEINBASEL_STREET.halfWidth} maxZ={KLEINBASEL_STREET.z + KLEINBASEL_STREET.halfWidth} height={0.03} top={m.roadX} />
+      {/* Gundeli: its grid of streets with pavements, and green courtyards inside the blocks. */}
+      {GUNDELI_STREETS.map((st, i) => (
+        <group key={`g${i}`}>
+          <Slab minX={st.minX} maxX={st.maxX} minZ={st.minZ} maxZ={st.maxZ} height={0.02} top={m.road} />
+          {st.maxX - st.minX > st.maxZ - st.minZ ? (
+            <>
+              <Slab minX={st.minX} maxX={st.maxX} minZ={st.minZ - 0.2} maxZ={st.minZ + 1.6} height={KERB} top={m.walk} />
+              <Slab minX={st.minX} maxX={st.maxX} minZ={st.maxZ - 1.6} maxZ={st.maxZ + 0.2} height={KERB} top={m.walk} />
+            </>
+          ) : (
+            <>
+              <Slab minX={st.minX - 0.2} maxX={st.minX + 1.6} minZ={st.minZ} maxZ={st.maxZ} height={KERB} top={m.walk} />
+              <Slab minX={st.maxX - 1.6} maxX={st.maxX + 0.2} minZ={st.minZ} maxZ={st.maxZ} height={KERB} top={m.walk} />
+            </>
+          )}
+        </group>
+      ))}
+      {GUNDELI_BLOCKS.map((b, i) => (
+        <Slab key={`c${i}`} minX={b.minX + GUNDELI.depth} maxX={b.maxX - GUNDELI.depth} minZ={b.minZ + GUNDELI.depth} maxZ={b.maxZ - GUNDELI.depth} height={0.1} top={m.park} />
+      ))}
       {/* Schwarzwaldallee, in front of the Badischer Bahnhof: road and pavements. */}
       {(() => {
         const st = BADISCHER.street, w = st.halfWidth, p = st.pavement;

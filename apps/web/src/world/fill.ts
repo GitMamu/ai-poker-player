@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, RAIL_NS, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, ZOO, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -71,6 +71,10 @@ export const OPEN: readonly Rect[] = [
   grow(ROCHE.area, 4),
   grow(MESSE.plaza, 4),
   grow(KASERNE, 2),
+  // Gundeli's streets and its courtyards; the zoo.
+  ...GUNDELI_STREETS,
+  ...GUNDELI_BLOCKS.map((b) => grow(b, -GUNDELI.depth - 0.3)),
+  grow(ZOO, 2),
   // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
   { minX: BADISCHER.forecourt.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: BADISCHER.forecourt.minZ - 8, maxZ: BADISCHER.forecourt.maxZ + 8 },
   { minX: RAIL_NS.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: RAIL_NS.minZ, maxZ: RAIL_NS.maxZ },
@@ -184,6 +188,24 @@ function buildFill(seed: number): FillHouse[] {
     for (const k of keys) (grid.get(k) ?? grid.set(k, []).get(k)!).push(house);
     return true;
   };
+
+  // 0. Gundeli: every block closed round its courtyard by a ring of four- and five-storey houses.
+  for (const b of GUNDELI_BLOCKS) {
+    const D = GUNDELI.depth;
+    const row = (from: number, to: number, place: (c: number, len: number) => void) => {
+      let t = from;
+      while (to - t > 6) {
+        const len = Math.min(to - t, 9 + random() * 5);
+        place(t + len / 2, len - 0.3);
+        t += len;
+      }
+    };
+    const rest = () => ({ h: 14 + Math.floor(random() * 3) * 3, roof: (random() < 0.6 ? "gable" : "flat") as FillHouse["roof"], tint: Math.floor(random() * 1000), riverfront: false });
+    row(b.minX, b.maxX, (c, len) => tryPlace(c, b.minZ + D / 2, len, D, 0, rest()));
+    row(b.minX, b.maxX, (c, len) => tryPlace(c, b.maxZ - D / 2, len, D, 0, rest()));
+    row(b.minZ + D, b.maxZ - D, (c, len) => tryPlace(b.minX + D / 2, c, D, len, 0, rest()));
+    row(b.minZ + D, b.maxZ - D, (c, len) => tryPlace(b.maxX - D / 2, c, D, len, 0, rest()));
+  }
 
   // 0. Schwarzwaldallee: a row of city blocks along both sides, so the street (and the station on
   // it) has a proper frontage, with the Messe one block behind.

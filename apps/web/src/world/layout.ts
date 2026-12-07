@@ -20,7 +20,7 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -420, maxX: 420, minZ: -620, maxZ: 300, depth: 3 } as const;
+export const MAP = { minX: -420, maxX: 420, minZ: -620, maxZ: 400, depth: 3 } as const;
 /** The part the overview frames when it opens. */
 export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.depth } as const;
 
@@ -228,11 +228,11 @@ export const MESSE = {
 } as const;
 
 /**
- * St. Jakob-Park, FC Basel's stadium, just across the tracks behind the station (brought in from the
- * city's south-east edge so it can be seen): a rectangular
+ * St. Jakob-Park, FC Basel's stadium, across the tracks east of Gundeli (as in Basel, out past
+ * the quarter's grid), close enough in to be seen: a rectangular
  * bowl of stands round the pitch under a roof, wrapped in a facade that glows red and blue.
  */
-export const STADIUM = { minX: 92, maxX: 184, minZ: 114, maxZ: 190, height: 22, pitch: { minX: 114, maxX: 162, minZ: 136, maxZ: 168 } } as const;
+export const STADIUM = { minX: 240, maxX: 332, minZ: 128, maxZ: 204, height: 22, pitch: { minX: 262, maxX: 310, minZ: 150, maxZ: 182 } } as const;
 
 /**
  * Roundabouts where streets meet, after Basel's squares: Claraplatz up from the Mittlere Brücke,
@@ -251,7 +251,7 @@ export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
  * down over the railway to the stadium's forecourt. Control points [x, z], smoothed into a curve.
  */
 export const ROADS: readonly { name: string; points: readonly (readonly [number, number])[]; halfWidth: number; pavement: number }[] = [
-  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 82], [102, 97], [118, 106]], halfWidth: 4, pavement: 2.2 }
+  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [100, 73], [124, 76], [160, 77], [198, 88], [222, 105], [238, 120]], halfWidth: 4, pavement: 2.2 }
 ];
 
 /** A road's centre line as points about `step` metres apart (a Catmull-Rom curve through its control points). */
@@ -271,7 +271,7 @@ export function roadPath(points: readonly (readonly [number, number])[], step = 
 }
 
 /** The St. Jakob-Turm: the slim glass tower beside the stadium, at its north-east corner. */
-export const STADIUM_TOWER = { minX: 188, maxX: 200, minZ: 102, maxZ: 116, height: 36 } as const;
+export const STADIUM_TOWER = { minX: 336, maxX: 348, minZ: 114, maxZ: 128, height: 36 } as const;
 
 /**
  * The Kasernenareal: where the Kleinbasel street ends west of Claraplatz, a park with lawns,
@@ -355,6 +355,65 @@ export function railHeight(z: number) {
   const fromBank = Math.abs(z - riverZ((RAIL_NS.minX + RAIL_NS.maxX) / 2)) - (RHINE.width / 2 + PROMENADE);
   return RAIL_NS.deck * Math.min(1, Math.max(0, 1 - fromBank / 40));
 }
+
+/**
+ * The Gundeldinger Quartier ("Gundeli"), behind the SBB station across the tracks: Basel's
+ * nineteenth-century grid, straight streets crossing at right angles and closed blocks of
+ * four- and five-storey houses round green courtyards. Street centre lines at GUNDELI.x and .z;
+ * the street at z = 240 carries on east past the stadium to the zoo.
+ */
+export const GUNDELI = { x: [-24, 28, 80, 132, 184], z: [108, 152, 196, 240, 284], half: 5, depth: 11 } as const;
+/** The blocks between the streets, each [minX, maxX, minZ, maxZ]. */
+export const GUNDELI_BLOCKS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = GUNDELI.x.slice(0, -1).flatMap((x0, i) =>
+  GUNDELI.z.slice(0, -1).map((z0, j) => ({ minX: x0 + GUNDELI.half, maxX: GUNDELI.x[i + 1]! - GUNDELI.half, minZ: z0 + GUNDELI.half, maxZ: GUNDELI.z[j + 1]! - GUNDELI.half })));
+/** Every Gundeli street as a rectangle, the zoo street running on east to the map's edge. */
+export const GUNDELI_STREETS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+  ...GUNDELI.x.map((x) => ({ minX: x - GUNDELI.half, maxX: x + GUNDELI.half, minZ: GUNDELI.z[0]! - GUNDELI.half, maxZ: GUNDELI.z.at(-1)! + GUNDELI.half })),
+  ...GUNDELI.z.map((z) => ({ minX: GUNDELI.x[0]! - GUNDELI.half, maxX: z === 240 ? MAP.maxX : GUNDELI.x.at(-1)! + GUNDELI.half, minZ: z - GUNDELI.half, maxZ: z + GUNDELI.half }))
+];
+
+/**
+ * Zoo Basel, the "Zolli": in the bottom-right corner past the stadium, a street and a row of
+ * houses between them. Green and leafy: an elephant house and yard, a savannah with giraffes,
+ * the flamingo pond, a duck pond, winding paths, trees all round, a fence and a gate.
+ */
+export const ZOO = {
+  minX: 236, maxX: 412, minZ: 246, maxZ: 394,
+  gate: { x: 246, z: 246 },
+  elephants: { minX: 254, maxX: 306, minZ: 268, maxZ: 312 },
+  house: { minX: 256, maxX: 280, minZ: 296, maxZ: 312, height: 8 },
+  savannah: { minX: 322, maxX: 384, minZ: 262, maxZ: 306 },
+  flamingos: { x: 370, z: 330, r: 11 },
+  ducks: { x: 300, z: 336, r: 6 }
+} as const;
+
+/** Trees in Gundeli's courtyards, and all round the zoo. */
+export const GUNDELI_TREES: readonly (readonly [number, number])[] = GUNDELI_BLOCKS.flatMap((b, i) => {
+  const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+  return [[cx - 4, cz - 1.5], [cx + 4, cz + 1.5], ...(i % 2 ? [[cx, cz + 2] as [number, number]] : [])] as [number, number][];
+});
+/** The winding paths through the zoo, as control points: from the gate round the enclosures. */
+export const ZOO_PATHS: readonly (readonly (readonly [number, number])[])[] = [
+  [[ZOO.gate.x, ZOO.gate.z + 1], [248, 256], [262, 260], [290, 260], [314, 258], [340, 256], [392, 258], [398, 280], [396, 310], [388, 322]],
+  [[248, 256], [246, 290], [250, 322], [270, 326], [288, 328], [312, 326], [340, 320], [356, 324], [388, 322]],
+  [[314, 258], [314, 290], [312, 312], [312, 326]]
+];
+export const ZOO_TREES: readonly (readonly [number, number])[] = (() => {
+  const out: [number, number][] = [];
+  const inside = (x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }, m: number) => x > r.minX - m && x < r.maxX + m && z > r.minZ - m && z < r.maxZ + m;
+  let n = 7;
+  for (let x = ZOO.minX + 3; x < ZOO.maxX - 2; x += 4.5) for (let z = ZOO.minZ + 3; z < ZOO.maxZ - 2; z += 4.5) {
+    n = (n * 16807) % 2147483647;
+    const edge = x < ZOO.minX + 6 || x > ZOO.maxX - 6 || z > ZOO.maxZ - 6;
+    if (inside(x, z, ZOO.elephants, 1) || Math.hypot(x - ZOO.flamingos.x, z - ZOO.flamingos.z) < ZOO.flamingos.r + 2) continue;
+    if (ZOO_PATHS.some((p) => roadPath(p, 1).some(([px, pz]) => Math.hypot(x - px, z - pz) < 3))) continue;
+    if (Math.hypot(x - ZOO.ducks.x, z - ZOO.ducks.z) < ZOO.ducks.r + 2 || Math.hypot(x - ZOO.gate.x, z - ZOO.gate.z) < 7) continue;
+    // The savannah keeps a few lone trees; elsewhere the zoo is leafy.
+    if (inside(x, z, ZOO.savannah, 0)) { if (n % 9 === 0) out.push([x + (n % 3) - 1, z]); continue; }
+    if (edge || n % 3 === 0) out.push([x + ((n >> 3) % 3) - 1, z + ((n >> 5) % 3) - 1]);
+  }
+  return out;
+})();
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
@@ -492,6 +551,7 @@ export const COLLIDERS: readonly Box[] = [
   ...[MESSE.bridge.minX + 1.5, MESSE.bridge.maxX - 1.5].map((x) => box(x, MESSE.bridge.maxZ - 1.5, 3, 3, MESSE.bridge.top)),
   { ...STADIUM },
   { ...STADIUM_TOWER },
+  { ...ZOO.house },
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },
