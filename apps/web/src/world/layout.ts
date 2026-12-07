@@ -380,6 +380,43 @@ export const CLARA_RIVER_ROW: readonly RowHouse[] = (() => {
 })();
 export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap((b, i) => perimeterBlock(b, 10, i * 5));
 
+/**
+ * The Novartis Campus, up the Grossbasel bank in St. Johann opposite Klybeck: a grid of
+ * buildings by different architects either side of Fabrikstrasse, the tree-lined spine parallel
+ * to the Rhine, entered at its south end through the Main Gate. On the river side SANAA's
+ * transparent glass block at the entrance, Diener & Diener's Forum 3 with its coloured glass
+ * panels, Gehry's sculpted glass building, and the round Novartis Pavillon with its LED skin near
+ * the river park; on the other side Moneo, Chipperfield's colonnade, Ando's concrete, Forum 1 round
+ * its birch grove, the 503 high-rise and labs. A park runs along the Rhine.
+ */
+export const NOVARTIS = {
+  area: { minX: -292, maxX: -126, minZ: -612, maxZ: -416 },
+  spine: { x: -206, halfWidth: 7 },
+  park: { minX: -152, maxX: -126, minZ: -612, maxZ: -416 },
+  gate: { z: -420 },
+  sanaa: { minX: -192, maxX: -160, minZ: -448, maxZ: -430, height: 20 },
+  forum3: { minX: -194, maxX: -160, minZ: -488, maxZ: -460, height: 20 },
+  gehry: { minX: -194, maxX: -158, minZ: -536, maxZ: -500, height: 24 },
+  pavillon: { x: -176, z: -574, r: 15, height: 6 },
+  moneo: { minX: -240, maxX: -216, minZ: -452, maxZ: -430, height: 22 },
+  chipperfield: { minX: -240, maxX: -216, minZ: -490, maxZ: -464, height: 22 },
+  ando: { minX: -240, maxX: -216, minZ: -524, maxZ: -502, height: 10 },
+  forum1: { minX: -284, maxX: -250, minZ: -490, maxZ: -430, height: 18, wing: 9 },
+  tower: { minX: -280, maxX: -258, minZ: -532, maxZ: -508, height: 64 },
+  labs: [
+    { minX: -284, maxX: -248, minZ: -600, maxZ: -548, height: 22 },
+    { minX: -240, maxX: -216, minZ: -600, maxZ: -540, height: 22 }
+  ]
+} as const;
+export const NOVARTIS_BUILDINGS: readonly Box[] = (() => {
+  const N = NOVARTIS, F = N.forum1;
+  const b = (r: { minX: number; maxX: number; minZ: number; maxZ: number; height: number }): Box => ({ minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, height: r.height });
+  return [b(N.sanaa), b(N.forum3), b(N.gehry), b(N.moneo), b(N.chipperfield), b(N.ando), b(N.tower), ...N.labs.map(b),
+    { minX: F.minX, maxX: F.maxX, minZ: F.minZ, maxZ: F.minZ + F.wing, height: F.height }, { minX: F.minX, maxX: F.maxX, minZ: F.maxZ - F.wing, maxZ: F.maxZ, height: F.height },
+    { minX: F.minX, maxX: F.minX + F.wing, minZ: F.minZ + F.wing, maxZ: F.maxZ - F.wing, height: F.height }, { minX: F.maxX - F.wing, maxX: F.maxX, minZ: F.minZ + F.wing, maxZ: F.maxZ - F.wing, height: F.height },
+    { minX: N.pavillon.x - N.pavillon.r, maxX: N.pavillon.x + N.pavillon.r, minZ: N.pavillon.z - N.pavillon.r, maxZ: N.pavillon.z + N.pavillon.r, height: N.pavillon.height }];
+})();
+
 export const STUECKI = {
   campus: { minX: 99, maxX: 219, minZ: -594, maxZ: -452 },
   mall: { minX: 104, maxX: 144, minZ: -580, maxZ: -476, height: 12 },
@@ -867,6 +904,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },
   ...CLARA_ROWS.map(claraWorld),
+  ...NOVARTIS_BUILDINGS,
   ...[...CLARA_STORES, ...CLARA_RIVER_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),

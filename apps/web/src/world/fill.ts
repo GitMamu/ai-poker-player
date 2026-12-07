@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -83,6 +83,8 @@ export const OPEN: readonly Rect[] = [
   { minX: -100, maxX: KLYBECK.eastQuay.maxX, minZ: MAP.minZ - 10, maxZ: KLYBECK.quay.maxZ + 2 },
   { minX: KLYBECK.khaus.minX - 19, maxX: KLYBECK.eastQuay.maxX, minZ: KLYBECK.quay.maxZ, maxZ: -302 },
   { minX: KLYBECK.khaus.minX - 19, maxX: KLYBECK.eastQuay.maxX, minZ: -302, maxZ: -291 },
+  // The Novartis Campus.
+  grow(NOVARTIS.area, 3),
   // Claraplatz: the department stores and the pavement before them.
   { minX: -54, maxX: 14, minZ: -164, maxZ: -112 }, { minX: -58, maxX: -27, minZ: -102, maxZ: -84 },
   grow(KLYBECK.basin2, 2), grow(KLYBECK.suedquai, 2), grow(STUECKI.campus, 2), grow(KLYBECK_QUARTER.area, 1),

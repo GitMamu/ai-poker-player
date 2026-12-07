@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -325,5 +325,22 @@ describe("roundabouts and curving streets", () => {
     expect(TECHPARK.building.minX - STUECKI.mall.maxX).toBeLessThan(20);
     expect(TECHPARK.spine.maxX + TECHPARK.finger.length).toBeLessThan(226 - 6.2);
     expect(BUSES.some((b) => b.sign.includes("Stücki") && b.z > STUECKI.square.minZ && b.z < STUECKI.square.maxZ)).toBe(true);
+  });
+
+  it("put the Novartis Campus up the Grossbasel bank opposite Klybeck, along Fabrikstrasse, its park on the Rhine", () => {
+    const N = NOVARTIS;
+    // On the Grossbasel side of the river, opposite the harbour, clear of the promenade.
+    expect(N.area.maxX).toBeLessThanOrEqual(RHINE.path.at(-1)![0] - RHINE.width / 2 - PROMENADE);
+    expect(N.area.minZ).toBeLessThan(KLYBECK.peninsula.maxZ);
+    // Its buildings either side of Fabrikstrasse, none on it, none overlapping another.
+    for (const b of NOVARTIS_BUILDINGS) {
+      expect(b.maxX <= N.spine.x - N.spine.halfWidth || b.minX >= N.spine.x + N.spine.halfWidth).toBe(true);
+      expect(b.minX >= N.area.minX && b.maxX <= N.park.minX && b.minZ >= N.area.minZ && b.maxZ <= N.gate.z).toBe(true);
+    }
+    for (let i = 0; i < NOVARTIS_BUILDINGS.length; i++) for (let j = i + 1; j < NOVARTIS_BUILDINGS.length; j++) {
+      const a = NOVARTIS_BUILDINGS[i]!, b = NOVARTIS_BUILDINGS[j]!;
+      expect(a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ, `${i} ${j}`).toBe(false);
+    }
+    for (const h of cityFill()) expect(h.maxX <= N.area.minX || h.minX >= N.area.maxX || h.maxZ <= N.area.minZ || h.minZ >= N.area.maxZ).toBe(true);
   });
 });
