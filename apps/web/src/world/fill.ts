@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -81,7 +81,7 @@ export const OPEN: readonly Rect[] = [
   grow(CENTRALBAHNPLATZ, 1),
   // Klybeck: the harbour and its quays, Klybeckquai; Stücki Park and its square; the Technologiepark.
   { minX: -100, maxX: KLYBECK.eastQuay.maxX, minZ: MAP.minZ - 10, maxZ: KLYBECK.quay.maxZ + 2 },
-  grow(KLYBECK.basin2, 2), grow(KLYBECK.suedquai, 2), grow(STUECKI.campus, 2),
+  grow(KLYBECK.basin2, 2), grow(KLYBECK.suedquai, 2), grow(STUECKI.campus, 2), grow(KLYBECK_QUARTER.area, 1),
   // The SBB's switch ladders, and the junction where the north–south line joins the main line.
   { minX: SBB_LADDERS.west.x - 4, maxX: SBB_YARD.minX, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },
   { minX: SBB_YARD.maxX, maxX: SBB_LADDERS.east.x + 4, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },

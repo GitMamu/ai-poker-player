@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { CROSS_STREETS, KHAUS_ROW, KLYBECK, RHINE, STUECKI, TECHPARK, WIESE, WIESE_LINE } from "../layout.js";
+import { CROSS_STREETS, KHAUS_ROW, KLYBECK, KLYBECK_QUARTER, KLYBECK_ROWS, type RowHouse, RHINE, STUECKI, TECHPARK, WIESE, WIESE_LINE } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { grass, paving, riverWater } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -13,6 +13,41 @@ const rect = (r: R): [number, number][] => [[r.minX, r.minZ], [r.maxX, r.minZ], 
 const raised = (pts: [number, number][], top: number) => { const g = plate(pts, top); g.translate(0, top, 0); return g; };
 const WINDOW = "#ffd58f";
 const WATER_Y = 0.07;
+
+/**
+ * Houses wall to wall: a pitched roof along the row, eaves, lit windows on both long faces, and on
+ * the street front a glass shopfront under a coloured awning where there's a shop.
+ */
+function rowHouses(k: Part[], list: readonly RowHouse[]) {
+  const box = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, color: string) =>
+    k.push({ geometry: G.box, color, position: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], scale: [x1 - x0, y1 - y0, z1 - z0] });
+  for (const b of list) {
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, h = b.height;
+    box(b.minX, b.maxX, b.minZ, b.maxZ, 0, h, b.color);
+    if (b.alongX) {
+      const d = b.maxZ - b.minZ;
+      k.push({ geometry: G.box, color: b.roof, position: [cx, h + d * 0.18, cz], rotation: [Math.PI / 4, 0, 0], scale: [b.maxX - b.minX, d / 1.45, d / 1.45] });
+      box(b.minX, b.maxX, b.minZ - 0.3, b.maxZ + 0.3, h - 0.1, h + 0.25, "#3a3e48");
+      for (let y = 4.2; y < h - 2; y += 3.3) for (let x = b.minX + 1.2; x < b.maxX - 1.2; x += 2.4) for (const z of [b.minZ - 0.05, b.maxZ + 0.05]) box(x, x + 1.2, z - 0.01, z + 0.01, y, y + 1.8, (Math.floor(x * 3 + y) % 5) ? WINDOW : "#2a3c60");
+    } else {
+      const d = b.maxX - b.minX;
+      k.push({ geometry: G.box, color: b.roof, position: [cx, h + d * 0.18, cz], rotation: [0, 0, Math.PI / 4], scale: [d / 1.45, d / 1.45, b.maxZ - b.minZ] });
+      box(b.minX - 0.3, b.maxX + 0.3, b.minZ, b.maxZ, h - 0.1, h + 0.25, "#3a3e48");
+      for (let y = 4.2; y < h - 2; y += 3.3) for (let z = b.minZ + 1.2; z < b.maxZ - 1.2; z += 2.4) for (const x of [b.minX - 0.05, b.maxX + 0.05]) box(x - 0.01, x + 0.01, z, z + 1.2, y, y + 1.8, (Math.floor(z * 3 + y) % 5) ? WINDOW : "#2a3c60");
+    }
+    if (!b.front || !b.shop) continue;
+    const f = b.front, s = f === "minX" || f === "minZ" ? -1 : 1;
+    if (f === "minX" || f === "maxX") {
+      const x = f === "minX" ? b.minX : b.maxX;
+      box(x + s * 0.01, x + s * 0.07, b.minZ + 0.8, b.maxZ - 0.8, 0.3, 3, "#9cc3dc");
+      k.push({ geometry: G.box, color: b.shop, position: [x + s * 0.65, 3.2, cz], rotation: [0, 0, s * 0.35], scale: [1.4, 0.1, b.maxZ - b.minZ - 1.4] });
+    } else {
+      const z = f === "minZ" ? b.minZ : b.maxZ;
+      box(b.minX + 0.8, b.maxX - 0.8, z + s * 0.01, z + s * 0.07, 0.3, 3, "#9cc3dc");
+      k.push({ geometry: G.box, color: b.shop, position: [cx, 3.2, z + s * 0.65], rotation: [-s * 0.35, 0, 0], scale: [b.maxX - b.minX - 1.4, 0.1, 1.4] });
+    }
+  }
+}
 
 /** The Wiese as a ribbon along its line, `half` either side. */
 function ribbon(half: number): [number, number][] {
@@ -190,24 +225,7 @@ export function Klybeck() {
           for (const y of [2, 6.2, 10.4, 14.6]) for (const x of [H.minX - 1.05, H.maxX + 1.05]) box(x - 0.01, x + 0.01, z0 + 3, z0 + 5, y, y + 2.2, WINDOW);
         }
         // The row it stands in: houses wall to wall with pitched roofs, shops on the ground floor.
-        for (const b of KHAUS_ROW) {
-          const d = b.maxX - b.minX, cz = (b.minZ + b.maxZ) / 2;
-          box(b.minX, b.maxX, b.minZ, b.maxZ, 0, b.height, b.color);
-          if (b.alongX) {
-            const dz = b.maxZ - b.minZ;
-            k.push({ geometry: G.box, color: b.roof, position: [(b.minX + b.maxX) / 2, b.height + dz * 0.18, cz], rotation: [Math.PI / 4, 0, 0], scale: [d, dz / 1.45, dz / 1.45] });
-            box(b.minX, b.maxX, b.minZ - 0.3, b.maxZ + 0.3, b.height - 0.1, b.height + 0.25, "#3a3e48");
-            for (let y = 4.2; y < b.height - 2; y += 3.3) for (let x = b.minX + 1.2; x < b.maxX - 1.2; x += 2.4) for (const z of [b.minZ - 0.05, b.maxZ + 0.05]) box(x, x + 1.2, z - 0.01, z + 0.01, y, y + 1.8, (Math.floor(x * 3 + y) % 5) ? WINDOW : "#2a3c60");
-            box(b.minX + 1, b.maxX - 1, b.minZ - 0.06, b.minZ + 0.01, 0.4, 3, "#9cc3dc");
-            box(b.minX + 0.8, b.maxX - 0.8, b.minZ - 1.2, b.minZ, 3.2, 3.4, b.roof);
-            continue;
-          }
-          k.push({ geometry: G.box, color: b.roof, position: [(b.minX + b.maxX) / 2, b.height + d * 0.18, cz], rotation: [0, 0, Math.PI / 4], scale: [d / 1.45, d / 1.45, b.maxZ - b.minZ] });
-          box(b.minX - 0.3, b.maxX + 0.3, b.minZ, b.maxZ, b.height - 0.1, b.height + 0.25, "#3a3e48");
-          for (let y = 4.2; y < b.height - 2; y += 3.3) for (let z = b.minZ + 1.2; z < b.maxZ - 1.2; z += 2.4) for (const x of [b.minX - 0.05, b.maxX + 0.05]) box(x - 0.01, x + 0.01, z, z + 1.2, y, y + 1.8, (Math.floor(z * 3 + y) % 5) ? WINDOW : "#2a3c60");
-          box(b.minX - 0.06, b.minX + 0.01, b.minZ + 1, b.maxZ - 1, 0.4, 3, "#9cc3dc");
-          box(b.minX - 1.2, b.minX, b.minZ + 0.8, b.maxZ - 0.8, 3.2, 3.4, b.roof);
-        }
+        rowHouses(k, KHAUS_ROW);
         // Café tables out front on the Rhine side.
         for (let z = H.minZ + 12; z < H.maxZ - 12; z += 6) {
           k.push({ geometry: G.cyl, color: "#e8e2d6", position: [H.minX - 5, 0.75, z], scale: [0.9, 0.06, 0.9] });
@@ -333,6 +351,29 @@ export function Klybeck() {
       }
       for (const z of [-474, -588]) for (let x = 100; x < 216; x += 14) tree(x, z, 0.9);
     }
+    // The Klybeck quarter: its blocks, Horburgpark with trees round the edge, crossing paths, a
+    // playground and benches; trees in the courtyards and along the cross street.
+    {
+      const Q = KLYBECK_QUARTER, P = Q.park;
+      rowHouses(k, KLYBECK_ROWS);
+      for (let x = P.minX + 2; x <= P.maxX - 2; x += 5) for (const z of [P.minZ + 2, P.maxZ - 2]) tree(x, z, 0.9);
+      for (let z = P.minZ + 7; z <= P.maxZ - 7; z += 6) for (const x of [P.minX + 2, P.maxX - 2]) tree(x, z, 0.9);
+      const px = (P.minX + P.maxX) / 2, pz = (P.minZ + P.maxZ) / 2;
+      box(P.minX + 6, P.minX + 15, pz + 4, pz + 12, 0.1, 0.22, "#e6cf98");
+      box(P.minX + 7, P.minX + 7.2, pz + 6, pz + 6.2, 0, 2.6, "#d0243a");
+      box(P.minX + 11, P.minX + 11.2, pz + 6, pz + 6.2, 0, 2.6, "#d0243a");
+      box(P.minX + 7, P.minX + 11.2, pz + 6, pz + 6.2, 2.5, 2.7, "#d0243a");
+      k.push({ geometry: G.box, color: "#2f6b9a", position: [P.minX + 13, 0.9, pz + 9], rotation: [0.5, 0, 0], scale: [0.9, 0.1, 4] });
+      k.push({ geometry: G.cyl, color: "#f2c94c", position: [P.minX + 9, 0.4, pz + 10], scale: [1.6, 0.4, 1.6] });
+      for (const [x, z] of [[px - 6, pz - 1.8], [px + 6, pz - 1.8], [px - 1.8, pz - 8], [px + 1.8, pz + 14]] as const) box(x - 1, x + 1, z - 0.3, z + 0.3, 0.4, 0.55, "#6b4f38");
+      tree(px + 8, pz - 9, 1.3); tree(px - 2, pz - 12, 1.2);
+      for (const b of Q.blocks) {
+        const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+        if (b.maxZ - b.minZ > 24) for (let z = b.minZ + 14; z < b.maxZ - 12; z += 9) tree(cx, z, 0.8);
+        else tree(cx, cz, 0.7);
+      }
+      for (let x = Q.area.minX + 4; x < Q.area.maxX - 2; x += 9) if (Math.abs(x - Q.lane.x) > 5) for (const z of [Q.street.z - Q.street.halfWidth - 1.2, Q.street.z + Q.street.halfWidth + 1.2]) tree(x, z, 0.7);
+    }
     return { props: kit(k), glow: kit(glow) };
   }, []);
 
@@ -345,6 +386,17 @@ export function Klybeck() {
       sand: raised(rect(K.sandoase), 0.2),
       square: raised(rect(STUECKI.square), 0.16),
       lawn: raised(rect(STUECKI.campus), 0.1),
+      park: raised(rect(KLYBECK_QUARTER.park), 0.12),
+      courts: KLYBECK_QUARTER.blocks.map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.08)),
+      paths: [
+        raised(rect({ minX: KLYBECK_QUARTER.park.minX, maxX: KLYBECK_QUARTER.park.maxX, minZ: (KLYBECK_QUARTER.park.minZ + KLYBECK_QUARTER.park.maxZ) / 2 - 1, maxZ: (KLYBECK_QUARTER.park.minZ + KLYBECK_QUARTER.park.maxZ) / 2 + 1 }), 0.14),
+        raised(rect({ minX: (KLYBECK_QUARTER.park.minX + KLYBECK_QUARTER.park.maxX) / 2 - 1, maxX: (KLYBECK_QUARTER.park.minX + KLYBECK_QUARTER.park.maxX) / 2 + 1, minZ: KLYBECK_QUARTER.park.minZ, maxZ: KLYBECK_QUARTER.park.maxZ }), 0.14)
+      ],
+      qroads: [
+        raised(rect({ minX: KLYBECK_QUARTER.area.minX, maxX: KLYBECK_QUARTER.area.maxX, minZ: KLYBECK_QUARTER.street.z - KLYBECK_QUARTER.street.halfWidth, maxZ: KLYBECK_QUARTER.street.z + KLYBECK_QUARTER.street.halfWidth }), 0.03),
+        raised(rect({ minX: KLYBECK_QUARTER.lane.x - KLYBECK_QUARTER.lane.halfWidth, maxX: KLYBECK_QUARTER.lane.x + KLYBECK_QUARTER.lane.halfWidth, minZ: KLYBECK_QUARTER.blocks[0].minZ, maxZ: KLYBECK_QUARTER.area.maxZ }), 0.025)
+      ],
+      walk: raised(rect(KLYBECK_QUARTER.area), 0.01),
       street: raised(rect({ minX: STUECKI.street.x - STUECKI.street.halfWidth, maxX: STUECKI.street.x + STUECKI.street.halfWidth, minZ: STUECKI.street.minZ, maxZ: STUECKI.street.maxZ }), 0.13)
     };
   }, []);
@@ -358,6 +410,11 @@ export function Klybeck() {
       <mesh geometry={paved.square} material={m.square} receiveShadow />
       <mesh geometry={paved.lawn} material={m.lawn} receiveShadow />
       <mesh geometry={paved.street} material={m.road} receiveShadow />
+      <mesh geometry={paved.walk} material={m.square} receiveShadow />
+      <mesh geometry={paved.park} material={m.lawn} receiveShadow />
+      {paved.courts.map((g, i) => <mesh key={i} geometry={g} material={m.lawn} receiveShadow />)}
+      {paved.paths.map((g, i) => <mesh key={i} geometry={g} material={m.sand} receiveShadow />)}
+      {paved.qroads.map((g, i) => <mesh key={i} geometry={g} material={m.road} receiveShadow />)}
       <Inked geometry={geo.props} material={kitToon} />
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
       <mesh position={[S.x + S.half - 1.35, RHINE.water + 7.8, (S.minZ + S.maxZ) / 2]}>

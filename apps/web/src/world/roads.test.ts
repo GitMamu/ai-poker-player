@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, KHAUS_ROW, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -289,6 +289,21 @@ describe("roundabouts and curving streets", () => {
       const a = KHAUS_ROW[i]!, b = KHAUS_ROW[j]!;
       expect(a.minX < b.maxX - 0.7 && b.minX < a.maxX - 0.7 && a.minZ < b.maxZ - 0.7 && b.minZ < a.maxZ - 0.7, `${i} ${j}`).toBe(false);
     }
+    // The Klybeck quarter: its blocks and park clear of the Wiese, the streets and each other; no fill houses in it.
+    const Qa = KLYBECK_QUARTER;
+    for (const b of [...Qa.blocks, Qa.park]) for (const [x, z] of [[b.minX, b.minZ], [b.maxX, b.minZ]] as const) expect(wieseDistance(x, z)).toBeGreaterThan(WIESE.half + 2.5);
+    for (const h of KLYBECK_ROWS) {
+      expect(h.minX).toBeGreaterThanOrEqual(Qa.area.minX); expect(h.maxX).toBeLessThanOrEqual(Qa.area.maxX);
+      expect(h.maxZ <= Qa.street.z - Qa.street.halfWidth || h.minZ >= Qa.street.z + Qa.street.halfWidth).toBe(true);
+      expect(h.maxX <= Qa.lane.x - Qa.lane.halfWidth || h.minX >= Qa.lane.x + Qa.lane.halfWidth).toBe(true);
+      expect(h.maxX <= Qa.park.minX || h.minX >= Qa.park.maxX || h.maxZ <= Qa.park.minZ || h.minZ >= Qa.park.maxZ).toBe(true);
+    }
+    for (let i = 0; i < KLYBECK_ROWS.length; i++) for (let j = i + 1; j < KLYBECK_ROWS.length; j++) {
+      const a = KLYBECK_ROWS[i]!, b = KLYBECK_ROWS[j]!;
+      expect(a.minX < b.maxX - 0.01 && b.minX < a.maxX - 0.01 && a.minZ < b.maxZ - 0.01 && b.minZ < a.maxZ - 0.01, `${i} ${j}`).toBe(false);
+    }
+    for (const h of cityFill()) expect(h.maxX <= Qa.area.minX || h.minX >= Qa.area.maxX || h.maxZ <= Qa.area.minZ || h.minZ >= Qa.area.maxZ).toBe(true);
+    expect(KLYBECK_ROWS.length).toBeGreaterThan(30);
     // Stücki past the Wiese along Hochbergerstrasse, with housing between it and the Messe.
     for (const [x, z] of [[STUECKI.campus.minX, STUECKI.campus.minZ], [STUECKI.campus.minX, STUECKI.campus.maxZ]] as const) expect(wieseDistance(x, z)).toBeGreaterThan(WIESE.half + 2);
     expect(STUECKI.campus.maxZ).toBeLessThan(MESSE.hall1.minZ - 80);

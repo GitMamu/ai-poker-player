@@ -309,18 +309,54 @@ export const KLYBECK = {
  * The kHaus doesn't stand alone: a closed row of houses runs on from both its ends along the
  * quay, wall to wall, each a different width, height and colour, the way Kleinbasel's fronts do.
  */
-export const KHAUS_ROW: readonly (Box & { color: string; roof: string; alongX?: boolean })[] = (() => {
-  const H = KLYBECK.khaus, out: (Box & { color: string; roof: string; alongX?: boolean })[] = [];
+const SHOPS_K = ["#7a3a2a", "#4a4f5c", "#8a4a32", "#2f6b4f"];
+export type RowHouse = Box & { color: string; roof: string; alongX?: boolean; front?: "minX" | "maxX" | "minZ" | "maxZ"; shop?: string };
+export const KHAUS_ROW: readonly RowHouse[] = (() => {
+  const H = KLYBECK.khaus, out: RowHouse[] = [];
   const colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"], roofs = ["#7a3a2a", "#4a4f5c", "#8a4a32"];
   const widths = [9, 7, 11, 8, 10, 7, 9, 12, 8], heights = [16, 13, 18, 15, 12, 17, 14, 19, 13];
   let i = 0;
-  for (let z = H.minZ; z > KLYBECK.quay.minZ + 1; i++) { const w = Math.min(widths[i % 9]!, z - KLYBECK.quay.minZ - 1); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]! }); z -= w; }
-  for (let z = H.maxZ; z < KLYBECK.quay.maxZ - 1; i++) { const w = Math.min(widths[i % 9]!, KLYBECK.quay.maxZ - 1 - z); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]! }); z += w; }
+  for (let z = H.minZ; z > KLYBECK.quay.minZ + 1; i++) { const w = Math.min(widths[i % 9]!, z - KLYBECK.quay.minZ - 1); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z -= w; }
+  for (let z = H.maxZ; z < KLYBECK.quay.maxZ - 1; i++) { const w = Math.min(widths[i % 9]!, KLYBECK.quay.maxZ - 1 - z); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z += w; }
   // The wing round the corner, along the quay's south end towards the river: the block closes.
   const wingMinZ = KLYBECK.quay.maxZ - 13;
-  for (let x = H.minX; x > -68; i++) { const w = Math.min(widths[i % 9]!, x + 68); out.push({ minX: x - w, maxX: x, minZ: wingMinZ + (i % 2) * 0.6, maxZ: KLYBECK.quay.maxZ - 0.5, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, alongX: true }); x -= w; }
+  for (let x = H.minX; x > -68; i++) { const w = Math.min(widths[i % 9]!, x + 68); out.push({ minX: x - w, maxX: x, minZ: wingMinZ + (i % 2) * 0.6, maxZ: KLYBECK.quay.maxZ - 0.5, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, alongX: true, front: "minZ", shop: SHOPS_K[i % 4] }); x -= w; }
   return out.filter((b) => b.maxZ - b.minZ > 4 && b.maxX - b.minX > 4);
 })();
+
+/**
+ * The Klybeck quarter between Clarastrasse and the street east of it, from the Wiese down
+ * towards the Messe: Horburgpark in the middle (lawn, trees, paths, a playground), and round it
+ * closed blocks of houses wall to wall, shops on their ground floors, green courtyards inside;
+ * a cross street and a lane between them.
+ */
+export const KLYBECK_QUARTER = {
+  area: { minX: -13.8, maxX: 53.8, minZ: -436, maxZ: -300 },
+  park: { minX: -10, maxX: 21, minZ: -402, maxZ: -358 },
+  street: { z: -351, halfWidth: 4 },
+  lane: { x: 26, halfWidth: 3 },
+  blocks: [
+    { minX: -10, maxX: 21, minZ: -432, maxZ: -408 },
+    { minX: 31, maxX: 51, minZ: -432, maxZ: -358 },
+    { minX: -10, maxX: 21, minZ: -344, maxZ: -304 },
+    { minX: 31, maxX: 51, minZ: -344, maxZ: -304 }
+  ]
+} as const;
+const AWNINGS = ["#d0243a", "#2f6b9a", "#f28c1a", "#2f8f4e", "#7a4a8a", "#f2c94c"];
+/** A closed block: houses wall to wall round its edge, `depth` deep, the corners filled by the long sides. */
+export function perimeterBlock(b: { minX: number; maxX: number; minZ: number; maxZ: number }, depth: number, seed: number): RowHouse[] {
+  const colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8", "#d8b07a"], roofs = ["#7a3a2a", "#4a4f5c", "#8a4a32"];
+  const widths = [9, 7, 11, 8, 10, 7, 9, 12, 8], heights = [16, 13, 18, 15, 12, 17, 14, 19, 13];
+  const out: RowHouse[] = [];
+  let i = seed;
+  const pick = () => ({ color: colors[i % 8]!, roof: roofs[i % 3]!, height: heights[i % 9]!, shop: i % 3 === 0 ? undefined : AWNINGS[i % 6] });
+  for (const [z0, z1, front] of [[b.minZ, b.minZ + depth, "minZ"], [b.maxZ - depth, b.maxZ, "maxZ"]] as const)
+    for (let x = b.minX; x < b.maxX - 2; i++) { const w = Math.min(widths[i % 9]!, b.maxX - x); out.push({ minX: x, maxX: x + w, minZ: z0, maxZ: z1, alongX: true, front, ...pick() }); x += w; }
+  for (const [x0, x1, front] of [[b.minX, b.minX + depth, "minX"], [b.maxX - depth, b.maxX, "maxX"]] as const)
+    for (let z = b.minZ + depth; z < b.maxZ - depth - 2; i++) { const w = Math.min(widths[i % 9]!, b.maxZ - depth - z); out.push({ minX: x0, maxX: x1, minZ: z, maxZ: z + w, front, ...pick() }); z += w; }
+  return out.filter((h) => h.maxX - h.minX > 3.5 && h.maxZ - h.minZ > 3.5);
+}
+export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap((b, i) => perimeterBlock(b, 10, i * 5));
 
 export const STUECKI = {
   campus: { minX: 99, maxX: 219, minZ: -594, maxZ: -452 },
@@ -790,7 +826,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...STADIUM },
   { ...STADIUM_TOWER },
   ...ZOO_BUILDINGS,
-  { ...KLYBECK.silo }, { ...KLYBECK.museum }, { ...KLYBECK.khaus }, ...KHAUS_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
+  { ...KLYBECK.silo }, { ...KLYBECK.museum }, { ...KLYBECK.khaus }, ...[...KHAUS_ROW, ...KLYBECK_ROWS].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...STUECKI.mall }, ...STUECKI.towers.map((t) => ({ ...t })),
   { ...TECHPARK.building }, { ...TECHPARK.spine },
   ...TECHPARK.fingers.map((z) => ({ minX: TECHPARK.spine.maxX, maxX: TECHPARK.spine.maxX + TECHPARK.finger.length, minZ: z, maxZ: z + TECHPARK.finger.width, height: TECHPARK.spine.height - 4 })),
