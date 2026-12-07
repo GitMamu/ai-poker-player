@@ -110,3 +110,27 @@ on fresh seeds (52,000,000 on, 2,000 deals), and a test re-checks them on 53,000
 It is the first bot to beat the Thinker heads-up, and it beats every level at every table size. It still
 wins less than the imitation network from the weakest bots at 6 seats (for example +5.24 against a table of
 Random bots, against +6.88), where the Thinker's style of raising a lot pays most.
+
+## Shipping a model: the promotion gate (roadmap 3.6)
+
+```bash
+npm run network:gate -- ml/models/<model>.json             # measure; writes ml/models/<model>.gate.json
+npm run network:gate -- ml/models/<model>.json --promote   # and, if it passes, copy it into the app
+```
+
+A new model ships only if, on 2,000 fresh deals (its own seed range from 80,000,000 on, derived from its
+file), it:
+
+1. beats the current champion heads-up, with the whole 95% range above zero;
+2. does not clearly lose to it at 3 or at 6 seats (the top of the range above zero);
+3. still beats the rule-based Champion at 2, 3 and 6 seats, with the whole range above zero.
+
+The current champion is the model the app ships once one has passed, else the Thinker. A test fails if the
+shipped model has no passing gate record for that exact file (checked by SHA-256), so a model cannot reach
+the app by accident. Add PyTorch reference scores first (`ml/add_parity_samples.py`) so the app's parity test
+covers it.
+
+| Model | Against | Heads-up | 3 seats | 6 seats | Result |
+|---|---|---|---|---|---|
+| `selfplay-v1` | Thinker | +0.17 to +0.42 | +0.03 to +0.33 | +0.04 to +0.35 | **passed**, ships |
+| `imitation-v1` | `selfplay-v1` | -0.75 to -0.52 | -0.26 to +0.00 | -0.44 to -0.18 | failed |

@@ -1,0 +1,46 @@
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { GATE_SEED_BASE, gateChecks, gateSeed, sha256, type GateResult, type Range } from "./promotion.js";
+
+const r = (low: number, high: number): Range => [low, high];
+const all = (range: Range) => ({ "2": range, "3": range, "6": range });
+
+describe("promotion gate rules", () => {
+  it("pass a model that wins heads-up, holds at bigger tables and still beats the rule-based bots", () => {
+    expect(gateChecks({ "2": r(0.1, 0.4), "3": r(-0.2, 0.1), "6": r(-0.3, 0.05) }, all(r(0.5, 1))).every((c) => c.passed)).toBe(true);
+  });
+
+  it("fail a model that is level with the champion heads-up", () => {
+    expect(gateChecks({ ...all(r(0.1, 0.3)), "2": r(-0.05, 0.3) }, all(r(0.5, 1)))[0]!.passed).toBe(false);
+  });
+
+  it("fail a model that clearly loses at a bigger table", () => {
+    const checks = gateChecks({ ...all(r(0.1, 0.3)), "6": r(-0.4, -0.1) }, all(r(0.5, 1)));
+    expect(checks.filter((c) => !c.passed).map((c) => c.rule)).toEqual([expect.stringContaining("6 seats")]);
+  });
+
+  it("fail a model that beats the champion but stopped beating the rule-based bots", () => {
+    expect(gateChecks(all(r(0.1, 0.3)), { ...all(r(0.5, 1)), "6": r(-0.1, 0.4) }).some((c) => !c.passed)).toBe(true);
+  });
+
+  it("give each candidate fresh seeds, outside every training range", () => {
+    const seed = gateSeed("ab".repeat(32));
+    expect(seed).toBeGreaterThanOrEqual(GATE_SEED_BASE);
+    expect(seed + 2_000).toBeLessThanOrEqual(GATE_SEED_BASE + 10_000_000);
+    expect(gateSeed("00000001" + "0".repeat(56))).not.toBe(gateSeed("00000002" + "0".repeat(56)));
+  });
+});
+
+describe("the model the app ships", () => {
+  const web = JSON.parse(readFileSync("apps/web/src/models/network.json", "utf8")) as { source: string };
+  const modelPath = `ml/models/${web.source}.json`;
+  const gatePath = `ml/models/${web.source}.gate.json`;
+
+  it("passed the promotion gate, and the record is for this exact file", () => {
+    expect(existsSync(gatePath), `no gate record: run npm run network:gate -- ${modelPath}`).toBe(true);
+    const gate = JSON.parse(readFileSync(gatePath, "utf8")) as GateResult;
+    expect(gate.passed).toBe(true);
+    expect(gate.checks.every((check) => check.passed)).toBe(true);
+    expect(gate.candidateSha256).toBe(sha256(modelPath));
+  });
+});

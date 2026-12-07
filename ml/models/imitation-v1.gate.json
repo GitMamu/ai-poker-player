@@ -1,0 +1,62 @@
+{
+  "candidate": "imitation-v1",
+  "candidateSha256": "96042717f2e3704ca8157cc3d1104c9e806dfced5536282e36c2304ac39defb5",
+  "champion": "selfplay-v1",
+  "seed": 86377500,
+  "deals": 2000,
+  "vsChampion": {
+    "2": [
+      -0.75,
+      -0.523
+    ],
+    "3": [
+      -0.261,
+      0.003
+    ],
+    "6": [
+      -0.439,
+      -0.184
+    ]
+  },
+  "vsRuleBased": {
+    "2": [
+      0.509,
+      0.867
+    ],
+    "3": [
+      0.92,
+      1.359
+    ],
+    "6": [
+      0.977,
+      1.612
+    ]
+  },
+  "checks": [
+    {
+      "rule": "beats the current champion heads-up (95% range above zero)",
+      "passed": false
+    },
+    {
+      "rule": "does not clearly lose to it at 3 seats (top of the range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "does not clearly lose to it at 6 seats (top of the range above zero)",
+      "passed": false
+    },
+    {
+      "rule": "beats the rule-based Champion at 2 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 3 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 6 seats (95% range above zero)",
+      "passed": true
+    }
+  ],
+  "passed": false
+}

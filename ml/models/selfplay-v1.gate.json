@@ -1,0 +1,62 @@
+{
+  "candidate": "selfplay-v1",
+  "candidateSha256": "539204f98c184356feb8a2c4eaf77c917159be4e00231e5d9215f7b076283565",
+  "champion": "thinker",
+  "seed": 86142500,
+  "deals": 2000,
+  "vsChampion": {
+    "2": [
+      0.172,
+      0.424
+    ],
+    "3": [
+      0.03,
+      0.328
+    ],
+    "6": [
+      0.04,
+      0.346
+    ]
+  },
+  "vsRuleBased": {
+    "2": [
+      0.604,
+      0.94
+    ],
+    "3": [
+      1.086,
+      1.534
+    ],
+    "6": [
+      1.313,
+      1.939
+    ]
+  },
+  "checks": [
+    {
+      "rule": "beats the current champion heads-up (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "does not clearly lose to it at 3 seats (top of the range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "does not clearly lose to it at 6 seats (top of the range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 2 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 3 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 6 seats (95% range above zero)",
+      "passed": true
+    }
+  ],
+  "passed": true
+}
