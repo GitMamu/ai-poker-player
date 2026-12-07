@@ -263,7 +263,7 @@ export const HIGHRISES: readonly Box[] = [
  * quay now used for container bars, with the marina's pontoon.
  */
 export const WIESE = {
-  path: [[-92, -450], [-50, -447], [-20, -447], [20, -456], [58, -476], [80, -500], [86, -540], [88, -600], [90, -622]] as const,
+  path: [[-92, -450], [-50, -447], [-20, -447], [20, -447], [60, -443], [110, -441], [170, -441], [226, -443], [284, -448], [350, -458], [424, -466]] as const,
   half: 6
 } as const;
 export const WIESE_LINE = roadPath(WIESE.path, 2);

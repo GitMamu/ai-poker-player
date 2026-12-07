@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { CROSS_STREETS, KHAUS_ROW, KLYBECK, KLYBECK_QUARTER, KLYBECK_ROWS, type RowHouse, RHINE, STUECKI, TECHPARK, WIESE, WIESE_LINE } from "../layout.js";
+import { BADISCHER, RAIL_NS, CROSS_STREETS, KHAUS_ROW, KLYBECK, KLYBECK_QUARTER, KLYBECK_ROWS, type RowHouse, RHINE, STUECKI, TECHPARK, WIESE, WIESE_LINE } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { grass, paving, riverWater } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -95,12 +95,21 @@ export function Klybeck() {
       box(b.minX, b.maxX, b.maxZ, b.maxZ + 0.4, 0, 0.4, "#6d6f78");
     }
     // Bridges where Clarastrasse and the street by the Technologiepark cross the Wiese.
-    for (const c of CROSS_STREETS) {
+    for (const c of [...CROSS_STREETS, BADISCHER.street]) {
       let z = 0, best = Infinity;
       for (const [x, pz] of WIESE_LINE) if (Math.abs(x - c.x) < best) { best = Math.abs(x - c.x); z = pz; }
       const w = c.halfWidth + c.pavement, L = WIESE.half * 2 + 6;
       box(c.x - w, c.x + w, z - L / 2, z + L / 2, 0.05, 0.3, "#3d4150");
       for (const s of [-1, 1]) box(c.x + s * w - 0.2, c.x + s * w + 0.2, z - L / 2, z + L / 2, 0.3, 1.3, "#8d8f98");
+    }
+    // The railway crosses on a steel bridge: a deck under the two tracks, girders either side.
+    {
+      let z = 0, best = Infinity;
+      const x = (RAIL_NS.minX + RAIL_NS.maxX) / 2;
+      for (const [px, pz] of WIESE_LINE) if (Math.abs(px - x) < best) { best = Math.abs(px - x); z = pz; }
+      const L = WIESE.half * 2 + 6;
+      box(RAIL_NS.minX, RAIL_NS.maxX, z - L / 2, z + L / 2, 0.05, 0.3, "#4a4f5c");
+      for (const gx of [RAIL_NS.minX - 0.3, RAIL_NS.maxX + 0.3]) box(gx - 0.3, gx + 0.3, z - L / 2, z + L / 2, 0, 1.6, "#2f6b9a");
     }
     // A footbridge over the Wiese's mouth on the Rhine promenade.
     {
