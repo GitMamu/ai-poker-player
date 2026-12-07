@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  CASINO, CROSS_STREETS, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, STATION, STREET, riverBank, riverZ
+  CASINO, CROSS_STREETS, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -36,6 +36,16 @@ export function plate(points: readonly (readonly [number, number])[], depth: num
   geometry.rotateX(-Math.PI / 2);
   geometry.translate(0, -depth, 0);
   return geometry;
+}
+
+/** The stretches of a north–south street's pavement at x from z0 to z1 that no roundabout covers. */
+function spans(x: number, z0: number, z1: number): [number, number][] {
+  const cut = ROUNDABOUTS.filter((o) => Math.abs(o.x - x) < 1).map((o) => [o.z - ROUNDABOUT.r - 0.4, o.z + ROUNDABOUT.r + 0.4] as const).sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  let from = z0;
+  for (const [a, b] of cut) { if (a > from) out.push([from, Math.min(a, z1)]); from = Math.max(from, b); }
+  if (from < z1) out.push([from, z1]);
+  return out;
 }
 
 export function Ground() {
@@ -98,8 +108,13 @@ export function Ground() {
             <Slab minX={c.x - w - p} maxX={c.x - w} minZ={bankSouth} maxZ={edge} height={KERB} top={m.walk} />
             <Slab minX={c.x + w} maxX={c.x + w + p} minZ={bankSouth} maxZ={edge} height={KERB} top={m.walk} />
             <Slab minX={c.x - w} maxX={c.x + w} minZ={MAP.minZ} maxZ={bankNorth} height={0.02} top={m.road} />
-            <Slab minX={c.x - w - p} maxX={c.x - w} minZ={MAP.minZ} maxZ={bankNorth} height={KERB} top={m.walk} />
-            <Slab minX={c.x + w} maxX={c.x + w + p} minZ={MAP.minZ} maxZ={bankNorth} height={KERB} top={m.walk} />
+            {/* Pavements, broken where a roundabout's ring takes over. */}
+            {spans(c.x, MAP.minZ, bankNorth).map(([z0, z1]) => (
+              <group key={z0}>
+                <Slab minX={c.x - w - p} maxX={c.x - w} minZ={z0} maxZ={z1} height={KERB} top={m.walk} />
+                <Slab minX={c.x + w} maxX={c.x + w + p} minZ={z0} maxZ={z1} height={KERB} top={m.walk} />
+              </group>
+            ))}
           </group>
         );
       })}

@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MESSE, STADIUM, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -74,6 +74,12 @@ export const OPEN: readonly Rect[] = [
   ...COLLIDERS.filter((b: Box) => b.maxX - b.minX > 2).map((b) => grow(b, 3)),
   ...TREES.map(([x, z]) => grow({ minX: x, maxX: x, minZ: z, maxZ: z }, 2.6))
 ];
+
+/** How far from a point an axis-aligned box is (0 inside). */
+const boxDistance = (b: Rect, x: number, z: number) => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
+/** Houses keep clear of the curving roads and their pavements. */
+const ROAD_CLEAR = 4 + 2.2 + 1.2;
+const roadSamples: [number, number][] = ROADS.flatMap((r) => roadPath(r.points, 1.5));
 
 /** Houses stand back from the river by the quay, the promenade, and a little more. */
 const RIVER_CLEAR = RHINE.width / 2 + PROMENADE + 1;
@@ -148,6 +154,11 @@ function buildFill(seed: number): FillHouse[] {
     for (let i = Math.floor(r.minX / CELL); i <= Math.floor(r.maxX / CELL); i++) for (let j = Math.floor(r.minZ / CELL); j <= Math.floor(r.maxZ / CELL); j++) keys.push(`${i},${j}`);
     return keys;
   };
+  const roadCells = new Map<string, [number, number][]>();
+  for (const pt of roadSamples) {
+    const k = `${Math.floor(pt[0] / CELL)},${Math.floor(pt[1] / CELL)}`;
+    (roadCells.get(k) ?? roadCells.set(k, []).get(k)!).push(pt);
+  }
 
   const tryPlace = (cx: number, cz: number, w: number, d: number, angle: number, rest: Pick<FillHouse, "h" | "roof" | "tint" | "riverfront">) => {
     const shape = { cx, cz, w, d, angle };
@@ -157,6 +168,8 @@ function buildFill(seed: number): FillHouse[] {
     if (box.minX < MAP.minX + 2 || box.maxX > MAP.maxX - 2 || box.minZ < MAP.minZ + 2 || box.maxZ > MAP.maxZ - 2) return false;
     for (const [x, z] of [...cs, [cx, cz]]) if (riverDistance(x!, z!) < RIVER_CLEAR) return false;
     if (OPEN.some((o) => hits(box, o))) return false;
+    if (ROUNDABOUTS.some((o) => boxDistance(box, o.x, o.z) < ROUNDABOUT.r + ROUNDABOUT.pavement + 1.5)) return false;
+    for (const k of cellsOf(grow(box, ROAD_CLEAR))) for (const [x, z] of roadCells.get(k) ?? []) if (boxDistance(box, x, z) < ROAD_CLEAR) return false;
     const keys = cellsOf(box);
     for (const k of keys) for (const other of grid.get(k) ?? []) if (hits(box, other) && overlaps(shape, other)) return false;
     const house: FillHouse = { ...shape, ...box, ...rest };

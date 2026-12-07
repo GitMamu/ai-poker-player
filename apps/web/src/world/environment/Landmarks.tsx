@@ -21,6 +21,17 @@ const gable = (() => {
   return g;
 })();
 
+/** A block round an open round courtyard (the Rundhofhalle): w × d, court radius r, h tall, centred, standing on y = 0. */
+function rundhof(w: number, d: number, r: number, h: number) {
+  const shape = new THREE.Shape([new THREE.Vector2(-w / 2, -d / 2), new THREE.Vector2(w / 2, -d / 2), new THREE.Vector2(w / 2, d / 2), new THREE.Vector2(-w / 2, d / 2)]);
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, r, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 32 });
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
 /** A row of lit windows along one face: [x0, x1] at z, or along z at x when `alongZ`. */
 function windows(parts: Part[], from: number, to: number, at: number, y: number, size: [number, number], step: number, alongZ = false) {
   for (let t = from + step / 2; t < to; t += step) {
@@ -195,40 +206,70 @@ export function Landmarks() {
     const slab = (minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number, color: string) =>
       k.push({ geometry: G.box, color, position: [(minX + maxX) / 2, (y0 + y1) / 2, (minZ + maxZ) / 2], scale: [maxX - minX, y1 - y0, maxZ - minZ] });
 
-    // Messe Basel: the paved Messeplatz, the dark glass Messeturm at its corner, and the halls in
-    // their silver skin of woven aluminium bands, Halle 1 bridging the square round the City Lounge.
+    // Messe Basel, as in the aerial photo: the paved Messeplatz; Halle 1 in its silver skin of woven
+    // aluminium bands, a dark solar roof, and its upper storeys bridging the square round the City
+    // Lounge; the 1950s Rundhofhalle round its round courtyard, with the clock tower on the square;
+    // the dark glass Messeturm; and the round Musical Theater.
     {
-      const P = MESSE.plaza, T = MESSE.tower, H1 = MESSE.hall1, B = MESSE.bridge, L = MESSE.lounge, H2 = MESSE.hall2;
-      const skin = "#b9bec8", weave = "#868c99";
+      const P = MESSE.plaza, T = MESSE.tower, H1 = MESSE.hall1, B = MESSE.bridge, L = MESSE.lounge, RH = MESSE.rundhof, C = MESSE.clock, TH = MESSE.theater;
+      const skin = "#b9bec8", weave = "#868c99", solar = "#2c3346";
       slab(P.minX, P.maxX, P.minZ, P.maxZ, 0, 0.12, "#aaa49b");
       const woven = (minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number) => {
         slab(minX, maxX, minZ, maxZ, y0, y1, skin);
         for (let y = y0 + 1; y < y1 - 0.4; y += 1.6) slab(minX - 0.06, maxX + 0.06, minZ - 0.06, maxZ + 0.06, y, y + 0.4, weave);
       };
-      // Halle 1: a lit glass ground floor, then the woven storeys.
+      // Halle 1: a lit glass ground floor, the woven storeys, solar panels on the roof.
       slab(H1.minX, H1.maxX, H1.minZ, H1.maxZ, 0, 4, "#ffd58f");
       woven(H1.minX, H1.maxX, H1.minZ, H1.maxZ, 4, H1.height);
-      // Its upper storey over the square, open round the City Lounge.
+      slab(H1.minX + 3, H1.maxX - 3, H1.minZ + 3, H1.maxZ - 3, H1.height, H1.height + 0.3, solar);
+      // Its upper storeys over the square, open round the City Lounge.
       const h0 = L.x - L.r, h1 = L.x + L.r, z0 = L.z - L.r, z1 = L.z + L.r;
       woven(B.minX, h0, B.minZ, B.maxZ, B.bottom, B.top);
       woven(h1, B.maxX, B.minZ, B.maxZ, B.bottom, B.top);
       woven(h0, h1, B.minZ, z0, B.bottom, B.top);
       woven(h0, h1, z1, B.maxZ, B.bottom, B.top);
+      // Solar panels on top, leaving the opening clear.
+      slab(B.minX + 2, h0 - 1, B.minZ, B.maxZ - 2, B.top, B.top + 0.3, solar);
+      slab(h1 + 1, B.maxX - 2, B.minZ, B.maxZ - 2, B.top, B.top + 0.3, solar);
+      slab(h0 - 1, h1 + 1, B.minZ, z0 - 1, B.top, B.top + 0.3, solar);
+      slab(h0 - 1, h1 + 1, z1 + 1, B.maxZ - 2, B.top, B.top + 0.3, solar);
       k.push({ geometry: G.cyl, color: "#ffcf7a", position: [L.x, (B.bottom + B.top) / 2, L.z], scale: [L.r * 2 - 0.4, B.top - B.bottom - 0.2, L.r * 2 - 0.4] });
+      k.push({ geometry: G.cyl, color: "#ffe2a8", position: [L.x, B.bottom - 0.05, L.z], scale: [L.r * 2 - 0.6, 0.1, L.r * 2 - 0.6] });
       for (const x of [B.minX + 1.5, B.maxX - 1.5]) slab(x - 1.5, x + 1.5, B.maxZ - 3, B.maxZ, 0, B.bottom, "#9aa0ac");
-      // Halle 2: lower, the same skin, a lit entrance along the square.
-      slab(H2.minX, H2.maxX, H2.minZ, H2.maxZ, 0, 4, "#ffd58f");
-      woven(H2.minX, H2.maxX, H2.minZ, H2.maxZ, 4, H2.height);
-      // The Messeturm: dark glass, lit storey bands, a sloped crown.
-      const tw = T.maxX - T.minX, td = T.maxZ - T.minZ, tx = (T.minX + T.maxX) / 2, tz = (T.minZ + T.maxZ) / 2;
+      // The Rundhofhalle: pale stone, rows of lit windows, a grey roof round the open round court.
+      const rx = (RH.minX + RH.maxX) / 2, rz = (RH.minZ + RH.maxZ) / 2;
+      k.push({ geometry: rundhof(RH.maxX - RH.minX, RH.maxZ - RH.minZ, RH.court, RH.height), color: "#d8cdb6", position: [rx, 0, rz] });
+      k.push({ geometry: rundhof(RH.maxX - RH.minX - 1, RH.maxZ - RH.minZ - 1, RH.court + 0.5, 0.4), color: "#6d6f78", position: [rx, RH.height, rz] });
+      for (const y of [3, 7.5, 11]) {
+        windows(k, RH.minX + 1, RH.maxX - 1, RH.maxZ + 0.02, y, [2.2, 1.6], 4);
+        windows(k, RH.minX + 1, RH.maxX - 1, RH.minZ - 0.02, y, [2.2, 1.6], 4);
+        windows(k, RH.minZ + 1, RH.maxZ - 1, RH.minX - 0.02, y, [2.2, 1.6], 4, true);
+        windows(k, RH.minZ + 1, RH.maxZ - 1, RH.maxX + 0.02, y, [2.2, 1.6], 4, true);
+      }
+      k.push({ geometry: G.cyl, color: "#b9a27c", position: [rx, 0.1, rz], scale: [RH.court * 2 - 0.2, 0.1, RH.court * 2 - 0.2] });
+      // The clock tower on the square: slim and pale, a clock on each face near the top.
+      const cx = (C.minX + C.maxX) / 2, cz = (C.minZ + C.maxZ) / 2, cw = C.maxX - C.minX;
+      slab(C.minX, C.maxX, C.minZ, C.maxZ, 0, C.height, "#e6e1d6");
+      slab(C.minX - 0.3, C.maxX + 0.3, C.minZ - 0.3, C.maxZ + 0.3, C.height, C.height + 0.6, "#6d6f78");
+      for (const [dx, dz, ry] of [[0, cw / 2, 0], [0, -cw / 2, 0], [cw / 2, 0, Math.PI / 2], [-cw / 2, 0, Math.PI / 2]] as const) {
+        k.push({ geometry: G.box, color: "#fffaf0", position: [cx + dx * 1.02, C.height - 3, cz + dz * 1.02], rotation: [0, ry, 0], scale: [3.2, 3.2, 0.1] });
+        k.push({ geometry: G.box, color: "#1d1e24", position: [cx + dx * 1.06, C.height - 2.6, cz + dz * 1.06], rotation: [0, ry, 0], scale: [0.18, 1.2, 0.05] });
+        k.push({ geometry: G.box, color: "#1d1e24", position: [cx + dx * 1.06 + (ry ? 0 : 0.4), C.height - 3, cz + dz * 1.06 + (ry ? 0.4 : 0)], rotation: [0, ry, 0], scale: [0.9, 0.16, 0.05] });
+      }
+      // The Messeturm: dark glass, lit storey bands, a crown and mast.
+      const tx = (T.minX + T.maxX) / 2, tz = (T.minZ + T.maxZ) / 2;
       slab(T.minX, T.maxX, T.minZ, T.maxZ, 0, T.height, "#2f3a55");
       let n = 977;
       for (let y = 2; y < T.height - 2; y += 3) {
         n = (n * 16807) % 2147483647;
         slab(T.minX - 0.06, T.maxX + 0.06, T.minZ - 0.06, T.maxZ + 0.06, y, y + 1.1, n % 3 === 0 ? "#ffd58f" : "#4d6a9a");
       }
-      k.push({ geometry: G.box, color: "#2f3a55", position: [tx, T.height + 2, tz], rotation: [0.35, 0, 0], scale: [tw, 4.4, td * 0.9] });
-      k.push({ geometry: G.cyl, color: "#c9ced8", position: [tx, T.height + 9, tz - 3], scale: [0.35, 10, 0.35] });
+      slab(T.minX + 1, T.maxX - 1, T.minZ + 1, T.maxZ - 1, T.height, T.height + 2.5, "#3a4560");
+      k.push({ geometry: G.cyl, color: "#c9ced8", position: [tx, T.height + 8, tz], scale: [0.35, 10, 0.35] });
+      // The Musical Theater: a round drum under a low dome.
+      k.push({ geometry: G.cyl, color: "#c9b48e", position: [TH.x, TH.height / 2, TH.z], scale: [TH.r * 2, TH.height, TH.r * 2] });
+      k.push({ geometry: G.cyl, color: "#ffd58f", position: [TH.x, 2, TH.z], scale: [TH.r * 2 + 0.1, 2.2, TH.r * 2 + 0.1] });
+      k.push({ geometry: G.sphere, color: "#8f4a3a", position: [TH.x, TH.height, TH.z], scale: [TH.r * 2, 5, TH.r * 2] });
     }
 
     // St. Jakob-Park: the stands stepping down to a floodlit pitch, the roof round them, and the

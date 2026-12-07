@@ -11,6 +11,7 @@ import { Houses } from "./environment/Houses.js";
 import { Landmarks } from "./environment/Landmarks.js";
 import { Player, VIEWS, walker, type View } from "./environment/Player.js";
 import { Rhine } from "./environment/Rhine.js";
+import { Roads } from "./environment/Roads.js";
 import { StreetProps } from "./environment/StreetProps.js";
 import { ISLAND, MAP, type CitySpot } from "./layout.js";
 
@@ -22,8 +23,6 @@ import { ISLAND, MAP, type CitySpot } from "./layout.js";
 /** The middle of the island, where the camera looks. */
 const CENTER = (ISLAND.minX + ISLAND.maxX) / 2;
 const CENTER_Z = (ISLAND.minZ + ISLAND.maxZ) / 2;
-/** The overview looks from about 22° west of south; you can turn ±35° from there. */
-const AZIMUTH = Math.atan2(-62, 152);
 
 /** ?city&look=x,z points the overview somewhere else (handy while building the city). */
 const LOOK = (() => {
@@ -117,6 +116,7 @@ function City() {
   return (
     <>
       <Ground />
+      <Roads />
       <Houses />
       <FHMMCampus />
       <AICasino />
@@ -180,8 +180,6 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
           minPolarAngle={0.55}
           maxPolarAngle={1.1}
           minZoom={1}
-          minAzimuthAngle={AZIMUTH - 0.6}
-          maxAzimuthAngle={AZIMUTH + 0.6}
           maxZoom={40}
           screenSpacePanning
         />
@@ -230,7 +228,7 @@ export default function CityPreview() {
       )}
       <div style={{ position: "absolute", left: 16, bottom: 14, color: "#c9d0e8", font: "500 13px/1.4 system-ui, sans-serif", opacity: 0.85, pointerEvents: "none" }}>
         {mode === "overview"
-          ? "AI Poker City. Drag to turn, scroll to zoom, right-drag to pan. Press Walk to explore on foot."
+          ? "AI Poker City. Drag to turn all the way round, scroll to zoom, right-drag to pan. Press Walk to explore on foot."
           : "WASD or arrows to walk · Shift to run · F to board or leave a tram · V to change the view · drag to turn the camera · scroll to zoom"}
       </div>
     </div>

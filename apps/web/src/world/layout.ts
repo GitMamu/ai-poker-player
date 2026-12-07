@@ -202,32 +202,72 @@ export const HIGHRISES: readonly Box[] = [
   { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
   { minX: -222, maxX: -202, minZ: 120, maxZ: 140, height: 46 },
   { minX: -62, maxX: -42, minZ: 140, maxZ: 160, height: 34 },
-  { minX: 100, maxX: 120, minZ: 130, maxZ: 150, height: 40 },
   { minX: -62, maxX: -42, minZ: -202, maxZ: -182, height: 42 },
   { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
   { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
 ];
 
 /**
- * Messe Basel on the Messeplatz, in Kleinbasel north of Wettstein: the Messeturm, the slim glass
- * tower at the square's corner; Halle 1, whose upper storey bridges the square with the round
- * "City Lounge" opening; and Halle 2 along its east side. Tram 15 stops at the square.
+ * Messe Basel round the Messeplatz, laid out from the swisstopo aerial photo (north is -z):
+ * Halle 1, long and north–south, whose newer south part bridges over the square round the round
+ * "City Lounge" opening above the tram stop; the Rundhofhalle to its east, square round a round
+ * courtyard, with the Messe clock tower on the square; the slim dark Messeturm at the square's
+ * south-west corner by Clarastrasse; and the round Musical Theater to the south-east.
  */
 export const MESSE = {
-  plaza: { minX: 66, maxX: 132, minZ: -272, maxZ: -232 },
-  tower: { minX: 66, maxX: 80, minZ: -300, maxZ: -280, height: 50 },
-  hall1: { minX: 86, maxX: 172, minZ: -314, maxZ: -278, height: 20 },
-  /** Halle 1's upper storey over the square, and the City Lounge opening through it. */
-  bridge: { minX: 86, maxX: 150, minZ: -278, maxZ: -246, bottom: 11, top: 20 },
-  lounge: { x: 112, z: -262, r: 9 },
-  hall2: { minX: 136, maxX: 192, minZ: -272, maxZ: -230, height: 15 }
+  plaza: { minX: 67, maxX: 140, minZ: -266, maxZ: -226 },
+  hall1: { minX: 86, maxX: 140, minZ: -336, maxZ: -268, height: 20 },
+  /** Halle 1's upper storeys over the square, and the City Lounge opening through them. */
+  bridge: { minX: 70, maxX: 140, minZ: -268, maxZ: -234, bottom: 11, top: 20 },
+  lounge: { x: 98, z: -251, r: 9 },
+  rundhof: { minX: 148, maxX: 198, minZ: -334, maxZ: -280, height: 14, court: 13 },
+  clock: { minX: 148, maxX: 152, minZ: -277, maxZ: -273, height: 32 },
+  tower: { minX: 67, maxX: 79, minZ: -224, maxZ: -210, height: 50 },
+  theater: { x: 172, z: -240, r: 12, height: 12 }
 } as const;
 
 /**
- * St. Jakob-Park, FC Basel's stadium, out to the south-east beyond the railway: a rectangular
+ * St. Jakob-Park, FC Basel's stadium, just across the tracks behind the station (brought in from the
+ * city's south-east edge so it can be seen): a rectangular
  * bowl of stands round the pitch under a roof, wrapped in a facade that glows red and blue.
  */
-export const STADIUM = { minX: 256, maxX: 348, minZ: 150, maxZ: 226, height: 22, pitch: { minX: 278, maxX: 326, minZ: 172, maxZ: 204 } } as const;
+export const STADIUM = { minX: 92, maxX: 184, minZ: 114, maxZ: 190, height: 22, pitch: { minX: 114, maxX: 162, minZ: 136, maxZ: 168 } } as const;
+
+/**
+ * Roundabouts where streets meet, after Basel's squares: Claraplatz up from the Mittlere Brücke,
+ * Wettsteinplatz at the Kleinbasel end of the Wettstein bridge, and Aeschenplatz on the way to the
+ * station. Trams cross straight over their low green islands, as Basel's do.
+ */
+export const ROUNDABOUT = { r: 10, island: 4.5, pavement: 2.4 } as const;
+export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
+  { name: "Claraplatz", x: -20, z: -108 },
+  { name: "Wettsteinplatz", x: 60, z: -108 },
+  { name: "Aeschenplatz", x: 60, z: 30 }
+];
+
+/**
+ * Curving streets that join the straight ones: St. Jakobs-Strasse leaves Aeschenplatz and swings
+ * down over the railway to the stadium's forecourt. Control points [x, z], smoothed into a curve.
+ */
+export const ROADS: readonly { name: string; points: readonly (readonly [number, number])[]; halfWidth: number; pavement: number }[] = [
+  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 82], [102, 97], [118, 106]], halfWidth: 4, pavement: 2.2 }
+];
+
+/** A road's centre line as points about `step` metres apart (a Catmull-Rom curve through its control points). */
+export function roadPath(points: readonly (readonly [number, number])[], step = 2): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)]!, p1 = points[i]!, p2 = points[i + 1]!, p3 = points[Math.min(points.length - 1, i + 2)]!;
+    const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push([points.at(-1)![0], points.at(-1)![1]]);
+  return out;
+}
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
@@ -279,9 +319,9 @@ export const BACK_ROWS: readonly Building[] = [
   block(-168, -108, 20, 18, 21, 2),
   block(-140, -110, 16, 16, 14, 0),
   // Kleinbasel.
-  block(-38, -124, 28, 18, 23, 2),
+  block(-42, -124, 20, 18, 23, 2),
   block(6, -124, 22, 18, 19, 1),
-  block(40, -124, 20, 18, 25, 2),
+  block(39, -124, 18, 18, 25, 2),
   block(92, -124, 24, 18, 21, 2),
   // South of the street, towards the station.
   block(-62, 46, 22, 14, 12, 0, "north"),
@@ -360,9 +400,11 @@ export const COLLIDERS: readonly Box[] = [
   ...HIGHRISES,
   { ...MESSE.tower },
   { ...MESSE.hall1 },
-  { ...MESSE.hall2 },
+  { ...MESSE.rundhof },
+  { ...MESSE.clock },
+  box(MESSE.theater.x, MESSE.theater.z, MESSE.theater.r * 1.6, MESSE.theater.r * 1.6, MESSE.theater.height),
   // Halle 1's bridge stands on legs at its corners over the square.
-  ...[[MESSE.bridge.minX, MESSE.bridge.maxZ], [MESSE.bridge.maxX, MESSE.bridge.maxZ]].map(([x, z]) => box(x! + (x === MESSE.bridge.minX ? 1.5 : -1.5), z! - 1.5, 3, 3, MESSE.bridge.top)),
+  ...[MESSE.bridge.minX + 1.5, MESSE.bridge.maxX - 1.5].map((x) => box(x, MESSE.bridge.maxZ - 1.5, 3, 3, MESSE.bridge.top)),
   { ...STADIUM },
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
