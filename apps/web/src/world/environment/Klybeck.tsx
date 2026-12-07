@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { CROSS_STREETS, KLYBECK, RHINE, STUECKI, TECHPARK, WIESE, WIESE_LINE } from "../layout.js";
+import { CROSS_STREETS, KHAUS_ROW, KLYBECK, RHINE, STUECKI, TECHPARK, WIESE, WIESE_LINE } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { grass, paving, riverWater } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -188,6 +188,16 @@ export function Klybeck() {
           for (let i = 0; i < 4; i++) for (const [x, z] of [[H.minX - 1 + i * ((H.maxX - H.minX + 2) / 4), z0], [H.minX - 1 + i * ((H.maxX - H.minX + 2) / 4), z0 + 7.4]] as const) box(x, x + 2, z, z + 0.6, h + 5, h + 6.4, "#cdb88c");
           for (let i = 0; i < 3; i++) for (const x of [H.minX - 1, H.maxX + 0.4]) box(x, x + 0.6, z0 + i * 2.8, z0 + i * 2.8 + 1.6, h + 5, h + 6.4, "#cdb88c");
           for (const y of [2, 6.2, 10.4, 14.6]) for (const x of [H.minX - 1.05, H.maxX + 1.05]) box(x - 0.01, x + 0.01, z0 + 3, z0 + 5, y, y + 2.2, WINDOW);
+        }
+        // The row it stands in: houses wall to wall with pitched roofs, shops on the ground floor.
+        for (const b of KHAUS_ROW) {
+          const d = b.maxX - b.minX, cz = (b.minZ + b.maxZ) / 2;
+          box(b.minX, b.maxX, b.minZ, b.maxZ, 0, b.height, b.color);
+          k.push({ geometry: G.box, color: b.roof, position: [(b.minX + b.maxX) / 2, b.height + d * 0.18, cz], rotation: [0, 0, Math.PI / 4], scale: [d / 1.45, d / 1.45, b.maxZ - b.minZ] });
+          box(b.minX - 0.3, b.maxX + 0.3, b.minZ, b.maxZ, b.height - 0.1, b.height + 0.25, "#3a3e48");
+          for (let y = 4.2; y < b.height - 2; y += 3.3) for (let z = b.minZ + 1.2; z < b.maxZ - 1.2; z += 2.4) for (const x of [b.minX - 0.05, b.maxX + 0.05]) box(x - 0.01, x + 0.01, z, z + 1.2, y, y + 1.8, (Math.floor(z * 3 + y) % 5) ? WINDOW : "#2a3c60");
+          box(b.minX - 0.06, b.minX + 0.01, b.minZ + 1, b.maxZ - 1, 0.4, 3, "#9cc3dc");
+          box(b.minX - 1.2, b.minX, b.minZ + 0.8, b.maxZ - 0.8, 3.2, 3.4, b.roof);
         }
         // Café tables out front on the Rhine side.
         for (let z = H.minZ + 12; z < H.maxZ - 12; z += 6) {

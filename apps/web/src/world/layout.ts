@@ -295,6 +295,20 @@ export const KLYBECK = {
  * office building of five linked houses. Beyond, Stücki Park II's lab building: a spine with four
  * "finger docks" reaching east, courtyards between them.
  */
+/**
+ * The kHaus doesn't stand alone: a closed row of houses runs on from both its ends along the
+ * quay, wall to wall, each a different width, height and colour, the way Kleinbasel's fronts do.
+ */
+export const KHAUS_ROW: readonly (Box & { color: string; roof: string })[] = (() => {
+  const H = KLYBECK.khaus, out: (Box & { color: string; roof: string })[] = [];
+  const colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"], roofs = ["#7a3a2a", "#4a4f5c", "#8a4a32"];
+  const widths = [9, 7, 11, 8, 10, 7, 9, 12, 8], heights = [16, 13, 18, 15, 12, 17, 14, 19, 13];
+  let i = 0;
+  for (let z = H.minZ; z > KLYBECK.quay.minZ + 1; i++) { const w = Math.min(widths[i % 9]!, z - KLYBECK.quay.minZ - 1); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]! }); z -= w; }
+  for (let z = H.maxZ; z < KLYBECK.quay.maxZ - 1; i++) { const w = Math.min(widths[i % 9]!, KLYBECK.quay.maxZ - 1 - z); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]! }); z += w; }
+  return out.filter((b) => b.maxZ - b.minZ > 4);
+})();
+
 export const STUECKI = {
   campus: { minX: 99, maxX: 219, minZ: -594, maxZ: -452 },
   mall: { minX: 104, maxX: 144, minZ: -580, maxZ: -476, height: 12 },
@@ -763,7 +777,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...STADIUM },
   { ...STADIUM_TOWER },
   ...ZOO_BUILDINGS,
-  { ...KLYBECK.silo }, { ...KLYBECK.museum }, { ...KLYBECK.khaus },
+  { ...KLYBECK.silo }, { ...KLYBECK.museum }, { ...KLYBECK.khaus }, ...KHAUS_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...STUECKI.mall }, ...STUECKI.towers.map((t) => ({ ...t })),
   { ...TECHPARK.building }, { ...TECHPARK.spine },
   ...TECHPARK.fingers.map((z) => ({ minX: TECHPARK.spine.maxX, maxX: TECHPARK.spine.maxX + TECHPARK.finger.length, minZ: z, maxZ: z + TECHPARK.finger.width, height: TECHPARK.spine.height - 4 })),
