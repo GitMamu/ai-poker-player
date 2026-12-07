@@ -237,8 +237,13 @@ new champion or recorded why not.
 
 ## Phase 5: Language model
 
-**Goal:** an opponent you can play against that is a language-model agent,
-not a rule-based bot, and explanations that read naturally.
+**Goal:** three ways to use the language model, all running on the player's own
+device:
+
+- **Play against it:** an opponent whose moves come from the language model, and
+  who talks at the table (5.3).
+- **Ask the coach:** a chat about a hand, such as "why was my call bad?" (5.4).
+- **Plain-language explanations:** "why did the bot fold?" in natural sentences (5.4).
 
 **Depends on:** the explain agent (2.3), whose recorded decisions and reasons
 are the training data, and the strategy-search agent (2.1), which is the
@@ -247,9 +252,9 @@ is also trained with reinforcement learning.
 
 | # | Feature | What it does |
 |---|---|---|
-| 5.1 | **Model choice, fine-tuning and hosting** | At most 1B parameters, ideally right at 1B. Fine-tuned locally in **Unsloth Studio** with LoRA or QLoRA (not yet decided), on training text built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted statically (for example on Hugging Face). |
+| 5.1 | **Model choice, fine-tuning and hosting** | At most 1B parameters, ideally right at 1B. Fine-tuned locally in **Unsloth Studio** with LoRA or QLoRA (not yet decided), on training text built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided): free, and it only serves the file; the model runs on the player's device, so there is no inference cost. |
 | 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. **Planned runtime:** Transformers.js running the model as ONNX, quantised to 4 bits (about 0.7 to 1 GB), in a worker. Starts with a speed spike on a 1B model; if it is too slow for chat, WebLLM (MLC format) is the fallback. |
-| 5.3 | **Language-model agent opponent** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Training data:** the model learns from the decisions and reasons of the strongest bot available, the strategy-search agent (2.1) first, never from the heuristic bots alone, because a model can only be as good as its teacher. A later round may add reinforcement learning (for example GRPO in Unsloth) with chips won as the reward, which needs the Python simulator (3.2). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
+| 5.3 | **Play against the language model** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Table talk:** with each move it says a short line in character ("I'll raise, the flop missed you"), and between hands you can chat with it. Talk never changes its moves, and it only knows what its seat may see, so it cannot leak hidden cards; its lines are saved with the hand. **Training data:** the model learns from the strongest bot available, never from the heuristic bots alone, because a model can only be as good as its teacher: its moves from the self-play network (3.4, the first bot to beat the Thinker heads-up) or whatever has replaced it, and its reasons from the Thinker's recorded numbers (2.1, 2.3), since the network records none. A later round may add reinforcement learning (for example GRPO in Unsloth) with chips won as the reward, which needs the Python simulator (3.2). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
 | 5.4 | **Natural wording for explanations, and Ask the coach** | The model rephrases recorded decision data for the explain agent (2.3), and answers questions about a hand in a chat (moved here from 2.5), with every figure tied to recorded equity and pot-odds numbers. It does not decide actions or invent numbers. |
 
 **Done when:** the app works fully with the model turned off; tests use a mock
@@ -400,8 +405,11 @@ stored label records its classifier version.
   (3.5, decided 2026-12-07): it is small and already matches PyTorch, so a
   runtime library would only add download size.
 - The language model runs in the browser with Transformers.js and ONNX on
-  WebGPU, quantised to 4 bits and hosted on Hugging Face, not Vercel (5.2,
-  decided 2026-12-07). WebLLM is the fallback if a speed test shows ONNX is too
+  WebGPU, quantised to 4 bits (5.2, decided 2026-12-07). The website stays on
+  Vercel; the model file (about 1 GB, too big for Vercel or GitHub) is hosted on
+  Hugging Face. Both are free: Hugging Face only serves the file and the model
+  runs on the player's own device, so nothing is paid for inference. Paid
+  hosted inference (for example Inference Endpoints) is not used. WebLLM is the fallback if a speed test shows ONNX is too
   slow for chat. If ONNX enters the app this way, the poker network may move to
   it too.
 
