@@ -192,6 +192,7 @@ export const BUSES: readonly { x: number; z: number; color: string; sign: string
   { x: 2, z: STATION.minZ - 5, color: "#2f8f4e", sign: "30 Badischer Bahnhof" },
   { x: 32, z: STATION.minZ - 5, color: "#2f8f4e", sign: "36 Kleinhüningen" },
   { x: 46, z: STATION.minZ - 5, color: "#f4f2ec", sign: "50 EuroAirport" },
+  { x: 122, z: -460, color: "#2f8f4e", sign: "36 Stücki" },
   // In front of the Badischer Bahnhof, along its forecourt, nose to tail north–south.
   { x: 237, z: -336, color: "#f4f2ec", sign: "30 Bahnhof SBB", alongZ: true },
   { x: 237, z: -320, color: "#2f8f4e", sign: "36 Schifflände", alongZ: true },
@@ -252,7 +253,7 @@ export const HIGHRISES: readonly Box[] = [
  * quay now used for container bars, with the marina's pontoon.
  */
 export const WIESE = {
-  path: [[-92, -450], [-50, -447], [-20, -446], [20, -452], [60, -470], [110, -505], [150, -560], [176, -622]] as const,
+  path: [[-92, -450], [-50, -447], [-20, -447], [20, -456], [58, -476], [80, -500], [86, -540], [88, -600], [90, -622]] as const,
   half: 6
 } as const;
 export const WIESE_LINE = roadPath(WIESE.path, 2);
@@ -269,8 +270,8 @@ export const KLYBECK = {
   peninsula: { minX: -84, maxX: -62, minZ: -620, maxZ: -457 },
   basin1: { minX: -62, maxX: -40, minZ: -620, maxZ: -464 },
   eastQuay: { minX: -40, maxX: -26.4, minZ: -600, maxZ: -457 },
-  basin2: { minX: -40, maxX: 150, minZ: -620, maxZ: -602 },
-  suedquai: { minX: -26.4, maxX: 150, minZ: -602, maxZ: -594 },
+  basin2: { minX: -40, maxX: 72, minZ: -620, maxZ: -602 },
+  suedquai: { minX: -26.4, maxX: 72, minZ: -602, maxZ: -594 },
   pylon: { x: -73, z: -610 },
   museum: { minX: -80, maxX: -66, minZ: -484, maxZ: -470, height: 7 },
   silo: { minX: -80, maxX: -66, minZ: -562, maxZ: -530, height: 30 },
@@ -282,25 +283,30 @@ export const KLYBECK = {
   marina: { x: -95, minZ: -420, maxZ: -350 }
 } as const;
 /**
- * Stücki Park: the long, low shopping centre east of Clarastrasse, flat-roofed with skylights, the
- * Arena cinema at its north end, Migros at the south, its forecourt on the tram. Beside it, over
- * the street, the Technologiepark (Stücki Science Park): the old dye works' brick hall with its
- * sawtooth roof, glass lab blocks and the tower round a green court.
+ * Stücki Park, north-east past the Wiese along Hochbergerstrasse, with housing between it and the
+ * Messe. After the real one: the shopping centre (Diener & Diener, 2009) long and low, green with
+ * climbing plants on its Wiese side, white with window openings on the other, its two entrance
+ * towers crowned by 15 m LED "bar code" screens; the forecourt at its south end with the bus.
+ * Over the one street east of it the Technologiepark (Hochbergerstrasse 60 A–E): one long linear
+ * office building of five linked houses. Beyond, Stücki Park II's lab building: a spine with four
+ * "finger docks" reaching east, courtyards between them.
  */
 export const STUECKI = {
-  mall: { minX: -4, maxX: 46, minZ: -438, maxZ: -354, height: 11 },
-  cinema: { minX: -4, maxX: 46, minZ: -438, maxZ: -420, height: 16 },
-  square: { minX: -13.8, maxX: 52, minZ: -354, maxZ: -336 }
+  campus: { minX: 99, maxX: 219, minZ: -594, maxZ: -452 },
+  mall: { minX: 104, maxX: 144, minZ: -580, maxZ: -476, height: 12 },
+  towers: [
+    { minX: 100, maxX: 110, minZ: -498, maxZ: -486, height: 26 },
+    { minX: 100, maxX: 110, minZ: -566, maxZ: -554, height: 26 }
+  ],
+  square: { minX: 101, maxX: 146, minZ: -476, maxZ: -456 },
+  street: { x: 151, halfWidth: 4, minZ: -594, maxZ: -452 }
 } as const;
 export const TECHPARK = {
-  campus: { minX: 67, maxX: 152, minZ: -462, maxZ: -358 },
-  hall: { minX: 72, maxX: 104, minZ: -438, maxZ: -406, height: 12 },
-  labs: [
-    { minX: 112, maxX: 146, minZ: -438, maxZ: -416, height: 18 },
-    { minX: 72, maxX: 102, minZ: -392, maxZ: -366, height: 22 },
-    { minX: 114, maxX: 146, minZ: -396, maxZ: -366, height: 15 }
-  ],
-  tower: { minX: 128, maxX: 144, minZ: -458, maxZ: -444, height: 46 }
+  building: { minX: 160, maxX: 176, minZ: -586, maxZ: -466, height: 16 },
+  houses: [-578, -554, -530, -506, -482],
+  spine: { minX: 184, maxX: 192, minZ: -582, maxZ: -470, height: 20 },
+  fingers: [-578, -550, -522, -494],
+  finger: { length: 24, width: 12 }
 } as const;
 
 /**
@@ -716,7 +722,7 @@ export const TRAM_LINES: readonly TramRoute[] = [
   { name: "3", route: [[-160, -1.7], [84, -1.7]], color: "#2f8f4e", offset: 0,
     stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
   { name: "8", route: [[-18.8, -14], [-18.8, -588]], color: "#2f8f4e", offset: 14,
-    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Stücki", at: 331 }, { name: "Kleinhüningen", at: 520 }] },
+    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 520 }] },
   { name: "15", route: [[61.2, 148], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
     stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Aeschenplatz", at: 118 }, { name: "Wettsteinplatz", at: 270 }, { name: "Messeplatz", at: 400 }, { name: "Badischer Bahnhof", at: 651 }] },
   { name: "11", route: [[-96, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STATION.minZ - 12]], color: "#2f8f4e", offset: 22,
@@ -754,8 +760,9 @@ export const COLLIDERS: readonly Box[] = [
   { ...STADIUM_TOWER },
   ...ZOO_BUILDINGS,
   { ...KLYBECK.silo }, { ...KLYBECK.museum },
-  { ...STUECKI.mall },
-  { ...TECHPARK.hall }, ...TECHPARK.labs.map((l) => ({ ...l })), { ...TECHPARK.tower },
+  { ...STUECKI.mall }, ...STUECKI.towers.map((t) => ({ ...t })),
+  { ...TECHPARK.building }, { ...TECHPARK.spine },
+  ...TECHPARK.fingers.map((z) => ({ minX: TECHPARK.spine.maxX, maxX: TECHPARK.spine.maxX + TECHPARK.finger.length, minZ: z, maxZ: z + TECHPARK.finger.width, height: TECHPARK.spine.height - 4 })),
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },

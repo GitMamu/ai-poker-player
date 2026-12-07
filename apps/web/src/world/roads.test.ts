@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -269,18 +269,16 @@ describe("roundabouts and curving streets", () => {
     // Nothing built in the water, on the quays, Stücki's square or the Technologiepark's campus.
     const inside = (h: { minX: number; maxX: number; minZ: number; maxZ: number }, r: { minX: number; maxX: number; minZ: number; maxZ: number }) => h.minX < r.maxX && r.minX < h.maxX && h.minZ < r.maxZ && r.minZ < h.maxZ;
     for (const h of cityFill()) {
-      for (const r of [K.basin1, K.basin2, K.peninsula, K.eastQuay, K.quay, STUECKI.mall, STUECKI.square, TECHPARK.campus]) expect(inside(h, r), `${h.cx}, ${h.cz}`).toBe(false);
+      for (const r of [K.basin1, K.basin2, K.peninsula, K.eastQuay, K.quay, STUECKI.campus]) expect(inside(h, r), `${h.cx}, ${h.cz}`).toBe(false);
       expect(wieseDistance(h.cx, h.cz)).toBeGreaterThan(WIESE.half);
     }
-    // Stücki east of Clarastrasse and south of the Wiese, the tram stopping at its square; the Technologiepark over the street.
-    expect(STUECKI.mall.minX).toBeGreaterThan(-20 + 6.2);
-    for (const x of [STUECKI.mall.minX, STUECKI.mall.maxX]) expect(wieseDistance(x, STUECKI.mall.minZ)).toBeGreaterThan(WIESE.half + 2);
-    expect(TECHPARK.campus.minX).toBeGreaterThan(60 + 6.2);
-    const tram8 = TRAM_LINES.find((l) => l.name === "8")!;
-    let at: { x: number; z: number } | null = null;
-    for (let t = 0; t < 600 && !at; t += 0.25) { const p = tramPose(tram8, t); if (p.stop?.name === "Stücki") at = p; }
-    expect(at).not.toBeNull();
-    expect(at!.z).toBeGreaterThan(STUECKI.square.minZ - 4);
-    expect(at!.z).toBeLessThan(STUECKI.square.maxZ + 4);
+    // Stücki past the Wiese along Hochbergerstrasse, with housing between it and the Messe.
+    for (const [x, z] of [[STUECKI.campus.minX, STUECKI.campus.minZ], [STUECKI.campus.minX, STUECKI.campus.maxZ]] as const) expect(wieseDistance(x, z)).toBeGreaterThan(WIESE.half + 2);
+    expect(STUECKI.campus.maxZ).toBeLessThan(MESSE.hall1.minZ - 80);
+    expect(cityFill().filter((h) => h.cx > 70 && h.cx < 200 && h.cz < MESSE.hall1.minZ - 10 && h.cz > STUECKI.campus.maxZ + 4).length).toBeGreaterThan(15);
+    // The Technologiepark over one street from the mall, the labs beyond, all clear of Schwarzwaldallee.
+    expect(TECHPARK.building.minX - STUECKI.mall.maxX).toBeLessThan(20);
+    expect(TECHPARK.spine.maxX + TECHPARK.finger.length).toBeLessThan(226 - 6.2);
+    expect(BUSES.some((b) => b.sign.includes("Stücki") && b.z > STUECKI.square.minZ && b.z < STUECKI.square.maxZ)).toBe(true);
   });
 });

@@ -37,7 +37,8 @@ export function Klybeck() {
     quay: toon({ map: paving([1 / 4, 1 / 4], "#a8a39a") }),
     sand: toon({ color: "#e6cf98" }),
     square: toon({ map: paving([1 / 2.4, 1 / 2.4], "#c4b8a6") }),
-    lawn: toon({ map: grass([1 / 4, 1 / 4]) })
+    lawn: toon({ map: grass([1 / 4, 1 / 4]) }),
+    road: toon({ color: "#3d4150" })
   }), []);
   const neon = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ clock }) => { if (neon.current) neon.current.color.setHSL(0.9 + Math.sin(clock.elapsedTime * 0.8) * 0.06, 1, 0.62); });
@@ -181,60 +182,89 @@ export function Klybeck() {
       }
     }
 
-    // Stücki Park: long and low with a flat roof (skylight bands and plant rooms, no cars), the
-    // shop front of glass between fins onto the square, the taller Arena cinema at the north end
-    // with its red sign, the orange Migros M over the south doors.
+    // Stücki Park's shopping centre: long and low; on the Wiese side a green wall of climbing
+    // plants on a trellis, on the east side white with rows of window openings; a flat roof with
+    // skylight bands and plant rooms. Its two entrance towers are crowned by LED "bar code"
+    // screens of vertical coloured slats, lit; glass doors under a canopy onto the forecourt.
     {
-      const M = STUECKI.mall, C = STUECKI.cinema, mx = (M.minX + M.maxX) / 2;
-      box(M.minX, M.maxX, C.maxZ, M.maxZ, 0, M.height, "#d9d4ca");
-      box(C.minX, C.maxX, C.minZ, C.maxZ, 0, C.height, "#4a4f5c");
-      box(C.minX - 0.1, C.maxX + 0.1, C.minZ + 4, C.maxZ - 4, C.height - 5, C.height - 3.4, "#c0392b");
-      for (let z = C.maxZ + 6; z < M.maxZ - 6; z += 10) {
-        box(M.minX + 6, M.maxX - 6, z, z + 2.4, M.height, M.height + 0.9, "#9cc3dc");
-        box(M.minX + 6.1, M.maxX - 6.1, z + 0.1, z + 2.3, M.height + 0.9, M.height + 1.1, "#e8e2d6");
+      const M = STUECKI.mall, h = M.height, mx = (M.minX + M.maxX) / 2;
+      box(M.minX, M.maxX, M.minZ, M.maxZ, 0, h, "#eeeae2");
+      box(M.minX - 0.35, M.minX, M.minZ + 2, M.maxZ - 2, 0.3, h - 0.4, "#4f8a4a");
+      for (let z = M.minZ + 3; z < M.maxZ - 2; z += 2.2) k.push({ geometry: G.sphere, color: (Math.floor(z) & 1) ? "#3f7a42" : "#5f9a52", position: [M.minX - 0.5, 1 + ((z * 7) % 9), z], scale: [0.5, 2.6, 1.8] });
+      for (let z = M.minZ + 4; z < M.maxZ - 4; z += 6) for (const y of [2.2, 6.6]) box(M.maxX, M.maxX + 0.06, z, z + 2.6, y, y + 2.2, WINDOW);
+      for (let z = M.minZ + 8; z < M.maxZ - 8; z += 9) {
+        box(M.minX + 6, M.maxX - 6, z, z + 2.2, h, h + 0.9, "#9cc3dc");
+        box(M.minX + 6.1, M.maxX - 6.1, z + 0.1, z + 2.1, h + 0.9, h + 1.05, "#e8e2d6");
       }
-      box(M.minX + 4, M.minX + 10, C.maxZ + 3, C.maxZ + 8, M.height, M.height + 2.4, "#8d8f98");
-      box(M.maxX - 10, M.maxX - 4, M.maxZ - 10, M.maxZ - 5, M.height, M.height + 2.4, "#8d8f98");
-      // Fronts: glass between fins on the south and on the street side.
-      box(M.minX + 6, M.maxX - 6, M.maxZ - 0.05, M.maxZ + 0.1, 0.4, M.height - 1.6, "#9cc3dc");
-      for (let x = M.minX + 6; x <= M.maxX - 6; x += 2.5) box(x - 0.15, x + 0.15, M.maxZ, M.maxZ + 0.6, 0.4, M.height - 1, "#f2efe6");
-      box(M.minX - 0.1, M.minX + 0.05, C.maxZ + 8, M.maxZ - 8, 1, M.height - 2, "#9cc3dc");
-      for (let z = C.maxZ + 8; z <= M.maxZ - 8; z += 3) box(M.minX - 0.6, M.minX, z - 0.15, z + 0.15, 0.4, M.height - 1, "#f2efe6");
-      box(mx - 12, mx + 12, M.maxZ, M.maxZ + 4, M.height - 2, M.height - 1.4, "#4a4f5c");
-      box(mx - 2.6, mx + 2.6, M.maxZ + 0.6, M.maxZ + 0.8, M.height - 0.8, M.height + 4.4, "#f28c1a", glow);
-      box(mx - 1.6, mx + 1.6, M.maxZ + 0.8, M.maxZ + 0.9, M.height, M.height + 3.6, "#fff4e0", glow);
-      // The square: trees in planters, benches, bike stands, the tram shelter on Clarastrasse.
+      box(M.maxX - 12, M.maxX - 4, M.minZ + 6, M.minZ + 14, h, h + 2.6, "#8d8f98");
+      box(M.minX + 4, M.minX + 11, mx - 3, mx + 3, h, h + 2.2, "#8d8f98");
+      // South front: glass between white fins, a canopy, the Migros M, the Stücki name.
+      box(M.minX + 4, M.maxX - 4, M.maxZ - 0.05, M.maxZ + 0.1, 0.4, h - 2, "#9cc3dc");
+      for (let x = M.minX + 4; x <= M.maxX - 4; x += 2.4) box(x - 0.15, x + 0.15, M.maxZ, M.maxZ + 0.6, 0.4, h - 1.2, "#f2efe6");
+      box(mx - 14, mx + 14, M.maxZ, M.maxZ + 4.5, 4.2, 4.6, "#4a4f5c");
+      box(M.maxX - 9, M.maxX - 4, M.maxZ + 0.6, M.maxZ + 0.8, h - 4.6, h - 0.4, "#f28c1a", glow);
+      box(M.maxX - 8.2, M.maxX - 4.8, M.maxZ + 0.8, M.maxZ + 0.9, h - 4, h - 1, "#fff4e0", glow);
+      box(M.minX + 5, M.minX + 17, M.maxZ + 0.6, M.maxZ + 0.75, h - 3.2, h - 1.2, "#2b2c33");
+      box(M.minX + 5.6, M.minX + 16.4, M.maxZ + 0.75, M.maxZ + 0.85, h - 2.8, h - 1.6, "#f5f2e8", glow);
+      const BAR = ["#ff4f7a", "#ffd23f", "#3fd2ff", "#7cff6b", "#b06bff", "#ff8a3f"];
+      for (const T of STUECKI.towers) {
+        box(T.minX, T.maxX, T.minZ, T.maxZ, 0, T.height - 15, "#d9d4ca");
+        box(T.minX - 0.1, T.minX + 0.05, T.minZ + 2, T.maxZ - 2, 0.4, 6, "#9cc3dc");
+        box(T.minX, T.maxX, T.minZ, T.maxZ, T.height - 15, T.height, "#1d2233");
+        let n = 0;
+        for (const [ax, az, along] of [[T.minX - 0.08, T.minZ, true], [T.maxX + 0.08, T.minZ, true]] as const) {
+          for (let d = 0.3; d < T.maxZ - T.minZ - 0.3; d += 0.75) { const c = BAR[(n++ * 5 + (along ? 0 : 3)) % BAR.length]!; box(ax - 0.05, ax + 0.05, az + d, az + d + 0.45, T.height - 14.5 + (n % 3), T.height - 0.6 - ((n * 2) % 3), c, glow); }
+        }
+        for (const az of [T.minZ - 0.08, T.maxZ + 0.08]) for (let d = 0.3; d < T.maxX - T.minX - 0.3; d += 0.75) { const c = BAR[(n++ * 5) % BAR.length]!; box(T.minX + d, T.minX + d + 0.45, az - 0.05, az + 0.05, T.height - 14.5 + (n % 3), T.height - 0.6 - ((n * 2) % 3), c, glow); }
+      }
+      // The forecourt: trees in a grid, benches, bike stands, the bus shelter.
       const Sq = STUECKI.square;
-      for (let x = Sq.minX + 14; x < Sq.maxX - 4; x += 10) {
-        k.push({ geometry: G.cyl, color: "#8a7a62", position: [x, 0.35, Sq.minZ + 9], scale: [1.6, 0.7, 1.6] });
-        tree(x, Sq.minZ + 9, 0.85);
-        box(x + 3, x + 5, Sq.minZ + 9, Sq.minZ + 9.6, 0.4, 0.55, "#6b4f38");
+      for (let x = Sq.minX + 6; x < Sq.maxX - 2; x += 8) for (const z of [Sq.minZ + 6, Sq.minZ + 13]) {
+        if (Math.abs(x - 122) < 6 && z > Sq.minZ + 10) continue;
+        tree(x, z, 0.8);
+        box(x + 1.6, x + 3.4, z - 0.3, z + 0.3, 0.4, 0.55, "#6b4f38");
       }
-      for (let i = 0; i < 8; i++) box(Sq.maxX - 14 + i * 1.3, Sq.maxX - 13.94 + i * 1.3, Sq.maxZ - 4, Sq.maxZ - 3, 0, 0.9, "#9aa0aa");
-      box(Sq.minX + 0.4, Sq.minX + 2.6, Sq.minZ + 3, Sq.maxZ - 3, 3, 3.2, "#3a3e48");
-      box(Sq.minX + 2.4, Sq.minX + 2.5, Sq.minZ + 4, Sq.maxZ - 4, 0.4, 2.9, "#9fc0d8");
+      for (let i = 0; i < 10; i++) box(Sq.minX + 2 + i * 1.3, Sq.minX + 2.06 + i * 1.3, Sq.minZ + 1, Sq.minZ + 2, 0, 0.9, "#9aa0aa");
+      box(116, 128, Sq.maxZ - 1.6, Sq.maxZ - 0.4, 3, 3.2, "#3a3e48");
     }
 
-    // The Technologiepark: the old dye works' brick hall with a sawtooth roof of north lights, the
-    // glass lab blocks with their bands of floors, the tower, a lawn and trees between.
+    // The street between the mall and the Technologiepark, trees along both sides.
     {
-      const H = TECHPARK.hall;
-      box(H.minX, H.maxX, H.minZ, H.maxZ, 0, H.height, "#a3503a");
-      for (let z = H.minZ; z < H.maxZ - 1; z += 4) {
-        k.push({ geometry: G.box, color: "#6d4a3a", position: [(H.minX + H.maxX) / 2, H.height + 1.3, z + 2], rotation: [0.6, 0, 0], scale: [H.maxX - H.minX, 0.25, 4.6] });
-        box(H.minX + 0.5, H.maxX - 0.5, z + 3.6, z + 3.8, H.height, H.height + 2.5, "#9cc3dc");
+      const St = STUECKI.street;
+      for (let z = St.minZ + 6; z < St.maxZ - 4; z += 12) for (const x of [St.x - St.halfWidth - 1.4, St.x + St.halfWidth + 1.4]) tree(x, z, 0.85);
+    }
+    // The Technologiepark: one long linear office building, five linked houses A–E, each a little
+    // taller with its own glass stair hall; bands of floors and windows down its length.
+    {
+      const B = TECHPARK.building, h = B.height;
+      box(B.minX, B.maxX, B.minZ, B.maxZ, 0, h, "#c8ccd2");
+      for (let y = 3.6; y < h - 1; y += 3.4) {
+        box(B.minX - 0.06, B.maxX + 0.06, B.minZ, B.maxZ, y, y + 0.5, "#7a8494");
+        for (let z = B.minZ + 1; z < B.maxZ - 1; z += 3) for (const x of [B.minX - 0.07, B.maxX + 0.07]) box(x - 0.01, x + 0.01, z, z + 2, y + 0.9, y + 2.6, (Math.floor(z / 3) + y) % 4 < 2.5 ? WINDOW : "#2a3c60");
       }
-      for (let x = H.minX + 3; x < H.maxX - 2; x += 4) box(x, x + 2, H.maxZ, H.maxZ + 0.08, 2, H.height - 2.5, WINDOW);
-      k.push({ geometry: G.cyl, color: "#a3503a", position: [H.minX + 3, 15, H.minZ + 3], scale: [2.2, 30, 2.2] });
-      for (const L of [...TECHPARK.labs, TECHPARK.tower]) {
-        box(L.minX, L.maxX, L.minZ, L.maxZ, 0, L.height, "#8fb0cc");
-        for (let y = 4; y < L.height - 1; y += 3.6) box(L.minX - 0.06, L.maxX + 0.06, L.minZ - 0.06, L.maxZ + 0.06, y, y + 0.6, "#e8eef2");
-        for (let y = 5.2; y < L.height - 1.5; y += 3.6) box(L.minX - 0.07, L.minX + (L.maxX - L.minX) * 0.55, L.maxZ - 0.07, L.maxZ + 0.07, y, y + 1.4, WINDOW);
-        box(L.minX + 0.4, L.maxX - 0.4, L.minZ + 0.4, L.maxZ - 0.4, L.height, L.height + 0.5, "#3a3e48");
+      TECHPARK.houses.forEach((z, i) => {
+        box(B.minX - 1, B.maxX + 1, z, z + 6, 0, h + 3.5, "#2a3c60");
+        box(B.minX - 1.06, B.maxX + 1.06, z + 0.6, z + 5.4, 1, h + 2.5, "#9cc3dc");
+        box(B.maxX + 1.1, B.maxX + 1.2, z + 1.5, z + 4.5, h + 0.3, h + 2.3, "#f5f2e8", glow);
+        k.push({ geometry: G.box, color: "#2b2c33", position: [B.maxX + 1.25, h + 1.3, z + 3], scale: [0.05, 1.2, 1.2 + i * 0] });
+      });
+      box(B.minX + 0.4, B.maxX - 0.4, B.minZ + 0.4, B.maxZ - 0.4, h, h + 0.5, "#4a4f5c");
+      // Stücki Park II: the lab spine and its four finger docks, glass with white fins, courtyards of lawn between.
+      const S = TECHPARK.spine, F = TECHPARK.finger;
+      const lab = (x0: number, x1: number, z0: number, z1: number, hh: number) => {
+        box(x0, x1, z0, z1, 0, hh, "#e8ecef");
+        for (let y = 4; y < hh - 1; y += 4) box(x0 - 0.06, x1 + 0.06, z0 - 0.06, z1 + 0.06, y, y + 2.2, "#9cc3dc");
+        for (let y = 4.4; y < hh - 1; y += 4) box(x0 - 0.07, x0 + (x1 - x0) * 0.4, z0 - 0.07, z1 + 0.07, y, y + 1.4, WINDOW);
+        box(x0 + 1, x1 - 1, z0 + 1, z1 - 1, hh, hh + 1.6, "#8d8f98");
+      };
+      lab(S.minX, S.maxX, S.minZ, S.maxZ, S.height);
+      for (const z of TECHPARK.fingers) lab(S.maxX, S.maxX + F.length, z, z + F.width, S.height - 4);
+      for (let i = 0; i < TECHPARK.fingers.length - 1; i++) {
+        const z0 = TECHPARK.fingers[i]! + F.width, z1 = TECHPARK.fingers[i + 1]!;
+        box(S.maxX + 1, S.maxX + F.length - 1, z0 + 1, z1 - 1, 0.1, 0.25, "#4f8a4a");
+        tree(S.maxX + F.length / 2, (z0 + z1) / 2, 0.9);
       }
-      const T = TECHPARK.tower;
-      box(T.minX + 3, T.maxX - 3, T.minZ + 3, T.maxZ - 3, T.height + 0.5, T.height + 4, "#4a4f5c");
-      for (const [x, z] of [[108, -402], [108, -380], [150, -405], [86, -448], [100, -452], [118, -452], [64.5, -380], [64.5, -420]] as const) tree(x, z, 1.1);
+      for (const z of [-474, -588]) for (let x = 100; x < 216; x += 14) tree(x, z, 0.9);
     }
     return { props: kit(k), glow: kit(glow) };
   }, []);
@@ -246,8 +276,9 @@ export function Klybeck() {
       banks: raised(ribbon(WIESE.half + 2.5), 0.05),
       quays: [K.peninsula, K.eastQuay, K.suedquai, K.quay].map((r) => raised(rect(r), 0.15)),
       sand: raised(rect(K.sandoase), 0.2),
-      square: raised(rect(STUECKI.square), 0.15),
-      lawn: raised(rect(TECHPARK.campus), 0.1)
+      square: raised(rect(STUECKI.square), 0.16),
+      lawn: raised(rect(STUECKI.campus), 0.1),
+      street: raised(rect({ minX: STUECKI.street.x - STUECKI.street.halfWidth, maxX: STUECKI.street.x + STUECKI.street.halfWidth, minZ: STUECKI.street.minZ, maxZ: STUECKI.street.maxZ }), 0.13)
     };
   }, []);
   const S = KLYBECK.ship;
@@ -259,6 +290,7 @@ export function Klybeck() {
       <mesh geometry={paved.sand} material={m.sand} receiveShadow />
       <mesh geometry={paved.square} material={m.square} receiveShadow />
       <mesh geometry={paved.lawn} material={m.lawn} receiveShadow />
+      <mesh geometry={paved.street} material={m.road} receiveShadow />
       <Inked geometry={geo.props} material={kitToon} />
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
       <mesh position={[S.x + S.half - 1.35, RHINE.water + 7.8, (S.minZ + S.maxZ) / 2]}>
