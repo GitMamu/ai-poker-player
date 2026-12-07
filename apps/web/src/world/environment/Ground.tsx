@@ -12,7 +12,7 @@ const KERB = 0.15;
 /** Kleinbasel's own street, parallel to the river between its two rows of blocks. */
 export const KLEINBASEL_STREET = { minX: -62, maxX: MAP.maxX, z: -108, halfWidth: 4 } as const;
 /** The road from the main street down to the station. */
-export const STATION_ROAD = { x: 54, halfWidth: 4 } as const;
+export const STATION_ROAD = { x: 60, halfWidth: 4 } as const;
 
 /** A flat slab of ground with its top painted and its sides inked: road, pavement, lawn. */
 function Slab({ minX, maxX, minZ, maxZ, height, top, side = PALETTE.kerb, y = 0 }: {

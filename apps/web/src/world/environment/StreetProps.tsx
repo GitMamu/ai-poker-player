@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS, TRAM, TREES } from "../layout.js";
+import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS, TRAM, TRAM_LINES, TREES } from "../layout.js";
 import { G, kit, placements, type Part } from "../kit.js";
 import { PALETTE, softDisc } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -93,6 +93,80 @@ function Benches() {
 }
 
 /** A green Basel tram, gliding up and down its track, and a glass stop with a bench. */
+/** A Basel tram: three green sections with cream skirts, lit windows, and a pantograph. */
+function tramParts(color: string = PALETTE.tram) {
+  const parts: Part[] = [];
+  const windowParts: Part[] = [];
+  const sections = [-9.2, 0, 9.2];
+  sections.forEach((x, i) => {
+    const nose = i === 0 || i === 2;
+    parts.push(
+      { geometry: G.box, color, position: [x, 1.75, 0], scale: [nose ? 8.4 : 8.8, 2.9, 2.4] },
+      { geometry: G.box, color: PALETTE.cream, position: [x, 0.75, 0], scale: [nose ? 8.45 : 8.85, 0.35, 2.42] },
+      { geometry: G.box, color: "#d9dde4", position: [x, 3.3, 0], scale: [nose ? 7.6 : 8.6, 0.25, 2.2] }
+    );
+    windowParts.push({ geometry: G.box, color: "#ffd88f", position: [x, 2.15, 0], scale: [nose ? 7.2 : 8.2, 1.05, 2.44] });
+  });
+  for (const x of [-4.6, 4.6]) parts.push({ geometry: G.box, color: "#22252e", position: [x, 1.75, 0], scale: [0.5, 2.7, 2.2] });
+  for (const s of [-1, 1]) {
+    parts.push({ geometry: G.box, color, position: [s * 13.6, 1.6, 0], rotation: [0, 0, s * -0.25], scale: [0.8, 2.6, 2.3] });
+    windowParts.push({ geometry: G.box, color: "#ffe7b5", position: [s * 13.75, 2.3, 0], rotation: [0, 0, s * -0.25], scale: [0.4, 1.0, 2.0] });
+  }
+  parts.push(
+    { geometry: G.box, color: "#2a2d36", position: [0, 3.75, 0], rotation: [0, 0, 0.6], scale: [1.6, 0.08, 0.08] },
+    { geometry: G.box, color: "#2a2d36", position: [0.6, 4.25, 0], rotation: [0, 0, -0.6], scale: [1.6, 0.08, 0.08] },
+    { geometry: G.box, color: "#2a2d36", position: [0.1, 4.75, 0], scale: [0.12, 0.06, 1.8] }
+  );
+  return { body: kit(parts), windows: kit(windowParts) };
+}
+
+/**
+ * One more tram line: a single track of rails along its route, and a tram driving it end to end
+ * and back, pausing at each end, turned to face the way it goes.
+ */
+function TramLine({ route, period, phase, color }: (typeof TRAM_LINES)[number]) {
+  const ref = useRef<THREE.Group>(null);
+  const { body, windows, rails, length, segments } = useMemo(() => {
+    const { body, windows } = tramParts(color);
+    const r: Part[] = [];
+    const segments = route.slice(1).map((b, i) => {
+      const a = route[i]!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+      for (const off of [-0.7, 0.7]) {
+        r.push({ geometry: G.box, color: "#c9ccd6", position: [(a[0] + b[0]) / 2 + (dz / l) * off, 0.05, (a[1] + b[1]) / 2 - (dx / l) * off], rotation: [0, -Math.atan2(dz, dx), 0], scale: [l, 0.04, 0.12] });
+      }
+      return { a, dx, dz, l };
+    });
+    return { body, windows, rails: kit(r), length: segments.reduce((sum, s) => sum + s.l, 0), segments };
+  }, [route, color]);
+  const windowMaterial = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), []);
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (!g) return;
+    const t = ((clock.elapsedTime / period + phase) % 1 + 1) % 1;
+    const ease = (u: number) => THREE.MathUtils.smootherstep(u, 0, 1);
+    // Out in the first 45%, wait, back in the next 45%, wait.
+    const out = t < 0.45 ? ease(t / 0.45) : t < 0.5 ? 1 : t < 0.95 ? 1 - ease((t - 0.5) / 0.45) : 0;
+    let d = 14 + out * (length - 28);
+    for (const s of segments) {
+      if (d <= s.l) {
+        g.position.set(s.a[0] + (s.dx / s.l) * d, 0.05, s.a[1] + (s.dz / s.l) * d);
+        g.rotation.y = -Math.atan2(s.dz, s.dx);
+        return;
+      }
+      d -= s.l;
+    }
+  });
+  return (
+    <>
+      <mesh geometry={rails} material={kitToon} receiveShadow />
+      <group ref={ref}>
+        <Inked geometry={body} material={kitToon} />
+        <mesh geometry={windows} material={windowMaterial} />
+      </group>
+    </>
+  );
+}
+
 function Tram() {
   const ref = useRef<THREE.Group>(null);
   const { body, windows, stop } = useMemo(() => {
@@ -165,6 +239,7 @@ export function StreetProps() {
       <Fountain />
       <Benches />
       <Tram />
+      {TRAM_LINES.map((line) => <TramLine key={line.name} {...line} />)}
     </>
   );
 }

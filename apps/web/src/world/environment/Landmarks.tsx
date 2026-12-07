@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { MUENSTER, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { HIGHRISES, MUENSTER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -8,6 +8,10 @@ import { Inked } from "./common.js";
 
 const WINDOW = "#ffcf7a";
 const pyramid = new THREE.ConeGeometry(0.5 * Math.SQRT2, 1, 4);
+/** Half a unit cylinder, open: the station's vaulted glass shed (axis along y before rotation). */
+const vault = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true, 0, Math.PI);
+/** A half ring: the shed's steel ribs. */
+const rib = new THREE.TorusGeometry(1, 0.04, 6, 20, Math.PI);
 /** A unit roof prism, its ridge along x: scale it by [length, height, width]. */
 const gable = (() => {
   const shape = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]);
@@ -63,20 +67,80 @@ export function Landmarks() {
       k.push({ geometry: pyramid, color: "#e0b04f", position: [r.maxX - 2.5, r.height + 14.5, r.maxZ - 3], rotation: [0, Math.PI / 4, 0], scale: [3.6, 5, 3.6] });
     }
 
-    // The station (SBB): a long sandstone hall with tall arched windows and a clock tower; a glass shed over the tracks behind.
+    // Basel SBB, after the real station: a neo-baroque sandstone front facing the Centralbahnplatz,
+    // a huge glazed arched window between two clock towers under curved hoods, the entrances beneath
+    // the towers, long arcaded wings, and behind it the arched glass train shed over the platforms.
     {
-      const s = STATION, cx = (s.minX + s.maxX) / 2, cz = (s.minZ + s.maxZ) / 2, w = s.maxX - s.minX, d = s.maxZ - s.minZ;
-      k.push({ geometry: G.box, color: "#d8c3a0", position: [cx, s.height / 2, cz], scale: [w, s.height, d] });
-      k.push({ geometry: G.box, color: "#5a6170", position: [cx, s.height + 0.4, cz], scale: [w + 0.6, 0.8, d + 0.6] });
-      for (let x = s.minX + 4; x < s.maxX - 2; x += 5) k.push({ geometry: G.box, color: WINDOW, position: [x, 6.5, s.minZ - 0.05], scale: [2.4, 7, 0.08] });
-      k.push({ geometry: G.box, color: "#d8c3a0", position: [s.minX + 6, s.height + 6, s.minZ + 3], scale: [5, 12, 5] });
-      k.push({ geometry: G.cyl, color: "#f5f2e8", position: [s.minX + 6, s.height + 9, s.minZ + 0.45], rotation: [Math.PI / 2, 0, 0], scale: [3.2, 0.1, 3.2] });
-      k.push({ geometry: G.box, color: "#2b2c33", position: [s.minX + 6, s.height + 9.3, s.minZ + 0.38], scale: [0.18, 1.3, 0.05] });
-      k.push({ geometry: G.box, color: "#d8392b", position: [s.maxX - 8, s.height + 1.6, s.minZ + 0.5], scale: [6, 2.4, 0.3] });
-      k.push({ geometry: G.box, color: "#f5f2e8", position: [s.maxX - 8, s.height + 1.6, s.minZ + 0.32], scale: [4.6, 0.5, 0.05] });
-      k.push({ geometry: G.box, color: "#8fb3c9", position: [cx, 7, s.maxZ + 8], scale: [w + 20, 0.4, 12] });
-      for (let x = s.minX - 8; x <= s.maxX + 8; x += 12) for (const z of [s.maxZ + 2.5, s.maxZ + 13.5]) k.push({ geometry: G.box, color: "#4a4f5c", position: [x, 3.5, z], scale: [0.4, 7, 0.4] });
+      const s = STATION, cx = (s.minX + s.maxX) / 2, cz = (s.minZ + s.maxZ) / 2, d = s.maxZ - s.minZ, fz = s.minZ;
+      const stone = "#dcc6a0", trim = "#c4a982", slate = "#4a5466", hood = "#3f5f5a";
+      // The two wings, with a dark mansard roof and two rows of arched, lit windows.
+      for (const [x0, x1] of [[s.minX, cx - 17], [cx + 17, s.maxX]] as const) {
+        const wx = (x0 + x1) / 2, ww = x1 - x0;
+        k.push({ geometry: G.box, color: stone, position: [wx, s.height / 2, cz], scale: [ww, s.height, d] });
+        k.push({ geometry: gable, color: slate, position: [wx, s.height + 2, cz], scale: [ww, 4, d] });
+        k.push({ geometry: G.box, color: trim, position: [wx, s.height - 0.4, fz - 0.06], scale: [ww, 0.8, 0.12] });
+        for (let x = x0 + 2.4; x < x1 - 1.2; x += 3.6) for (const [y, hgt] of [[3.6, 4.4], [9.2, 3.2]] as const) {
+          k.push({ geometry: G.box, color: WINDOW, position: [x, y, fz - 0.05], scale: [1.8, hgt, 0.08] });
+          k.push({ geometry: G.cyl, color: WINDOW, position: [x, y + hgt / 2, fz - 0.05], rotation: [Math.PI / 2, 0, 0], scale: [1.8, 0.08, 1.8] });
+        }
+      }
+      // The central hall: taller, with the great glazed arch and its mullions.
+      k.push({ geometry: G.box, color: stone, position: [cx, 10, cz], scale: [34, 20, d] });
+      k.push({ geometry: gable, color: slate, position: [cx, 22, cz], scale: [34, 4, d] });
+      k.push({ geometry: G.box, color: WINDOW, position: [cx, 9, fz - 0.06], scale: [14, 10, 0.1] });
+      k.push({ geometry: G.cyl, color: WINDOW, position: [cx, 14, fz - 0.06], rotation: [Math.PI / 2, 0, 0], scale: [14, 0.1, 14] });
+      k.push({ geometry: G.box, color: trim, position: [cx, 19.4, fz - 0.07], scale: [34, 1, 0.14] });
+      for (const dx of [-4.5, -1.5, 1.5, 4.5]) k.push({ geometry: G.box, color: "#5a4a3a", position: [cx + dx, 11, fz - 0.12], scale: [0.25, 14, 0.06] });
+      for (const y of [7, 11]) k.push({ geometry: G.box, color: "#5a4a3a", position: [cx, y, fz - 0.12], scale: [14, 0.25, 0.06] });
+      k.push({ geometry: G.box, color: "#2b2c33", position: [cx, 1.8, fz - 0.08], scale: [8, 3.6, 0.1] });
+      // The SBB sign over the arch.
+      k.push({ geometry: G.box, color: "#d8392b", position: [cx, 21, fz - 0.2], scale: [6, 1.6, 0.2] });
+      k.push({ geometry: G.box, color: "#f5f2e8", position: [cx, 21, fz - 0.32], scale: [4.4, 0.4, 0.05] });
+      // The clock towers, each with an entrance at its foot, a clock, and a curved hood.
+      for (const tx of [cx - 20, cx + 20]) {
+        k.push({ geometry: G.box, color: stone, position: [tx, 13, fz + 2.4], scale: [6, 26, 6] });
+        k.push({ geometry: G.box, color: trim, position: [tx, 26.2, fz + 2.4], scale: [6.6, 0.6, 6.6] });
+        k.push({ geometry: G.sphere, color: hood, position: [tx, 26.5, fz + 2.4], scale: [6.2, 8, 6.2] });
+        k.push({ geometry: G.cyl, color: "#e0b04f", position: [tx, 31, fz + 2.4], scale: [0.25, 2, 0.25] });
+        k.push({ geometry: G.cyl, color: "#f5f2e8", position: [tx, 21.5, fz - 0.62], rotation: [Math.PI / 2, 0, 0], scale: [3.4, 0.1, 3.4] });
+        k.push({ geometry: G.box, color: "#2b2c33", position: [tx, 21.9, fz - 0.7], scale: [0.2, 1.4, 0.05] });
+        k.push({ geometry: G.box, color: "#2b2c33", position: [tx + 0.5, 21.5, fz - 0.7], scale: [1, 0.2, 0.05] });
+        k.push({ geometry: G.box, color: "#2b2c33", position: [tx, 2.6, fz - 0.62], scale: [3.4, 5.2, 0.1] });
+        k.push({ geometry: G.cyl, color: "#2b2c33", position: [tx, 5.2, fz - 0.62], rotation: [Math.PI / 2, 0, 0], scale: [3.4, 0.1, 3.4] });
+      }
+      // The train shed: an arched glass roof over the platforms, on steel ribs.
+      const shedZ = (s.maxZ + 1 + RAILWAY.maxZ) / 2, shedL = s.maxX - s.minX + 40, R = (RAILWAY.maxZ - s.maxZ - 1) / 2;
+      k.push({ geometry: vault, color: "#9cc3dc", position: [cx, 2, shedZ], rotation: [0, 0, Math.PI / 2], scale: [R, shedL, R] });
+      for (let x = cx - shedL / 2; x <= cx + shedL / 2 + 0.1; x += 8) {
+        k.push({ geometry: rib, color: "#4a4f5c", position: [x, 2, shedZ], rotation: [0, Math.PI / 2, 0], scale: [R, R, 0.3] });
+        for (const dz of [-R, R]) k.push({ geometry: G.box, color: "#4a4f5c", position: [x, 1, shedZ + dz], scale: [0.4, 2, 0.4] });
+      }
+      for (let i = 0; i < 4; i++) k.push({ geometry: G.box, color: "#b7b2a8", position: [cx, 0.5, RAILWAY.minZ + 4.4 + i * 3.6], scale: [shedL - 4, 1, 1.2] });
+      // Centralbahnplatz: tram stops with glass shelters in front of the station.
+      for (const x of [cx - 22, cx - 4, cx + 14]) {
+        k.push(
+          { geometry: G.box, color: "#b7b2a8", position: [x, 0.25, fz - 6], scale: [12, 0.3, 2.4] },
+          { geometry: G.box, color: "#3a3e48", position: [x, 2.9, fz - 6], scale: [7, 0.15, 2.2] },
+          { geometry: G.box, color: "#9fc0d8", position: [x, 1.6, fz - 5], scale: [6.8, 2.4, 0.06] },
+          { geometry: G.box, color: "#3a3e48", position: [x - 3.3, 1.5, fz - 6.8], scale: [0.12, 2.9, 0.12] },
+          { geometry: G.box, color: "#3a3e48", position: [x + 3.3, 1.5, fz - 6.8], scale: [0.12, 2.9, 0.12] }
+        );
+      }
     }
+
+    // Highrises beyond the casino: glass towers and white ones, banded by storey, flat crowns.
+    HIGHRISES.forEach((b, i) => {
+      const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
+      const body = b.glass ? "#8fb0d4" : "#eceef2", band = b.glass ? "#33476e" : "#4a5878";
+      k.push({ geometry: G.box, color: body, position: [cx, b.height / 2, cz], scale: [w, b.height, d] });
+      let n = 41 + i * 17;
+      for (let f = 1.4; f < b.height - 1; f += 3.4) {
+        n = (n * 16807) % 2147483647;
+        k.push({ geometry: G.box, color: n % 4 === 0 ? "#ffd58f" : band, position: [cx, f, cz], scale: [w + 0.08, b.glass ? 1.9 : 1.2, d + 0.08] });
+      }
+      k.push({ geometry: G.box, color: "#5d6478", position: [cx, b.height + 1.2, cz], scale: [w - 4, 2.4, d - 4] });
+      if (i % 3 === 1) k.push({ geometry: G.cyl, color: "#c9ced8", position: [cx, b.height + 6, cz], scale: [0.35, 8, 0.35] });
+    });
 
     // The Roche campus: two white stepped towers and lower white buildings, all banded in dark glass.
     {
@@ -95,14 +159,14 @@ export function Landmarks() {
       };
       ROCHE.towers.forEach((t, ti) => {
         let y = 0;
+        // Straight on the east, stepping back from the west, storey block by block.
         t.steps.forEach((h, i) => {
-          banded(t.minX, t.maxX - i * t.setback, t.minZ, t.maxZ, y, h, 7 + ti * 31 + i);
+          banded(t.minX + i * t.setback, t.maxX, t.minZ, t.maxZ, y, h, 7 + ti * 31 + i);
           y += h;
         });
-        // A crown: the plant storey on the top step, and a slim mast.
-        const topX = t.maxX - (t.steps.length - 1) * t.setback;
-        k.push({ geometry: G.box, color: "#dfe2e8", position: [(t.minX + topX) / 2, y + 1.6, (t.minZ + t.maxZ) / 2], scale: [topX - t.minX - 4, 3.2, t.maxZ - t.minZ - 4] });
-        k.push({ geometry: G.cyl, color: "#c9ced8", position: [t.minX + 4, y + 7, (t.minZ + t.maxZ) / 2], scale: [0.4, 10, 0.4] });
+        const topMin = t.minX + (t.steps.length - 1) * t.setback;
+        k.push({ geometry: G.box, color: "#dfe2e8", position: [(topMin + t.maxX) / 2, y + 1.6, (t.minZ + t.maxZ) / 2], scale: [t.maxX - topMin - 4, 3.2, t.maxZ - t.minZ - 4] });
+        k.push({ geometry: G.cyl, color: "#c9ced8", position: [t.maxX - 4, y + 7, (t.minZ + t.maxZ) / 2], scale: [0.4, 10, 0.4] });
       });
       ROCHE.buildings.forEach((b, i) => banded(b.minX, b.maxX, b.minZ, b.maxZ, 0, b.h, 101 + i * 13));
     }

@@ -53,7 +53,7 @@ export const OPEN: readonly Rect[] = [
   // Kleinbasel's street along the river.
   { minX: all.min, maxX: all.max, minZ: -114, maxZ: -102 },
   // The station road, forecourt and track shed; the railway.
-  { minX: 48, maxX: 60, minZ: 9, maxZ: STATION.minZ },
+  { minX: 54, maxX: 66, minZ: 9, maxZ: STATION.minZ },
   { minX: STATION.minX - 6, maxX: STATION.maxX + 6, minZ: STATION.minZ - 12, maxZ: STATION.maxZ + 16 },
   { minX: all.min, maxX: all.max, minZ: RAILWAY.minZ - 4, maxZ: RAILWAY.maxZ + 4 },
   // Squares, the park, FHMM's plaza and the casino's forecourt.

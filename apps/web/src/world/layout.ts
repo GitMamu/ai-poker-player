@@ -123,27 +123,47 @@ export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -24, maxZ: NORTH_EDGE } 
 export const RATHAUS = { minX: -50, maxX: -30, minZ: -38, maxZ: -26, height: 15 } as const;
 export const STATION = { minX: 2, maxX: 66, minZ: 62, maxZ: 78, height: 13 } as const;
 /**
- * The Roche campus in Kleinbasel, downstream of the Wettsteinbrücke: two white towers, Bau 1 and
- * the taller Bau 2, side by side, each narrowing in setbacks on its east side so it reads as a
- * staircase against the sky, with white horizontal window bands; round them lower white campus
- * buildings, between the river and the street and behind the towers. `steps` are the storey
- * heights of each setback, bottom up; each one is `setback` metres shorter at its east end.
+ * The Roche campus in Kleinbasel, upstream of the Wettsteinbrücke on the north bank, as it stands:
+ * Bau 1 on the river side of Grenzacherstrasse, and the taller Bau 2 directly across the street on
+ * the campus's northern edge, a little further east. Seen from the Rhine each is a stepped wedge:
+ * a straight east end, and setbacks stepping down towards the old town in the west. White, with
+ * horizontal window bands; lower white campus buildings round them. `steps` are the heights of
+ * each setback, bottom up; each one is `setback` metres shorter at its west end.
  */
 export const ROCHE = {
   area: { minX: 120, maxX: 218, minZ: -160, maxZ: -78 },
   towers: [
-    { name: "Bau 1", minX: 126, maxX: 156, minZ: -140, maxZ: -122, steps: [30, 16, 12, 10, 8, 5], setback: 4 },
-    { name: "Bau 2", minX: 166, maxX: 198, minZ: -144, maxZ: -122, steps: [34, 20, 16, 13, 10, 8], setback: 4 }
+    { name: "Bau 1", minX: 128, maxX: 158, minZ: -100, maxZ: -82, steps: [30, 16, 12, 10, 8, 5], setback: 4 },
+    { name: "Bau 2", minX: 158, maxX: 192, minZ: -144, maxZ: -122, steps: [34, 20, 16, 13, 10, 8], setback: 4 }
   ],
   buildings: [
-    { minX: 124, maxX: 150, minZ: -98, maxZ: -84, h: 18 },
-    { minX: 156, maxX: 176, minZ: -97, maxZ: -85, h: 12 },
-    { minX: 182, maxX: 214, minZ: -98, maxZ: -84, h: 22 },
-    { minX: 202, maxX: 216, minZ: -150, maxZ: -120, h: 26 },
-    { minX: 124, maxX: 160, minZ: -158, maxZ: -146, h: 14 },
-    { minX: 166, maxX: 196, minZ: -158, maxZ: -150, h: 10 }
+    { minX: 164, maxX: 186, minZ: -98, maxZ: -85, h: 14 },
+    { minX: 190, maxX: 214, minZ: -98, maxZ: -84, h: 20 },
+    { minX: 124, maxX: 152, minZ: -140, maxZ: -122, h: 18 },
+    { minX: 198, maxX: 216, minZ: -150, maxZ: -120, h: 26 },
+    { minX: 124, maxX: 156, minZ: -158, maxZ: -146, h: 12 },
+    { minX: 162, maxX: 192, minZ: -158, maxZ: -150, h: 10 }
   ]
 } as const;
+/**
+ * Highrises beyond the casino, east along the south bank: a small business district of glass and
+ * white towers, rising behind AI CASINO at the end of the street.
+ */
+export const HIGHRISES: readonly (Box & { glass: boolean })[] = [
+  { minX: 168, maxX: 188, minZ: -40, maxZ: -24, height: 48, glass: true },
+  { minX: 198, maxX: 222, minZ: -38, maxZ: -20, height: 64, glass: false },
+  { minX: 232, maxX: 252, minZ: -40, maxZ: -22, height: 40, glass: true },
+  { minX: 166, maxX: 186, minZ: 26, maxZ: 44, height: 36, glass: false },
+  { minX: 196, maxX: 220, minZ: 28, maxZ: 50, height: 72, glass: true },
+  { minX: 232, maxX: 256, minZ: 22, maxZ: 40, height: 44, glass: false },
+  { minX: 264, maxX: 286, minZ: -32, maxZ: -12, height: 56, glass: true },
+  { minX: 266, maxX: 290, minZ: 18, maxZ: 42, height: 60, glass: false },
+  { minX: 300, maxX: 320, minZ: -10, maxZ: 10, height: 34, glass: true },
+  { minX: 168, maxX: 190, minZ: -6, maxZ: 14, height: 28, glass: false },
+  { minX: 300, maxX: 322, minZ: 26, maxZ: 46, height: 46, glass: true },
+  { minX: 300, maxX: 320, minZ: -40, maxZ: -22, height: 38, glass: false }
+];
+
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
 export type Facing = "north" | "south";
@@ -252,6 +272,18 @@ export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
 /** The tram runs the length of the main street and stops at the Marktplatz. */
 export const TRAM = { fromX: -186, stopX: -36, toX: 100 } as const;
 
+/**
+ * More tram lines, each a single track along its street, driven to and fro: over the Mittlere
+ * Brücke into Kleinbasel; from the station up the Wettstein street and over the bridge; and along
+ * Kleinbasel's riverside street past Roche. Routes are axis-aligned polylines [x, z].
+ */
+export const TRAM_LINES: readonly { name: string; route: readonly (readonly [number, number])[]; period: number; phase: number; color: string }[] = [
+  { name: "8", route: [[-18.8, -14], [-18.8, -330]], period: 70, phase: 0.2, color: "#2f8f4e" },
+  { name: "15", route: [[61.2, 48], [61.2, -330]], period: 80, phase: 0.55, color: "#2f8f4e" },
+  { name: "2", route: [[-50, -106.8], [400, -106.8]], period: 95, phase: 0.1, color: "#2f8f4e" },
+  { name: "1", route: [[-50, -109.2], [400, -109.2]], period: 110, phase: 0.7, color: "#e0c232" }
+];
+
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 
 /** Everything you cannot walk through. */
@@ -265,6 +297,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...STATION },
   ...ROCHE.towers.map((t, i) => ({ minX: t.minX, maxX: t.maxX, minZ: t.minZ, maxZ: t.maxZ, height: ROCHE_HEIGHTS[i]! })),
   ...ROCHE.buildings.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, height: b.h })),
+  ...HIGHRISES,
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
   ...STREETLIGHTS.map(([x, z]) => box(x, z, 0.4, 0.4, 6)),
