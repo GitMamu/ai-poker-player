@@ -128,15 +128,15 @@ export function Landmarks() {
       }
     }
 
-    // Highrises beyond the casino: glass towers and white ones, banded by storey, flat crowns.
+    // Glass highrises, behind the casino and round the city: banded by storey, flat crowns.
     HIGHRISES.forEach((b, i) => {
       const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
-      const body = b.glass ? "#8fb0d4" : "#eceef2", band = b.glass ? "#33476e" : "#4a5878";
+      const body = ["#7fa3cc", "#6f9bb0", "#8a9cc0", "#7590b8"][i % 4]!, band = ["#2c3f66", "#24485a", "#36406a", "#2a3c60"][i % 4]!;
       k.push({ geometry: G.box, color: body, position: [cx, b.height / 2, cz], scale: [w, b.height, d] });
       let n = 41 + i * 17;
       for (let f = 1.4; f < b.height - 1; f += 3.4) {
         n = (n * 16807) % 2147483647;
-        k.push({ geometry: G.box, color: n % 4 === 0 ? "#ffd58f" : band, position: [cx, f, cz], scale: [w + 0.08, b.glass ? 1.9 : 1.2, d + 0.08] });
+        k.push({ geometry: G.box, color: n % 4 === 0 ? "#ffd58f" : band, position: [cx, f, cz], scale: [w + 0.08, 1.9, d + 0.08] });
       }
       k.push({ geometry: G.box, color: "#5d6478", position: [cx, b.height + 1.2, cz], scale: [w - 4, 2.4, d - 4] });
       if (i % 3 === 1) k.push({ geometry: G.cyl, color: "#c9ced8", position: [cx, b.height + 6, cz], scale: [0.35, 8, 0.35] });

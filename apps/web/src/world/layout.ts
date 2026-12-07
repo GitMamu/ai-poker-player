@@ -146,22 +146,29 @@ export const ROCHE = {
   ]
 } as const;
 /**
- * Highrises beyond the casino, east along the south bank: a small business district of glass and
- * white towers, rising behind AI CASINO at the end of the street.
+ * Glass highrises: a low cluster behind the casino at the end of the street, kept below it in
+ * scale, and single towers dotted round the rest of the city, as in Basel, so no one quarter
+ * holds them all.
  */
-export const HIGHRISES: readonly (Box & { glass: boolean })[] = [
-  { minX: 168, maxX: 188, minZ: -40, maxZ: -24, height: 48, glass: true },
-  { minX: 198, maxX: 222, minZ: -38, maxZ: -20, height: 64, glass: false },
-  { minX: 232, maxX: 252, minZ: -40, maxZ: -22, height: 40, glass: true },
-  { minX: 166, maxX: 186, minZ: 26, maxZ: 44, height: 36, glass: false },
-  { minX: 196, maxX: 220, minZ: 28, maxZ: 50, height: 72, glass: true },
-  { minX: 232, maxX: 256, minZ: 22, maxZ: 40, height: 44, glass: false },
-  { minX: 264, maxX: 286, minZ: -32, maxZ: -12, height: 56, glass: true },
-  { minX: 266, maxX: 290, minZ: 18, maxZ: 42, height: 60, glass: false },
-  { minX: 300, maxX: 320, minZ: -10, maxZ: 10, height: 34, glass: true },
-  { minX: 168, maxX: 190, minZ: -6, maxZ: 14, height: 28, glass: false },
-  { minX: 300, maxX: 322, minZ: 26, maxZ: 46, height: 46, glass: true },
-  { minX: 300, maxX: 320, minZ: -40, maxZ: -22, height: 38, glass: false }
+export const HIGHRISES: readonly Box[] = [
+  // Behind the casino: modest office blocks.
+  { minX: 168, maxX: 188, minZ: -40, maxZ: -24, height: 24 },
+  { minX: 198, maxX: 222, minZ: -38, maxZ: -20, height: 30 },
+  { minX: 232, maxX: 252, minZ: -40, maxZ: -22, height: 22 },
+  { minX: 196, maxX: 220, minZ: 28, maxZ: 50, height: 28 },
+  { minX: 264, maxX: 286, minZ: -32, maxZ: -12, height: 26 },
+  { minX: 266, maxX: 290, minZ: 18, maxZ: 42, height: 24 },
+  // Round the city.
+  { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
+  { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
+  { minX: -222, maxX: -202, minZ: 120, maxZ: 140, height: 46 },
+  { minX: -62, maxX: -42, minZ: 140, maxZ: 160, height: 34 },
+  { minX: 100, maxX: 120, minZ: 130, maxZ: 150, height: 40 },
+  { minX: 340, maxX: 360, minZ: 120, maxZ: 140, height: 36 },
+  { minX: -62, maxX: -42, minZ: -202, maxZ: -182, height: 42 },
+  { minX: 80, maxX: 100, minZ: -222, maxZ: -202, height: 48 },
+  { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
+  { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
 ];
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));

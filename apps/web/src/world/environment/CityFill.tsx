@@ -118,7 +118,8 @@ export function CityFill() {
   const { wallGeometry, roofGeometry, wallMaterial } = useMemo(() => {
     const wallsB = new Builder(), roofsB = new Builder();
     for (const h of cityFill()) {
-      const palette = h.roof === "gable" ? PLASTER : h.tint % 3 === 0 ? RENDER : CITY;
+      // Beyond the casino (east of x = 140), no white renders: coloured blocks only.
+      const palette = h.roof === "gable" ? PLASTER : h.tint % 3 === 0 && h.minX < 140 ? RENDER : CITY;
       const color = palette[h.tint % palette.length]!;
       walls(wallsB, h, color);
       roof(roofsB, h, color, h.tint >> 3);
