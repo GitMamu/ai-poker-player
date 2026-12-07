@@ -272,6 +272,11 @@ describe("roundabouts and curving streets", () => {
       for (const r of [K.basin1, K.basin2, K.peninsula, K.eastQuay, K.quay, STUECKI.campus]) expect(inside(h, r), `${h.cx}, ${h.cz}`).toBe(false);
       expect(wieseDistance(h.cx, h.cz)).toBeGreaterThan(WIESE.half);
     }
+    // The kHaus on the quay; the swimming steps between the Wiese mouth and the marina, going down into the water.
+    expect(K.khaus.minX >= K.quay.minX && K.khaus.maxX <= K.quay.maxX && K.khaus.minZ >= K.quay.minZ && K.khaus.maxZ <= K.quay.maxZ).toBe(true);
+    expect(K.steps.minZ).toBeGreaterThan(WIESE.path[0]![1] + WIESE.half);
+    expect(K.steps.maxZ).toBeLessThan(K.marina.minZ);
+    expect(0.15 - (K.steps.count - 1) * 0.42).toBeLessThan(RHINE.water);
     // Stücki past the Wiese along Hochbergerstrasse, with housing between it and the Messe.
     for (const [x, z] of [[STUECKI.campus.minX, STUECKI.campus.minZ], [STUECKI.campus.minX, STUECKI.campus.maxZ]] as const) expect(wieseDistance(x, z)).toBeGreaterThan(WIESE.half + 2);
     expect(STUECKI.campus.maxZ).toBeLessThan(MESSE.hall1.minZ - 80);

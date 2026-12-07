@@ -170,7 +170,55 @@ export function Klybeck() {
         }
         for (let dz = -6; dz <= 12; dz += 2) glow.push({ geometry: G.sphere, color: "#ffe08a", position: [Q.maxX - 30, 3 - Math.abs((dz % 6) - 3) * 0.1, z + dz], scale: [0.28, 0.28, 0.28] });
       }
-      for (let z = Q.minZ + 8; z < Q.maxZ - 4; z += 14) { tree(Q.maxX - 3, z, 0.9); tree(Q.maxX - 18, z + 7, 0.8); };
+      for (let z = Q.minZ + 8; z < Q.maxZ - 4; z += 14) tree(-70, z, 0.9);
+      // The kHaus: three storeys of pale stone with a slate roof, rows of tall windows, a
+      // crenellated tower at each end and a gateway arch in the middle.
+      {
+        const H = K.khaus, h = H.height, mz = (H.minZ + H.maxZ) / 2;
+        box(H.minX, H.maxX, H.minZ + 6, H.maxZ - 6, 0, h, "#d8c49a");
+        k.push({ geometry: G.box, color: "#4a4f5c", position: [(H.minX + H.maxX) / 2, h + 1.8, mz], rotation: [0, 0, Math.PI / 4], scale: [(H.maxX - H.minX) / 1.45, (H.maxX - H.minX) / 1.45, H.maxZ - H.minZ - 12] });
+        for (let z = H.minZ + 8; z < H.maxZ - 8; z += 3) for (const y of [1.4, 5.6, 9.8]) {
+          if (y === 1.4 && Math.abs(z + 1 - mz) < 3) continue;
+          for (const x of [H.minX - 0.05, H.maxX + 0.05]) box(x - 0.01, x + 0.01, z, z + 1.4, y, y + 2.4, WINDOW);
+        }
+        box(H.minX - 0.1, H.minX + 0.05, mz - 2, mz + 2, 0, 4, "#3a3028");
+        box(H.minX - 0.6, H.minX, mz - 3, mz + 3, 4, 5, "#c8b48a");
+        for (const z0 of [H.minZ, H.maxZ - 8]) {
+          box(H.minX - 1, H.maxX + 1, z0, z0 + 8, 0, h + 5, "#cdb88c");
+          for (let i = 0; i < 4; i++) for (const [x, z] of [[H.minX - 1 + i * ((H.maxX - H.minX + 2) / 4), z0], [H.minX - 1 + i * ((H.maxX - H.minX + 2) / 4), z0 + 7.4]] as const) box(x, x + 2, z, z + 0.6, h + 5, h + 6.4, "#cdb88c");
+          for (let i = 0; i < 3; i++) for (const x of [H.minX - 1, H.maxX + 0.4]) box(x, x + 0.6, z0 + i * 2.8, z0 + i * 2.8 + 1.6, h + 5, h + 6.4, "#cdb88c");
+          for (const y of [2, 6.2, 10.4, 14.6]) for (const x of [H.minX - 1.05, H.maxX + 1.05]) box(x - 0.01, x + 0.01, z0 + 3, z0 + 5, y, y + 2.2, WINDOW);
+        }
+        // Café tables out front on the Rhine side.
+        for (let z = H.minZ + 12; z < H.maxZ - 12; z += 6) {
+          k.push({ geometry: G.cyl, color: "#e8e2d6", position: [H.minX - 5, 0.75, z], scale: [0.9, 0.06, 0.9] });
+          k.push({ geometry: G.cone, color: "#d0243a", position: [H.minX - 5, 2.6, z], scale: [2.4, 0.6, 2.4] });
+          k.push({ geometry: G.cyl, color: "#3a3e48", position: [H.minX - 5, 1.4, z], scale: [0.05, 2.6, 0.05] });
+        }
+      };
+      // The swimming steps: broad stone treads from the promenade down under the water, people
+      // sitting on them with towels, swimmers drifting downstream holding their Wickelfisch bags.
+      {
+        const St = K.steps, bank = RHINE.path.at(-1)![0] + RHINE.width / 2;
+        for (let i = 0; i < St.count; i++) {
+          const x1 = bank + 0.6 - i * St.tread, top = 0.15 - i * 0.42;
+          box(x1 - St.tread, x1, St.minZ, St.maxZ, RHINE.bed, top, i % 2 ? "#b9ad98" : "#c6baa4");
+        }
+        for (const z of [St.minZ + 0.4, St.maxZ - 0.4]) box(bank - St.count * St.tread, bank + 0.6, z - 0.4, z + 0.4, RHINE.bed, 0.5, "#a89c86");
+        for (let z = St.minZ + 6; z < St.maxZ - 4; z += 10) { box(bank - 3.2, bank - 3.1, z, z + 0.08, -1.5, 0.9, "#c9ccd4"); }
+        const towel = ["#d0243a", "#f2c94c", "#2f6b9a", "#2f8f4e", "#e86da0", "#f2efe6"];
+        for (let i = 0; i < 9; i++) {
+          const z = St.minZ + 3 + i * 3.7, row = i % 3, x = bank - 0.1 - row * St.tread, y = 0.15 - row * 0.42;
+          box(x - 1, x - 0.1, z - 0.9, z + 0.9, y, y + 0.05, towel[i % towel.length]!);
+          if (i % 2 === 0) { k.push({ geometry: G.box, color: "#e0b48a", position: [x - 0.5, y + 0.45, z], scale: [0.4, 0.8, 0.5] }); k.push({ geometry: G.sphere, color: "#e0b48a", position: [x - 0.5, y + 1.05, z], scale: [0.36, 0.36, 0.36] }); }
+        }
+        const bag = ["#2f8f4e", "#f2c94c", "#d0243a", "#2f6b9a", "#f28c1a"];
+        for (let i = 0; i < 7; i++) {
+          const x = bank - 9 - (i * 5.3) % 14, z = St.minZ - 30 + i * 13;
+          k.push({ geometry: G.sphere, color: "#e0b48a", position: [x, RHINE.water + 0.2, z], scale: [0.36, 0.36, 0.36] });
+          k.push({ geometry: G.sphere, color: bag[i % bag.length]!, position: [x + 0.7, RHINE.water + 0.25, z + 0.5], scale: [0.7, 0.55, 1.1] });
+        }
+      }
       const P = K.marina, wl = RHINE.water;
       box(P.x - 1.2, P.x + 1.2, P.minZ, P.maxZ, wl + 0.1, wl + 0.5, "#8a6a4a");
       box(P.x + 1.2, Q.minX, (P.minZ + P.maxZ) / 2 - 1, (P.minZ + P.maxZ) / 2 + 1, wl + 0.4, wl + 0.6, "#8a6a4a");

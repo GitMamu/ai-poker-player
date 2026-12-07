@@ -280,7 +280,11 @@ export const KLYBECK = {
   containers: { minX: -38, maxX: -28, minZ: -592, maxZ: -556 },
   ship: { x: -95, half: 3.8, minZ: -524, maxZ: -478 },
   quay: { minX: -83, maxX: -27, minZ: -443, maxZ: -330 },
-  marina: { x: -95, minZ: -420, maxZ: -350 }
+  marina: { x: -95, minZ: -394, maxZ: -338 },
+  /** The kHaus: the long old barracks block, crenellated towers at its ends, on the quay. */
+  khaus: { minX: -44, maxX: -29, minZ: -428, maxZ: -356, height: 14 },
+  /** Stone steps down into the Rhine for swimming, along the bank by the Wiese mouth. */
+  steps: { minZ: -438, maxZ: -402, count: 6, tread: 1.2 }
 } as const;
 /**
  * Stücki Park, north-east past the Wiese along Hochbergerstrasse, with housing between it and the
@@ -759,7 +763,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...STADIUM },
   { ...STADIUM_TOWER },
   ...ZOO_BUILDINGS,
-  { ...KLYBECK.silo }, { ...KLYBECK.museum },
+  { ...KLYBECK.silo }, { ...KLYBECK.museum }, { ...KLYBECK.khaus },
   { ...STUECKI.mall }, ...STUECKI.towers.map((t) => ({ ...t })),
   { ...TECHPARK.building }, { ...TECHPARK.spine },
   ...TECHPARK.fingers.map((z) => ({ minX: TECHPARK.spine.maxX, maxX: TECHPARK.spine.maxX + TECHPARK.finger.length, minZ: z, maxZ: z + TECHPARK.finger.width, height: TECHPARK.spine.height - 4 })),
