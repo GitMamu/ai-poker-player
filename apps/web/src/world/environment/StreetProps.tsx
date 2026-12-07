@@ -1,9 +1,9 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS, TRAM } from "../layout.js";
+import { BENCHES, FOUNTAIN, ISLAND, MAP, PARK_TREES, RAILWAY, RHINE, STREETLIGHTS, TRAM } from "../layout.js";
 import { G, kit, placements, type Part } from "../kit.js";
-import { PALETTE, softDisc } from "../textures.js";
+import { PALETTE, rng, softDisc } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked, Instanced } from "./common.js";
 
@@ -65,6 +65,21 @@ function Trees() {
       // Round the casino.
       [146, 0, -18], [146, 0, 18], [158, 0, 0]
     ];
+    // The outskirts: scattered trees all round the city, out to the edge of the map, clear of the river and railway.
+    const random = rng(77);
+    for (let i = 0; i < 900; i++) {
+      const x = MAP.minX + 6 + random() * (MAP.maxX - MAP.minX - 12), z = MAP.minZ + 6 + random() * (MAP.maxZ - MAP.minZ - 12);
+      if (x > ISLAND.minX - 4 && x < ISLAND.maxX + 4 && z > ISLAND.minZ - 4 && z < ISLAND.maxZ + 4) continue;
+      if (z > RAILWAY.minZ - 3 && z < RAILWAY.maxZ + 3) continue;
+      if (Math.abs(z) < 12) continue; // the main street
+      const near = RHINE.path.some(([px, pz], j) => {
+        const [qx, qz] = RHINE.path[j + 1] ?? [px, pz];
+        const dx = qx - px, dz = qz - pz, l = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - px) * dx + (z - pz) * dz) / l));
+        return Math.hypot(x - (px + t * dx), z - (pz + t * dz)) < RHINE.width / 2 + 4;
+      });
+      if (!near) spots.push([x, 0, z]);
+    }
     return { geometry, matrices: placements(spots.map(([x, y, z], i) => [x, y, z, i, 0.85 + ((i * 37) % 10) / 30] as const)) };
   }, []);
   return <Instanced geometry={geometry} material={kitToon} matrices={matrices} />;

@@ -20,6 +20,8 @@ import { ISLAND, MAP } from "./layout.js";
 /** The middle of the island, where the camera looks. */
 const CENTER = (ISLAND.minX + ISLAND.maxX) / 2;
 const CENTER_Z = (ISLAND.minZ + ISLAND.maxZ) / 2;
+/** The overview looks from about 22° west of south; you can turn ±35° from there. */
+const AZIMUTH = Math.atan2(-62, 152);
 
 /**
  * Keep the view on the map: after every control update, find where the screen's corners meet the
@@ -30,7 +32,7 @@ function KeepOnMap() {
   const { camera, controls } = useThree() as unknown as { camera: THREE.OrthographicCamera; controls: { target: THREE.Vector3 } | null };
   const tmp = useMemo(() => ({ o: new THREE.Vector3(), d: new THREE.Vector3() }), []);
   useFrame(() => {
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       camera.updateMatrixWorld();
       camera.getWorldDirection(tmp.d);
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -40,15 +42,17 @@ function KeepOnMap() {
         const gx = tmp.o.x + tmp.d.x * t, gz = tmp.o.z + tmp.d.z * t;
         minX = Math.min(minX, gx); maxX = Math.max(maxX, gx); minZ = Math.min(minZ, gz); maxZ = Math.max(maxZ, gz);
       }
-      const fit = Math.max((maxX - minX) / (MAP.maxX - MAP.minX - 2), (maxZ - minZ) / (MAP.maxZ - MAP.minZ - 2));
+      // Keep a margin inside the map's edge, so nothing past it shows even mid-way through a frame.
+      const M = 30, x0 = MAP.minX + M, x1 = MAP.maxX - M, z0 = MAP.minZ + M, z1 = MAP.maxZ - M;
+      const fit = Math.max((maxX - minX) / (x1 - x0), (maxZ - minZ) / (z1 - z0));
       if (fit > 1) { camera.zoom *= fit * 1.001; camera.updateProjectionMatrix(); continue; }
-      const dx = minX < MAP.minX ? MAP.minX - minX : maxX > MAP.maxX ? MAP.maxX - maxX : 0;
-      const dz = minZ < MAP.minZ ? MAP.minZ - minZ : maxZ > MAP.maxZ ? MAP.maxZ - maxZ : 0;
+      const dx = minX < x0 ? x0 - minX : maxX > x1 ? x1 - maxX : 0;
+      const dz = minZ < z0 ? z0 - minZ : maxZ > z1 ? z1 - maxZ : 0;
       if (!dx && !dz) break;
       camera.position.x += dx; camera.position.z += dz;
       if (controls) { controls.target.x += dx; controls.target.z += dz; }
     }
-  }, 1);
+  });
   return null;
 }
 
@@ -72,7 +76,7 @@ function Lights() {
     light.castShadow = true;
     light.shadow.mapSize.set(4096, 4096);
     const cam = light.shadow.camera;
-    cam.left = -220; cam.right = 220; cam.top = 200; cam.bottom = -200; cam.near = 1; cam.far = 600;
+    cam.left = -260; cam.right = 260; cam.top = 230; cam.bottom = -230; cam.near = 1; cam.far = 600;
     light.shadow.bias = -0.0015;
     light.shadow.normalBias = 0.35;
     return light;
@@ -94,7 +98,9 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       shadows
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true }}
-      camera={{ position: [CENTER - 62, 112, CENTER_Z + 152], near: 1, far: 900, zoom: 3 }}
+      // Far back along the view line: an orthographic picture does not change with distance, and this keeps
+      // the near plane from clipping the ground at the bottom of the screen when zoomed right out.
+      camera={{ position: [CENTER - 62 * 4, 112 * 4, CENTER_Z + 152 * 4], near: 1, far: 3000, zoom: 3 }}
       style={{ position: "absolute", inset: 0 }}
     >
       <ComicSync />
@@ -116,6 +122,8 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
           minPolarAngle={0.55}
           maxPolarAngle={1.1}
           minZoom={1}
+          minAzimuthAngle={AZIMUTH - 0.6}
+          maxAzimuthAngle={AZIMUTH + 0.6}
           maxZoom={40}
           screenSpacePanning
         />

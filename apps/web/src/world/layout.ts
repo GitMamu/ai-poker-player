@@ -18,7 +18,7 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -200, maxX: 200, minZ: -160, maxZ: 130, depth: 3 } as const;
+export const MAP = { minX: -420, maxX: 420, minZ: -380, maxZ: 300, depth: 3 } as const;
 /** The part the overview frames when it opens. */
 export const ISLAND = { minX: -176, maxX: 156, minZ: -130, maxZ: 70, depth: MAP.depth } as const;
 
@@ -29,7 +29,7 @@ export const ISLAND = { minX: -176, maxX: 156, minZ: -130, maxZ: 70, depth: MAP.
  * Kleinbasel.
  */
 export const RHINE = {
-  path: [[200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-102, -160]] as const,
+  path: [[420, -70], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -380]] as const,
   width: 28,
   water: -1.7,
   bed: -3
@@ -49,11 +49,11 @@ export function riverBank(side: 1 | -1, inset = 0): [number, number][] {
 /** The river's centre line at x, on its east–west stretch. */
 export function riverZ(x: number) {
   const p = RHINE.path;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const [ax, az] = p[i]!, [bx, bz] = p[i + 1]!;
     if (x <= ax && x >= bx) return az + ((x - ax) / (bx - ax)) * (bz - az);
   }
-  return p[4]![1];
+  return p[5]![1];
 }
 
 /** Bridges into Kleinbasel: the Mittlere Brücke (stone arches, the chapel), the Wettsteinbrücke (steel). */
