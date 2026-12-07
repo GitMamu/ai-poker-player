@@ -81,7 +81,8 @@ export const OPEN: readonly Rect[] = [
   grow(CENTRALBAHNPLATZ, 1),
   // Klybeck: the harbour and its quays, Klybeckquai; Stücki Park and its square; the Technologiepark.
   { minX: -100, maxX: KLYBECK.eastQuay.maxX, minZ: MAP.minZ - 10, maxZ: KLYBECK.quay.maxZ + 2 },
-  { minX: KLYBECK.khaus.minX - 16, maxX: KLYBECK.eastQuay.maxX, minZ: KLYBECK.quay.maxZ, maxZ: -302 },
+  { minX: KLYBECK.khaus.minX - 19, maxX: KLYBECK.eastQuay.maxX, minZ: KLYBECK.quay.maxZ, maxZ: -302 },
+  { minX: KLYBECK.khaus.minX - 19, maxX: KLYBECK.eastQuay.maxX, minZ: -302, maxZ: -291 },
   grow(KLYBECK.basin2, 2), grow(KLYBECK.suedquai, 2), grow(STUECKI.campus, 2), grow(KLYBECK_QUARTER.area, 1),
   // The SBB's switch ladders, and the junction where the north–south line joins the main line.
   { minX: SBB_LADDERS.west.x - 4, maxX: SBB_YARD.minX, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },

@@ -324,7 +324,11 @@ export const KHAUS_ROW: readonly RowHouse[] = (() => {
   // And on south along Clarastrasse, wall to wall down to its first houses, with a short wing
   // back towards the river on the quay's end so the corner is built up too.
   for (let z = KLYBECK.quay.maxZ; z < -302.5; i++) { const w = Math.min(widths[i % 9]!, -302.5 - z); out.push({ minX: H.minX + 2, maxX: H.maxX + 2, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "maxX", shop: SHOPS_K[i % 4] }); z += w; }
-  for (let x = H.minX + 2; x > H.minX - 14; i++) { const w = Math.min(widths[i % 9]!, x - (H.minX - 14)); out.push({ minX: x - w, maxX: x, minZ: KLYBECK.quay.maxZ + 0.5, maxZ: KLYBECK.quay.maxZ + 11, height: heights[i % 9]! - 2, color: colors[(i + 3) % 7]!, roof: roofs[i % 3]!, alongX: true }); x -= w; }
+  for (let x = H.minX + 2; x > H.minX - 20; i++) { const w = Math.min(widths[i % 9]!, x - (H.minX - 20)); out.push({ minX: x - w, maxX: x, minZ: KLYBECK.quay.maxZ + 0.5, maxZ: KLYBECK.quay.maxZ + 11, height: heights[i % 9]! - 2, color: colors[(i + 3) % 7]!, roof: roofs[i % 3]!, alongX: true }); x -= w; }
+  // Behind that wing, down to the next houses: a row of low houses with shops on the ground floor.
+  for (let x = H.minX + 2; x > H.minX - 20; i++) { const w = Math.min(widths[(i + 4) % 9]!, x - (H.minX - 20)); out.push({ minX: x - w, maxX: x, minZ: KLYBECK.quay.maxZ + 11, maxZ: -302.5, height: heights[(i + 2) % 9]! - 3, color: colors[(i + 5) % 7]!, roof: roofs[(i + 1) % 3]!, alongX: true, front: "maxZ", shop: ["#d0243a", "#2f6b9a", "#f28c1a", "#2f8f4e"][i % 4] }); x -= w; }
+  // And one more row across the south side, facing the next street, to close the block.
+  for (let x = H.maxX + 2; x > H.minX - 20; i++) { const w = Math.min(widths[(i + 2) % 9]!, x - (H.minX - 20)); out.push({ minX: x - w, maxX: x, minZ: -301.5, maxZ: -291.5, height: heights[(i + 5) % 9]!, color: colors[(i + 2) % 7]!, roof: roofs[i % 3]!, alongX: true, front: "maxZ", shop: i % 2 ? "#2f6b9a" : undefined }); x -= w; }
   return out.filter((b) => b.maxZ - b.minZ > 4 && b.maxX - b.minX > 4);
 })();
 
