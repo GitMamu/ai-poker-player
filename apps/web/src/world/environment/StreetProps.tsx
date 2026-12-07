@@ -1,9 +1,9 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BENCHES, FOUNTAIN, ISLAND, MAP, PARK_TREES, RAILWAY, RHINE, STREETLIGHTS, TRAM } from "../layout.js";
+import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS, TRAM, TREES } from "../layout.js";
 import { G, kit, placements, type Part } from "../kit.js";
-import { PALETTE, rng, softDisc } from "../textures.js";
+import { PALETTE, softDisc } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked, Instanced } from "./common.js";
 
@@ -49,37 +49,8 @@ function Trees() {
     ]);
     const spots: (readonly [number, number, number, number?, number?])[] = [
       ...PARK_TREES.map(([x, z]) => [x, 0.2, z, 0, 1] as const),
-      // Lawns round FHMM.
-      [-170, 0, 18], [-168, 0, 34], [-172, 0, 50], [-150, 0, 48], [-130, 0, 50], [-110, 0, 48], [-90, 0, 46], [-86, 0, 30], [-88, 0, 18],
-      // Along the Grossbasel quay.
-      [-150, 0, -48], [-122, 0, -48], [-94, 0, -46], [-66, 0, -46], [-8, 0, -45], [44, 0, -44], [88, 0, -46], [126, 0, -46], [168, 0, -46],
-      // Along the Kleinbasel quay.
-      [-56, 0, -80], [-32, 0, -77], [10, 0, -76], [40, 0, -74], [80, 0, -79], [120, 0, -80], [160, 0, -80], [186, 0, -80],
-      // Squares and side yards.
-      [-48, 0, -14], [-30, 0, -14], [8, 0, -14], [-96, 0, -20], [-62, 0, -40], [62, 0, -30], [126, 0, -30],
-      // South of the street, between the blocks and by the station.
-      [-48, 0, 30], [-14, 0, 40], [10, 0, 30], [30, 0, 32], [46, 0, 28], [64, 0, 30], [100, 0, 30], [124, 0, 26], [-90, 0, 64], [-120, 0, 70], [-150, 0, 66],
-      [-40, 0, 66], [-10, 0, 72], [80, 0, 70], [110, 0, 68], [130, 0, 76], [170, 0, 70], [180, 0, 20], [-188, 0, 110], [-120, 0, 112], [-40, 0, 114], [40, 0, 112], [120, 0, 114], [180, 0, 112],
-      // Kleinbasel back streets and St. Johann.
-      [-60, 0, -140], [-14, 0, -140], [62, 0, -142], [120, 0, -142], [170, 0, -100], [-130, 0, -138], [-180, 0, -140], [-186, 0, -40],
-      // Round the casino.
-      [146, 0, -18], [146, 0, 18], [158, 0, 0]
+      ...TREES.map(([x, z]) => [x, 0, z] as const)
     ];
-    // The outskirts: scattered trees all round the city, out to the edge of the map, clear of the river and railway.
-    const random = rng(77);
-    for (let i = 0; i < 900; i++) {
-      const x = MAP.minX + 6 + random() * (MAP.maxX - MAP.minX - 12), z = MAP.minZ + 6 + random() * (MAP.maxZ - MAP.minZ - 12);
-      if (x > ISLAND.minX - 4 && x < ISLAND.maxX + 4 && z > ISLAND.minZ - 4 && z < ISLAND.maxZ + 4) continue;
-      if (z > RAILWAY.minZ - 3 && z < RAILWAY.maxZ + 3) continue;
-      if (Math.abs(z) < 12) continue; // the main street
-      const near = RHINE.path.some(([px, pz], j) => {
-        const [qx, qz] = RHINE.path[j + 1] ?? [px, pz];
-        const dx = qx - px, dz = qz - pz, l = dx * dx + dz * dz || 1;
-        const t = Math.max(0, Math.min(1, ((x - px) * dx + (z - pz) * dz) / l));
-        return Math.hypot(x - (px + t * dx), z - (pz + t * dz)) < RHINE.width / 2 + 4;
-      });
-      if (!near) spots.push([x, 0, z]);
-    }
     return { geometry, matrices: placements(spots.map(([x, y, z], i) => [x, y, z, i, 0.85 + ((i * 37) % 10) / 30] as const)) };
   }, []);
   return <Instanced geometry={geometry} material={kitToon} matrices={matrices} />;

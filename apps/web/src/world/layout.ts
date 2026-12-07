@@ -203,6 +203,25 @@ export const FOUNTAIN = { x: -13, z: SOUTH_EDGE + 8, radius: 1.5 } as const;
 export const PARK_TREES: readonly (readonly [number, number])[] = [[-19, SOUTH_EDGE + 3], [-7, SOUTH_EDGE + 3], [-19, SOUTH_EDGE + 13], [-7, SOUTH_EDGE + 13]];
 export const BENCHES: readonly (readonly [number, number, number])[] = [[-13, SOUTH_EDGE + 12.4, Math.PI], [-13, SOUTH_EDGE + 3.6, 0]];
 
+/** Street trees: along the quays, on the squares, round FHMM and the casino. [x, z] */
+export const TREES: readonly (readonly [number, number])[] = [
+  // Lawns round FHMM.
+  [-170, 18], [-168, 34], [-172, 50], [-150, 48], [-130, 50], [-110, 48], [-90, 46], [-86, 30], [-88, 18],
+  // Along the Grossbasel quay.
+  [-150, -48], [-122, -48], [-94, -46], [-66, -46], [-8, -45], [44, -44], [88, -46], [126, -46], [168, -46],
+  // Along the Kleinbasel quay.
+  [-56, -80], [-32, -77], [10, -76], [40, -74], [80, -79], [120, -80], [160, -80], [186, -80],
+  // Squares and side yards.
+  [-48, -14], [-30, -14], [8, -14], [-96, -20], [-62, -40], [62, -30], [126, -30],
+  // South of the street, between the blocks and by the station.
+  [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26], [-90, 64], [-120, 70], [-150, 66],
+  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20], [-188, 110], [-120, 112], [-40, 114], [40, 112], [120, 114], [180, 112],
+  // Kleinbasel back streets and St. Johann.
+  [-60, -140], [-14, -140], [62, -142], [120, -142], [170, -100], [-130, -138], [-180, -140], [-186, -40],
+  // Round the casino.
+  [146, -18], [146, 18], [158, 0]
+];
+
 /** Streetlights along the main street: [x, z, rotation]. The arm points over the road. */
 export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
   ...[-170, -146, -122, -98, -74, -46, -6, 26, 46, 76, 100].map((x) => [x, 7.8, 0] as const),

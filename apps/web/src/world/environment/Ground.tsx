@@ -40,7 +40,8 @@ export function plate(points: readonly (readonly [number, number])[], depth: num
 
 export function Ground() {
   const m = useMemo(() => ({
-    lawn: toon({ map: grass([1 / 6, 1 / 6]) }),
+    // The city floor: paved streets and courtyards everywhere between the houses.
+    lawn: toon({ map: paving([1 / 3.2, 1 / 3.2], "#80828f") }),
     quay: toon({ color: PALETTE.sandstone }),
     road: toon({ map: asphalt([1, 12]) }),
     roadX: toon({ map: asphalt([(STREET.maxX - STREET.minX) / 8, 10 / 8]) }),

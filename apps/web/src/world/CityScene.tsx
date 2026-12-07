@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { AICasino } from "./environment/AICasino.js";
+import { CityFill } from "./environment/CityFill.js";
 import { ComicSync } from "./environment/common.js";
 import { FHMMCampus } from "./environment/FHMM.js";
 import { Ground } from "./environment/Ground.js";
@@ -72,11 +73,11 @@ function FitZoom() {
 function Lights() {
   const moon = useMemo(() => {
     const light = new THREE.DirectionalLight("#c9d6ff", 2.4);
-    light.position.set(-30, 70, 55);
+    light.position.set(-90, 210, 165);
     light.castShadow = true;
     light.shadow.mapSize.set(4096, 4096);
     const cam = light.shadow.camera;
-    cam.left = -260; cam.right = 260; cam.top = 230; cam.bottom = -230; cam.near = 1; cam.far = 600;
+    cam.left = -480; cam.right = 480; cam.top = 440; cam.bottom = -440; cam.near = 1; cam.far = 1200;
     light.shadow.bias = -0.0015;
     light.shadow.normalBias = 0.35;
     return light;
@@ -113,6 +114,7 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       <StreetProps />
       <Rhine />
       <Landmarks />
+      <CityFill />
       <KeepOnMap />
       {interactive && (
         <OrbitControls
