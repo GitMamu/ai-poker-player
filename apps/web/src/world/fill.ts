@@ -4,13 +4,15 @@
  *
  * - Along both banks of the Rhine, behind the promenade, a row of tall, narrow, colourful
  *   riverfront houses with steep tiled roofs, following the curve of the river and facing it.
- * - Behind them, each quarter has its own street grid, turned to its own angle and with its own
- *   block size, so streets run in different directions as they do in Basel: the old town, St.
- *   Johann, Kleinbasel, Gundeli beyond the railway, the east.
- * - Old-town houses (tiled gables, plaster colours) near the centre, taller flat-roofed blocks
- *   further out. Every house keeps clear of the streets, squares, river, promenade, railway,
- *   landmarks and trees, and of every other house.
+ * - Then houses line every street of the network in streets.ts (the rings, the Vorstädte, the
+ *   winding old-town lanes, Kleinbasel, the curving streets of the newer quarters), each facing
+ *   its street, so the blocks take the streets' shapes as they do in a real old city. A second,
+ *   lower row stands behind the first where there is room, round a courtyard.
+ * - Old-town houses (tiled gables, plaster colours) in the old towns and along the Vorstädte;
+ *   taller flat-roofed blocks in the newer quarters. Every house keeps clear of the streets,
+ *   squares, river, promenade, railway, landmarks, trees, and every other house.
  */
+import { basel, zoneAt, type Street } from "./streets.js";
 import {
   BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
@@ -40,17 +42,8 @@ function mulberry32(seed: number) {
   };
 }
 
-/** Shortest distance from a point to the Rhine's centre line. */
-export function riverDistance(x: number, z: number) {
-  let best = Infinity;
-  for (let i = 0; i < RHINE.path.length - 1; i++) {
-    const [ax, az] = RHINE.path[i]!, [bx, bz] = RHINE.path[i + 1]!;
-    const dx = bx - ax, dz = bz - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-    best = Math.min(best, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
-  }
-  return best;
-}
+export { riverDistance } from "./streets.js";
+import { riverDistance } from "./streets.js";
 
 const grow = (b: Rect, m: number): Rect => ({ minX: b.minX - m, maxX: b.maxX + m, minZ: b.minZ - m, maxZ: b.maxZ + m });
 const all = { min: -1e4, max: 1e4 };
@@ -99,30 +92,23 @@ export function overlaps(a: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">, 
 
 const hits = (a: Rect, b: Rect) => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
 
-/** Where the quarters lie, each with its own grid: angle, block size, and old town or not. */
-type Quarter = { name: string; angle: number; pitch: [number, number]; block: [number, number]; old: number; origin: [number, number] };
-const QUARTERS: Record<string, Quarter> = {
-  altstadt: { name: "Altstadt", angle: 0, pitch: [34, 30], block: [26, 22], old: 1, origin: [-14, 12] },
-  stJohann: { name: "St. Johann", angle: 0.38, pitch: [40, 34], block: [31, 26], old: 0.25, origin: [0, 0] },
-  iselin: { name: "Iselin", angle: -0.22, pitch: [38, 32], block: [29, 24], old: 0.3, origin: [0, 0] },
-  kleinbasel: { name: "Kleinbasel", angle: -0.3, pitch: [32, 28], block: [24, 20], old: 0.7, origin: [0, 0] },
-  wettstein: { name: "Wettstein", angle: 0.2, pitch: [36, 30], block: [28, 22], old: 0.4, origin: [0, 0] },
-  gundeli: { name: "Gundeli", angle: 0.12, pitch: [42, 30], block: [34, 22], old: 0.15, origin: [0, 0] },
-  east: { name: "Breite", angle: -0.1, pitch: [40, 34], block: [31, 26], old: 0.1, origin: [0, 0] }
-};
-
-/** Which quarter a point belongs to. */
-function quarterAt(x: number, z: number): Quarter {
-  const kleinbasel = z < -60 && x > -100;
-  if (z > RAILWAY.maxZ) return QUARTERS.gundeli!;
-  if (kleinbasel) return x > 40 ? QUARTERS.wettstein! : QUARTERS.kleinbasel!;
-  if (x < -100) return z < 0 ? QUARTERS.stJohann! : QUARTERS.iselin!;
-  if (x > 150) return QUARTERS.east!;
-  return QUARTERS.altstadt!;
+/** Whether segment a-b passes within `half` of an oriented rectangle (tested in the house's frame). */
+export function segmentNear(h: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">, a: readonly [number, number], b: readonly [number, number], half: number) {
+  const c = Math.cos(h.angle), s = Math.sin(h.angle);
+  const local = ([x, z]: readonly [number, number]) => [(x - h.cx) * c + (z - h.cz) * s, -(x - h.cx) * s + (z - h.cz) * c] as const;
+  const [ax, az] = local(a), [bx, bz] = local(b);
+  const ex = h.w / 2 + half, ez = h.d / 2 + half;
+  // Slab test of the segment against the grown box.
+  let t0 = 0, t1 = 1;
+  for (const [p, d, e] of [[ax, bx - ax, ex], [az, bz - az, ez]] as const) {
+    if (Math.abs(d) < 1e-9) { if (p < -e || p > e) return false; continue; }
+    let ta = (-e - p) / d, tb = (e - p) / d;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+    if (t0 > t1) return false;
+  }
+  return true;
 }
-
-/** The old town: around the Marktplatz and the Münster, on both banks. */
-const OLD_TOWN = { x: -10, z: -50, radius: 140 } as const;
 
 export function cityFill(seed = 4051): FillHouse[] {
   const random = mulberry32(seed);
@@ -136,6 +122,7 @@ export function cityFill(seed = 4051): FillHouse[] {
     return keys;
   };
 
+  let streetCheck: ((shape: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">, box: Rect) => boolean) | null = null;
   const tryPlace = (cx: number, cz: number, w: number, d: number, angle: number, rest: Pick<FillHouse, "h" | "roof" | "tint" | "riverfront">) => {
     const shape = { cx, cz, w, d, angle };
     const cs = corners(shape);
@@ -144,6 +131,7 @@ export function cityFill(seed = 4051): FillHouse[] {
     if (box.minX < MAP.minX + 2 || box.maxX > MAP.maxX - 2 || box.minZ < MAP.minZ + 2 || box.maxZ > MAP.maxZ - 2) return false;
     for (const [x, z] of [...cs, [cx, cz]]) if (riverDistance(x!, z!) < RIVER_CLEAR) return false;
     if (OPEN.some((o) => hits(box, o))) return false;
+    if (streetCheck && !streetCheck(shape, box)) return false;
     const keys = cellsOf(box);
     for (const k of keys) for (const other of grid.get(k) ?? []) if (hits(box, other) && overlaps(shape, other)) return false;
     const house: FillHouse = { ...shape, ...box, ...rest };
@@ -151,6 +139,28 @@ export function cityFill(seed = 4051): FillHouse[] {
     for (const k of keys) (grid.get(k) ?? grid.set(k, []).get(k)!).push(house);
     return true;
   };
+
+  // 2. Houses along every street, facing it; then a second row behind where there is room.
+  const streets = basel();
+  const segments: { a: readonly [number, number]; b: readonly [number, number]; half: number }[] = [];
+  const segGrid = new Map<string, number[]>();
+  for (const st of streets) for (let i = 0; i < st.points.length - 1; i++) {
+    const a = st.points[i]!, b = st.points[i + 1]!;
+    const idx = segments.push({ a, b, half: st.half }) - 1;
+    const r = { minX: Math.min(a[0], b[0]) - st.half, maxX: Math.max(a[0], b[0]) + st.half, minZ: Math.min(a[1], b[1]) - st.half, maxZ: Math.max(a[1], b[1]) + st.half };
+    for (const k of cellsOf(r)) (segGrid.get(k) ?? segGrid.set(k, []).get(k)!).push(idx);
+  }
+  const clearOfStreets = (shape: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">, box: Rect) => {
+    const seen = new Set<number>();
+    for (const k of cellsOf(box)) for (const idx of segGrid.get(k) ?? []) {
+      if (seen.has(idx)) continue;
+      seen.add(idx);
+      const sg = segments[idx]!;
+      if (segmentNear(shape, sg.a, sg.b, sg.half + 0.6)) return false;
+    }
+    return true;
+  };
+  streetCheck = clearOfStreets;
 
   // 1. The riverfront rows: narrow, tall, colourful houses along both banks, facing the water.
   for (const side of [1, -1] as const) {
@@ -172,35 +182,32 @@ export function cityFill(seed = 4051): FillHouse[] {
     }
   }
 
-  // 2. Each quarter's perimeter blocks, on its own turned grid.
-  for (const q of Object.values(QUARTERS)) {
-    const c = Math.cos(q.angle), s = Math.sin(q.angle);
-    const reach = 700;
-    for (let u = -reach; u < reach; u += q.pitch[0]) for (let v = -reach; v < reach; v += q.pitch[1]) {
-      // Block centre in the quarter's frame, then in the world.
-      const bu = q.origin[0] + u + q.block[0] / 2, bv = q.origin[1] + v + q.block[1] / 2;
-      const wx = bu * c - bv * s, wz = bu * s + bv * c;
-      if (wx < MAP.minX || wx > MAP.maxX || wz < MAP.minZ || wz > MAP.maxZ) continue;
-      if (quarterAt(wx, wz) !== q) continue;
-      const old = Math.hypot(wx - OLD_TOWN.x, wz - OLD_TOWN.z) < OLD_TOWN.radius + random() * 40 || random() < q.old * 0.3;
-      const depth = old ? 9.5 : 10.5;
-      const at = (lu: number, lv: number) => [(bu + lu) * c - (bv + lv) * s, (bu + lu) * s + (bv + lv) * c] as const;
-      const height = () => (old ? 9 + Math.floor(random() * 3) * 3 : 13 + Math.floor(random() * 5) * 3.2);
-      // Rows along the two long sides of the block, a courtyard between.
-      for (const sideV of [-1, 1]) {
-        let lu = -q.block[0] / 2;
-        while (lu < q.block[0] / 2 - 4) {
-          const w = Math.min(q.block[0] / 2 - lu, old ? 6 + random() * 5 : 9 + random() * 8);
-          const [x, z] = at(lu + w / 2, sideV * (q.block[1] / 2 - depth / 2));
-          tryPlace(x, z, w, depth, q.angle, { h: height(), roof: old || random() < 0.25 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
-          lu += w;
+
+  const style = (st: Street, x: number, z: number) => {
+    const zone = zoneAt(x, z);
+    const old = st.old || zone === "altstadt" || zone === "kleinOld";
+    return { old, zone };
+  };
+  for (const pass of [0, 1] as const) for (const st of streets) {
+    for (const side of [1, -1] as const) {
+      for (let i = 0; i < st.points.length - 1; i++) {
+        const [ax, az] = st.points[i]!, [bx, bz] = st.points[i + 1]!;
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < 1) continue;
+        const ux = (bx - ax) / len, uz = (bz - az) / len, nx = -uz * side, nz = ux * side;
+        const angle = Math.atan2(uz, ux);
+        let t = random() * 2;
+        while (t < len) {
+          const { old } = style(st, ax, az);
+          const w = st.kind === "lane" ? 5 + random() * 4 : old ? 6 + random() * 5 : 10 + random() * 8;
+          const d = pass === 0 ? (old ? 9 + random() * 2 : 11 + random() * 3) : 8 + random() * 2;
+          const set = st.half + 1.4 + (pass === 0 ? 0 : 14 + random() * 2);
+          const along = t + w / 2;
+          const cx = ax + ux * along + nx * (set + d / 2), cz = az + uz * along + nz * (set + d / 2);
+          const h = old ? 9 + Math.floor(random() * 3) * 3 : 13 + Math.floor(random() * 5) * 3.2;
+          tryPlace(cx, cz, w, d, angle, { h: pass === 0 ? h : Math.max(8, h - 4), roof: old || random() < 0.2 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
+          t += w + (random() < 0.12 ? 2 + random() * 3 : 0);
         }
-      }
-      // End houses closing the courtyard.
-      const inner = q.block[1] - 2 * depth;
-      if (inner > 2) for (const sideU of [-1, 1]) {
-        const [x, z] = at(sideU * (q.block[0] / 2 - 4), 0);
-        tryPlace(x, z, 8, inner, q.angle, { h: old ? 9 : 13 + Math.floor(random() * 3) * 3.2, roof: old ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
       }
     }
   }

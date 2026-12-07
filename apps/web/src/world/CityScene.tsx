@@ -11,6 +11,7 @@ import { Houses } from "./environment/Houses.js";
 import { Landmarks } from "./environment/Landmarks.js";
 import { Rhine } from "./environment/Rhine.js";
 import { StreetProps } from "./environment/StreetProps.js";
+import { Streets } from "./environment/Streets.js";
 import { ISLAND, MAP } from "./layout.js";
 
 /**
@@ -108,6 +109,7 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       <FitZoom />
       <Lights />
       <Ground />
+      <Streets />
       <Houses />
       <FHMMCampus />
       <AICasino />
