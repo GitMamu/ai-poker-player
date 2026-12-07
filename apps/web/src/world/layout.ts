@@ -321,6 +321,10 @@ export const KHAUS_ROW: readonly RowHouse[] = (() => {
   // The wing round the corner, along the quay's south end towards the river: the block closes.
   const wingMinZ = KLYBECK.quay.maxZ - 13;
   for (let x = H.minX; x > -68; i++) { const w = Math.min(widths[i % 9]!, x + 68); out.push({ minX: x - w, maxX: x, minZ: wingMinZ + (i % 2) * 0.6, maxZ: KLYBECK.quay.maxZ - 0.5, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, alongX: true, front: "minZ", shop: SHOPS_K[i % 4] }); x -= w; }
+  // And on south along Clarastrasse, wall to wall down to its first houses, with a short wing
+  // back towards the river on the quay's end so the corner is built up too.
+  for (let z = KLYBECK.quay.maxZ; z < -302.5; i++) { const w = Math.min(widths[i % 9]!, -302.5 - z); out.push({ minX: H.minX + 2, maxX: H.maxX + 2, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "maxX", shop: SHOPS_K[i % 4] }); z += w; }
+  for (let x = H.minX + 2; x > H.minX - 14; i++) { const w = Math.min(widths[i % 9]!, x - (H.minX - 14)); out.push({ minX: x - w, maxX: x, minZ: KLYBECK.quay.maxZ + 0.5, maxZ: KLYBECK.quay.maxZ + 11, height: heights[i % 9]! - 2, color: colors[(i + 3) % 7]!, roof: roofs[i % 3]!, alongX: true }); x -= w; }
   return out.filter((b) => b.maxZ - b.minZ > 4 && b.maxX - b.minX > 4);
 })();
 
