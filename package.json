@@ -33,7 +33,8 @@
     "network:evaluate": "tsx scripts/evaluate-network.ts",
     "imitation:train": "ml/.venv/bin/python ml/train_imitation.py",
     "bots:py-fixtures": "tsx scripts/generate-bot-py-fixtures.ts",
-    "selfplay:train": "ml/.venv/bin/python ml/train_selfplay.py"
+    "selfplay:train": "ml/.venv/bin/python ml/train_selfplay.py",
+    "network:web": "tsx scripts/export-web-network.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

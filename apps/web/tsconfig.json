@@ -9,9 +9,10 @@
     "moduleResolution": "Bundler",
     "target": "ES2022",
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
-  "include": ["src/**/*.tsx", "src/**/*.ts"],
+  "include": ["src/**/*.tsx", "src/**/*.ts", "src/**/*.json"],
   "references": [
     { "path": "../../packages/poker-engine/tsconfig.json" },
     { "path": "../../packages/agents/tsconfig.json" },

@@ -23,10 +23,11 @@ const tiny = (weights1: number[], bias1: number[], weights2: number[], bias2: nu
 });
 
 describe("network agent", () => {
-  it("gives the same scores as PyTorch on the samples stored with the model", () => {
-    const network = loadNetwork(file);
-    expect(file.paritySamples.length).toBeGreaterThan(0);
-    for (const sample of file.paritySamples) {
+  it.each(["imitation-v1", "selfplay-v1"])("gives the same scores as PyTorch for %s on the samples stored with it", (name) => {
+    const model = JSON.parse(readFileSync(new URL(`../../../ml/models/${name}.json`, import.meta.url), "utf8")) as typeof file;
+    const network = loadNetwork(model);
+    expect(model.paritySamples.length).toBeGreaterThan(0);
+    for (const sample of model.paritySamples) {
       const scores = networkScores(network, sample.observation);
       scores.forEach((score, index) => expect(Math.abs(score - sample.scores[index]!)).toBeLessThan(1e-4));
     }
