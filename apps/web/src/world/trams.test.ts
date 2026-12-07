@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CASINO, FHMM, TRAM_LINES } from "./layout.js";
-import { besideTram, routeLength, TRAM_HALF, tramDoors, tramPose } from "./trams.js";
-import { walkWorld } from "./walk.js";
+import { routeLength, TRAM_HALF, tramPose } from "./trams.js";
 
 describe("the trams", () => {
   const main = TRAM_LINES.find((l) => l.name === "3")!;
@@ -38,17 +37,6 @@ describe("the trams", () => {
         expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThan(1.5);
         prev = p;
       }
-    }
-  });
-
-  it("let you step on beside a waiting tram and off onto free ground at every stop", () => {
-    const world = walkWorld();
-    for (const line of TRAM_LINES) for (let t = 0; t < 500; t += 1) {
-      const p = tramPose(line, t);
-      if (!p.stop) continue;
-      const doors = tramDoors(p);
-      expect(doors.some(([x, z]) => world.free({ x, z }))).toBe(true);
-      for (const [x, z] of doors) expect(besideTram(p, x, z)).toBe(true);
     }
   });
 });

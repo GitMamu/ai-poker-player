@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -10,13 +10,12 @@ import { FHMMCampus } from "./environment/FHMM.js";
 import { Ground } from "./environment/Ground.js";
 import { Houses } from "./environment/Houses.js";
 import { Landmarks } from "./environment/Landmarks.js";
-import { Player, VIEWS, walker, type View } from "./environment/Player.js";
 import { Railway } from "./environment/Railway.js";
 import { Rhine } from "./environment/Rhine.js";
 import { Zoo } from "./environment/Zoo.js";
 import { Roads } from "./environment/Roads.js";
 import { StreetProps } from "./environment/StreetProps.js";
-import { ISLAND, MAP, type CitySpot } from "./layout.js";
+import { CASINO, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, ISLAND, MAP } from "./layout.js";
 
 /**
  * The street as an isometric diorama at night. The camera looks from the south-west, so FHMM sits
@@ -80,8 +79,8 @@ function FitZoom() {
   return null;
 }
 
-/** The moon, and soft sky light. Walking, the moon's shadow follows the walker so it stays crisp. */
-function Lights({ walk = false }: { walk?: boolean }) {
+/** The moon, and soft sky light. */
+function Lights() {
   const moon = useMemo(() => {
     const light = new THREE.DirectionalLight("#c9d6ff", 2.4);
     light.position.set(-90, 210, 165);
@@ -91,20 +90,8 @@ function Lights({ walk = false }: { walk?: boolean }) {
     cam.left = -480; cam.right = 480; cam.top = 440; cam.bottom = -440; cam.near = 1; cam.far = 1200;
     light.shadow.bias = -0.0015;
     light.shadow.normalBias = 0.35;
-    if (walk) {
-      cam.left = -70; cam.right = 70; cam.top = 70; cam.bottom = -70; cam.far = 400;
-      light.shadow.mapSize.set(2048, 2048);
-      light.shadow.normalBias = 0.05;
-      light.shadow.bias = -0.0008;
-    }
     return light;
-  }, [walk]);
-  useFrame(() => {
-    if (!walk) return;
-    moon.position.set(walker.x - 54, 126, walker.z + 99);
-    moon.target.position.set(walker.x, 0, walker.z);
-    moon.target.updateMatrixWorld();
-  });
+  }, []);
   return (
     <>
       <hemisphereLight args={["#7d8fd0", "#2c2540", 1.3]} />
@@ -115,14 +102,14 @@ function Lights({ walk = false }: { walk?: boolean }) {
 }
 
 /** Everything the city is made of, the same in both views. */
-function City() {
+function City({ onPick, hover, onHover }: { onPick?: (place: Place) => void; hover?: Place | null; onHover?: (place: Place | null) => void }) {
   return (
     <>
       <Ground />
       <Roads />
       <Houses />
-      <FHMMCampus />
-      <AICasino />
+      <Pickable place="fhmm" onPick={onPick} hover={hover} onHover={onHover}><FHMMCampus /></Pickable>
+      <Pickable place="casino" onPick={onPick} hover={hover} onHover={onHover}><AICasino /></Pickable>
       <StreetProps />
       <Rhine />
       <Landmarks />
@@ -134,32 +121,7 @@ function City() {
   );
 }
 
-/** Night fog for the walking view: the far city fades into the sky. */
-function Night() {
-  const { scene } = useThree();
-  useEffect(() => {
-    const color = new THREE.Color("#1a2140");
-    scene.background = color;
-    scene.fog = new THREE.Fog(color, 90, 380);
-    return () => { scene.background = null; scene.fog = null; };
-  }, [scene]);
-  return null;
-}
-
-/** Third person: walk the city. */
-export function WalkScene({ onSpot, onHint, onView }: { onSpot?: (spot: CitySpot | null) => void; onHint?: (hint: string | null) => void; onView?: (view: View) => void }) {
-  return (
-    <Canvas flat shadows dpr={[1, 2]} gl={{ antialias: true }} camera={{ fov: 52, near: 0.25, far: 900 }} style={{ position: "absolute", inset: 0 }}>
-      <ComicSync />
-      <Night />
-      <Lights walk />
-      <City />
-      <Player onSpot={onSpot} onHint={onHint} onView={onView} />
-    </Canvas>
-  );
-}
-
-export function CityScene({ interactive = true }: { interactive?: boolean }) {
+export function CityScene({ interactive = true, onPick, hover, onHover, labels }: { interactive?: boolean; onPick?: (place: Place) => void; hover?: Place | null; onHover?: (place: Place | null) => void; labels?: React.RefObject<Partial<Record<Place, HTMLElement | null>>> }) {
   const [lx, lz] = LOOK ?? [CENTER, CENTER_Z];
   return (
     <Canvas
@@ -176,7 +138,8 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       <ComicSync />
       <FitZoom />
       <Lights />
-      <City />
+      <City onPick={onPick} hover={hover} onHover={onHover} />
+      {labels && <LabelTracker labels={labels} />}
       <KeepOnMap />
       {interactive && (
         <OrbitControls
@@ -194,48 +157,118 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
   );
 }
 
-const SPOT_LABEL: Record<CitySpot, string> = {
-  fhmm: "FHMM · campus entrance",
-  casino: "AI CASINO · the doors open in the next step"
+/** The two places you can open from the city: FHMM teaches, the casino plays. */
+export type Place = "fhmm" | "casino";
+export const PLACES: Record<Place, { name: string; tag: string; text: string; points: string[]; enter: string; tab: string; color: string; at: [number, number, number] }> = {
+  fhmm: {
+    name: "FHNW FHMM",
+    tag: "Learn",
+    text: "The school: poker theory and the concepts behind the AI players, step by step.",
+    points: ["Hand rankings, odds and pot odds", "How the bots think: strategy and reasoning", "Lessons and a coach that explains your hands"],
+    enter: "Go to class",
+    tab: "learn",
+    color: "#7fd1ff",
+    at: [(FHMM.minX + FHMM.maxX) / 2, FHMM_HEIGHT + 8, (FHMM_BLOCKS[0]!.minZ + FHMM_BLOCKS[0]!.maxZ) / 2]
+  },
+  casino: {
+    name: "AI CASINO",
+    tag: "Play",
+    text: "Sit down at the table and play against the AI agents, or set them against each other.",
+    points: ["Play hands against the AI players", "Build your own bots and let them compete", "Watch the agents evolve in the arena"],
+    enter: "Enter the casino",
+    tab: "play",
+    color: "#ffcf7a",
+    at: [CASINO.center[0], CASINO.height + 9, CASINO.center[1]]
+  }
 };
 
-const button = (active: boolean): React.CSSProperties => ({
-  font: "600 13px/1 system-ui, sans-serif", padding: "9px 14px", borderRadius: 8, cursor: "pointer",
-  border: "1px solid #3b466f", color: active ? "#141a30" : "#d6dcf0", background: active ? "#ffcf7a" : "rgba(20,26,48,.75)"
-});
+/** Wraps a building so it can be hovered and clicked (a click, not the end of a drag). */
+function Pickable({ place, onPick, hover, onHover, children }: { place: Place; onPick?: (place: Place) => void; hover?: Place | null; onHover?: (place: Place | null) => void; children: React.ReactNode }) {
+  const on = hover === place;
+  useEffect(() => {
+    if (!on) return;
+    document.body.style.cursor = "pointer";
+    return () => { document.body.style.cursor = ""; };
+  }, [on]);
+  if (!onPick) return <>{children}</>;
+  return (
+    <group
+      onPointerOver={(e) => { e.stopPropagation(); onHover?.(place); }}
+      onPointerOut={() => onHover?.(null)}
+      onClick={(e) => { e.stopPropagation(); if (e.delta < 6) onPick(place); }}
+    >
+      {children}
+    </group>
+  );
+}
 
-/** A full-screen preview of the city, opened with ?city: the overview, or walk it in third person. */
+/** Keeps each place's label (a page element) over its building as the camera moves. */
+function LabelTracker({ labels }: { labels: React.RefObject<Partial<Record<Place, HTMLElement | null>>> }) {
+  const { camera, size } = useThree();
+  const v = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    for (const place of Object.keys(PLACES) as Place[]) {
+      const el = labels.current?.[place];
+      if (!el) continue;
+      v.set(...PLACES[place].at).project(camera);
+      el.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`;
+      el.style.visibility = Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05 ? "hidden" : "visible";
+    }
+  });
+  return null;
+}
+
+/** Where a place opens in the app. */
+export function placeUrl(place: Place) {
+  return `${location.pathname}?tab=${PLACES[place].tab}`;
+}
+
+/** A full-screen preview of the city, opened with ?city. Click FHMM to learn, the casino to play. */
 export default function CityPreview() {
-  const [mode, setMode] = useState<"overview" | "walk">(() => (new URLSearchParams(location.search).has("walk") ? "walk" : "overview"));
-  const [spot, setSpot] = useState<CitySpot | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
-  const [view, setView] = useState<View>("shoulder");
+  const [hover, setHover] = useState<Place | null>(null);
+  const [open, setOpen] = useState<Place | null>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const labels = useRef<Partial<Record<Place, HTMLElement | null>>>({});
+  const card = open ? PLACES[open] : null;
   return (
     <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse at 60% 35%, #26315a 0%, #141a30 55%, #0b0e1c 100%)" }}>
-      {mode === "overview" ? <CityScene /> : <WalkScene onSpot={setSpot} onHint={setHint} onView={setView} />}
-      <div style={{ position: "absolute", top: 14, right: 16, display: "flex", gap: 8 }}>
-        <button style={button(mode === "overview")} onClick={() => setMode("overview")}>Overview</button>
-        <button style={button(mode === "walk")} onClick={() => { setSpot(null); setMode("walk"); }}>Walk</button>
-      </div>
-      {mode === "walk" && (
-        <div style={{ position: "absolute", top: 18, left: 16, color: "#c9d0e8", font: "600 12px/1 system-ui, sans-serif", letterSpacing: ".06em", textTransform: "uppercase", opacity: 0.85, pointerEvents: "none" }}>
-          View: {VIEWS[view].label} · V to switch
-        </div>
-      )}
-      {mode === "walk" && hint && (
-        <div style={{ position: "absolute", left: "50%", bottom: spot ? 116 : 64, transform: "translateX(-50%)", padding: "10px 16px", borderRadius: 10, background: "rgba(20,26,48,.88)", border: "1px solid #7fd19a", color: "#d8f5e2", font: "600 15px/1.3 system-ui, sans-serif", pointerEvents: "none" }}>
-          {hint}
-        </div>
-      )}
-      {mode === "walk" && spot && (
-        <div style={{ position: "absolute", left: "50%", bottom: 64, transform: "translateX(-50%)", padding: "10px 16px", borderRadius: 10, background: "rgba(20,26,48,.85)", border: "1px solid #ffcf7a", color: "#ffe7b5", font: "600 15px/1.3 system-ui, sans-serif", pointerEvents: "none" }}>
-          {SPOT_LABEL[spot]}
+      <CityScene onPick={setOpen} hover={hover} onHover={setHover} labels={labels} />
+      {(Object.keys(PLACES) as Place[]).map((place) => {
+        const p = PLACES[place], on = hover === place || open === place;
+        return (
+          <button key={place} ref={(el) => { labels.current[place] = el; }} onClick={() => setOpen(place)}
+            onPointerEnter={() => setHover(place)} onPointerLeave={() => setHover(null)}
+            style={{
+              position: "absolute", left: 0, top: 0, whiteSpace: "nowrap", cursor: "pointer", visibility: "hidden",
+              padding: on ? "9px 15px" : "7px 12px", borderRadius: 999, transition: "padding .15s, background .15s, color .15s",
+              background: on ? p.color : "rgba(20,26,48,.88)", color: on ? "#141a30" : p.color, border: `2px solid ${p.color}`,
+              font: `700 ${on ? 15 : 13}px/1 system-ui, sans-serif`, letterSpacing: ".04em", boxShadow: "0 6px 18px rgba(0,0,0,.35)"
+            }}>
+            {p.name} · {p.tag}
+          </button>
+        );
+      })}
+      {card && open && (
+        <div role="dialog" aria-label={card.name} style={{
+          position: "absolute", right: 20, top: 20, width: 340, padding: "20px 22px", borderRadius: 14,
+          background: "rgba(16,21,40,.94)", border: `2px solid ${card.color}`, color: "#e3e8f7", font: "400 14px/1.45 system-ui, sans-serif", boxShadow: "0 14px 40px rgba(0,0,0,.45)"
+        }}>
+          <div style={{ color: card.color, font: "700 12px/1 system-ui, sans-serif", letterSpacing: ".12em", textTransform: "uppercase" }}>{card.tag}</div>
+          <div style={{ font: "800 22px/1.2 system-ui, sans-serif", margin: "6px 0 8px" }}>{card.name}</div>
+          <div style={{ opacity: 0.9 }}>{card.text}</div>
+          <ul style={{ margin: "12px 0 16px", paddingLeft: 18, opacity: 0.85 }}>{card.points.map((t) => <li key={t}>{t}</li>)}</ul>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a href={placeUrl(open)} style={{ flex: 1, textAlign: "center", padding: "11px 14px", borderRadius: 9, background: card.color, color: "#141a30", font: "700 14px/1 system-ui, sans-serif", textDecoration: "none" }}>{card.enter}</a>
+            <button onClick={() => setOpen(null)} style={{ padding: "11px 14px", borderRadius: 9, border: "1px solid #3b466f", background: "transparent", color: "#c9d0e8", font: "600 14px/1 system-ui, sans-serif", cursor: "pointer" }}>Close</button>
+          </div>
         </div>
       )}
       <div style={{ position: "absolute", left: 16, bottom: 14, color: "#c9d0e8", font: "500 13px/1.4 system-ui, sans-serif", opacity: 0.85, pointerEvents: "none" }}>
-        {mode === "overview"
-          ? "AI Poker City. Drag to turn all the way round, scroll to zoom, right-drag to pan. Press Walk to explore on foot."
-          : "WASD or arrows to walk · Shift to run · F to board or leave a tram · V to change the view · drag to turn the camera · scroll to zoom"}
+        AI Poker City. Click FHMM to learn, or the AI CASINO to play. Drag to turn, scroll to zoom, right-drag to pan.
       </div>
     </div>
   );

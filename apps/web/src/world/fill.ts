@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, ZOO, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -75,6 +75,8 @@ export const OPEN: readonly Rect[] = [
   ...GUNDELI_STREETS,
   ...GUNDELI_BLOCKS.map((b) => grow(b, -GUNDELI.depth - 0.3)),
   grow(ZOO, 2),
+  grow(SBB_YARD, 3),
+  { minX: SBB_YARD.passerelle.x - 8, maxX: SBB_YARD.passerelle.x + 8, minZ: SBB_YARD.minZ, maxZ: SBB_YARD.passerelle.maxZ + 4 },
   // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
   { minX: BADISCHER.forecourt.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: BADISCHER.forecourt.minZ - 8, maxZ: BADISCHER.forecourt.maxZ + 8 },
   { minX: RAIL_NS.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: RAIL_NS.minZ, maxZ: RAIL_NS.maxZ },

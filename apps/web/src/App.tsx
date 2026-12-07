@@ -58,6 +58,13 @@ import "./styles.css";
 
 const TABS = ["play", "bots", "learn", "evolve", "replay", "stats", "dev"] as const;
 type TabId = (typeof TABS)[number];
+/** ?tab=learn (from the city's FHMM) or ?tab=play (from its casino) opens that tab first. */
+function tabFromUrl(): TabId | null {
+  try {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return (TABS as readonly string[]).includes(t ?? "") ? (t as TabId) : null;
+  } catch { return null; }
+}
 
 export function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
@@ -84,7 +91,7 @@ export function App() {
   const [sharedError, setSharedError] = useState<Readonly<{ code: ShareErrorCode; detail: string }> | null>(
     initialShared && "error" in initialShared ? { code: initialShared.code, detail: initialShared.error } : null
   );
-  const [tab, setTab] = useState<TabId>(sharedAtStart ? "replay" : "play");
+  const [tab, setTab] = useState<TabId>(() => (sharedAtStart ? "replay" : tabFromUrl() ?? "play"));
   const [panelOpen, setPanelOpen] = useState(true);
   // A fresh random seed per page load; it stays visible and recorded, so the hand is replayable.
   const [startSeed] = useState(randomSeed);

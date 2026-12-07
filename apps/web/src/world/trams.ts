@@ -70,18 +70,3 @@ export function tramPose(line: TramRoute, time: number): TramPose {
   }
   return { ...along(line.route, ls[0]!.from.at), stop: ls[0]!.from, next: ls[0]!.to };
 }
-
-/** Whether a point is close enough to a tram's side to step on or off. */
-export function besideTram(pose: TramPose, x: number, z: number, reach = 2.6) {
-  const c = Math.cos(pose.yaw), s = Math.sin(pose.yaw);
-  // The tram's length runs along its local x; yaw turns local x to world (cos, -sin).
-  const lx = (x - pose.x) * c - (z - pose.z) * s, lz = (x - pose.x) * s + (z - pose.z) * c;
-  return Math.abs(lx) < TRAM_HALF.length + 1 && Math.abs(lz) < TRAM_HALF.width + reach;
-}
-
-/** The two spots on either side of a tram's middle door, where you step off. */
-export function tramDoors(pose: TramPose, out = 2.4): [number, number][] {
-  const c = Math.cos(pose.yaw), s = Math.sin(pose.yaw), d = TRAM_HALF.width + out;
-  // Local +z in world: (sin, cos).
-  return [[pose.x + s * d, pose.z + c * d], [pose.x - s * d, pose.z - c * d]];
-}

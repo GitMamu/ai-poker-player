@@ -151,7 +151,16 @@ export const CASINO = {
 export const MUENSTER = { minX: 10, maxX: 38, minZ: -35, maxZ: -23, height: 13, towers: 30 } as const;
 export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -23, maxZ: NORTH_EDGE } as const;
 export const RATHAUS = { minX: -50, maxX: -30, minZ: -37, maxZ: -25, height: 15 } as const;
-export const STATION = { minX: 2, maxX: 66, minZ: 62, maxZ: 78, height: 13 } as const;
+export const STATION = { minX: -4, maxX: 66, minZ: 62, maxZ: 80, height: 15 } as const;
+/**
+ * Behind Basel SBB: the wide track field, platforms under long canopies with trains standing at
+ * them, crossed by the Passerelle, the glass footbridge from the station hall to Gundeli.
+ */
+export const SBB_YARD = {
+  minX: -70, maxX: 152, minZ: 100, maxZ: 152,
+  platforms: [106, 118, 130, 142],
+  passerelle: { x: 22, halfWidth: 6, height: 8, minZ: 78, maxZ: 158 }
+} as const;
 /**
  * Buses waiting on the Centralbahnplatz in front of the station, along its kerb: green BVB city
  * buses and the airport bus. [centre x, centre z]; each 12 m long, along x.
@@ -202,7 +211,6 @@ export const HIGHRISES: readonly Box[] = [
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
   { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
   { minX: -222, maxX: -202, minZ: 120, maxZ: 140, height: 46 },
-  { minX: -62, maxX: -42, minZ: 140, maxZ: 160, height: 34 },
   { minX: -62, maxX: -42, minZ: -202, maxZ: -182, height: 42 },
   { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
   { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
@@ -359,32 +367,33 @@ export function railHeight(z: number) {
 /**
  * The Gundeldinger Quartier ("Gundeli"), behind the SBB station across the tracks: Basel's
  * nineteenth-century grid, straight streets crossing at right angles and closed blocks of
- * four- and five-storey houses round green courtyards. Street centre lines at GUNDELI.x and .z;
- * the street at z = 240 carries on east past the stadium to the zoo.
+ * four- and five-storey houses round green courtyards, just past the track field. Street centre
+ * lines at GUNDELI.x and .z.
  */
-export const GUNDELI = { x: [-24, 28, 80, 132, 184], z: [108, 152, 196, 240, 284], half: 5, depth: 11 } as const;
+export const GUNDELI = { x: [-24, 28, 80, 132, 184], z: [164, 208, 252, 296, 340], half: 5, depth: 11 } as const;
 /** The blocks between the streets, each [minX, maxX, minZ, maxZ]. */
 export const GUNDELI_BLOCKS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = GUNDELI.x.slice(0, -1).flatMap((x0, i) =>
   GUNDELI.z.slice(0, -1).map((z0, j) => ({ minX: x0 + GUNDELI.half, maxX: GUNDELI.x[i + 1]! - GUNDELI.half, minZ: z0 + GUNDELI.half, maxZ: GUNDELI.z[j + 1]! - GUNDELI.half })));
-/** Every Gundeli street as a rectangle, the zoo street running on east to the map's edge. */
+/** Every Gundeli street as a rectangle. */
 export const GUNDELI_STREETS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
   ...GUNDELI.x.map((x) => ({ minX: x - GUNDELI.half, maxX: x + GUNDELI.half, minZ: GUNDELI.z[0]! - GUNDELI.half, maxZ: GUNDELI.z.at(-1)! + GUNDELI.half })),
-  ...GUNDELI.z.map((z) => ({ minX: GUNDELI.x[0]! - GUNDELI.half, maxX: z === 240 ? MAP.maxX : GUNDELI.x.at(-1)! + GUNDELI.half, minZ: z - GUNDELI.half, maxZ: z + GUNDELI.half }))
+  ...GUNDELI.z.map((z) => ({ minX: GUNDELI.x[0]! - GUNDELI.half, maxX: GUNDELI.x.at(-1)! + GUNDELI.half, minZ: z - GUNDELI.half, maxZ: z + GUNDELI.half }))
 ];
 
 /**
- * Zoo Basel, the "Zolli": in the bottom-right corner past the stadium, a street and a row of
- * houses between them. Green and leafy: an elephant house and yard, a savannah with giraffes,
- * the flamingo pond, a duck pond, winding paths, trees all round, a fence and a gate.
+ * Zoo Basel, the "Zolli": south-west of the SBB, as in Basel, a row of houses and Gundeli's west
+ * street between it and the quarter, and a row of houses between it and the track field. Green and
+ * leafy: an elephant yard and house, a savannah with giraffes, the flamingo pond, a duck pond,
+ * winding paths and trees all round, a fence, and the gate on the corner nearest the station.
  */
 export const ZOO = {
-  minX: 236, maxX: 412, minZ: 246, maxZ: 394,
-  gate: { x: 246, z: 246 },
-  elephants: { minX: 254, maxX: 306, minZ: 268, maxZ: 312 },
-  house: { minX: 256, maxX: 280, minZ: 296, maxZ: 312, height: 8 },
-  savannah: { minX: 322, maxX: 384, minZ: 262, maxZ: 306 },
-  flamingos: { x: 370, z: 330, r: 11 },
-  ducks: { x: 300, z: 336, r: 6 }
+  minX: -240, maxX: -56, minZ: 178, maxZ: 394,
+  gate: { x: -68, z: 178 },
+  elephants: { minX: -122, maxX: -70, minZ: 188, maxZ: 234 },
+  house: { minX: -120, maxX: -96, minZ: 218, maxZ: 234, height: 8 },
+  savannah: { minX: -206, maxX: -140, minZ: 192, maxZ: 242 },
+  flamingos: { x: -152, z: 304, r: 12 },
+  ducks: { x: -92, z: 334, r: 7 }
 } as const;
 
 /** Trees in Gundeli's courtyards, and all round the zoo. */
@@ -394,9 +403,9 @@ export const GUNDELI_TREES: readonly (readonly [number, number])[] = GUNDELI_BLO
 });
 /** The winding paths through the zoo, as control points: from the gate round the enclosures. */
 export const ZOO_PATHS: readonly (readonly (readonly [number, number])[])[] = [
-  [[ZOO.gate.x, ZOO.gate.z + 1], [248, 256], [262, 260], [290, 260], [314, 258], [340, 256], [392, 258], [398, 280], [396, 310], [388, 322]],
-  [[248, 256], [246, 290], [250, 322], [270, 326], [288, 328], [312, 326], [340, 320], [356, 324], [388, 322]],
-  [[314, 258], [314, 290], [312, 312], [312, 326]]
+  [[ZOO.gate.x, ZOO.gate.z + 1], [-66, 192], [-64, 240], [-80, 262], [-110, 270], [-140, 264], [-172, 258], [-212, 256], [-226, 282], [-216, 322], [-190, 352], [-150, 362], [-112, 358], [-82, 372], [-68, 386]],
+  [[-66, 186], [-90, 183], [-140, 184], [-200, 184], [-226, 200], [-228, 240], [-226, 282]],
+  [[-110, 270], [-122, 300], [-120, 330], [-112, 358]]
 ];
 export const ZOO_TREES: readonly (readonly [number, number])[] = (() => {
   const out: [number, number][] = [];

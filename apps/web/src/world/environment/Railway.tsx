@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BADISCHER, RAIL_NS, RHINE, PROMENADE, TRAINS, railHeight, riverZ } from "../layout.js";
+import { BADISCHER, RAIL_NS, SBB_YARD, RHINE, PROMENADE, TRAINS, railHeight, riverZ } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { tramPose, type TramRoute } from "../trams.js";
 import { kitToon } from "../toon.js";
@@ -58,6 +58,45 @@ export function Railway() {
       for (let z = s0 + 4; z < s1; z += 10) slab(k, mx - 0.15, mx + 0.15, z - 0.15, z + 0.15, 0.8, 4.8, "#3a3e48");
       slab(k, p.minX - 0.8, p.maxX + 0.8, s0, s1, 4.8, 5.1, "#4a5060");
       for (let z = s0 + 8; z < s1; z += 10) slab(k, mx - 1, mx + 1, z, z + 0.4, 4.65, 4.8, "#fff2c8");
+    }
+    // Behind Basel SBB: the track field, platforms under canopies, trains standing, the Passerelle.
+    {
+      const Y = SBB_YARD, len = Y.maxX - Y.minX, mx = (Y.minX + Y.maxX) / 2;
+      slab(k, Y.minX, Y.maxX, Y.minZ, Y.maxZ, 0, 0.08, "#77717a");
+      for (const pz of Y.platforms) {
+        for (const tz of [pz - 3.6, pz + 3.6]) {
+          for (const off of [-0.7, 0.7]) slab(k, Y.minX, Y.maxX, tz + off - 0.07, tz + off + 0.07, 0.08, 0.18, "#c9ccd6");
+          for (let x = Y.minX + 1; x < Y.maxX; x += 3) slab(k, x, x + 0.5, tz - 1.2, tz + 1.2, 0.06, 0.12, "#5a4a40");
+        }
+        slab(k, Y.minX + 14, Y.maxX - 14, pz - 2, pz + 2, 0, 0.8, "#a9a4a0");
+        slab(k, Y.minX + 18, Y.maxX - 30, pz - 2.6, pz + 2.6, 4.6, 4.9, "#4a5060");
+        for (let x = Y.minX + 20; x < Y.maxX - 30; x += 12) slab(k, x - 0.15, x + 0.15, pz - 0.15, pz + 0.15, 0.8, 4.6, "#3a3e48");
+        for (let x = Y.minX + 24; x < Y.maxX - 30; x += 12) slab(k, x, x + 1.6, pz - 0.4, pz + 0.4, 4.5, 4.6, "#fff2c8");
+      }
+      // Trains standing at the platforms: [track z, from x, to x, body, band].
+      const standing: [number, number, number, string, string][] = [
+        [Y.platforms[0]! + 3.6, -40, 22, "#f1f1ec", "#d0243a"],
+        [Y.platforms[1]! + 3.6, 30, 112, "#d0243a", "#f1f1ec"],
+        [Y.platforms[2]! - 3.6, -26, 50, "#f1f1ec", "#3a6fb0"],
+        [Y.platforms[3]! + 3.6, 60, 138, "#f1f1ec", "#d0243a"]
+      ];
+      for (const [tz, x0, x1, body, band] of standing) {
+        for (let x = x0; x < x1 - 2; x += 20) {
+          const e = Math.min(x + 19.2, x1);
+          slab(k, x, e, tz - 1.5, tz + 1.5, 0.4, 4.2, body);
+          slab(k, x, e, tz - 1.56, tz + 1.56, 1.1, 1.5, band);
+          slab(k, x + 1.5, e - 1.5, tz - 1.58, tz + 1.58, 2.3, 3.3, "#ffd58f");
+        }
+      }
+      // The Passerelle: a glass bridge from the station hall over every track, steps down to Gundeli.
+      const P = Y.passerelle, h = P.height;
+      slab(k, P.x - P.halfWidth, P.x + P.halfWidth, P.minZ, P.maxZ - 6, h, h + 0.6, "#5c606b");
+      slab(k, P.x - P.halfWidth, P.x + P.halfWidth, P.minZ, P.maxZ - 6, h + 0.6, h + 4, "#9cc3dc");
+      slab(k, P.x - P.halfWidth - 0.3, P.x + P.halfWidth + 0.3, P.minZ, P.maxZ - 6, h + 4, h + 4.5, "#e8e2d6");
+      for (let z = P.minZ + 6; z < P.maxZ - 6; z += 12) for (const dx of [-P.halfWidth + 0.5, P.halfWidth - 0.5]) slab(k, P.x + dx - 0.3, P.x + dx + 0.3, z - 0.3, z + 0.3, 0, h, "#4a4f5c");
+      for (let i = 0; i < 8; i++) slab(k, P.x - P.halfWidth, P.x + P.halfWidth, P.maxZ - 6 + i * 0.75, P.maxZ - 6 + (i + 1) * 0.75, 0, h - i, "#a9a4a0");
+      for (const pz of Y.platforms) slab(k, P.x - 2, P.x + 2, pz - 1.6, pz + 1.6, 0.8, h, "#4a4f5c");
+      void len; void mx;
     }
     return kit(k);
   }, []);

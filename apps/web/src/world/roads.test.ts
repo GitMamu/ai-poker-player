@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, CLARA_ROWS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -98,7 +98,7 @@ describe("roundabouts and curving streets", () => {
   });
 
   it("lay Gundeli out behind the SBB station as a grid of closed blocks round courtyards", () => {
-    expect(GUNDELI.z[0]! - GUNDELI.half).toBeGreaterThan(RAILWAY.maxZ);
+    expect(GUNDELI.z[0]! - GUNDELI.half).toBeGreaterThan(SBB_YARD.maxZ + 6);
     expect(GUNDELI.x[0]!).toBeLessThan(STATION.maxX);
     expect(GUNDELI_BLOCKS.length).toBe(16);
     const houses = cityFill();
@@ -114,13 +114,20 @@ describe("roundabouts and curving streets", () => {
     }
   });
 
-  it("put the zoo in the bottom-right corner with a street and houses between it and the stadium", () => {
-    expect(ZOO.minX).toBeGreaterThan(0);
+  it("put the zoo south-west of the SBB, bottom left, with houses and a street between it and the city", () => {
+    const west = GUNDELI.x[0]! - GUNDELI.half;
+    expect(ZOO.maxX).toBeLessThan(west - 12);
+    expect(ZOO.minZ).toBeGreaterThan(SBB_YARD.maxZ + 12);
     expect(ZOO.maxZ).toBeLessThanOrEqual(MAP.maxZ - 4);
-    const street = GUNDELI_STREETS.find((s) => s.minZ < ZOO.minZ && s.maxZ <= ZOO.minZ && s.maxX === MAP.maxX)!;
-    expect(street.minZ).toBeGreaterThan(STADIUM.maxZ + 10);
-    const between = cityFill().filter((h) => h.minZ > STADIUM.maxZ && h.maxZ < street.minZ && h.minX > STADIUM.minX - 10);
-    expect(between.length).toBeGreaterThan(3);
-    for (const b of solid) if (b.maxZ - b.minZ < 30) continue; else expect(b.maxX <= ZOO.minX || b.minX >= ZOO.maxX || b.maxZ <= ZOO.minZ || b.minZ >= ZOO.maxZ).toBe(true);
+    const houses = cityFill();
+    expect(houses.filter((h) => h.minX > ZOO.maxX && h.maxX < west && h.cz > ZOO.minZ).length).toBeGreaterThan(3);
+    for (const h of houses) expect(h.maxX <= ZOO.minX || h.minX >= ZOO.maxX || h.maxZ <= ZOO.minZ || h.minZ >= ZOO.maxZ).toBe(true);
   });
+
+  it("keep the SBB's track field clear of houses, behind a grand station", () => {
+    expect(STATION.maxX - STATION.minX).toBeGreaterThanOrEqual(70);
+    for (const h of cityFill()) expect(h.maxX <= SBB_YARD.minX || h.minX >= SBB_YARD.maxX || h.maxZ <= SBB_YARD.minZ || h.minZ >= SBB_YARD.maxZ).toBe(true);
+    for (const b of solid) expect(b.maxX <= SBB_YARD.minX || b.minX >= SBB_YARD.maxX || b.maxZ <= SBB_YARD.minZ || b.minZ >= SBB_YARD.maxZ, JSON.stringify(b)).toBe(true);
+  });
+;
 });

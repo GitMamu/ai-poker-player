@@ -84,6 +84,7 @@ export function Landmarks() {
     {
       const s = STATION, cx = (s.minX + s.maxX) / 2, cz = (s.minZ + s.maxZ) / 2, d = s.maxZ - s.minZ, fz = s.minZ;
       const stone = "#dcc6a0", trim = "#c4a982", slate = "#4a5466", hood = "#3f5f5a";
+      const st0 = k.length;
       // The two wings, with a dark mansard roof and two rows of arched, lit windows.
       for (const [x0, x1] of [[s.minX, cx - 17], [cx + 17, s.maxX]] as const) {
         const wx = (x0 + x1) / 2, ww = x1 - x0;
@@ -119,6 +120,8 @@ export function Landmarks() {
         k.push({ geometry: G.box, color: "#2b2c33", position: [tx, 2.6, fz - 0.62], scale: [3.4, 5.2, 0.1] });
         k.push({ geometry: G.cyl, color: "#2b2c33", position: [tx, 5.2, fz - 0.62], rotation: [Math.PI / 2, 0, 0], scale: [3.4, 0.1, 3.4] });
       }
+      // A grand station: everything above, a quarter taller.
+      for (let i = st0; i < k.length; i++) { const p = k[i]!; if (p.position) p.position = [p.position[0], p.position[1] * 1.25, p.position[2]]; if (p.scale) p.scale = [p.scale[0], p.scale[1] * 1.25, p.scale[2]]; }
       // The train shed: an arched glass roof over the platforms, on steel ribs.
       const shedZ = (s.maxZ + 1 + RAILWAY.maxZ) / 2, shedL = s.maxX - s.minX + 40, R = (RAILWAY.maxZ - s.maxZ - 1) / 2;
       k.push({ geometry: vault, color: "#9cc3dc", position: [cx, 2, shedZ], rotation: [0, 0, Math.PI / 2], scale: [R, shedL, R] });
