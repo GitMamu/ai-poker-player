@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { ZOO, ZOO_ENCLOSURES, ZOO_LENGTH, zooPoint } from "../layout.js";
+import { ZOLLI_PLAZA, ZOLLI_PLAZA_OUTLINE, ZOO, ZOO_ENCLOSURES, ZOO_LENGTH, onZolliPlaza, railSouth, zooPoint } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -55,6 +55,12 @@ function band(off: number, w: number, from: number, to: number, y: number, wobbl
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
+}
+
+/** A straight path across the line at `at`, from offset `a` to `b`, `w` wide. */
+function cross(at: number, a: number, b: number, w: number, y: number) {
+  const p = [zooPoint(at - w / 2, a), zooPoint(at + w / 2, a), zooPoint(at + w / 2, b), zooPoint(at - w / 2, b)];
+  return raised(p.map(xz), y);
 }
 
 /** Turns a creature's local parts (facing +x at the origin) to `turn` and puts it at x, z. */
@@ -135,11 +141,13 @@ export function Zoo() {
     const water = [enc("flamingos"), enc("penguins"), enc("ducks")].map((e) => raised(ellipse(e, e.key === "penguins" ? -1.2 : 0), 0.17));
     const stream = band(ZOO.stream.off, 3, ZOO.stream.from, ZOO.ducks.at, 0.165, 1.4);
     const path = band(ZOO.path.off, 2.8, 0, ZOO_LENGTH - 4, 0.16);
+    const entry = cross(ZOO.gate, -ZOO.half - 0.4, ZOO.path.off, 5, 0.161);
 
     const k: Part[] = [];
     const post = (x: number, z: number, h: number, color: string) => k.push({ geometry: G.box, color, position: [x, h / 2 + 0.12, z], scale: [0.12, h, 0.12] });
     // The zoo's fence, along both edges of the valley.
     for (const off of [-ZOO.half + 0.4, ZOO.half - 0.4]) for (let at = 4; at < ZOO_LENGTH - 3; at += 3) {
+      if (off < 0 && Math.abs(at + 1.5 - ZOO.gate) < 7) continue;
       const a = zooPoint(at, off), b = zooPoint(at + 3, off);
       post(a.x, a.z, 1.8, "#2f4a3a");
       k.push({ geometry: G.box, color: "#2f4a3a", position: [(a.x + b.x) / 2, 1.65, (a.z + b.z) / 2], rotation: [0, -Math.atan2(b.z - a.z, b.x - a.x), 0], scale: [3, 0.1, 0.08] });
@@ -149,12 +157,21 @@ export function Zoo() {
       const wet = e.key === "flamingos" || e.key === "penguins" || e.key === "ducks";
       for (const [x, z] of ellipse(e, 0.6, 36)) post(x, z, wet ? 0.35 : 1.2, wet ? "#d9d2c4" : "#7a6a52");
     }
-    // The gate at the station end: two stone pillars, a green beam with the name lit.
+    // The entrance on the forecourt: a lit "ZOO BASEL" arch over the opening in the fence, a
+    // ticket pavilion either side with a green roof, and a path in to the main walk.
     {
-      const g = zooPoint(0), c = Math.cos(g.angle), s = Math.sin(g.angle);
-      for (const d of [-5, 5]) k.push({ geometry: G.box, color: "#b9a58c", position: [g.x - s * d, 2.2, g.z + c * d], scale: [1.4, 4.4, 1.4] });
-      k.push({ geometry: G.box, color: "#2f6b4f", position: [g.x, 4.7, g.z], rotation: [0, -g.angle + Math.PI / 2, 0], scale: [11.4, 1.2, 0.8] });
-      k.push({ geometry: G.box, color: "#ffd58f", position: [g.x - c * 0.45, 4.7, g.z - s * 0.45], rotation: [0, -g.angle + Math.PI / 2, 0], scale: [8, 0.55, 0.05] });
+      const g = zooPoint(ZOO.gate, -ZOO.half), rot: [number, number, number] = [0, -g.angle, 0], c = Math.cos(g.angle), s = Math.sin(g.angle);
+      for (const d of [-6, 6]) k.push({ geometry: G.box, color: "#b9a58c", position: [g.x + c * d, 2.6, g.z + s * d], scale: [1.4, 5.2, 1.4] });
+      k.push({ geometry: G.box, color: "#2f6b4f", position: [g.x, 5.4, g.z], rotation: rot, scale: [13.4, 1.4, 0.9] });
+      k.push({ geometry: G.box, color: "#ffd58f", position: [g.x + s * 0.5, 5.4, g.z - c * 0.5], rotation: rot, scale: [9, 0.6, 0.05] });
+      for (const d of [-12, 12]) {
+        const p = zooPoint(ZOO.gate + d, -ZOO.half - 3.5);
+        k.push({ geometry: G.box, color: "#e8dcc4", position: [p.x, 1.6, p.z], rotation: rot, scale: [6, 3.2, 4] });
+        k.push({ geometry: G.box, color: "#2f6b4f", position: [p.x, 3.45, p.z], rotation: rot, scale: [7, 0.5, 5] });
+        k.push({ geometry: G.box, color: "#ffd58f", position: [p.x + s * 2.02, 1.9, p.z - c * 2.02], rotation: rot, scale: [3.6, 1.2, 0.05] });
+      }
+      // Turnstiles in the opening.
+      for (const d of [-3, 0, 3]) { const p = zooPoint(ZOO.gate + d, -ZOO.half + 0.4); k.push({ geometry: G.box, color: "#4a4f5c", position: [p.x, 0.6, p.z], rotation: rot, scale: [0.4, 1, 1.2] }); }
     }
     // The elephant house: a sandstone hall under a green, rounded roof.
     {
@@ -203,7 +220,7 @@ export function Zoo() {
       const p = zooPoint(at, ZOO.path.off - 2.2);
       k.push({ geometry: G.box, color: "#6b4f38", position: [p.x, 0.5, p.z], rotation: [0, -p.angle, 0], scale: [1.8, 0.12, 0.5] });
     }
-    return { ground, floors, water, stream, path, props: kit(k) };
+    return { ground, floors, water, stream, path, entry, props: kit(k) };
   }, []);
 
   return (
@@ -215,6 +232,116 @@ export function Zoo() {
       {geo.water.map((g, i) => <mesh key={i} geometry={g} material={m.water} />)}
       <mesh geometry={geo.stream} material={m.water} />
       <mesh geometry={geo.path} material={m.path} receiveShadow />
+      <mesh geometry={geo.entry} material={m.path} receiveShadow />
+      <Inked geometry={geo.props} material={kitToon} />
+    </group>
+  );
+}
+
+/**
+ * The Zolli's forecourt: paving between the railway and the zoo's fence. Along the railway a low
+ * fence and a green verge (its trees are with the city's); on the square benches facing the zoo,
+ * bike stands, lamps, planters, a sausage food truck, an ice-cream van, a café kiosk with tables,
+ * and the zoo shop.
+ */
+export function ZolliPlaza() {
+  const m = useMemo(() => ({
+    paving: toon({ map: paving([1 / 2.4, 1 / 2.4], "#c4b8a6") }),
+    verge: toon({ map: grass([1 / 4, 1 / 4]) })
+  }), []);
+  const geo = useMemo(() => {
+    const paved = raised([...ZOLLI_PLAZA_OUTLINE], 0.14);
+    // The verge: a 3 m green strip along the railway side.
+    const strip: [number, number][] = [], back: [number, number][] = [];
+    for (let x = -200; x <= -40; x += 4) { const z = railSouth(x); if (onZolliPlaza(x, z + 1.5)) { strip.push([x, z - 0.3]); back.push([x, z + 3]); } }
+    const verge = strip.length > 1 ? raised([...strip, ...back.reverse()], 0.18) : null;
+
+    const k: Part[] = [];
+    const put = (at: number, off: number, parts: Part[], turn = 0) => {
+      const p = zooPoint(at, off);
+      if (!onZolliPlaza(p.x, p.z)) return false;
+      creature(k, p.x, p.z, -p.angle + turn, parts);
+      return true;
+    };
+    // The railway fence: posts and two rails along the edge of the tracks.
+    for (let x = -200; x <= -40; x += 2.5) {
+      const z = railSouth(x) - 0.5, z2 = railSouth(x + 2.5) - 0.5;
+      if (!onZolliPlaza(x, z + 2) || !onZolliPlaza(x + 2.5, z2 + 2)) continue;
+      k.push({ geometry: G.box, color: "#3a4a3e", position: [x, 0.75, z], scale: [0.12, 1.3, 0.12] });
+      for (const y of [0.6, 1.25]) k.push({ geometry: G.box, color: "#3a4a3e", position: [x + 1.25, y, (z + z2) / 2], rotation: [0, -Math.atan2(z2 - z, 2.5), 0], scale: [2.55, 0.07, 0.07] });
+    }
+    // Furniture is laid out in the zoo's frame: metres along its line, metres out from its fence.
+    const out = (d: number) => ZOLLI_PLAZA.inner - d;
+    const BENCH: Part[] = [
+      { geometry: G.box, color: "#6b4f38", position: [0, 0.48, 0], scale: [1.9, 0.1, 0.55] },
+      { geometry: G.box, color: "#6b4f38", position: [0, 0.85, -0.25], scale: [1.9, 0.5, 0.08] },
+      ...[-0.8, 0.8].map((x) => ({ geometry: G.box, color: "#3a3e48", position: [x, 0.24, 0], scale: [0.1, 0.48, 0.5] }) as Part)
+    ];
+    for (const at of [14, 26, 40, 84, 96, 110, 122]) put(at, out(2.2), BENCH, Math.PI);
+    // Bike stands: rows of hoops by the entrance.
+    for (let i = 0; i < 9; i++) put(ZOO.gate - 22 + i * 1.3, out(9), [
+      { geometry: G.box, color: "#9aa0aa", position: [0, 0.45, -0.4], scale: [0.06, 0.9, 0.06] },
+      { geometry: G.box, color: "#9aa0aa", position: [0, 0.45, 0.4], scale: [0.06, 0.9, 0.06] },
+      { geometry: G.box, color: "#9aa0aa", position: [0, 0.9, 0], scale: [0.06, 0.06, 0.86] },
+      ...(i % 3 === 1 ? [] : [{ geometry: G.box, color: ["#d0243a", "#2f6b9a", "#2f8f4e"][i % 3]!, position: [0, 0.55, 0], scale: [0.08, 0.5, 1.6] } as Part])
+    ], Math.PI / 2);
+    for (let i = 0; i < 9; i++) put(ZOO.gate + 10 + i * 1.3, out(9), [
+      { geometry: G.box, color: "#9aa0aa", position: [0, 0.45, -0.4], scale: [0.06, 0.9, 0.06] },
+      { geometry: G.box, color: "#9aa0aa", position: [0, 0.45, 0.4], scale: [0.06, 0.9, 0.06] },
+      { geometry: G.box, color: "#9aa0aa", position: [0, 0.9, 0], scale: [0.06, 0.06, 0.86] }
+    ], Math.PI / 2);
+    // Lamps along the square.
+    for (let at = 8; at < ZOLLI_PLAZA.to; at += 16) for (const d of [5, 22]) put(at, out(d), [
+      { geometry: G.cyl, color: "#2b2c33", position: [0, 2.2, 0], scale: [0.14, 4.4, 0.14] },
+      { geometry: G.sphere, color: "#fff2c8", position: [0, 4.5, 0], scale: [0.5, 0.5, 0.5] }
+    ]);
+    // Planters with flowers either side of the entrance.
+    for (const d of [-8, 8]) put(ZOO.gate + d, out(5), [
+      { geometry: G.box, color: "#8a7a62", position: [0, 0.35, 0], scale: [3, 0.7, 1.4] },
+      { geometry: G.sphere, color: "#d96d9a", position: [-0.7, 0.85, 0], scale: [1, 0.6, 0.9] },
+      { geometry: G.sphere, color: "#f2c94c", position: [0.7, 0.85, 0], scale: [1, 0.6, 0.9] }
+    ]);
+    // A sausage food truck with its hatch open and an awning, a couple of high tables.
+    const truck = (body: string, awning: string): Part[] => [
+      { geometry: G.box, color: body, position: [0, 1.6, 0], scale: [5.2, 2.6, 2.3] },
+      { geometry: G.box, color: body, position: [2.9, 1.2, 0], scale: [1.2, 1.8, 2.2] },
+      { geometry: G.box, color: "#1d2233", position: [3.3, 1.6, 0], scale: [0.5, 0.8, 2] },
+      { geometry: G.box, color: "#ffd58f", position: [-0.3, 1.9, -1.16], scale: [3, 1.1, 0.05] },
+      { geometry: G.box, color: awning, position: [-0.3, 2.85, -1.7], rotation: [0.35, 0, 0], scale: [3.4, 0.08, 1.3] },
+      ...[[-1.8, 1], [-1.8, -1], [2.4, 1], [2.4, -1]].map(([x, z]) => ({ geometry: G.cyl, color: "#1b1c22", position: [x!, 0.4, z!], rotation: [Math.PI / 2, 0, 0], scale: [0.8, 0.25, 0.8] }) as Part)
+    ];
+    put(100, out(16), truck("#c0392b", "#f2efe6"), Math.PI);
+    put(30, out(12), truck("#f2b8c6", "#7fd1ff"), Math.PI);
+    for (const at of [94, 106]) put(at, out(11), [
+      { geometry: G.cyl, color: "#3a3e48", position: [0, 0.55, 0], scale: [0.1, 1.1, 0.1] },
+      { geometry: G.cyl, color: "#e8e2d6", position: [0, 1.1, 0], scale: [0.9, 0.06, 0.9] }
+    ]);
+    // The café kiosk with a striped awning and tables with parasols.
+    put(ZOO.gate + 26, out(14), [
+      { geometry: G.box, color: "#e8dcc4", position: [0, 1.5, 0], scale: [5, 3, 4] },
+      { geometry: G.box, color: "#2f6b4f", position: [0, 3.2, 0], scale: [5.8, 0.4, 4.8] },
+      { geometry: G.box, color: "#ffd58f", position: [0, 1.6, -2.02], scale: [3.6, 1.2, 0.05] },
+      { geometry: G.box, color: "#d0243a", position: [0, 2.6, -2.6], rotation: [0.3, 0, 0], scale: [5, 0.08, 1.3] }
+    ], Math.PI);
+    for (const [da, d] of [[20, 20], [24, 21], [30, 20], [33, 21]] as const) put(ZOO.gate + da, out(d), [
+      { geometry: G.cyl, color: "#e8e2d6", position: [0, 0.4, 0], scale: [0.8, 0.06, 0.8] },
+      { geometry: G.cyl, color: "#3a3e48", position: [0, 1.3, 0], scale: [0.05, 2.6, 0.05] },
+      { geometry: G.cone, color: "#f2efe6", position: [0, 2.5, 0], scale: [2.2, 0.6, 2.2] },
+      ...[-0.7, 0.7].map((x) => ({ geometry: G.box, color: "#6b4f38", position: [x, 0.25, 0], scale: [0.4, 0.5, 0.4] }) as Part)
+    ]);
+    // The zoo shop: a small pavilion with a glass front and the zoo's green roof.
+    put(ZOO.gate - 34, out(14), [
+      { geometry: G.box, color: "#e8dcc4", position: [0, 1.8, 0], scale: [9, 3.6, 6] },
+      { geometry: G.box, color: "#9cc3dc", position: [0, 1.6, -3.02], scale: [7, 2.6, 0.06] },
+      { geometry: G.box, color: "#2f6b4f", position: [0, 3.85, 0], scale: [10, 0.5, 7] },
+      { geometry: G.box, color: "#ffd58f", position: [0, 3.2, -3.1], scale: [4, 0.5, 0.05] }
+    ], Math.PI);
+    return { paved, verge, props: kit(k) };
+  }, []);
+  return (
+    <group>
+      <mesh geometry={geo.paved} material={m.paving} receiveShadow />
+      {geo.verge && <mesh geometry={geo.verge} material={m.verge} receiveShadow />}
       <Inked geometry={geo.props} material={kitToon} />
     </group>
   );

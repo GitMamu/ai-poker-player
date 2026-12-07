@@ -465,6 +465,8 @@ export const GUNDELI_TREES: readonly (readonly [number, number])[] = GUNDELI_BLO
 export const ZOO = {
   spine: [[-86, 282], [-166, 312], [-250, 352], [-330, 398], [-388, 436]] as readonly (readonly [number, number])[],
   half: 28,
+  /** The entrance, in the fence on the forecourt side: metres along the line. */
+  gate: 62,
   stream: { off: 5, from: 12 },
   path: { off: -3 },
   flamingos: { at: 26, off: 17, a: 9, b: 7 },
@@ -630,7 +632,7 @@ export const TREES: readonly (readonly [number, number])[] = [
   [-48, -14], [-30, -14], [8, -14], [-96, -20], [-62, -40], [62, -30], [126, -30],
   // South of the street, between the blocks and by the station.
   [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26], [-90, 64], [-120, 70], [-150, 66],
-  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20], [-188, 210], [-120, 212], [-40, 214], [40, 212], [120, 214], [180, 212],
+  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20],
   // Kleinbasel back streets and St. Johann.
   [-60, -140], [-14, -140], [62, -142], [-130, -138], [-180, -140], [-186, -40],
   // Round the casino.
@@ -740,3 +742,58 @@ export const HALL_SPOTS = {
   exit: { x: 0, z: 11, radius: 1.6 }
 } as const satisfies Record<string, Spot>;
 export type HallSpot = keyof typeof HALL_SPOTS;
+
+/**
+ * The Zolli's forecourt: the square between the SBB's west switch ladder and the zoo's fence,
+ * where the entrance is. Paved, with a low fence and a green verge of trees along the railway,
+ * benches, bike stands, lamps, planters, a food truck, an ice-cream van, a café kiosk and the zoo
+ * shop. Its outline runs along the zoo's fence and back along the railway's edge.
+ */
+export const ZOLLI_PLAZA = { from: 0, to: 128, inner: -ZOO.half - 0.6, railGap: 5.5 } as const;
+/** The railway's south edge here: the ladder's diagonal, then the last station track. */
+export function railSouth(x: number) {
+  const last = SBB_TRACKS.at(-1)!, end = SBB_LADDERS.west.x + (SBB_LADDERS.west.run * (last - RAILWAY.tracks[1])) / SBB_LADDERS.rise;
+  const z = x < SBB_LADDERS.west.x ? RAILWAY.tracks[1] : x < end ? RAILWAY.tracks[1] + ((x - SBB_LADDERS.west.x) * SBB_LADDERS.rise) / SBB_LADDERS.west.run : last;
+  return z + 1.6 + ZOLLI_PLAZA.railGap;
+}
+export const ZOLLI_PLAZA_OUTLINE: readonly [number, number][] = (() => {
+  const inner: [number, number][] = [], outer: [number, number][] = [];
+  for (let at = ZOLLI_PLAZA.from; at <= ZOLLI_PLAZA.to; at += 4) {
+    const a = zooPoint(at, ZOLLI_PLAZA.inner);
+    let off = ZOLLI_PLAZA.inner, p = a;
+    while (off > -140) { const q = zooPoint(at, off - 0.5); if (q.z < railSouth(q.x)) break; off -= 0.5; p = q; }
+    if (off === ZOLLI_PLAZA.inner) continue;
+    inner.push([a.x, a.z]); outer.push([p.x, p.z]);
+  }
+  return [...inner, ...outer.reverse()];
+})();
+/** Whether a point is on the forecourt. */
+export function onZolliPlaza(x: number, z: number) {
+  const P = ZOLLI_PLAZA_OUTLINE;
+  let inside = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [xi, zi] = P[i]!, [xj, zj] = P[j]!;
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/**
+ * Where the forecourt's furniture stands, in the zoo's frame: [metres along, metres out from the
+ * fence, radius kept clear]. The trucks, the café and its tables, the shop, the bike stands.
+ */
+export const ZOLLI_PLAZA_SPOTS: readonly (readonly [number, number, number])[] = [
+  [100, 16, 7], [30, 12, 7], [ZOO.gate + 26, 14, 6], [ZOO.gate + 26, 20.5, 8], [ZOO.gate - 34, 14, 8],
+  [ZOO.gate - 17, 9, 7], [ZOO.gate + 15, 9, 7], [94, 11, 3], [106, 11, 3]
+];
+/** Trees on the green verge along the railway fence, and a grove of plane trees in rows across the square. */
+export const ZOLLI_PLAZA_TREES: readonly (readonly [number, number])[] = [
+  ...Array.from({ length: 30 }, (_, i) => -196 + i * 6).map((x) => [x, railSouth(x) + 1.2] as const).filter(([x, z]) => onZolliPlaza(x, z + 0.6)),
+  ...Array.from({ length: 16 }, (_, i) => 6 + i * 8).flatMap((at) => [6, 14, 24, 32, 42, 50].map((out) => {
+    const p = zooPoint(at, ZOLLI_PLAZA.inner - out);
+    return [p.x, p.z, at, out] as const;
+  })).filter(([x, z, at, out]) =>
+    onZolliPlaza(x, z) && z > railSouth(x) + 4 && Math.abs(at - ZOO.gate) > 9 && (out as number) > 4 &&
+    !ZOLLI_PLAZA_SPOTS.some(([sa, so, r]) => Math.hypot((at as number) - sa, (out as number) - so) < r)
+  ).map(([x, z]) => [x, z] as const)
+];
+

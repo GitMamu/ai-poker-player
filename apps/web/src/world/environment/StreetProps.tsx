@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { tramPose, type TramRoute } from "../trams.js";
 import * as THREE from "three";
-import { CENTRALBAHNPLATZ, BENCHES, FOUNTAIN, GUNDELI_TREES, KASERNE_TREES, ZOO_TREES, PARK_TREES, PROMENADE, STREETLIGHTS, TRAM_LINES, TREES, promenadeSpots } from "../layout.js";
+import { CENTRALBAHNPLATZ, BENCHES, FOUNTAIN, GUNDELI_TREES, KASERNE_TREES, ZOO_TREES, ZOLLI_PLAZA_TREES, PARK_TREES, PROMENADE, STREETLIGHTS, TRAM_LINES, TREES, promenadeSpots } from "../layout.js";
 
 /** Along the promenade: trees on its inland edge, benches facing the water, lamps between. */
 const PROMENADE_TREES = promenadeSpots(PROMENADE - 1.4, 13, 4);
@@ -59,6 +59,7 @@ function Trees() {
       ...GUNDELI_TREES.map(([x, z]) => [x, 0.12, z] as const),
       ...[CENTRALBAHNPLATZ.minX + 3, CENTRALBAHNPLATZ.maxX - 3].flatMap((x) => [0, 1, 2, 3].map((i) => [x, 0.2, CENTRALBAHNPLATZ.minZ + 6 + i * 9] as const)),
       ...ZOO_TREES.map(([x, z]) => [x, 0.12, z] as const),
+      ...ZOLLI_PLAZA_TREES.map(([x, z]) => [x, 0.12, z] as const),
       ...TREES.map(([x, z]) => [x, 0, z] as const),
       ...PROMENADE_TREES.map(([x, z]) => [x, 0.14, z] as const)
     ];

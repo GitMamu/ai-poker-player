@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -188,6 +188,7 @@ function buildFill(seed: number): FillHouse[] {
     if (box.minX < MAP.minX + 2 || box.maxX > MAP.maxX - 2 || box.minZ < MAP.minZ + 2 || box.maxZ > MAP.maxZ - 2) return false;
     for (const [x, z] of [...cs, [cx, cz]]) if (riverDistance(x!, z!) < RIVER_CLEAR) return false;
     if (OPEN.some((o) => hits(box, o))) return false;
+    if ([...cs, [cx, cz]].some(([x, z]) => onZolliPlaza(x!, z!))) return false;
     // The zoo is a long, bent valley: keep every corner and the middle out of it, with a margin.
     if (box.maxX > ZOO_BOUNDS.minX - 4 && box.minX < ZOO_BOUNDS.maxX + 4 && box.maxZ > ZOO_BOUNDS.minZ - 4 && box.minZ < ZOO_BOUNDS.maxZ + 4 && [...cs, [cx, cz]].some(([x, z]) => zooFrame(x!, z!).outside < 3)) return false;
     if (ROUNDABOUTS.some((o) => boxDistance(box, o.x, o.z) < ROUNDABOUT.r + ROUNDABOUT.pavement + 1.5)) return false;

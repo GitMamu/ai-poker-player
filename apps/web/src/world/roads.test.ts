@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -240,5 +240,20 @@ describe("roundabouts and curving streets", () => {
       expect(b.z).toBeGreaterThan(BADISCHER.forecourt.minZ);
       expect(b.z).toBeLessThan(BADISCHER.forecourt.maxZ);
     }
+  });
+
+  it("keep every tree off the rails, and give the zoo a forecourt between the railway and its entrance", () => {
+    const rails: [number, number][] = [];
+    for (const path of RAIL_PATHS) for (let i = 0; i < path.length - 1; i++) {
+      const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az));
+      for (let k = 0; k <= n; k++) rails.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+    }
+    for (const [tx, tz] of [...TREES, ...ZOO_TREES, ...ZOLLI_PLAZA_TREES]) expect(rails.some(([x, z]) => Math.hypot(x - tx, z - tz) < 3), `tree at ${tx}, ${tz} on the rails`).toBe(false);
+    // The forecourt: a real square in front of the gate, clear of the rails and houses.
+    const gate = zooPoint(ZOO.gate, -ZOO.half - 4);
+    expect(onZolliPlaza(gate.x, gate.z)).toBe(true);
+    for (const [x, z] of rails) expect(onZolliPlaza(x, z)).toBe(false);
+    for (const h of cityFill()) expect(onZolliPlaza(h.cx, h.cz)).toBe(false);
+    expect(ZOLLI_PLAZA_TREES.length).toBeGreaterThan(8);
   });
 });
