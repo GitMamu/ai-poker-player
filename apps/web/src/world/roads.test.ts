@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, KHAUS_ROW, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -219,6 +219,10 @@ describe("roundabouts and curving streets", () => {
     for (const h of cityFill()) expect(h.maxX <= P.minX || h.minX >= P.maxX || h.maxZ <= P.minZ || h.minZ >= P.maxZ).toBe(true);
     // Only the waiting buses stand on the square.
     for (const b of solid) if (b.height > 3.3) expect(b.maxX <= P.minX || b.minX >= P.maxX || b.maxZ <= P.minZ || b.minZ >= P.maxZ, JSON.stringify(b)).toBe(true);
+    // The terminus: tracks side by side between the two lines, an island between each pair.
+    const all = [18.8, ...TRAM_TERMINUS.tracks, 61.2];
+    for (let i = 0; i < all.length - 1; i++) expect(TRAM_TERMINUS.islands.some((x) => x - 1.5 > all[i]! + 1.2 && x + 1.5 < all[i + 1]! - 1.2)).toBe(true);
+    for (const w of TRAM_TERMINUS.waiting) expect(TRAM_TERMINUS.tracks).toContain(w.x);
     for (const isl of TRAM_ISLANDS) {
       expect(isl.maxZ - isl.minZ).toBeGreaterThan(20);
       const line = TRAM_LINES.find((l) => l.name === isl.line)!;
@@ -277,6 +281,14 @@ describe("roundabouts and curving streets", () => {
     expect(K.steps.minZ).toBeGreaterThan(WIESE.path[0]![1] + WIESE.half);
     expect(K.steps.maxZ).toBeLessThan(K.marina.minZ);
     expect(0.15 - (K.steps.count - 1) * 0.42).toBeLessThan(RHINE.water);
+    // The kHaus stands in a closed row: neighbours touch it at both ends, and the row turns the corner.
+    expect(KHAUS_ROW.some((b) => b.maxZ === K.khaus.minZ)).toBe(true);
+    expect(KHAUS_ROW.some((b) => b.minZ === K.khaus.maxZ)).toBe(true);
+    expect(KHAUS_ROW.filter((b) => b.alongX).length).toBeGreaterThan(1);
+    for (let i = 0; i < KHAUS_ROW.length; i++) for (let j = i + 1; j < KHAUS_ROW.length; j++) {
+      const a = KHAUS_ROW[i]!, b = KHAUS_ROW[j]!;
+      expect(a.minX < b.maxX - 0.7 && b.minX < a.maxX - 0.7 && a.minZ < b.maxZ - 0.7 && b.minZ < a.maxZ - 0.7, `${i} ${j}`).toBe(false);
+    }
     // Stücki past the Wiese along Hochbergerstrasse, with housing between it and the Messe.
     for (const [x, z] of [[STUECKI.campus.minX, STUECKI.campus.minZ], [STUECKI.campus.minX, STUECKI.campus.maxZ]] as const) expect(wieseDistance(x, z)).toBeGreaterThan(WIESE.half + 2);
     expect(STUECKI.campus.maxZ).toBeLessThan(MESSE.hall1.minZ - 80);

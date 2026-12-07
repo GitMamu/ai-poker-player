@@ -170,7 +170,7 @@ export function Klybeck() {
         }
         for (let dz = -6; dz <= 12; dz += 2) glow.push({ geometry: G.sphere, color: "#ffe08a", position: [Q.maxX - 30, 3 - Math.abs((dz % 6) - 3) * 0.1, z + dz], scale: [0.28, 0.28, 0.28] });
       }
-      for (let z = Q.minZ + 8; z < Q.maxZ - 4; z += 14) tree(-70, z, 0.9);
+      for (let z = Q.minZ + 8; z < Q.maxZ - 16; z += 14) tree(-70, z, 0.9);
       // The kHaus: three storeys of pale stone with a slate roof, rows of tall windows, a
       // crenellated tower at each end and a gateway arch in the middle.
       {
@@ -193,6 +193,15 @@ export function Klybeck() {
         for (const b of KHAUS_ROW) {
           const d = b.maxX - b.minX, cz = (b.minZ + b.maxZ) / 2;
           box(b.minX, b.maxX, b.minZ, b.maxZ, 0, b.height, b.color);
+          if (b.alongX) {
+            const dz = b.maxZ - b.minZ;
+            k.push({ geometry: G.box, color: b.roof, position: [(b.minX + b.maxX) / 2, b.height + dz * 0.18, cz], rotation: [Math.PI / 4, 0, 0], scale: [d, dz / 1.45, dz / 1.45] });
+            box(b.minX, b.maxX, b.minZ - 0.3, b.maxZ + 0.3, b.height - 0.1, b.height + 0.25, "#3a3e48");
+            for (let y = 4.2; y < b.height - 2; y += 3.3) for (let x = b.minX + 1.2; x < b.maxX - 1.2; x += 2.4) for (const z of [b.minZ - 0.05, b.maxZ + 0.05]) box(x, x + 1.2, z - 0.01, z + 0.01, y, y + 1.8, (Math.floor(x * 3 + y) % 5) ? WINDOW : "#2a3c60");
+            box(b.minX + 1, b.maxX - 1, b.minZ - 0.06, b.minZ + 0.01, 0.4, 3, "#9cc3dc");
+            box(b.minX + 0.8, b.maxX - 0.8, b.minZ - 1.2, b.minZ, 3.2, 3.4, b.roof);
+            continue;
+          }
           k.push({ geometry: G.box, color: b.roof, position: [(b.minX + b.maxX) / 2, b.height + d * 0.18, cz], rotation: [0, 0, Math.PI / 4], scale: [d / 1.45, d / 1.45, b.maxZ - b.minZ] });
           box(b.minX - 0.3, b.maxX + 0.3, b.minZ, b.maxZ, b.height - 0.1, b.height + 0.25, "#3a3e48");
           for (let y = 4.2; y < b.height - 2; y += 3.3) for (let z = b.minZ + 1.2; z < b.maxZ - 1.2; z += 2.4) for (const x of [b.minX - 0.05, b.maxX + 0.05]) box(x - 0.01, x + 0.01, z, z + 1.2, y, y + 1.8, (Math.floor(z * 3 + y) % 5) ? WINDOW : "#2a3c60");

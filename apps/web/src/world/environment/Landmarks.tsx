@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BARFI, BUSES, HIGHRISES, TRAM_ISLANDS, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BARFI, BUSES, HIGHRISES, TRAM_ISLANDS, TRAM_TERMINUS, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -162,6 +162,31 @@ export function Landmarks() {
       for (let z = t.minZ + 2.5; z < t.maxZ - 1; z += 5) {
         k.push({ geometry: G.box, color: "#3a3e48", position: [t.x, 1.65, z], scale: [0.14, 2.9, 0.14] });
         k.push({ geometry: G.box, color: "#fff2c8", position: [t.x, 3.0, z + 2.5], scale: [1, 0.05, 1.2] });
+      }
+    }
+
+    // The terminus: more islands with shelters, rails between them, trams waiting at the platforms.
+    {
+      const T = TRAM_TERMINUS, len = T.maxZ - T.minZ, cz = (T.minZ + T.maxZ) / 2;
+      for (const x of T.islands) {
+        k.push(
+          { geometry: G.box, color: "#b7b2a8", position: [x, 0.25, cz], scale: [3, 0.3, len - 6] },
+          { geometry: G.box, color: "#3a3e48", position: [x, 3.1, cz], scale: [2.8, 0.18, len - 14] },
+          { geometry: G.box, color: "#9fc0d8", position: [x, 1.7, cz], scale: [0.06, 2.4, len - 18] },
+          { geometry: G.box, color: "#2f8f4e", position: [x, 3.7, T.maxZ - 5], scale: [1.6, 0.9, 0.12] }
+        );
+        for (let z = T.minZ + 7; z < T.maxZ - 6; z += 5) k.push({ geometry: G.box, color: "#3a3e48", position: [x, 1.65, z], scale: [0.14, 2.9, 0.14] });
+      }
+      for (const x of T.tracks) for (const d of [-0.72, 0.72]) k.push({ geometry: G.box, color: "#8d8f98", position: [x + d, 0.06, cz], scale: [0.1, 0.06, len] });
+      for (const w of T.waiting) {
+        const L = 30;
+        k.push(
+          { geometry: G.box, color: w.color, position: [w.x, 1.85, w.z], scale: [2.4, 2.9, L] },
+          { geometry: G.box, color: "#1d2233", position: [w.x, 2.3, w.z], scale: [2.46, 1.1, L - 2] },
+          { geometry: G.box, color: "#e8e2d6", position: [w.x, 3.35, w.z], scale: [2.3, 0.1, L - 1] },
+          { geometry: G.box, color: "#3a3e48", position: [w.x, 3.7, w.z], scale: [0.6, 0.6, 3] }
+        );
+        for (let i = 0; i < 6; i++) k.push({ geometry: G.box, color: WINDOW, position: [w.x, 2.3, w.z - L / 2 + 2.5 + i * 5], scale: [2.48, 0.8, 3.2] });
       }
     }
 

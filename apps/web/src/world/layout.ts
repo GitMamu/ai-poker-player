@@ -174,6 +174,16 @@ export const TRAM_ISLANDS: readonly { x: number; minZ: number; maxZ: number; lin
   { x: BAHNHOFSTRASSE.x - 1.2 - 3.6, minZ: CENTRALBAHNPLATZ.minZ + 10, maxZ: STATION.minZ - 14, line: "11" },
   { x: 61.2 + 3.6, minZ: CENTRALBAHNPLATZ.minZ + 10, maxZ: STATION.minZ - 14, line: "15" }
 ];
+/**
+ * The rest of the tram terminus in front of the station: more tracks side by side between the
+ * two lines, an island platform between each pair, and trams waiting on them.
+ */
+export const TRAM_TERMINUS = {
+  tracks: [27, 35, 45, 53],
+  islands: [22.9, 31, 40, 49, 57.1],
+  minZ: CENTRALBAHNPLATZ.minZ + 6, maxZ: STATION.minZ - 14,
+  waiting: [{ x: 27, z: 128, color: "#2f8f4e" }, { x: 45, z: 134, color: "#f2c94c" }, { x: 53, z: 126, color: "#2f8f4e" }]
+} as const;
 
 /**
  * Behind Basel SBB: the wide track field, platforms under long canopies with trains standing at
@@ -299,14 +309,17 @@ export const KLYBECK = {
  * The kHaus doesn't stand alone: a closed row of houses runs on from both its ends along the
  * quay, wall to wall, each a different width, height and colour, the way Kleinbasel's fronts do.
  */
-export const KHAUS_ROW: readonly (Box & { color: string; roof: string })[] = (() => {
-  const H = KLYBECK.khaus, out: (Box & { color: string; roof: string })[] = [];
+export const KHAUS_ROW: readonly (Box & { color: string; roof: string; alongX?: boolean })[] = (() => {
+  const H = KLYBECK.khaus, out: (Box & { color: string; roof: string; alongX?: boolean })[] = [];
   const colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"], roofs = ["#7a3a2a", "#4a4f5c", "#8a4a32"];
   const widths = [9, 7, 11, 8, 10, 7, 9, 12, 8], heights = [16, 13, 18, 15, 12, 17, 14, 19, 13];
   let i = 0;
   for (let z = H.minZ; z > KLYBECK.quay.minZ + 1; i++) { const w = Math.min(widths[i % 9]!, z - KLYBECK.quay.minZ - 1); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]! }); z -= w; }
   for (let z = H.maxZ; z < KLYBECK.quay.maxZ - 1; i++) { const w = Math.min(widths[i % 9]!, KLYBECK.quay.maxZ - 1 - z); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]! }); z += w; }
-  return out.filter((b) => b.maxZ - b.minZ > 4);
+  // The wing round the corner, along the quay's south end towards the river: the block closes.
+  const wingMinZ = KLYBECK.quay.maxZ - 13;
+  for (let x = H.minX; x > -68; i++) { const w = Math.min(widths[i % 9]!, x + 68); out.push({ minX: x - w, maxX: x, minZ: wingMinZ + (i % 2) * 0.6, maxZ: KLYBECK.quay.maxZ - 0.5, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, alongX: true }); x -= w; }
+  return out.filter((b) => b.maxZ - b.minZ > 4 && b.maxX - b.minX > 4);
 })();
 
 export const STUECKI = {
