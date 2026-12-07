@@ -281,7 +281,8 @@ recomputing anything, because only the raw equities are stored.
 
 ## Difficulty levels
 
-The Game tab offers seven levels. Each is one built-in bot, ordered by measured strength:
+The Game tab offers eight levels, ordered by measured strength. The first seven are built-in bots; the top one,
+Grandmaster, is the trained neural network:
 
 | Level | Bot | Beats the level below by (chips per mirrored deal) |
 | --- | --- | --- |
@@ -292,6 +293,7 @@ The Game tab offers seven levels. Each is one built-in bot, ordered by measured 
 | Expert | Calculator (probability-aware) | about 0.7 to 1.0 |
 | Champion | Champion (evolved) | about 0.5 to 0.6 |
 | Master | Thinker (strategy search) | about 1.6 to 1.9 |
+| Grandmaster | Neural net (`selfplay-v1`, roadmap 3.4) | about 0.3 to 0.8 (0.17 to 0.42 chips per hand) |
 
 The figures are heads-up results on 2,000 mirrored deals from two fresh seed ranges, with every
 95% range above zero. `apps/web/src/difficulty.test.ts` re-checks the order on every test run.
@@ -301,6 +303,15 @@ genome is stored in `apps/web/src/bots.ts`; `npm run champion:verify` re-runs th
 (about 20 seconds) and checks that the stored genome matches. The Thinker (Master, roadmap 2.1) is described in
 [The Thinker](#the-thinker-strategy-search); it also beats every other built-in bot, and a test checks that too. The levels rank bots against each other in heads-up
 play, not against human players, and a lower level can still beat a stronger one in a short session.
+
+**Grandmaster** is the self-play neural network (see `ml/README.md`). Its weights are a separate download of
+about 0.45 MB that the page fetches only when you pick the level, so the site loads no slower without it; it
+shows "Loading the neural net" meanwhile and keeps your current opponent if the download fails. Its place
+above Master is not re-measured by `difficulty.test.ts` but by the promotion gate (`npm run network:gate`),
+which a model must pass before it ships: on 2,000 fresh deals it beat the Thinker heads-up by 0.17 to 0.42
+chips per hand (0.34 to 0.84 per mirrored deal) and was ahead at 3 and 6 seats too. It is not offered in the
+Bots tab's tools yet, which run in a worker that cannot load it. Its moves carry no recorded reason, so the
+Replay tab has no "why" for them.
 
 ## Bigger tables
 

@@ -22,6 +22,7 @@ import {
 } from "@ai-poker/poker-engine";
 import { ADAPTIVE_ID, BUILT_IN_BOTS, READER_ID, adaptiveBot, evolvedBot, readerBot, type BotInfo, type BotRef } from "./bots.js";
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
+import { loadNetworkBot, NETWORK_ID } from "./networkBot.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
@@ -95,6 +96,21 @@ export function App() {
   const [botEnabled, setBotEnabled] = useState(true);
   const [showAllCards, setShowAllCards] = useState(false);
   const [opponentId, setOpponentId] = useState("check-call");
+  // The neural net (Grandmaster) is downloaded the first time you pick it, so the page loads no slower without it.
+  const [networkBot, setNetworkBot] = useState<BotInfo | null>(null);
+  const [networkStatus, setNetworkStatus] = useState<"idle" | "loading" | "failed">("idle");
+  const chooseLevelBot = (botId: string) => {
+    if (botId !== NETWORK_ID || networkBot) {
+      setOpponentId(botId);
+      return;
+    }
+    setNetworkStatus("loading");
+    loadNetworkBot().then((bot) => {
+      setNetworkBot(bot);
+      setNetworkStatus("idle");
+      setOpponentId(bot.id);
+    }, () => setNetworkStatus("failed"));
+  };
   const [evolvedBots, setEvolvedBots] = useState<readonly BotInfo[]>([]);
   const [evolvedGenomes, setEvolvedGenomes] = useState<ReadonlyMap<string, EvolvedGenome>>(new Map());
   const [replayMode, setReplayMode] = useState(false);
@@ -174,7 +190,11 @@ export function App() {
   const readerSettingsText = JSON.stringify(readerSettings(profile));
   const reader = useMemo(() => readerBot(JSON.parse(readerSettingsText)), [readerSettingsText]);
   const customInfos = useMemo(() => customBots.map(customBotInfo), [customBots]);
-  const bots = useMemo(() => [...BUILT_IN_BOTS, adaptive, reader, ...customInfos, ...evolvedBots], [adaptive, reader, customInfos, evolvedBots]);
+  const bots = useMemo(() => [...BUILT_IN_BOTS, ...(networkBot ? [networkBot] : []), adaptive, reader, ...customInfos, ...evolvedBots],
+    [networkBot, adaptive, reader, customInfos, evolvedBots]);
+  // The Bots tab's tools run in a worker that rebuilds bots from their ids, and the neural net's weights are only
+  // loaded on this page, so it is left out there for now; it is played on the Game tab as Grandmaster.
+  const labBots = useMemo(() => bots.filter((bot) => bot.id !== NETWORK_ID), [bots]);
   const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
   // The opponent plays a whole hand as it was when the hand was dealt: the Adaptive bot with the genome it had
   // then, and a bot you built as it was even if you edit it in the Bots tab meanwhile. (Choosing another opponent
@@ -818,10 +838,12 @@ export function App() {
                       const on = botEnabled && level.id === levelForBot(opponent.id);
                       return (
                         <button key={level.id} type="button" className={on ? "toggle on" : "toggle"} aria-pressed={on}
-                          disabled={!botEnabled} onClick={() => setOpponentId(level.botId)}>{t.levels[level.id]}</button>
+                          disabled={!botEnabled || networkStatus === "loading"} onClick={() => chooseLevelBot(level.botId)}>{t.levels[level.id]}</button>
                       );
                     })}
                   </div>
+                  {networkStatus === "loading" && <p className="note" role="status">{t.networkLoading}</p>}
+                  {networkStatus === "failed" && <p className="note" role="alert">{t.networkFailed}</p>}
                   {botEnabled && levelForBot(opponent.id) === null && opponent.id !== ADAPTIVE_ID && opponent.id !== READER_ID && <p className="note">{t.customOpponent}</p>}
                 </div>
                 <div className="field-grid">
@@ -880,7 +902,7 @@ export function App() {
           </TabPanel>
 
           <TabPanel id="bots" active={tab === "bots"}>
-            <BotsTab bots={bots} toRef={toRef} customBots={customBots} onSaveCustom={saveCustomBot}
+            <BotsTab bots={labBots} toRef={toRef} customBots={customBots} onSaveCustom={saveCustomBot}
               onDeleteCustom={removeCustomBot} onPlayCustom={playCustomBot} />
           </TabPanel>
           <TabPanel id="learn" active={tab === "learn"}>

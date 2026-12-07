@@ -509,8 +509,8 @@ describe("difficulty levels", () => {
     return field!.querySelector<HTMLSelectElement>("select")!;
   };
 
-  it("lists seven levels from Beginner to Master and starts on Medium, the Caller", () => {
-    expect(levels().map((level) => level.textContent)).toEqual(["Beginner", "Easy", "Medium", "Hard", "Expert", "Champion", "Master"]);
+  it("lists eight levels from Beginner to Grandmaster and starts on Medium, the Caller", () => {
+    expect(levels().map((level) => level.textContent)).toEqual(["Beginner", "Easy", "Medium", "Hard", "Expert", "Champion", "Master", "Grandmaster"]);
     expect(pressed()).toEqual(["Medium"]);
     expect(opponentSelect().value).toBe("check-call");
   });
@@ -528,7 +528,23 @@ describe("difficulty levels", () => {
     expect(pressed()).toEqual(["Master"]);
     expect(opponentSelect().value).toBe("search");
     expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 THINKER");
-    expect(panel("play").textContent).toContain("The strongest bot here. Before every move it simulates");
+    expect(panel("play").textContent).toContain("Before every move it simulates");
+  });
+
+  it("loads the neural net when you pick Grandmaster, and only then", async () => {
+    expect([...opponentSelect().options].map((option) => option.value)).not.toContain("network");
+    act(() => button("Grandmaster", panel("play")).click());
+    expect(panel("play").textContent).toContain("Loading the neural net");
+    expect(levels().every((level) => level.disabled)).toBe(true);
+    await vi.waitFor(() => expect(pressed()).toEqual(["Grandmaster"]), { timeout: 10_000 });
+    expect(opponentSelect().value).toBe("network");
+    expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 NEURAL NET");
+    expect(panel("play").textContent).toContain("It beats the Thinker heads-up");
+    expect(panel("play").textContent).not.toContain("Loading the neural net");
+    // The Bots tab's tools run in a worker that cannot load it, so it is not offered there.
+    openTab("Bots");
+    expect([...panel("bots").querySelectorAll("option")].map((option) => option.value)).not.toContain("network");
+    expect(panel("bots").querySelectorAll("option").length).toBeGreaterThan(0);
   });
 
   it("follows the Opponent list: picking a bot there moves the level, a bred bot clears it", () => {
@@ -558,9 +574,9 @@ describe("difficulty levels", () => {
   it("is available in the other languages", () => {
     act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Deutsch"]')!.click());
     expect(panel("play").querySelector('[aria-label="Schwierigkeit"]')).not.toBeNull();
-    expect(levels("Schwierigkeit").map((level) => level.textContent)).toEqual(["Anfänger", "Leicht", "Mittel", "Schwer", "Experte", "Champion", "Meister"]);
+    expect(levels("Schwierigkeit").map((level) => level.textContent)).toEqual(["Anfänger", "Leicht", "Mittel", "Schwer", "Experte", "Champion", "Meister", "Großmeister"]);
     act(() => container.querySelector<HTMLButtonElement>('.lang-switch [aria-label="Italiano"]')!.click());
-    expect(levels("Difficoltà").map((level) => level.textContent)).toEqual(["Principiante", "Facile", "Medio", "Difficile", "Esperto", "Campione", "Maestro"]);
+    expect(levels("Difficoltà").map((level) => level.textContent)).toEqual(["Principiante", "Facile", "Medio", "Difficile", "Esperto", "Campione", "Maestro", "Gran maestro"]);
   });
 });
 
