@@ -18,7 +18,7 @@ const WATER_Y = 0.07;
  * Houses wall to wall: a pitched roof along the row, eaves, lit windows on both long faces, and on
  * the street front a glass shopfront under a coloured awning where there's a shop.
  */
-function rowHouses(k: Part[], list: readonly RowHouse[]) {
+export function rowHouses(k: Part[], list: readonly RowHouse[]) {
   const box = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, color: string) =>
     k.push({ geometry: G.box, color, position: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], scale: [x1 - x0, y1 - y0, z1 - z0] });
   for (const b of list) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -50,8 +50,21 @@ describe("roundabouts and curving streets", () => {
   });
 
   it("line Clarastrasse with shops on both sides", () => {
-    expect(CLARA_ROWS.filter((b) => b.z < 0).length).toBeGreaterThan(8);
-    expect(CLARA_ROWS.filter((b) => b.z > 0).length).toBeGreaterThan(8);
+    expect(CLARA_ROWS.filter((b) => b.z < 0).length).toBeGreaterThan(6);
+    expect(CLARA_ROWS.filter((b) => b.z > 0).length).toBeGreaterThan(6);
+    // Old houses along the promenade before Claraplatz, clear of the promenade and the street.
+    expect(CLARA_RIVER_ROW.length).toBeGreaterThan(4);
+    for (const h of CLARA_RIVER_ROW) {
+      for (const x of [h.minX, h.maxX]) expect(riverDistance(x, h.maxZ)).toBeGreaterThanOrEqual(RHINE.width / 2 + PROMENADE);
+      expect(h.minZ).toBeGreaterThan(-108 + 4 + 2.2);
+    }
+    // Department stores open it at Claraplatz, two either side, clear of the street and the roundabout.
+    expect(CLARA_STORES.length).toBe(4);
+    for (const s of CLARA_STORES) {
+      expect(s.maxX <= -20 - 6.2 || s.minX >= -20 + 6.2).toBe(true);
+      expect(s.maxZ).toBeLessThan(-108 - ROUNDABOUT.r - ROUNDABOUT.pavement + 3);
+      for (const b of CLARA_ROWS.map(claraWorld)) expect(s.maxX <= b.minX || b.maxX <= s.minX || s.maxZ <= b.minZ || b.maxZ <= s.minZ).toBe(true);
+    }
     expect(CLARA_ROWS.every((b) => b.shop)).toBe(true);
   });
 

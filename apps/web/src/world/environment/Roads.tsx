@@ -108,7 +108,7 @@ export function Roads() {
       const dashes: [number, number][][] = [];
       for (let i = 0; i < 28; i += 2) {
         const a = (i / 28) * Math.PI * 2, b = ((i + 1) / 28) * Math.PI * 2;
-        dashes.push([...arc(o.x, o.z, 7.5, a, b, 3), ...arc(o.x, o.z, 7.2, b, a, 3)]);
+        dashes.push([...arc(o.x, o.z, R * 0.7 + 0.15, a, b, 3), ...arc(o.x, o.z, R * 0.7 - 0.15, b, a, 3)]);
       }
       return {
         key: o.name,
@@ -158,6 +158,25 @@ export function Roads() {
 
     const g = 6;
     const forecourt = raised([[STADIUM.minX - g, STADIUM.minZ - g], [STADIUM.maxX + g, STADIUM.minZ - g], [STADIUM.maxX + g, STADIUM.maxZ + g], [STADIUM.minX - g, STADIUM.maxZ + g]], KERB);
+    // Each island: a stone kerb, a ring of flowers, and in the middle a little fountain on
+    // Claraplatz, a tree on the others.
+    for (const o of ROUNDABOUTS) {
+      const I = ROUNDABOUT.island;
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        bridge.push({ geometry: G.box, color: "#b7b2a8", position: [o.x + Math.cos(a) * I, 0.18, o.z + Math.sin(a) * I], rotation: [0, -a, 0], scale: [0.4, 0.3, I * 0.36] });
+        bridge.push({ geometry: G.sphere, color: ["#d96d9a", "#f2c94c", "#e8e2d6"][i % 3]!, position: [o.x + Math.cos(a) * (I - 0.8), 0.3, o.z + Math.sin(a) * (I - 0.8)], scale: [0.7, 0.4, 0.7] });
+      }
+      if (o.name === "Claraplatz") {
+        bridge.push({ geometry: G.cyl, color: "#b7b2a8", position: [o.x, 0.3, o.z], scale: [3, 0.5, 3] });
+        bridge.push({ geometry: G.cyl, color: "#5fa3d8", position: [o.x, 0.56, o.z], scale: [2.6, 0.05, 2.6] });
+        bridge.push({ geometry: G.cyl, color: "#b7b2a8", position: [o.x, 1.2, o.z], scale: [0.4, 1.8, 0.4] });
+        bridge.push({ geometry: G.sphere, color: "#bfe3ff", position: [o.x, 2.3, o.z], scale: [0.6, 0.8, 0.6] });
+      } else {
+        bridge.push({ geometry: G.cyl, color: "#6b4f38", position: [o.x, 1.4, o.z], scale: [0.3, 2.8, 0.3] });
+        bridge.push({ geometry: G.sphere, color: "#3f7a4a", position: [o.x, 3.6, o.z], scale: [2.8, 2.6, 2.8] });
+      }
+    }
     return { rings, roads, forecourt, bridge: kit(bridge) };
   }, []);
 

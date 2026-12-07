@@ -83,6 +83,8 @@ export const OPEN: readonly Rect[] = [
   { minX: -100, maxX: KLYBECK.eastQuay.maxX, minZ: MAP.minZ - 10, maxZ: KLYBECK.quay.maxZ + 2 },
   { minX: KLYBECK.khaus.minX - 19, maxX: KLYBECK.eastQuay.maxX, minZ: KLYBECK.quay.maxZ, maxZ: -302 },
   { minX: KLYBECK.khaus.minX - 19, maxX: KLYBECK.eastQuay.maxX, minZ: -302, maxZ: -291 },
+  // Claraplatz: the department stores and the pavement before them.
+  { minX: -54, maxX: 14, minZ: -164, maxZ: -112 }, { minX: -58, maxX: -27, minZ: -102, maxZ: -84 },
   grow(KLYBECK.basin2, 2), grow(KLYBECK.suedquai, 2), grow(STUECKI.campus, 2), grow(KLYBECK_QUARTER.area, 1),
   // The SBB's switch ladders, and the junction where the north–south line joins the main line.
   { minX: SBB_LADDERS.west.x - 4, maxX: SBB_YARD.minX, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },

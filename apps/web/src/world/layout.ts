@@ -249,7 +249,6 @@ export const HIGHRISES: readonly Box[] = [
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
   { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
   { minX: -222, maxX: -202, minZ: 220, maxZ: 240, height: 46 },
-  { minX: -62, maxX: -42, minZ: -202, maxZ: -182, height: 42 },
   { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
   { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
 ];
@@ -364,6 +363,21 @@ export function perimeterBlock(b: { minX: number; maxX: number; minZ: number; ma
     for (let z = b.minZ + depth; z < b.maxZ - depth - 2; i++) { const w = Math.min(widths[i % 9]!, b.maxZ - depth - z); out.push({ minX: x0, maxX: x1, minZ: z, maxZ: z + w, front, ...pick() }); z += w; }
   return out.filter((h) => h.maxX - h.minX > 3.5 && h.maxZ - h.minZ > 3.5);
 }
+/**
+ * Along the promenade west of the Mittlere Brücke, in front of Claraplatz: a row of old narrow
+ * houses with steep roofs, wall to wall, cafés and shops facing the river.
+ */
+export const CLARA_RIVER_ROW: readonly RowHouse[] = (() => {
+  const out: RowHouse[] = [], colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#d8b07a"];
+  const widths = [6, 5, 7, 5.5, 6.5, 5, 6], heights = [14, 12, 15, 13, 16, 12, 14];
+  let i = 0;
+  for (let x = -28.4; x > -57; i++) {
+    const w = Math.min(widths[i % 7]!, x + 57);
+    if (w > 3.5) out.push({ minX: x - w, maxX: x, minZ: -101.5, maxZ: -90 + (i % 2) * 0.5 - Math.max(0, -44 - x) * 0.35, height: heights[i % 7]!, color: colors[i % 7]!, roof: i % 3 ? "#7a3a2a" : "#8a4a32", alongX: true, front: "maxZ", shop: i % 2 ? AWNINGS[i % 6] : undefined });
+    x -= w;
+  }
+  return out;
+})();
 export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap((b, i) => perimeterBlock(b, 10, i * 5));
 
 export const STUECKI = {
@@ -415,7 +429,7 @@ export const STADIUM = { minX: 240, maxX: 332, minZ: 228, maxZ: 304, height: 22,
  * Wettsteinplatz at the Kleinbasel end of the Wettstein bridge, and Aeschenplatz on the way to the
  * station. Trams cross straight over their low green islands, as Basel's do.
  */
-export const ROUNDABOUT = { r: 10, island: 4.5, pavement: 2.4 } as const;
+export const ROUNDABOUT = { r: 8, island: 3.2, pavement: 2.4 } as const;
 export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
   { name: "Claraplatz", x: -20, z: -108 },
   { name: "Wettsteinplatz", x: 60, z: -108 },
@@ -472,7 +486,18 @@ export const KASERNE_TREES: readonly (readonly [number, number])[] = (() => {
  * each side, like Freie Strasse across the river. Laid out along the street (x = metres north of
  * CLARA.from, z = across it, west row −, east row +) and turned into place by the renderer.
  */
-export const CLARA = { x: -20, from: -128, length: 176, setback: 12.4 } as const;
+export const CLARA = { x: -20, from: -164, length: 140, setback: 12.4 } as const;
+/**
+ * Claraplatz: four department stores open the Clarastrasse, two either side between the
+ * Kleinbasel street and the shop rows, a lane between each pair; glass ground floors, bands of
+ * windows, a set-back top floor and a lit sign. Trees and benches on the wide pavement before them.
+ */
+export const CLARA_STORES: readonly (Box & { color: string; sign: string; side: -1 | 1 })[] = [
+  { minX: -52, maxX: -31.4, minZ: -138, maxZ: -116, height: 24, color: "#e6dccb", sign: "#d0243a", side: -1 },
+  { minX: -52, maxX: -31.4, minZ: -162, maxZ: -142, height: 28, color: "#c9cfd6", sign: "#2f6b9a", side: -1 },
+  { minX: -8.6, maxX: 12, minZ: -138, maxZ: -116, height: 26, color: "#d8c4a6", sign: "#f28c1a", side: 1 },
+  { minX: -8.6, maxX: 12, minZ: -162, maxZ: -142, height: 22, color: "#e8e2d6", sign: "#2b2c33", side: 1 }
+];
 const SHOPS = ["MODE", "SCHUHE", "BÄCKEREI", "KAFFEE", "BLUMEN", "BÜCHER", "UHREN", "APOTHEKE", "VELO", "PIZZA", "KIOSK", "OPTIKER", "SPIELWAREN", "CONFISERIE", "MUSIK", "SPORT", "GLACE", "DELI", "PAPETERIE", "FOTO"];
 export const CLARA_ROWS: readonly Building[] = (() => {
   const out: Building[] = [];
@@ -802,8 +827,8 @@ export const TRAM_LINES: readonly TramRoute[] = [
     stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Aeschenplatz", at: 118 }, { name: "Wettsteinplatz", at: 270 }, { name: "Messeplatz", at: 400 }, { name: "Badischer Bahnhof", at: 651 }] },
   { name: "11", route: [[-96, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STATION.minZ - 12]], color: "#2f8f4e", offset: 22,
     stops: [{ name: "Theater", at: 18 }, { name: "Barfüsserplatz", at: 74 }, { name: "Bahnhof SBB", at: 144 }] },
-  { name: "2", route: [[-50, -106.8], [400, -106.8]], color: "#2f8f4e", offset: 9,
-    stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] },
+  { name: "2", route: [[-20, -106.8], [400, -106.8]], color: "#2f8f4e", offset: 9,
+    stops: [{ name: "Claraplatz", at: 14 }, { name: "Roche", at: 180 }, { name: "Solitude", at: 406 }] },
   { name: "1", route: [[-50, -109.2], [400, -109.2]], color: "#e0c232", offset: 63,
     stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] }
 ];
@@ -842,6 +867,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },
   ...CLARA_ROWS.map(claraWorld),
+  ...[...CLARA_STORES, ...CLARA_RIVER_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
   ...STREETLIGHTS.map(([x, z]) => box(x, z, 0.4, 0.4, 6)),
