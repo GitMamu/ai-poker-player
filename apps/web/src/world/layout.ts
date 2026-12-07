@@ -244,25 +244,63 @@ export const HIGHRISES: readonly Box[] = [
 ];
 
 /**
- * Klybeck, up the Kleinbasel bank where the Rhine runs north: Klybeckquai, the old harbour quay of
- * concrete with a grain silo, two harbour cranes and stacked containers; the Sandoase, the urban
- * beach bar on the quay (sand, deck chairs, palms, a container bar); and the Nordstern, the club
- * ship moored in the river alongside. Inland, across Clarastrasse, Stücki Park: a big shopping
- * centre with a glass front and a car park on its roof, an office tower, and a square with the
- * tram's last stop.
+ * Klybeck and Kleinhüningen, laid out after the map: up the Kleinbasel bank the Wiese runs into
+ * the Rhine from the north-east. North of its mouth the harbour: the Westquai peninsula between
+ * the Rhine and Hafenbecken 1 (the Hafenmuseum, Silo2, the Sandoase, the Dreiländereck pylon at
+ * its tip, the Nordstern moored on the Rhine side), the east quay with cranes and containers, and
+ * Hafenbecken 2 running east along the top of the map. South of the mouth Klybeckquai, the old
+ * quay now used for container bars, with the marina's pontoon.
  */
-export const KLYBECK = {
-  quay: { minX: -82, maxX: -46, minZ: -540, maxZ: -330 },
-  sandoase: { minX: -82, maxX: -60, minZ: -382, maxZ: -340 },
-  silo: { minX: -62, maxX: -46, minZ: -456, maxZ: -420, height: 32 },
-  cranes: [-476, -502],
-  containers: { minX: -72, maxX: -54, minZ: -534, maxZ: -512 },
-  ship: { x: -95, half: 3.8, minZ: -434, maxZ: -388 }
+export const WIESE = {
+  path: [[-92, -450], [-50, -447], [-20, -446], [20, -452], [60, -470], [110, -505], [150, -560], [176, -622]] as const,
+  half: 6
 } as const;
+export const WIESE_LINE = roadPath(WIESE.path, 2);
+export function wieseDistance(x: number, z: number) {
+  let best = Infinity;
+  for (let i = 0; i < WIESE_LINE.length - 1; i++) {
+    const [ax, az] = WIESE_LINE[i]!, [bx, bz] = WIESE_LINE[i + 1]!;
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return best;
+}
+export const KLYBECK = {
+  peninsula: { minX: -84, maxX: -62, minZ: -620, maxZ: -457 },
+  basin1: { minX: -62, maxX: -40, minZ: -620, maxZ: -464 },
+  eastQuay: { minX: -40, maxX: -26.4, minZ: -600, maxZ: -457 },
+  basin2: { minX: -40, maxX: 150, minZ: -620, maxZ: -602 },
+  suedquai: { minX: -26.4, maxX: 150, minZ: -602, maxZ: -594 },
+  pylon: { x: -73, z: -610 },
+  museum: { minX: -80, maxX: -66, minZ: -484, maxZ: -470, height: 7 },
+  silo: { minX: -80, maxX: -66, minZ: -562, maxZ: -530, height: 30 },
+  sandoase: { minX: -84, maxX: -64, minZ: -600, maxZ: -572 },
+  cranes: [-500, -530],
+  containers: { minX: -38, maxX: -28, minZ: -592, maxZ: -556 },
+  ship: { x: -95, half: 3.8, minZ: -524, maxZ: -478 },
+  quay: { minX: -83, maxX: -27, minZ: -443, maxZ: -330 },
+  marina: { x: -95, minZ: -420, maxZ: -350 }
+} as const;
+/**
+ * Stücki Park: the long, low shopping centre east of Clarastrasse, flat-roofed with skylights, the
+ * Arena cinema at its north end, Migros at the south, its forecourt on the tram. Beside it, over
+ * the street, the Technologiepark (Stücki Science Park): the old dye works' brick hall with its
+ * sawtooth roof, glass lab blocks and the tower round a green court.
+ */
 export const STUECKI = {
-  mall: { minX: -4, maxX: 66, minZ: -514, maxZ: -462, height: 13 },
-  tower: { minX: 46, maxX: 62, minZ: -538, maxZ: -518, height: 36 },
-  square: { minX: -13.8, maxX: 66, minZ: -462, maxZ: -440 }
+  mall: { minX: -4, maxX: 46, minZ: -438, maxZ: -354, height: 11 },
+  cinema: { minX: -4, maxX: 46, minZ: -438, maxZ: -420, height: 16 },
+  square: { minX: -13.8, maxX: 52, minZ: -354, maxZ: -336 }
+} as const;
+export const TECHPARK = {
+  campus: { minX: 67, maxX: 152, minZ: -462, maxZ: -358 },
+  hall: { minX: 72, maxX: 104, minZ: -438, maxZ: -406, height: 12 },
+  labs: [
+    { minX: 112, maxX: 146, minZ: -438, maxZ: -416, height: 18 },
+    { minX: 72, maxX: 102, minZ: -392, maxZ: -366, height: 22 },
+    { minX: 114, maxX: 146, minZ: -396, maxZ: -366, height: 15 }
+  ],
+  tower: { minX: 128, maxX: 144, minZ: -458, maxZ: -444, height: 46 }
 } as const;
 
 /**
@@ -677,8 +715,8 @@ export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
 export const TRAM_LINES: readonly TramRoute[] = [
   { name: "3", route: [[-160, -1.7], [84, -1.7]], color: "#2f8f4e", offset: 0,
     stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
-  { name: "8", route: [[-18.8, -14], [-18.8, -452]], color: "#2f8f4e", offset: 14,
-    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }, { name: "Stücki", at: 422 }] },
+  { name: "8", route: [[-18.8, -14], [-18.8, -588]], color: "#2f8f4e", offset: 14,
+    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Stücki", at: 331 }, { name: "Kleinhüningen", at: 520 }] },
   { name: "15", route: [[61.2, 148], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
     stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Aeschenplatz", at: 118 }, { name: "Wettsteinplatz", at: 270 }, { name: "Messeplatz", at: 400 }, { name: "Badischer Bahnhof", at: 651 }] },
   { name: "11", route: [[-96, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STATION.minZ - 12]], color: "#2f8f4e", offset: 22,
@@ -715,9 +753,9 @@ export const COLLIDERS: readonly Box[] = [
   { ...STADIUM },
   { ...STADIUM_TOWER },
   ...ZOO_BUILDINGS,
-  { ...KLYBECK.silo },
+  { ...KLYBECK.silo }, { ...KLYBECK.museum },
   { ...STUECKI.mall },
-  { ...STUECKI.tower },
+  { ...TECHPARK.hall }, ...TECHPARK.labs.map((l) => ({ ...l })), { ...TECHPARK.tower },
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },

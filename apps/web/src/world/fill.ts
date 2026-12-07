@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -79,8 +79,9 @@ export const OPEN: readonly Rect[] = [
   grow(BARFI.plaza, 1), grow(BARFI.church, 2),
   { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement - 1, maxZ: STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement + 1 },
   grow(CENTRALBAHNPLATZ, 1),
-  // Klybeckquai with the Sandoase; Stücki Park's square.
-  grow(KLYBECK.quay, 2), grow(STUECKI.square, 1),
+  // Klybeck: the harbour and its quays, Klybeckquai; Stücki Park and its square; the Technologiepark.
+  { minX: -100, maxX: KLYBECK.eastQuay.maxX, minZ: MAP.minZ - 10, maxZ: KLYBECK.quay.maxZ + 2 },
+  grow(KLYBECK.basin2, 2), grow(KLYBECK.suedquai, 2), grow(STUECKI.mall, 3), grow(STUECKI.square, 1), grow(TECHPARK.campus, 2),
   // The SBB's switch ladders, and the junction where the north–south line joins the main line.
   { minX: SBB_LADDERS.west.x - 4, maxX: SBB_YARD.minX, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },
   { minX: SBB_YARD.maxX, maxX: SBB_LADDERS.east.x + 4, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },
@@ -191,6 +192,7 @@ function buildFill(seed: number): FillHouse[] {
     for (const [x, z] of [...cs, [cx, cz]]) if (riverDistance(x!, z!) < RIVER_CLEAR) return false;
     if (OPEN.some((o) => hits(box, o))) return false;
     if ([...cs, [cx, cz]].some(([x, z]) => onZolliPlaza(x!, z!))) return false;
+    if (cz < -380 && [...cs, [cx, cz]].some(([x, z]) => wieseDistance(x!, z!) < WIESE.half + 5)) return false;
     // The zoo is a long, bent valley: keep every corner and the middle out of it, with a margin.
     if (box.maxX > ZOO_BOUNDS.minX - 4 && box.minX < ZOO_BOUNDS.maxX + 4 && box.maxZ > ZOO_BOUNDS.minZ - 4 && box.minZ < ZOO_BOUNDS.maxZ + 4 && [...cs, [cx, cz]].some(([x, z]) => zooFrame(x!, z!).outside < 3)) return false;
     if (ROUNDABOUTS.some((o) => boxDistance(box, o.x, o.z) < ROUNDABOUT.r + ROUNDABOUT.pavement + 1.5)) return false;

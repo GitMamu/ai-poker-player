@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  BADISCHER, BARFI, CENTRALBAHNPLATZ, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  BADISCHER, KLYBECK, BARFI, CENTRALBAHNPLATZ, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -101,9 +101,9 @@ export function Ground() {
             <Slab minX={c.x - w} maxX={c.x + w} minZ={bankSouth} maxZ={edge} height={0.02} top={m.road} />
             <Slab minX={c.x - w - p} maxX={c.x - w} minZ={bankSouth} maxZ={edge} height={KERB} top={m.walk} />
             <Slab minX={c.x + w} maxX={c.x + w + p} minZ={bankSouth} maxZ={edge} height={KERB} top={m.walk} />
-            <Slab minX={c.x - w} maxX={c.x + w} minZ={MAP.minZ} maxZ={bankNorth} height={0.02} top={m.road} />
+            <Slab minX={c.x - w} maxX={c.x + w} minZ={KLYBECK.suedquai.minZ} maxZ={bankNorth} height={0.02} top={m.road} />
             {/* Pavements, broken where a roundabout's ring takes over. */}
-            {spans(c.x, MAP.minZ, bankNorth).map(([z0, z1]) => (
+            {spans(c.x, KLYBECK.suedquai.minZ, bankNorth).map(([z0, z1]) => (
               <group key={z0}>
                 <Slab minX={c.x - w - p} maxX={c.x - w} minZ={z0} maxZ={z1} height={KERB} top={m.walk} />
                 <Slab minX={c.x + w} maxX={c.x + w + p} minZ={z0} maxZ={z1} height={KERB} top={m.walk} />
