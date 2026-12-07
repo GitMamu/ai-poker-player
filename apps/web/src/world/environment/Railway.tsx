@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BADISCHER, RAIL_NS, SBB_YARD, RHINE, PROMENADE, TRAINS, railHeight, riverZ } from "../layout.js";
+import { BADISCHER, RAIL_NS, RAIL_PATHS, RAIL_STREET_BRIDGE, SBB_YARD, RHINE, PROMENADE, TRAINS, railHeight, riverZ } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { tramPose, type TramRoute } from "../trams.js";
 import { kitToon } from "../toon.js";
@@ -28,11 +28,19 @@ export function Railway() {
     for (let z = minZ; z < maxZ; z += 4) {
       const y = railHeight(z + 2);
       const overWater = Math.abs(z + 2 - rz) < half;
-      if (!overWater) slab(k, minX + 2, maxX - 2, z, z + 4.02, 0, y + 0.08, y > 0.1 ? "#8a8078" : "#77717a");
+      const overStreet = Math.abs(z + 2 - RAIL_STREET_BRIDGE.z) < RAIL_STREET_BRIDGE.half;
+      if (overStreet) slab(k, minX + 1, maxX - 1, z, z + 4.02, y - 0.9, y + 0.08, "#5c606b");
+      else if (!overWater) slab(k, minX + 2, maxX - 2, z, z + 4.02, 0, y + 0.08, y > 0.1 ? "#8a8078" : "#77717a");
       for (const t of RAIL_NS.tracks) {
         for (const off of [-0.7, 0.7]) slab(k, t + off - 0.07, t + off + 0.07, z, z + 4.02, y + 0.08, y + 0.18, "#c9ccd6");
         slab(k, t - 1.2, t + 1.2, z + 1.6, z + 2.2, y + 0.06, y + 0.12, "#5a4a40");
       }
+    }
+    // The bridge over the Kleinbasel street: stone abutments either side, blue girders along it.
+    {
+      const B = RAIL_STREET_BRIDGE, y = railHeight(B.z);
+      for (const z of [B.z - B.half, B.z + B.half]) slab(k, minX + 0.5, maxX - 0.5, z - 1.2, z + 1.2, 0, y - 0.9, "#b9a58c");
+      for (const x of [minX + 0.8, maxX - 0.8]) slab(k, x - 0.3, x + 0.3, B.z - B.half - 1, B.z + B.half + 1, y - 0.9, y + 1.1, "#2e5a8a");
     }
     // The bridge: a deck over the river on stone piers, and steel trusses either side.
     const b0 = rz - half - 4, b1 = rz + half + 4, len = b1 - b0;
@@ -62,12 +70,7 @@ export function Railway() {
     // Behind Basel SBB: the track field, platforms under canopies, trains standing, the Passerelle.
     {
       const Y = SBB_YARD, len = Y.maxX - Y.minX, mx = (Y.minX + Y.maxX) / 2;
-      slab(k, Y.minX, Y.maxX, Y.minZ, Y.maxZ, 0, 0.08, "#77717a");
       for (const pz of Y.platforms) {
-        for (const tz of [pz - 3.6, pz + 3.6]) {
-          for (const off of [-0.7, 0.7]) slab(k, Y.minX, Y.maxX, tz + off - 0.07, tz + off + 0.07, 0.08, 0.18, "#c9ccd6");
-          for (let x = Y.minX + 1; x < Y.maxX; x += 3) slab(k, x, x + 0.5, tz - 1.2, tz + 1.2, 0.06, 0.12, "#5a4a40");
-        }
         slab(k, Y.minX + 14, Y.maxX - 14, pz - 2, pz + 2, 0, 0.8, "#a9a4a0");
         slab(k, Y.minX + 18, Y.maxX - 30, pz - 2.6, pz + 2.6, 4.6, 4.9, "#4a5060");
         for (let x = Y.minX + 20; x < Y.maxX - 30; x += 12) slab(k, x - 0.15, x + 0.15, pz - 0.15, pz + 0.15, 0.8, 4.6, "#3a3e48");
@@ -97,6 +100,17 @@ export function Railway() {
       for (let i = 0; i < 8; i++) slab(k, P.x - P.halfWidth, P.x + P.halfWidth, P.maxZ - 6 + i * 0.75, P.maxZ - 6 + (i + 1) * 0.75, 0, h - i, "#a9a4a0");
       for (const pz of Y.platforms) slab(k, P.x - 2, P.x + 2, pz - 1.6, pz + 1.6, 0.8, h, "#4a4f5c");
       void len; void mx;
+    }
+    // Every ground-level track: the main line, the SBB's tracks and switch ladders, the junction.
+    for (const path of RAIL_PATHS) {
+      for (let i = 0; i < path.length - 1; i++) {
+        const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!, len = Math.hypot(bx - ax, bz - az);
+        const rot: [number, number, number] = [0, -Math.atan2(bz - az, bx - ax), 0], nx = -(bz - az) / len, nz = (bx - ax) / len;
+        const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+        k.push({ geometry: G.box, color: "#77717a", position: [cx, 0.04, cz], rotation: rot, scale: [len + 0.6, 0.08, 3.2] });
+        for (const off of [-0.7, 0.7]) k.push({ geometry: G.box, color: "#c9ccd6", position: [cx + nx * off, 0.13, cz + nz * off], rotation: rot, scale: [len + 0.1, 0.1, 0.14] });
+        for (let t = 1.1; t < len; t += 2.2) k.push({ geometry: G.box, color: "#5a4a40", position: [ax + ((bx - ax) * t) / len, 0.09, az + ((bz - az) * t) / len], rotation: rot, scale: [0.5, 0.06, 2.4] });
+      }
     }
     return kit(k);
   }, []);

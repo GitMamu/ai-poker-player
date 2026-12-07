@@ -100,7 +100,8 @@ const SOUTH_EDGE = -NORTH_EDGE; // 9.6
 /** Streets running north from the main street, over the bridges, through Kleinbasel. */
 export const CROSS_STREETS = BRIDGES.map((b) => ({ x: b.x, halfWidth: 4, pavement: 2.2 }));
 /** The railway along the south of the city, with the station in front of it. */
-export const RAILWAY = { minZ: 184, maxZ: 200 } as const;
+/** The main railway east–west behind the SBB: two tracks, at these z. */
+export const RAILWAY = { minZ: 184, maxZ: 200, tracks: [190, 196] } as const;
 
 const STOREY = [4.4, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.6] as const;
 const storeys = (n: number) => STOREY.slice(0, n);
@@ -163,10 +164,16 @@ export const BARFI = {
   plaza: { minX: -36, maxX: 12, minZ: 84, maxZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement },
   church: { minX: -80, maxX: -44, minZ: 85, maxZ: 98, height: 13 }
 } as const;
-export const BAHNHOFSTRASSE = { x: 20, halfWidth: 5, pavement: 4.2, minZ: STEINENBERG.z + STEINENBERG.halfWidth, maxZ: STATION.minZ - 10 } as const;
-/** Plane trees down both pavements of the station street. */
-export const BAHNHOF_TREES: readonly (readonly [number, number])[] = Array.from({ length: 5 }, (_, i) => BAHNHOFSTRASSE.minZ + 9 + i * 8).flatMap((z) =>
-  [-1, 1].map((s) => [BAHNHOFSTRASSE.x + s * (BAHNHOFSTRASSE.halfWidth + BAHNHOFSTRASSE.pavement * 0.55), z] as const));
+export const BAHNHOFSTRASSE = { x: 20, halfWidth: 4, pavement: 2.6, minZ: STEINENBERG.z + STEINENBERG.halfWidth, maxZ: STATION.minZ - 10 } as const;
+/**
+ * The Centralbahnplatz: open from the station's front all the way up to Steinenberg, no houses on
+ * it; the tram stops are islands running straight at the station, one beside each line.
+ */
+export const CENTRALBAHNPLATZ = { minX: -14, maxX: 76, minZ: STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement, maxZ: STATION.minZ } as const;
+export const TRAM_ISLANDS: readonly { x: number; minZ: number; maxZ: number; line: string }[] = [
+  { x: BAHNHOFSTRASSE.x - 1.2 - 3.6, minZ: CENTRALBAHNPLATZ.minZ + 10, maxZ: STATION.minZ - 14, line: "11" },
+  { x: 61.2 + 3.6, minZ: CENTRALBAHNPLATZ.minZ + 10, maxZ: STATION.minZ - 14, line: "15" }
+];
 
 /**
  * Behind Basel SBB: the wide track field, platforms under long canopies with trains standing at
@@ -181,10 +188,14 @@ export const SBB_YARD = {
  * Buses waiting on the Centralbahnplatz in front of the station, along its kerb: green BVB city
  * buses and the airport bus. [centre x, centre z]; each 12 m long, along x.
  */
-export const BUSES: readonly { x: number; z: number; color: string; sign: string }[] = [
-  { x: 4, z: STATION.minZ - 8.6, color: "#2f8f4e", sign: "30 Badischer Bahnhof" },
-  { x: 19, z: STATION.minZ - 8.6, color: "#2f8f4e", sign: "36 Kleinhüningen" },
-  { x: 34, z: STATION.minZ - 8.6, color: "#f4f2ec", sign: "50 EuroAirport" }
+export const BUSES: readonly { x: number; z: number; color: string; sign: string; alongZ?: boolean }[] = [
+  { x: 2, z: STATION.minZ - 5, color: "#2f8f4e", sign: "30 Badischer Bahnhof" },
+  { x: 32, z: STATION.minZ - 5, color: "#2f8f4e", sign: "36 Kleinhüningen" },
+  { x: 46, z: STATION.minZ - 5, color: "#f4f2ec", sign: "50 EuroAirport" },
+  // In front of the Badischer Bahnhof, along its forecourt, nose to tail north–south.
+  { x: 237, z: -336, color: "#f4f2ec", sign: "30 Bahnhof SBB", alongZ: true },
+  { x: 237, z: -320, color: "#2f8f4e", sign: "36 Schifflände", alongZ: true },
+  { x: 237, z: -304, color: "#d0243a", sign: "SWEG Lörrach", alongZ: true }
 ];
 
 /**
@@ -275,7 +286,7 @@ export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
  * down over the railway to the stadium's forecourt. Control points [x, z], smoothed into a curve.
  */
 export const ROADS: readonly { name: string; points: readonly (readonly [number, number])[]; halfWidth: number; pavement: number }[] = [
-  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 138], [172, 158], [204, 178], [226, 200], [240, 220]], halfWidth: 4, pavement: 2.2 }
+  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 134], [170, 148], [204, 158], [224, 170], [231, 190], [233, 212], [234, 234]], halfWidth: 4, pavement: 2.2 }
 ];
 
 /** A road's centre line as points about `step` metres apart (a Catmull-Rom curve through its control points). */
@@ -359,25 +370,67 @@ export const BADISCHER = {
   hall: { minX: 248, maxX: 270, minZ: -344, maxZ: -322, height: 18 },
   tower: { minX: 240, maxX: 247, minZ: -358, maxZ: -351, height: 34 },
   /** The platforms: one along the station, an island between the two tracks. */
-  platforms: [{ minX: 271, maxX: 278.5 }, { minX: 283.5, maxX: 288.5 }]
+  platforms: [{ minX: 271, maxX: 278.5 }, { minX: 289.6, maxX: 293.4 }]
 } as const;
 
 /**
  * The railway north–south through Kleinbasel: two tracks from the top of the map past the
- * Badischer Bahnhof, on an embankment over a steel truss bridge across the Rhine, and down to the
- * main railway along the bottom of the map. Two trains run it up and down, stopping at the station.
+ * Badischer Bahnhof's east side, over the Kleinbasel street on a bridge, across the Rhine on a
+ * steel truss bridge, then curving west at the junction to merge into the main line's two tracks
+ * and run on into Basel SBB. No dead ends: every track ends at the map's edge or joins another.
  */
-export const RAIL_NS = { tracks: [281, 291], minX: 276, maxX: 296, minZ: MAP.minZ, maxZ: RAILWAY.minZ, deck: 1.8 } as const;
-export const TRAINS: readonly TramRoute[] = [
-  { name: "S6", route: [[281, MAP.minZ + 8], [281, RAILWAY.minZ - 6]], color: "#f1f1ec", offset: 0,
-    stops: [{ name: "Riehen", at: 34 }, { name: "Basel Badischer Bahnhof", at: -332 - (MAP.minZ + 8) }, { name: "Basel SBB", at: RAILWAY.minZ - 6 - (MAP.minZ + 8) - 32 }] },
-  { name: "RE", route: [[291, RAILWAY.minZ - 6], [291, MAP.minZ + 8]], color: "#f1f1ec", offset: 37,
-    stops: [{ name: "Basel SBB", at: 32 }, { name: "Basel Badischer Bahnhof", at: RAILWAY.minZ - 6 + 332 }, { name: "Freiburg", at: RAILWAY.minZ - 6 - (MAP.minZ + 8) - 34 }] }
+export const RAIL_NS = { tracks: [281, 287], minX: 277, maxX: 291, minZ: MAP.minZ, maxZ: 155, deck: 1.8, junction: { x: 246, z: 155 } } as const;
+/** Where the north–south line crosses the Kleinbasel street, on a bridge this high. */
+export const RAIL_STREET_BRIDGE = { z: -108, half: 9, height: 6, ramp: 30 } as const;
+
+type Pt = readonly [number, number];
+/** A quarter circle from the north–south track at x down and round to the main line, heading west. */
+function junctionCurve(x: number): Pt[] {
+  const { x: cx, z: cz } = RAIL_NS.junction, r = x - cx;
+  return Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * (Math.PI / 2); return [cx + Math.cos(a) * r, cz + Math.sin(a) * r] as const; });
+}
+const polyLength = (pts: readonly Pt[]) => pts.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]), 0);
+
+/** The SBB's station tracks fan into the main line through a diagonal ladder of switches at each end. */
+export const SBB_LADDERS = { west: { x: -200, run: 130 }, east: { x: 222, run: 70 }, rise: 54 } as const;
+export const SBB_TRACKS: readonly number[] = [206, 218, 230, 242].flatMap((p) => [p - 3.6, p + 3.6]);
+const ladderX = (side: "west" | "east", z: number) => {
+  const L = SBB_LADDERS[side], t = (z - RAILWAY.tracks[1]) / SBB_LADDERS.rise;
+  return side === "west" ? L.x + L.run * t : L.x - L.run * t;
+};
+
+/** Every ground-level track as a polyline: the main line, the station tracks and ladders, the junction. */
+export const RAIL_PATHS: readonly (readonly Pt[])[] = [
+  ...RAILWAY.tracks.map((z) => [[MAP.minX, z], [MAP.maxX, z]] as const),
+  ...SBB_TRACKS.map((z) => [[ladderX("west", z), z], [ladderX("east", z), z]] as const),
+  [[SBB_LADDERS.west.x, RAILWAY.tracks[1]], [ladderX("west", SBB_TRACKS.at(-1)!), SBB_TRACKS.at(-1)!]],
+  [[SBB_LADDERS.east.x, RAILWAY.tracks[1]], [ladderX("east", SBB_TRACKS.at(-1)!), SBB_TRACKS.at(-1)!]],
+  ...RAIL_NS.tracks.map((x) => junctionCurve(x))
 ];
-/** How high the rails run: on the ground, rising onto an embankment and the bridge by the river. */
+
+/** Where through trains stop at Basel SBB (under the train shed) and run on to. */
+const SBB_STOP_X = 31, SBB_END_X = -60;
+const S6: Pt[] = [[281, MAP.minZ + 8], [281, RAIL_NS.maxZ], ...junctionCurve(281).slice(1), [SBB_END_X, RAILWAY.tracks[0]]];
+const RE: Pt[] = [[SBB_END_X, RAILWAY.tracks[1]], ...junctionCurve(287).reverse(), [287, MAP.minZ + 8]];
+const BADISCHER_Z = -332;
+export const TRAINS: readonly TramRoute[] = [
+  { name: "S6", route: S6, color: "#f1f1ec", offset: 0,
+    stops: [{ name: "Riehen", at: 34 }, { name: "Basel Badischer Bahnhof", at: BADISCHER_Z - (MAP.minZ + 8) }, { name: "Basel SBB", at: polyLength(S6) - (SBB_STOP_X - SBB_END_X) }] },
+  { name: "RE", route: RE, color: "#f1f1ec", offset: 37,
+    stops: [{ name: "Basel SBB", at: SBB_STOP_X - SBB_END_X }, { name: "Basel Badischer Bahnhof", at: polyLength(RE) - (BADISCHER_Z - (MAP.minZ + 8)) }, { name: "Freiburg", at: polyLength(RE) - 34 }] }
+];
+/** Height of a road surface: on the ground, rising onto a bridge (6.2 m) where it crosses the railway. */
+export function roadHeight(z: number) {
+  const out = Math.max(RAILWAY.minZ - 2 - z, 0, z - RAILWAY.maxZ - 2);
+  return 0.03 + 6.2 * Math.min(1, Math.max(0, 1 - out / 24));
+}
+
+/** How high the rails run: on the ground; up on a bridge over the Kleinbasel street; over the Rhine. */
 export function railHeight(z: number) {
   const fromBank = Math.abs(z - riverZ((RAIL_NS.minX + RAIL_NS.maxX) / 2)) - (RHINE.width / 2 + PROMENADE);
-  return RAIL_NS.deck * Math.min(1, Math.max(0, 1 - fromBank / 40));
+  const river = RAIL_NS.deck * Math.min(1, Math.max(0, 1 - fromBank / 40));
+  const B = RAIL_STREET_BRIDGE, street = B.height * Math.min(1, Math.max(0, 1 - (Math.abs(z - B.z) - B.half) / B.ramp));
+  return Math.max(river, street);
 }
 
 /**
@@ -396,46 +449,104 @@ export const GUNDELI_STREETS: readonly { minX: number; maxX: number; minZ: numbe
   ...GUNDELI.z.map((z) => ({ minX: GUNDELI.x[0]! - GUNDELI.half, maxX: GUNDELI.x.at(-1)! + GUNDELI.half, minZ: z - GUNDELI.half, maxZ: z + GUNDELI.half }))
 ];
 
-/**
- * Zoo Basel, the "Zolli": south-west of the SBB, as in Basel, a row of houses and Gundeli's west
- * street between it and the quarter, and a row of houses between it and the track field. Green and
- * leafy: an elephant yard and house, a savannah with giraffes, the flamingo pond, a duck pond,
- * winding paths and trees all round, a fence, and the gate on the corner nearest the station.
- */
-export const ZOO = {
-  minX: -240, maxX: -56, minZ: 278, maxZ: 494,
-  gate: { x: -68, z: 278 },
-  elephants: { minX: -122, maxX: -70, minZ: 288, maxZ: 334 },
-  house: { minX: -120, maxX: -96, minZ: 318, maxZ: 334, height: 8 },
-  savannah: { minX: -206, maxX: -140, minZ: 292, maxZ: 342 },
-  flamingos: { x: -152, z: 404, r: 12 },
-  ducks: { x: -92, z: 434, r: 7 }
-} as const;
-
-/** Trees in Gundeli's courtyards, and all round the zoo. */
+/** Trees in Gundeli's courtyards. */
 export const GUNDELI_TREES: readonly (readonly [number, number])[] = GUNDELI_BLOCKS.flatMap((b, i) => {
   const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
   return [[cx - 4, cz - 1.5], [cx + 4, cz + 1.5], ...(i % 2 ? [[cx, cz + 2] as [number, number]] : [])] as [number, number][];
 });
-/** The winding paths through the zoo, as control points: from the gate round the enclosures. */
-export const ZOO_PATHS: readonly (readonly (readonly [number, number])[])[] = [
-  [[ZOO.gate.x, ZOO.gate.z + 1], [-66, 292], [-64, 340], [-80, 362], [-110, 370], [-140, 364], [-172, 358], [-212, 356], [-226, 382], [-216, 422], [-190, 452], [-150, 462], [-112, 458], [-82, 472], [-68, 486]],
-  [[-66, 286], [-90, 283], [-140, 284], [-200, 284], [-226, 300], [-228, 340], [-226, 382]],
-  [[-110, 370], [-122, 400], [-120, 430], [-112, 458]]
-];
+
+/**
+ * Zoo Basel, the "Zolli", as in Basel: a long, narrow green valley running south-west from near
+ * the SBB, the Birsig stream winding down its length and the main path beside it, enclosures
+ * strung along both sides under big old trees. Its shape is a centre line (`spine`) and a
+ * half-width; everything inside is placed by distance along the line and offset across it
+ * (positive: the south-east side, across the stream; negative: the north-west side, past the path).
+ */
+export const ZOO = {
+  spine: [[-86, 282], [-166, 312], [-250, 352], [-330, 398], [-388, 436]] as readonly (readonly [number, number])[],
+  half: 28,
+  stream: { off: 5, from: 12 },
+  path: { off: -3 },
+  flamingos: { at: 26, off: 17, a: 9, b: 7 },
+  elephants: { at: 70, off: -15, a: 13, b: 9 },
+  elephantHouse: { at: 96, off: -17, w: 12, d: 8, height: 7 },
+  savannah: { at: 140, off: 16, a: 22, b: 9 },
+  monkeys: { at: 180, off: -17, w: 10, d: 9, height: 6 },
+  lions: { at: 226, off: 16, a: 12, b: 8 },
+  penguins: { at: 270, off: -15, a: 8, b: 6 },
+  ducks: { at: 314, off: 14, a: 9, b: 7 }
+} as const;
+/** The zoo's centre line, smoothed. */
+export const ZOO_LINE: readonly [number, number][] = roadPath(ZOO.spine, 2);
+export const ZOO_LENGTH = ZOO_LINE.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - ZOO_LINE[i]![0], p[1] - ZOO_LINE[i]![1]), 0);
+
+/** A point `at` metres along the zoo's line, `off` metres to its south-east side; and the line's angle there. */
+export function zooPoint(at: number, off = 0): { x: number; z: number; angle: number } {
+  let run = 0;
+  for (let i = 0; i < ZOO_LINE.length - 1; i++) {
+    const [ax, az] = ZOO_LINE[i]!, [bx, bz] = ZOO_LINE[i + 1]!, len = Math.hypot(bx - ax, bz - az);
+    if (run + len >= at || i === ZOO_LINE.length - 2) {
+      const t = Math.min(1, Math.max(0, (at - run) / len)), ux = (bx - ax) / len, uz = (bz - az) / len;
+      // The south-east side: the tangent turned a quarter (the line runs west-south-west).
+      return { x: ax + (bx - ax) * t + uz * off, z: az + (bz - az) * t - ux * off, angle: Math.atan2(uz, ux) };
+    }
+    run += len;
+  }
+  return { x: ZOO_LINE[0]![0], z: ZOO_LINE[0]![1], angle: 0 };
+}
+
+/** Where a point sits in the zoo's frame: metres along its line, offset across it (as zooPoint), and how far outside its edge (negative: inside). */
+export function zooFrame(x: number, z: number): { at: number; off: number; outside: number } {
+  let best = { at: 0, off: 0, d: Infinity }, run = 0;
+  for (let i = 0; i < ZOO_LINE.length - 1; i++) {
+    const [ax, az] = ZOO_LINE[i]!, [bx, bz] = ZOO_LINE[i + 1]!, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+    const t = Math.max(0, Math.min(len, (x - ax) * ux + (z - az) * uz));
+    const px = ax + ux * t, pz = az + uz * t, d = Math.hypot(x - px, z - pz);
+    if (d < best.d) best = { at: run + t, off: (x - px) * uz - (z - pz) * ux, d };
+    run += len;
+  }
+  return { at: best.at, off: best.off, outside: best.d - ZOO.half };
+}
+
+/** The zoo's two houses, as boxes round their footprints. */
+const zooBuilding = (b: { at: number; off: number; w: number; d: number; height: number }) => {
+  const p = zooPoint(b.at, b.off), r = Math.hypot(b.w, b.d) / 2;
+  return { minX: p.x - r * 0.8, maxX: p.x + r * 0.8, minZ: p.z - r * 0.8, maxZ: p.z + r * 0.8, height: b.height };
+};
+export const ZOO_BUILDINGS: readonly Box[] = [zooBuilding(ZOO.elephantHouse), zooBuilding(ZOO.monkeys)];
+/** The zoo's bounds. */
+export const ZOO_BOUNDS = (() => {
+  const xs = ZOO_LINE.map((p) => p[0]), zs = ZOO_LINE.map((p) => p[1]);
+  return { minX: Math.min(...xs) - ZOO.half, maxX: Math.max(...xs) + ZOO.half, minZ: Math.min(...zs) - ZOO.half, maxZ: Math.max(...zs) + ZOO.half };
+})();
+
+/** The enclosures, as ellipses along the line: [centre, radius along, radius across]. */
+export const ZOO_ENCLOSURES = (["flamingos", "elephants", "savannah", "lions", "penguins", "ducks"] as const).map((key) => {
+  const e = ZOO[key], p = zooPoint(e.at, e.off);
+  return { key, x: p.x, z: p.z, angle: p.angle, a: e.a, b: e.b };
+});
+const inEllipse = (e: (typeof ZOO_ENCLOSURES)[number], x: number, z: number, grow = 0) => {
+  const c = Math.cos(e.angle), sn = Math.sin(e.angle), dx = x - e.x, dz = z - e.z;
+  const u = dx * c + dz * sn, v = -dx * sn + dz * c;
+  return (u / (e.a + grow)) ** 2 + (v / (e.b + grow)) ** 2 < 1;
+};
+
+/** Big old trees all through the zoo, leaving the stream, the path, the enclosures and houses clear; a few lone ones on the savannah. */
 export const ZOO_TREES: readonly (readonly [number, number])[] = (() => {
   const out: [number, number][] = [];
-  const inside = (x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }, m: number) => x > r.minX - m && x < r.maxX + m && z > r.minZ - m && z < r.maxZ + m;
   let n = 7;
-  for (let x = ZOO.minX + 3; x < ZOO.maxX - 2; x += 4.5) for (let z = ZOO.minZ + 3; z < ZOO.maxZ - 2; z += 4.5) {
+  const B = ZOO_BOUNDS;
+  for (let x = B.minX; x < B.maxX; x += 3.6) for (let z = B.minZ; z < B.maxZ; z += 3.6) {
     n = (n * 16807) % 2147483647;
-    const edge = x < ZOO.minX + 6 || x > ZOO.maxX - 6 || z > ZOO.maxZ - 6;
-    if (inside(x, z, ZOO.elephants, 1) || Math.hypot(x - ZOO.flamingos.x, z - ZOO.flamingos.z) < ZOO.flamingos.r + 2) continue;
-    if (ZOO_PATHS.some((p) => roadPath(p, 1).some(([px, pz]) => Math.hypot(x - px, z - pz) < 3))) continue;
-    if (Math.hypot(x - ZOO.ducks.x, z - ZOO.ducks.z) < ZOO.ducks.r + 2 || Math.hypot(x - ZOO.gate.x, z - ZOO.gate.z) < 7) continue;
-    // The savannah keeps a few lone trees; elsewhere the zoo is leafy.
-    if (inside(x, z, ZOO.savannah, 0)) { if (n % 9 === 0) out.push([x + (n % 3) - 1, z]); continue; }
-    if (edge || n % 3 === 0) out.push([x + ((n >> 3) % 3) - 1, z + ((n >> 5) % 3) - 1]);
+    const jx = x + ((n >> 4) % 5) * 0.4 - 0.8, jz = z + ((n >> 9) % 5) * 0.4 - 0.8;
+    const f = zooFrame(jx, jz);
+    if (f.outside > -2.5 || f.at < 8 || f.at > ZOO_LENGTH - 4) continue;
+    if (Math.abs(f.off - ZOO.path.off) < 2.8 || Math.abs(f.off - ZOO.stream.off) < 3.2) continue;
+    if (ZOO_BUILDINGS.some((b) => jx > b.minX - 3 && jx < b.maxX + 3 && jz > b.minZ - 3 && jz < b.maxZ + 3)) continue;
+    const savannah = ZOO_ENCLOSURES.find((e) => e.key === "savannah")!;
+    if (inEllipse(savannah, jx, jz, -2)) { if (n % 11 === 0) out.push([jx, jz]); continue; }
+    if (ZOO_ENCLOSURES.some((e) => inEllipse(e, jx, jz, 2))) continue;
+    if (n % 5 !== 0) out.push([jx, jz]);
   }
   return out;
 })();
@@ -566,7 +677,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...RATHAUS },
   { ...STATION },
   { ...BARFI.church },
-  ...BUSES.map((b) => box(b.x, b.z, 12, 2.6, 3.2)),
+  ...BUSES.map((b) => (b.alongZ ? box(b.x, b.z, 2.6, 12, 3.2) : box(b.x, b.z, 12, 2.6, 3.2))),
   ...ROCHE.towers.map((t, i) => ({ minX: t.minX, maxX: t.maxX, minZ: t.minZ, maxZ: t.maxZ, height: ROCHE_HEIGHTS[i]! })),
   ...ROCHE.buildings.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, height: b.h })),
   ...HIGHRISES,
@@ -579,7 +690,7 @@ export const COLLIDERS: readonly Box[] = [
   ...[MESSE.bridge.minX + 1.5, MESSE.bridge.maxX - 1.5].map((x) => box(x, MESSE.bridge.maxZ - 1.5, 3, 3, MESSE.bridge.top)),
   { ...STADIUM },
   { ...STADIUM_TOWER },
-  { ...ZOO.house },
+  ...ZOO_BUILDINGS,
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },

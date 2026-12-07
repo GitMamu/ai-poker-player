@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  BADISCHER, BAHNHOFSTRASSE, BARFI, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  BADISCHER, BARFI, CENTRALBAHNPLATZ, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -78,12 +78,6 @@ export function Ground() {
     const parts: Part[] = [-2.2, -1.2, 1.2, 2.2].map((z) => ({ geometry: G.box, color: "#c9ccd6", position: [cx, 0.02, z], scale: [length, 0.03, 0.12] }));
     const zebra = (x: number): Part[] => Array.from({ length: 7 }, (_, i) => ({ geometry: G.box, color: "#f2efe6", position: [x, 0.015, -4.2 + i * 1.4], scale: [3, 0.02, 0.7] }));
     parts.push(...zebra(FHMM.door[0] + 6), ...zebra(-32), ...zebra(STATION_ROAD.x + 8));
-    for (let i = 0; i < 4; i++) for (const off of [-0.7, 0.7]) {
-      parts.push({ geometry: G.box, color: "#c9ccd6", position: [0, 0.14, RAILWAY.minZ + 2.6 + i * 3.6 + off], scale: [MAP.maxX - MAP.minX, 0.08, 0.14] });
-    }
-    for (let x = MAP.minX + 1; x < MAP.maxX; x += 2.2) for (let i = 0; i < 4; i++) {
-      parts.push({ geometry: G.box, color: "#5a4a40", position: [x, 0.1, RAILWAY.minZ + 2.6 + i * 3.6], scale: [0.5, 0.06, 2.2] });
-    }
     return kit(parts);
   }, []);
 
@@ -141,17 +135,15 @@ export function Ground() {
       ))}
       {/* Steinenberg and the station street, with pavements; the Barfüsserplatz. */}
       {(() => {
-        const sb = STEINENBERG, bs = BAHNHOFSTRASSE, P = BARFI.plaza;
+        const sb = STEINENBERG, P = BARFI.plaza;
         return (
           <group>
             <Slab minX={sb.minX} maxX={sb.maxX + 4} minZ={sb.z - sb.halfWidth} maxZ={sb.z + sb.halfWidth} height={0.02} top={m.road} />
             <Slab minX={sb.minX} maxX={sb.maxX} minZ={sb.z + sb.halfWidth} maxZ={sb.z + sb.halfWidth + sb.pavement} height={KERB} top={m.walk} />
             <Slab minX={sb.minX} maxX={P.minX} minZ={sb.z - sb.halfWidth - sb.pavement} maxZ={sb.z - sb.halfWidth} height={KERB} top={m.walk} />
             <Slab minX={P.maxX} maxX={sb.maxX} minZ={sb.z - sb.halfWidth - sb.pavement} maxZ={sb.z - sb.halfWidth} height={KERB} top={m.walk} />
-            <Slab minX={bs.x - bs.halfWidth} maxX={bs.x + bs.halfWidth} minZ={bs.minZ} maxZ={bs.maxZ} height={0.02} top={m.road} />
-            <Slab minX={bs.x - bs.halfWidth - bs.pavement} maxX={bs.x - bs.halfWidth} minZ={bs.minZ + sb.pavement} maxZ={bs.maxZ} height={KERB} top={m.walk} />
-            <Slab minX={bs.x + bs.halfWidth} maxX={bs.x + bs.halfWidth + bs.pavement} minZ={bs.minZ + sb.pavement} maxZ={bs.maxZ} height={KERB} top={m.walk} />
             <Slab minX={P.minX} maxX={P.maxX} minZ={P.minZ} maxZ={P.maxZ} height={KERB} top={m.square} />
+            <Slab minX={CENTRALBAHNPLATZ.minX} maxX={CENTRALBAHNPLATZ.maxX} minZ={CENTRALBAHNPLATZ.minZ} maxZ={CENTRALBAHNPLATZ.maxZ} height={KERB} top={m.forecourt} />
           </group>
         );
       })()}
@@ -166,7 +158,7 @@ export function Ground() {
           </group>
         );
       })()}
-      <Slab minX={STATION_ROAD.x - STATION_ROAD.halfWidth} maxX={STATION_ROAD.x + STATION_ROAD.halfWidth} minZ={south + pave + 0.6} maxZ={STATION.minZ - 10} height={0.02} top={m.road} />
+      <Slab minX={STATION_ROAD.x - STATION_ROAD.halfWidth} maxX={STATION_ROAD.x + STATION_ROAD.halfWidth} minZ={south + pave + 0.6} maxZ={STEINENBERG.z} height={0.02} top={m.road} />
 
       {/* Squares: the Marktplatz, the Münsterplatz, the station forecourt, FHMM's plaza, the casino's forecourt. */}
       <Slab minX={MARKTPLATZ.minX} maxX={MARKTPLATZ.maxX} minZ={MARKTPLATZ.minZ} maxZ={MARKTPLATZ.maxZ} height={KERB} top={m.square} />
@@ -193,7 +185,6 @@ export function Ground() {
       <Slab minX={FOUNTAIN.x - 1} maxX={FOUNTAIN.x + 1} minZ={PARK.minZ + 0.2} maxZ={PARK.maxZ - 0.2} height={0.22} top={m.path} />
 
       {/* The railway: a gravel bed with four tracks right across the map. */}
-      <Slab minX={MAP.minX} maxX={MAP.maxX} minZ={RAILWAY.minZ} maxZ={RAILWAY.maxZ} height={0.08} top={m.gravel} side="#5e5966" />
       <mesh geometry={markings} material={kitToon} receiveShadow />
     </group>
   );

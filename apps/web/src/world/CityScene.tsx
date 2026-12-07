@@ -248,7 +248,7 @@ export default function CityPreview() {
               background: on ? p.color : "rgba(20,26,48,.88)", color: on ? "#141a30" : p.color, border: `2px solid ${p.color}`,
               font: `700 ${on ? 15 : 13}px/1 system-ui, sans-serif`, letterSpacing: ".04em", boxShadow: "0 6px 18px rgba(0,0,0,.35)"
             }}>
-            {p.name} · {p.tag}
+            {p.tag}
           </button>
         );
       })}

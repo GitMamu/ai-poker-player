@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BARFI, BUSES, HIGHRISES, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BARFI, BUSES, HIGHRISES, TRAM_ISLANDS, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -143,21 +143,31 @@ export function Landmarks() {
         k.push({ geometry: rib, color: "#4a4f5c", position: [x, 2, shedZ], rotation: [0, Math.PI / 2, 0], scale: [R, R, 0.3] });
         for (const dz of [-R, R]) k.push({ geometry: G.box, color: "#4a4f5c", position: [x, 1, shedZ + dz], scale: [0.4, 2, 0.4] });
       }
-      for (let i = 0; i < 4; i++) k.push({ geometry: G.box, color: "#b7b2a8", position: [cx, 0.5, RAILWAY.minZ + 4.4 + i * 3.6], scale: [shedL - 4, 1, 1.2] });
-      // Centralbahnplatz: tram stops with glass shelters in front of the station.
-      for (const x of [cx - 22, cx - 4, cx + 14]) {
-        k.push(
-          { geometry: G.box, color: "#b7b2a8", position: [x, 0.25, fz - 6], scale: [12, 0.3, 2.4] },
-          { geometry: G.box, color: "#3a3e48", position: [x, 2.9, fz - 6], scale: [7, 0.15, 2.2] },
-          { geometry: G.box, color: "#9fc0d8", position: [x, 1.6, fz - 5], scale: [6.8, 2.4, 0.06] },
-          { geometry: G.box, color: "#3a3e48", position: [x - 3.3, 1.5, fz - 6.8], scale: [0.12, 2.9, 0.12] },
-          { geometry: G.box, color: "#3a3e48", position: [x + 3.3, 1.5, fz - 6.8], scale: [0.12, 2.9, 0.12] }
-        );
+      // Platforms under the shed: along the station, and an island between the two tracks.
+      const [ta, tb] = RAILWAY.tracks;
+      k.push({ geometry: G.box, color: "#b7b2a8", position: [cx, 0.45, (s.maxZ + ta - 1.8) / 2], scale: [shedL - 4, 0.9, ta - 1.8 - s.maxZ] });
+      k.push({ geometry: G.box, color: "#b7b2a8", position: [cx, 0.45, (ta + tb) / 2], scale: [shedL - 4, 0.9, tb - ta - 3.6] });
+    }
+
+    // Centralbahnplatz: tram stop islands running straight at the station, each with a long glass
+    // shelter, a roof on posts, a sign, and lights under it.
+    for (const t of TRAM_ISLANDS) {
+      const len = t.maxZ - t.minZ, cz = (t.minZ + t.maxZ) / 2;
+      k.push(
+        { geometry: G.box, color: "#b7b2a8", position: [t.x, 0.25, cz], scale: [3, 0.3, len] },
+        { geometry: G.box, color: "#3a3e48", position: [t.x, 3.1, cz], scale: [2.8, 0.18, len - 4] },
+        { geometry: G.box, color: "#9fc0d8", position: [t.x + 0.9 * Math.sign(t.x - 40), 1.7, cz], scale: [0.06, 2.4, len - 6] },
+        { geometry: G.box, color: "#2f8f4e", position: [t.x, 3.7, t.maxZ - 1.5], scale: [1.6, 0.9, 0.12] }
+      );
+      for (let z = t.minZ + 2.5; z < t.maxZ - 1; z += 5) {
+        k.push({ geometry: G.box, color: "#3a3e48", position: [t.x, 1.65, z], scale: [0.14, 2.9, 0.14] });
+        k.push({ geometry: G.box, color: "#fff2c8", position: [t.x, 3.0, z + 2.5], scale: [1, 0.05, 1.2] });
       }
     }
 
     // Buses waiting on the Centralbahnplatz, nose to tail along the kerb.
     for (const b of BUSES) {
+      const from = k.length;
       const stripe = b.color === "#f4f2ec" ? "#2f8f4e" : "#f4f2ec";
       k.push(
         { geometry: G.box, color: b.color, position: [b.x, 1.75, b.z], scale: [12, 2.7, 2.55] },
@@ -173,6 +183,13 @@ export function Landmarks() {
       );
       for (const wx of [-3.6, 3.4]) for (const wz of [-1.15, 1.15]) {
         k.push({ geometry: G.cyl, color: "#1b1c22", position: [b.x + wx, 0.55, b.z + wz], rotation: [Math.PI / 2, 0, 0], scale: [1, 0.3, 1] });
+      }
+      // Turned to run north–south: rotate the bus's parts a quarter turn about its centre.
+      if (b.alongZ) for (let i = from; i < k.length; i++) {
+        const p = k[i]!, [px, py, pz] = p.position ?? [0, 0, 0], dx = px - b.x, dz = pz - b.z;
+        p.position = [b.x - dz, py, b.z + dx];
+        const r = p.rotation ?? [0, 0, 0];
+        p.rotation = r[0] ? [0, 0, Math.PI / 2] : [r[0], r[1] + Math.PI / 2, r[2]];
       }
     }
 

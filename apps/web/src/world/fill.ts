@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO, BARFI, BAHNHOFSTRASSE, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -74,12 +74,15 @@ export const OPEN: readonly Rect[] = [
   // Gundeli's streets and its courtyards; the zoo.
   ...GUNDELI_STREETS,
   ...GUNDELI_BLOCKS.map((b) => grow(b, -GUNDELI.depth - 0.3)),
-  grow(ZOO, 2),
   grow(SBB_YARD, 3),
   // Barfüsserplatz and its church, Steinenberg, and the station street.
   grow(BARFI.plaza, 1), grow(BARFI.church, 2),
   { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement - 1, maxZ: STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement + 1 },
-  { minX: BAHNHOFSTRASSE.x - BAHNHOFSTRASSE.halfWidth - BAHNHOFSTRASSE.pavement - 1, maxX: BAHNHOFSTRASSE.x + BAHNHOFSTRASSE.halfWidth + BAHNHOFSTRASSE.pavement + 1, minZ: BAHNHOFSTRASSE.minZ - 2, maxZ: BAHNHOFSTRASSE.maxZ + 10 },
+  grow(CENTRALBAHNPLATZ, 1),
+  // The SBB's switch ladders, and the junction where the north–south line joins the main line.
+  { minX: SBB_LADDERS.west.x - 4, maxX: SBB_YARD.minX, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },
+  { minX: SBB_YARD.maxX, maxX: SBB_LADDERS.east.x + 4, minZ: RAILWAY.minZ, maxZ: SBB_YARD.maxZ + 3 },
+  { minX: RAIL_NS.junction.x - 4, maxX: RAIL_NS.maxX + 3, minZ: RAIL_NS.junction.z - 4, maxZ: RAILWAY.maxZ },
   { minX: SBB_YARD.passerelle.x - 8, maxX: SBB_YARD.passerelle.x + 8, minZ: SBB_YARD.minZ, maxZ: SBB_YARD.passerelle.maxZ + 4 },
   // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
   { minX: BADISCHER.forecourt.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: BADISCHER.forecourt.minZ - 8, maxZ: BADISCHER.forecourt.maxZ + 8 },
@@ -185,6 +188,8 @@ function buildFill(seed: number): FillHouse[] {
     if (box.minX < MAP.minX + 2 || box.maxX > MAP.maxX - 2 || box.minZ < MAP.minZ + 2 || box.maxZ > MAP.maxZ - 2) return false;
     for (const [x, z] of [...cs, [cx, cz]]) if (riverDistance(x!, z!) < RIVER_CLEAR) return false;
     if (OPEN.some((o) => hits(box, o))) return false;
+    // The zoo is a long, bent valley: keep every corner and the middle out of it, with a margin.
+    if (box.maxX > ZOO_BOUNDS.minX - 4 && box.minX < ZOO_BOUNDS.maxX + 4 && box.maxZ > ZOO_BOUNDS.minZ - 4 && box.minZ < ZOO_BOUNDS.maxZ + 4 && [...cs, [cx, cz]].some(([x, z]) => zooFrame(x!, z!).outside < 3)) return false;
     if (ROUNDABOUTS.some((o) => boxDistance(box, o.x, o.z) < ROUNDABOUT.r + ROUNDABOUT.pavement + 1.5)) return false;
     for (const k of cellsOf(grow(box, ROAD_CLEAR))) for (const [x, z] of roadCells.get(k) ?? []) if (boxDistance(box, x, z) < ROAD_CLEAR) return false;
     const keys = cellsOf(box);
@@ -213,17 +218,8 @@ function buildFill(seed: number): FillHouse[] {
     row(b.minZ + D, b.maxZ - D, (c, len) => tryPlace(b.maxX - D / 2, c, D, len, 0, rest()));
   }
 
-  // 0. The station street and Steinenberg: tall shop-and-office houses shoulder to shoulder.
+  // 0. Steinenberg: tall shop-and-office houses shoulder to shoulder on its south side.
   {
-    const bs = BAHNHOFSTRASSE, edge = bs.halfWidth + bs.pavement + 1.2;
-    for (const side of [-1, 1] as const) {
-      let z = bs.minZ + 4;
-      while (z < bs.maxZ - 6) {
-        const len = 8 + random() * 4, depth = 12 + random() * 3;
-        const placed = tryPlace(bs.x + side * (edge + depth / 2), z + len / 2, depth, len - 0.4, 0, { h: 11 + Math.floor(random() * 2) * 3, roof: random() < 0.7 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
-        z += placed ? len : 2;
-      }
-    }
     const sb = STEINENBERG, sedge = sb.halfWidth + sb.pavement + 1.2;
     let x = sb.minX + 2;
     while (x < sb.maxX - 6) {

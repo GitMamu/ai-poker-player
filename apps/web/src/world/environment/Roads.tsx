@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { RAILWAY, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath } from "../layout.js";
+import { RAILWAY, ROADS, roadHeight, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath } from "../layout.js";
 import { asphalt, grass, paving } from "../textures.js";
-import { toon } from "../toon.js";
+import { G, kit, type Part } from "../kit.js";
+import { kitToon, toon } from "../toon.js";
+import { Inked } from "./common.js";
 import { plate } from "./Ground.js";
 
 const KERB = 0.15;
@@ -33,11 +35,7 @@ function raised(points: [number, number][], top: number, depth = top) {
   return g;
 }
 
-/** Height of a road surface: on the ground, rising to clear the rails where it crosses the railway. */
-function roadY(z: number) {
-  const out = Math.max(RAILWAY.minZ - z, 0, z - RAILWAY.maxZ);
-  return 0.03 + 0.21 * THREE.MathUtils.clamp(1 - out / 6, 0, 1);
-}
+const roadY = roadHeight;
 
 /** A ribbon along a path between two offsets from its centre line, with UVs in metres / `tile`. */
 function ribbon(path: [number, number][], from: number, to: number, lift: number, tile: number, keep: (x: number, z: number) => boolean, kerb = false) {
@@ -135,9 +133,32 @@ export function Roads() {
       };
     });
 
+    // St. Jakobs-Strasse's bridge over the railway: earth ramps either side, a deck with parapets
+    // over the tracks, one pier between them.
+    const bridge: Part[] = [];
+    for (const road of ROADS) {
+      const path = roadPath(road.points, 1.5), half = road.halfWidth + road.pavement;
+      for (let i = 0; i < path.length - 1; i++) {
+        const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!, y = Math.min(roadY(az), roadY(bz));
+        if (y < 0.4) continue;
+        const len = Math.hypot(bx - ax, bz - az) + 0.05, rot: [number, number, number] = [0, -Math.atan2(bz - az, bx - ax), 0];
+        const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+        const overRails = cz > RAILWAY.minZ - 2 && cz < RAILWAY.maxZ + 2;
+        if (overRails) bridge.push({ geometry: G.box, color: "#8d8f98", position: [cx, y - 0.6, cz], rotation: rot, scale: [len, 1.2, half * 2 + 0.6] });
+        else bridge.push({ geometry: G.box, color: "#9a8e80", position: [cx, y / 2 - 0.05, cz], rotation: rot, scale: [len, y, half * 2 + 0.2] });
+        for (const s of [-1, 1]) {
+          const nx = -(bz - az) / len, nz = (bx - ax) / len;
+          bridge.push({ geometry: G.box, color: "#c9c4ba", position: [cx + nx * s * (half + 0.15), y + 0.55, cz + nz * s * (half + 0.15)], rotation: rot, scale: [len, 0.9, 0.3] });
+        }
+      }
+      // The pier between the two main-line tracks.
+      const pz = (RAILWAY.tracks[0] + RAILWAY.tracks[1]) / 2, at = path.reduce((b, p) => (Math.abs(p[1] - pz) < Math.abs(b[1] - pz) ? p : b));
+      bridge.push({ geometry: G.box, color: "#8d8f98", position: [at[0], roadY(pz) / 2, pz], scale: [half * 2 - 1, roadY(pz), 1.4] });
+    }
+
     const g = 6;
     const forecourt = raised([[STADIUM.minX - g, STADIUM.minZ - g], [STADIUM.maxX + g, STADIUM.minZ - g], [STADIUM.maxX + g, STADIUM.maxZ + g], [STADIUM.minX - g, STADIUM.maxZ + g]], KERB);
-    return { rings, roads, forecourt };
+    return { rings, roads, forecourt, bridge: kit(bridge) };
   }, []);
 
   return (
@@ -158,6 +179,7 @@ export function Roads() {
         </group>
       ))}
       <mesh geometry={pieces.forecourt} material={m.forecourt} receiveShadow />
+      <Inked geometry={pieces.bridge} material={kitToon} />
     </group>
   );
 }

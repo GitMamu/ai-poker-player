@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, BAHNHOFSTRASSE, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -71,29 +71,84 @@ describe("roundabouts and curving streets", () => {
     for (const h of cityFill()) expect(h.maxX <= BADISCHER.forecourt.minX - 2 || h.minX >= RAIL_NS.maxX + 3 || h.maxZ <= BADISCHER.forecourt.minZ - 8 || h.minZ >= BADISCHER.forecourt.maxZ + 8).toBe(true);
   });
 
-  it("run two tracks the length of the map, over a bridge across the Rhine, clear of every building and house", () => {
+  it("join every track to another or to the map's edge: no dead ends, and the north–south line merges into the main line", () => {
+    const paths = [...RAIL_PATHS, ...RAIL_NS.tracks.map((x) => [[x, RAIL_NS.minZ], [x, RAIL_NS.maxZ]] as const)];
+    const near = (x: number, z: number, path: readonly (readonly [number, number])[]) => {
+      for (let i = 0; i < path.length - 1; i++) {
+        const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!, dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l));
+        if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 0.6) return true;
+      }
+      return false;
+    };
+    for (const path of paths) for (const [x, z] of [path[0]!, path.at(-1)!]) {
+      const edge = x <= MAP.minX || x >= MAP.maxX || z <= MAP.minZ;
+      expect(edge || paths.some((other) => other !== path && near(x, z, other)), `dead end at ${x}, ${z}`).toBe(true);
+    }
     expect(RAIL_NS.tracks.length).toBe(2);
-    expect(RAIL_NS.minZ).toBe(MAP.minZ);
-    expect(RAIL_NS.maxZ).toBe(RAILWAY.minZ);
-    // Up on the bridge over the water, down on the ground far from it.
-    const x = (RAIL_NS.minX + RAIL_NS.maxX) / 2;
-    expect(railHeight(riverZ(x))).toBeCloseTo(RAIL_NS.deck);
-    expect(railHeight(RAIL_NS.minZ + 10)).toBe(0);
-    for (const b of solid) expect(b.maxX <= RAIL_NS.minX || b.minX >= RAIL_NS.maxX || b.maxZ <= RAIL_NS.minZ || b.minZ >= RAIL_NS.maxZ, JSON.stringify(b)).toBe(true);
-    for (const h of cityFill()) expect(h.maxX <= RAIL_NS.minX || h.minX >= RAIL_NS.maxX || h.minZ >= RAIL_NS.maxZ).toBe(true);
+    expect(RAILWAY.tracks.length).toBe(2);
   });
 
-  it("run the trains up and down, stopping at the Badischer Bahnhof", () => {
+  it("keep the rails off the streets: over the Kleinbasel street and under St. Jakobs-Strasse on bridges", () => {
+    expect(railHeight(RAIL_STREET_BRIDGE.z)).toBeGreaterThanOrEqual(5);
+    const x = (RAIL_NS.minX + RAIL_NS.maxX) / 2;
+    expect(railHeight(riverZ(x))).toBeGreaterThanOrEqual(RAIL_NS.deck - 1e-9);
+    expect(railHeight(RAIL_NS.minZ + 10)).toBe(0);
+    // Ground-level rails, sampled every metre.
+    const rails: [number, number][] = [];
+    for (const path of RAIL_PATHS) for (let i = 0; i < path.length - 1; i++) {
+      const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az));
+      for (let k = 0; k <= n; k++) rails.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+    }
+    const streets = [...GUNDELI_STREETS, CENTRALBAHNPLATZ,
+      { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - 7, maxZ: STEINENBERG.z + 7 },
+      { minX: BADISCHER.street.x - 7, maxX: BADISCHER.street.x + 7, minZ: BADISCHER.street.minZ, maxZ: BADISCHER.street.maxZ }];
+    for (const [x, z] of rails) for (const st of streets) expect(x > st.minX && x < st.maxX && z > st.minZ && z < st.maxZ, `rail at ${x}, ${z} on a street`).toBe(false);
+    const road = ROADS.find((r) => r.name === "St. Jakobs-Strasse")!;
+    for (const [x, z] of roadPath(road.points)) {
+      const close = rails.some(([rx, rz]) => Math.hypot(rx - x, rz - z) < road.halfWidth + road.pavement + 1.6);
+      if (close) expect(roadHeight(z), `road at ${x.toFixed(1)}, ${z.toFixed(1)} crosses the rails at grade`).toBeGreaterThan(5);
+    }
+    // And nothing built on the rails.
+    for (const [x, z] of rails) {
+      for (const b of solid) expect(x > b.minX - 1.6 && x < b.maxX + 1.6 && z > b.minZ - 1.6 && z < b.maxZ + 1.6, `${x}, ${z} in ${JSON.stringify(b)}`).toBe(false);
+    }
+    // Houses: look up the rails in 10 m cells round each house.
+    const grid = new Map<string, [number, number][]>();
+    for (const r of rails) { const key = `${Math.floor(r[0] / 10)},${Math.floor(r[1] / 10)}`; (grid.get(key) ?? grid.set(key, []).get(key)!).push(r); }
+    for (const h of cityFill()) {
+      for (let gx = Math.floor((h.minX - 2) / 10); gx <= Math.floor((h.maxX + 2) / 10); gx++) for (let gz = Math.floor((h.minZ - 2) / 10); gz <= Math.floor((h.maxZ + 2) / 10); gz++) {
+        for (const [x, z] of grid.get(`${gx},${gz}`) ?? []) expect(x > h.minX - 1.6 && x < h.maxX + 1.6 && z > h.minZ - 1.6 && z < h.maxZ + 1.6, `house on the rails at ${x}, ${z}`).toBe(false);
+      }
+    }
+    for (const b of solid) expect(b.maxX <= RAIL_NS.minX || b.minX >= RAIL_NS.maxX || b.maxZ <= RAIL_NS.minZ || b.minZ >= RAIL_NS.maxZ, JSON.stringify(b)).toBe(true);
+  });
+
+  it("run the trains through: from the north past the Badischer Bahnhof, round the junction, into Basel SBB", () => {
     for (const t of TRAINS) {
       const len = routeLength(t.route);
       for (const s of t.stops) { expect(s.at).toBeGreaterThan(30); expect(s.at).toBeLessThan(len - 30); }
       const seen = new Set<string>();
-      for (let time = 0; time < 600; time += 0.5) { const p = tramPose(t, time); if (p.stop) seen.add(p.stop.name); expect(Math.abs(p.x - t.route[0]![0])).toBeLessThan(1e-6); }
+      let last = tramPose(t, 0);
+      for (let time = 0.5; time < 900; time += 0.5) {
+        const p = tramPose(t, time);
+        expect(Math.hypot(p.x - last.x, p.z - last.z)).toBeLessThan(12);
+        last = p;
+        if (!p.stop) continue;
+        seen.add(p.stop.name);
+        if (p.stop.name === "Basel Badischer Bahnhof") {
+          expect(p.z).toBeGreaterThan(BADISCHER.forecourt.minZ);
+          expect(p.z).toBeLessThan(BADISCHER.forecourt.maxZ);
+          expect(RAIL_NS.tracks).toContain(Math.round(p.x));
+        }
+        if (p.stop.name === "Basel SBB") {
+          expect(p.x).toBeGreaterThan(STATION.minX);
+          expect(p.x).toBeLessThan(STATION.maxX);
+          expect(RAILWAY.tracks).toContain(Math.round(p.z));
+        }
+      }
       expect(seen.has("Basel Badischer Bahnhof")).toBe(true);
-      const station = t.stops.find((s) => s.name === "Basel Badischer Bahnhof")!;
-      const z = t.route[0]![1] + Math.sign(t.route[1]![1] - t.route[0]![1]) * station.at;
-      expect(z).toBeGreaterThan(BADISCHER.forecourt.minZ);
-      expect(z).toBeLessThan(BADISCHER.forecourt.maxZ);
+      expect(seen.has("Basel SBB")).toBe(true);
     }
   });
 
@@ -114,15 +169,31 @@ describe("roundabouts and curving streets", () => {
     }
   });
 
-  it("put the zoo south-west of the SBB, bottom left, with houses and a street between it and the city", () => {
+  it("lay the zoo out like the Zolli: a long, narrow valley running south-west from near the SBB, houses kept out", () => {
     const west = GUNDELI.x[0]! - GUNDELI.half;
-    expect(ZOO.maxX).toBeLessThan(west - 12);
-    expect(ZOO.minZ).toBeGreaterThan(SBB_YARD.maxZ + 12);
-    expect(ZOO.maxZ).toBeLessThanOrEqual(MAP.maxZ - 4);
+    const gate = zooPoint(0), end = zooPoint(ZOO_LENGTH);
+    // Long and narrow, running from near the station south-west.
+    expect(ZOO_LENGTH).toBeGreaterThan(ZOO.half * 2 * 5);
+    expect(end.x).toBeLessThan(gate.x - 200);
+    expect(end.z).toBeGreaterThan(gate.z + 100);
+    expect(gate.x).toBeGreaterThan(STATION.minX - 120);
+    expect(ZOO_BOUNDS.minZ).toBeGreaterThan(SBB_YARD.maxZ);
+    expect(ZOO_BOUNDS.maxZ).toBeLessThanOrEqual(MAP.maxZ - 4);
+    expect(ZOO_BOUNDS.minX).toBeGreaterThanOrEqual(MAP.minX);
+    // A row of houses between the zoo and Gundeli's west street; none inside the zoo.
     const houses = cityFill();
-    expect(houses.filter((h) => h.minX > ZOO.maxX && h.maxX < west && h.cz > ZOO.minZ).length).toBeGreaterThan(3);
-    for (const h of houses) expect(h.maxX <= ZOO.minX || h.minX >= ZOO.maxX || h.maxZ <= ZOO.minZ || h.minZ >= ZOO.maxZ).toBe(true);
+    expect(houses.filter((h) => h.minX > ZOO_BOUNDS.maxX && h.maxX < west && h.cz > ZOO_BOUNDS.minZ).length).toBeGreaterThan(2);
+    for (const h of houses) for (const [x, z] of [[h.minX, h.minZ], [h.maxX, h.minZ], [h.maxX, h.maxZ], [h.minX, h.maxZ], [h.cx, h.cz]] as const) expect(zooFrame(x, z).outside).toBeGreaterThan(0);
+    // Every enclosure inside, clear of the path and the stream; lots of trees.
+    for (const e of ZOO_ENCLOSURES) {
+      const f = zooFrame(e.x, e.z);
+      expect(Math.abs(f.off) + e.b).toBeLessThan(ZOO.half);
+      expect(Math.abs(f.off - ZOO.path.off)).toBeGreaterThan(e.b + 1.4);
+      if (e.key !== "ducks") expect(Math.abs(f.off - ZOO.stream.off)).toBeGreaterThan(e.b + 1.4);
+    }
+    expect(ZOO_TREES.length).toBeGreaterThan(150);
   });
+;
 
   it("keep the SBB's track field clear of houses, behind a grand station", () => {
     expect(STATION.maxX - STATION.minX).toBeGreaterThanOrEqual(70);
@@ -131,28 +202,43 @@ describe("roundabouts and curving streets", () => {
   });
 ;
 
-  it("run from the river to the station in Basel's order: Marktplatz, Old Town, Barfüsserplatz, the station street, SBB, Gundeli", () => {
+  it("run from the river to the station in Basel's order: Marktplatz, Old Town, Barfüsserplatz, Steinenberg, the Centralbahnplatz, SBB, Gundeli", () => {
     expect(MARKTPLATZ.maxZ).toBeLessThan(ALTSTADT.minZ);
     expect(ALTSTADT.maxZ).toBeLessThan(BARFI.plaza.minZ);
     expect(BARFI.plaza.maxZ).toBeLessThanOrEqual(STEINENBERG.z - STEINENBERG.halfWidth);
-    expect(BAHNHOFSTRASSE.minZ).toBeGreaterThanOrEqual(STEINENBERG.z);
-    expect(BAHNHOFSTRASSE.maxZ).toBe(STATION.minZ - 10);
-    expect(BAHNHOFSTRASSE.x).toBeGreaterThan(STATION.minX);
-    expect(BAHNHOFSTRASSE.x).toBeLessThan(STATION.maxX);
     expect(STATION.minZ - ALTSTADT.maxZ).toBeGreaterThan(70);
-    expect(RHINE.path.length).toBeGreaterThan(2);
-    const houses = cityFill();
-    const streets = [
-      { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement, maxZ: STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement },
-      { minX: BAHNHOFSTRASSE.x - BAHNHOFSTRASSE.halfWidth - BAHNHOFSTRASSE.pavement, maxX: BAHNHOFSTRASSE.x + BAHNHOFSTRASSE.halfWidth + BAHNHOFSTRASSE.pavement, minZ: BAHNHOFSTRASSE.minZ, maxZ: BAHNHOFSTRASSE.maxZ },
-      BARFI.plaza
-    ];
-    for (const st of streets) {
-      for (const b of solid) expect(b.maxX <= st.minX || b.minX >= st.maxX || b.maxZ <= st.minZ || b.minZ >= st.maxZ, JSON.stringify(b)).toBe(true);
-      for (const h of houses) expect(h.maxX <= st.minX || h.minX >= st.maxX || h.maxZ <= st.minZ || h.minZ >= st.maxZ).toBe(true);
+    expect(GUNDELI.z[0]!).toBeGreaterThan(SBB_YARD.maxZ);
+  });
+
+  it("open the Centralbahnplatz from the station all the way to Steinenberg, tram stops running straight at the station", () => {
+    const P = CENTRALBAHNPLATZ;
+    expect(P.minZ).toBeCloseTo(STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement);
+    expect(P.maxZ).toBe(STATION.minZ);
+    expect(P.minX).toBeLessThan(STATION.minX);
+    expect(P.maxX).toBeGreaterThan(STATION.maxX);
+    for (const h of cityFill()) expect(h.maxX <= P.minX || h.minX >= P.maxX || h.maxZ <= P.minZ || h.minZ >= P.maxZ).toBe(true);
+    // Only the waiting buses stand on the square.
+    for (const b of solid) if (b.height > 3.3) expect(b.maxX <= P.minX || b.minX >= P.maxX || b.maxZ <= P.minZ || b.minZ >= P.maxZ, JSON.stringify(b)).toBe(true);
+    for (const isl of TRAM_ISLANDS) {
+      expect(isl.maxZ - isl.minZ).toBeGreaterThan(20);
+      const line = TRAM_LINES.find((l) => l.name === isl.line)!;
+      let stopped: { x: number; z: number } | null = null;
+      for (let time = 0; time < 400 && !stopped; time += 0.25) { const p = tramPose(line, time); if (p.stop?.name === "Bahnhof SBB") stopped = p; }
+      expect(stopped).not.toBeNull();
+      expect(Math.abs(stopped!.x - isl.x)).toBeCloseTo(3.6, 0);
+      expect(stopped!.z).toBeGreaterThan(isl.minZ);
+      expect(stopped!.z).toBeLessThan(isl.maxZ);
     }
-    // Shops shoulder to shoulder down both sides of the station street.
-    const bs = BAHNHOFSTRASSE;
-    for (const side of [-1, 1]) expect(houses.filter((h) => Math.sign(h.cx - bs.x) === side && Math.abs(h.cx - bs.x) < 20 && h.cz > bs.minZ && h.cz < bs.maxZ).length).toBeGreaterThan(2);
+  });
+
+  it("park buses in front of the Badischer Bahnhof, on its forecourt", () => {
+    const here = BUSES.filter((b) => b.alongZ);
+    expect(here.length).toBeGreaterThanOrEqual(3);
+    for (const b of here) {
+      expect(b.x).toBeGreaterThan(BADISCHER.forecourt.minX);
+      expect(b.x).toBeLessThan(BADISCHER.forecourt.maxX);
+      expect(b.z).toBeGreaterThan(BADISCHER.forecourt.minZ);
+      expect(b.z).toBeLessThan(BADISCHER.forecourt.maxZ);
+    }
   });
 });
