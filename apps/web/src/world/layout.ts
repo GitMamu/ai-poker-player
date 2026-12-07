@@ -323,16 +323,19 @@ export const ALTSTADT = { minX: -86, maxX: -6, minZ: 22, maxZ: 79 } as const;
 /**
  * The Badischer Bahnhof, north-east of Messeplatz as in the aerial photo: the long sandstone
  * station building facing west onto its forecourt, the clock tower at its front, a taller central
- * hall, and the tracks behind it running north under platform canopies. Tram 15 ends in front.
+ * hall, and the tracks behind it running north under platform canopies. A block of the city and
+ * Schwarzwaldallee lie between it and Messeplatz; tram 15 ends in front of it on that street.
  */
 export const BADISCHER = {
-  building: { minX: 214, maxX: 230, minZ: -372, maxZ: -292, height: 12 },
-  hall: { minX: 212, maxX: 234, minZ: -344, maxZ: -322, height: 18 },
-  tower: { minX: 204, maxX: 211, minZ: -358, maxZ: -351, height: 34 },
-  forecourt: { minX: 196, maxX: 214, minZ: -372, maxZ: -292 },
-  tracks: { minX: 236, maxX: 292, minZ: -590, maxZ: -236 },
+  /** Schwarzwaldallee: the street in front of the station, north from the Kleinbasel street. */
+  street: { x: 226, halfWidth: 4, pavement: 2.2, minZ: -620, maxZ: -112 },
+  forecourt: { minX: 232.2, maxX: 250, minZ: -372, maxZ: -292 },
+  building: { minX: 250, maxX: 266, minZ: -372, maxZ: -292, height: 12 },
+  hall: { minX: 248, maxX: 270, minZ: -344, maxZ: -322, height: 18 },
+  tower: { minX: 240, maxX: 247, minZ: -358, maxZ: -351, height: 34 },
+  tracks: { minX: 272, maxX: 328, minZ: -590, maxZ: -236 },
   /** A train waiting at a platform: [x, z from, z to]. */
-  train: { x: 250, minZ: -470, maxZ: -390 }
+  train: { x: 286, minZ: -470, maxZ: -390 }
 } as const;
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
@@ -439,8 +442,8 @@ export const TRAM_LINES: readonly TramRoute[] = [
     stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
   { name: "8", route: [[-18.8, -14], [-18.8, -330]], color: "#2f8f4e", offset: 14,
     stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }] },
-  { name: "15", route: [[61.2, 48], [61.2, -347], [200, -347]], color: "#2f8f4e", offset: 40,
-    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Wettsteinplatz", at: 170 }, { name: "Messeplatz", at: 300 }, { name: "Badischer Bahnhof", at: 520 }] },
+  { name: "15", route: [[61.2, 48], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
+    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Wettsteinplatz", at: 170 }, { name: "Messeplatz", at: 300 }, { name: "Badischer Bahnhof", at: 551 }] },
   { name: "2", route: [[-50, -106.8], [400, -106.8]], color: "#2f8f4e", offset: 9,
     stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] },
   { name: "1", route: [[-50, -109.2], [400, -109.2]], color: "#e0c232", offset: 63,

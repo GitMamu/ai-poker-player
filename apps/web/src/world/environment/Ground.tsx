@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  CASINO, CROSS_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  BADISCHER, CASINO, CROSS_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -119,6 +119,17 @@ export function Ground() {
         );
       })}
       <Slab minX={KLEINBASEL_STREET.minX} maxX={KLEINBASEL_STREET.maxX} minZ={KLEINBASEL_STREET.z - KLEINBASEL_STREET.halfWidth} maxZ={KLEINBASEL_STREET.z + KLEINBASEL_STREET.halfWidth} height={0.03} top={m.roadX} />
+      {/* Schwarzwaldallee, in front of the Badischer Bahnhof: road and pavements. */}
+      {(() => {
+        const st = BADISCHER.street, w = st.halfWidth, p = st.pavement;
+        return (
+          <group>
+            <Slab minX={st.x - w} maxX={st.x + w} minZ={st.minZ} maxZ={st.maxZ + 4} height={0.02} top={m.road} />
+            <Slab minX={st.x - w - p} maxX={st.x - w} minZ={st.minZ} maxZ={st.maxZ} height={KERB} top={m.walk} />
+            <Slab minX={st.x + w} maxX={st.x + w + p} minZ={st.minZ} maxZ={st.maxZ} height={KERB} top={m.walk} />
+          </group>
+        );
+      })()}
       <Slab minX={STATION_ROAD.x - STATION_ROAD.halfWidth} maxX={STATION_ROAD.x + STATION_ROAD.halfWidth} minZ={south + pave + 0.6} maxZ={STATION.minZ - 10} height={0.02} top={m.road} />
 
       {/* Squares: the Marktplatz, the Münsterplatz, the station forecourt, FHMM's plaza, the casino's forecourt. */}

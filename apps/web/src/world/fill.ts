@@ -73,6 +73,7 @@ export const OPEN: readonly Rect[] = [
   grow(KASERNE, 2),
   // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
   { minX: BADISCHER.forecourt.minX - 2, maxX: BADISCHER.tracks.maxX + 3, minZ: BADISCHER.tracks.minZ, maxZ: BADISCHER.tracks.maxZ },
+  { minX: BADISCHER.street.x - BADISCHER.street.halfWidth - BADISCHER.street.pavement - 1, maxX: BADISCHER.street.x + BADISCHER.street.halfWidth + BADISCHER.street.pavement + 1, minZ: BADISCHER.street.minZ, maxZ: BADISCHER.street.maxZ },
   { minX: 54, maxX: BADISCHER.forecourt.minX, minZ: -353, maxZ: -341 },
   ALTSTADT,
   grow(STADIUM, 10),
@@ -182,6 +183,20 @@ function buildFill(seed: number): FillHouse[] {
     for (const k of keys) (grid.get(k) ?? grid.set(k, []).get(k)!).push(house);
     return true;
   };
+
+  // 0. Schwarzwaldallee: a row of city blocks along both sides, so the street (and the station on
+  // it) has a proper frontage, with the Messe one block behind.
+  {
+    const st = BADISCHER.street, edge = st.halfWidth + st.pavement + 1.2;
+    for (const side of [-1, 1] as const) {
+      let z = st.maxZ - 6;
+      while (z > st.minZ + 8) {
+        const len = 9 + random() * 5, depth = 13 + random() * 3;
+        const placed = tryPlace(st.x + side * (edge + depth / 2), z - len / 2, depth, len - 0.6, 0, { h: 14 + Math.floor(random() * 3) * 3.2, roof: random() < 0.3 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
+        z -= placed ? len : 2;
+      }
+    }
+  }
 
   // 1. The riverfront rows: narrow, tall, colourful houses along both banks, facing the water.
   for (const side of [1, -1] as const) {

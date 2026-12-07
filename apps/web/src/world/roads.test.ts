@@ -55,14 +55,18 @@ describe("roundabouts and curving streets", () => {
   });
 
   it("put the Badischer Bahnhof east of Messeplatz, with tram 15 ending at its forecourt", () => {
-    const messe = solid.find((b) => b.height === 20 && b.minX === 86)!;
-    expect(BADISCHER.building.minX).toBeGreaterThan(messe.maxX);
+    // A block of the city and Schwarzwaldallee between the Messe and the station; the forecourt on the street.
+    const messeEast = Math.max(...solid.filter((b) => b.minZ < -260 && b.maxZ > -340 && b.maxX < 210 && b.minX > 60).map((b) => b.maxX));
+    const st = BADISCHER.street;
+    expect(st.x - st.halfWidth - st.pavement - messeEast).toBeGreaterThan(14);
+    expect(BADISCHER.forecourt.minX).toBeCloseTo(st.x + st.halfWidth + st.pavement, 1);
+    const between = cityFill().filter((h) => h.minX > messeEast && h.maxX < st.x - st.halfWidth && h.maxZ > -340 && h.minZ < -260);
+    expect(between.length).toBeGreaterThan(2);
     const line = TRAM_LINES.find((l) => l.name === "15")!;
     const last = line.stops.at(-1)!;
     expect(last.name).toBe("Badischer Bahnhof");
     const end = line.route.at(-1)!;
-    expect(end[0]).toBeLessThan(BADISCHER.forecourt.maxX);
-    expect(end[0]).toBeGreaterThan(BADISCHER.forecourt.minX);
+    expect(Math.abs(end[0] - BADISCHER.forecourt.minX)).toBeLessThan(2);
     for (const h of cityFill()) expect(h.maxX <= BADISCHER.forecourt.minX - 2 || h.minX >= BADISCHER.tracks.maxX + 3 || h.maxZ <= BADISCHER.tracks.minZ || h.minZ >= BADISCHER.tracks.maxZ).toBe(true);
   });
 });

@@ -348,9 +348,9 @@ export function Landmarks() {
       k.push({ geometry: G.sphere, color: "#e8c35a", position: [tx, T.height + 6.4, tz], scale: [0.5, 0.5, 0.5] });
       // The tracks: a gravel bed, rails, platforms with canopies on posts.
       slab(R.minX, R.maxX, R.minZ, R.maxZ, 0, 0.08, "#77717a");
-      const tracks = [240, 250, 262, 272, 284];
+      const tracks = [4, 14, 26, 36, 48].map((d) => R.minX + d);
       for (const x of tracks) for (const off of [-0.7, 0.7]) slab(x + off - 0.07, x + off + 0.07, R.minZ, R.maxZ, 0.08, 0.16, "#c9ccd6");
-      for (const x of [245, 267, 278]) {
+      for (const x of [9, 31, 42].map((d) => R.minX + d)) {
         slab(x - 2.4, x + 2.4, B.minZ - 120, B.maxZ, 0.08, 0.8, "#a9a4a0");
         for (let z = B.minZ - 116; z < B.maxZ; z += 10) slab(x - 0.15, x + 0.15, z - 0.15, z + 0.15, 0.8, 4.6, "#3a3e48");
         slab(x - 3.2, x + 3.2, B.minZ - 120, B.maxZ, 4.6, 4.9, "#4a5060");
