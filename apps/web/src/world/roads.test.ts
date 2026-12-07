@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, BAHNHOFSTRASSE, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -130,4 +130,29 @@ describe("roundabouts and curving streets", () => {
     for (const b of solid) expect(b.maxX <= SBB_YARD.minX || b.minX >= SBB_YARD.maxX || b.maxZ <= SBB_YARD.minZ || b.minZ >= SBB_YARD.maxZ, JSON.stringify(b)).toBe(true);
   });
 ;
+
+  it("run from the river to the station in Basel's order: Marktplatz, Old Town, Barfüsserplatz, the station street, SBB, Gundeli", () => {
+    expect(MARKTPLATZ.maxZ).toBeLessThan(ALTSTADT.minZ);
+    expect(ALTSTADT.maxZ).toBeLessThan(BARFI.plaza.minZ);
+    expect(BARFI.plaza.maxZ).toBeLessThanOrEqual(STEINENBERG.z - STEINENBERG.halfWidth);
+    expect(BAHNHOFSTRASSE.minZ).toBeGreaterThanOrEqual(STEINENBERG.z);
+    expect(BAHNHOFSTRASSE.maxZ).toBe(STATION.minZ - 10);
+    expect(BAHNHOFSTRASSE.x).toBeGreaterThan(STATION.minX);
+    expect(BAHNHOFSTRASSE.x).toBeLessThan(STATION.maxX);
+    expect(STATION.minZ - ALTSTADT.maxZ).toBeGreaterThan(70);
+    expect(RHINE.path.length).toBeGreaterThan(2);
+    const houses = cityFill();
+    const streets = [
+      { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement, maxZ: STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement },
+      { minX: BAHNHOFSTRASSE.x - BAHNHOFSTRASSE.halfWidth - BAHNHOFSTRASSE.pavement, maxX: BAHNHOFSTRASSE.x + BAHNHOFSTRASSE.halfWidth + BAHNHOFSTRASSE.pavement, minZ: BAHNHOFSTRASSE.minZ, maxZ: BAHNHOFSTRASSE.maxZ },
+      BARFI.plaza
+    ];
+    for (const st of streets) {
+      for (const b of solid) expect(b.maxX <= st.minX || b.minX >= st.maxX || b.maxZ <= st.minZ || b.minZ >= st.maxZ, JSON.stringify(b)).toBe(true);
+      for (const h of houses) expect(h.maxX <= st.minX || h.minX >= st.maxX || h.maxZ <= st.minZ || h.minZ >= st.maxZ).toBe(true);
+    }
+    // Shops shoulder to shoulder down both sides of the station street.
+    const bs = BAHNHOFSTRASSE;
+    for (const side of [-1, 1]) expect(houses.filter((h) => Math.sign(h.cx - bs.x) === side && Math.abs(h.cx - bs.x) < 20 && h.cz > bs.minZ && h.cz < bs.maxZ).length).toBeGreaterThan(2);
+  });
 });

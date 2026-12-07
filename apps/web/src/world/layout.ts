@@ -20,7 +20,7 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -420, maxX: 420, minZ: -620, maxZ: 400, depth: 3 } as const;
+export const MAP = { minX: -420, maxX: 420, minZ: -620, maxZ: 500, depth: 3 } as const;
 /** The part the overview frames when it opens. */
 export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.depth } as const;
 
@@ -100,7 +100,7 @@ const SOUTH_EDGE = -NORTH_EDGE; // 9.6
 /** Streets running north from the main street, over the bridges, through Kleinbasel. */
 export const CROSS_STREETS = BRIDGES.map((b) => ({ x: b.x, halfWidth: 4, pavement: 2.2 }));
 /** The railway along the south of the city, with the station in front of it. */
-export const RAILWAY = { minZ: 84, maxZ: 100 } as const;
+export const RAILWAY = { minZ: 184, maxZ: 200 } as const;
 
 const STOREY = [4.4, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.3, 3.6] as const;
 const storeys = (n: number) => STOREY.slice(0, n);
@@ -151,15 +151,31 @@ export const CASINO = {
 export const MUENSTER = { minX: 10, maxX: 38, minZ: -35, maxZ: -23, height: 13, towers: 30 } as const;
 export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -23, maxZ: NORTH_EDGE } as const;
 export const RATHAUS = { minX: -50, maxX: -30, minZ: -37, maxZ: -25, height: 15 } as const;
-export const STATION = { minX: -4, maxX: 66, minZ: 62, maxZ: 80, height: 15 } as const;
+export const STATION = { minX: -4, maxX: 66, minZ: 162, maxZ: 180, height: 15 } as const;
+/**
+ * Between the Old Town and the station, as in Basel: the Barfüsserplatz at the foot of the Old
+ * Town with the Barfüsserkirche on its west side, Steinenberg running along it east to the
+ * Aeschengraben, and the station street (Elisabethenstrasse) from there straight down to the
+ * Centralbahnplatz, lined with shops, a tram running its length.
+ */
+export const STEINENBERG = { z: 106, minX: -100, maxX: 56, halfWidth: 4, pavement: 2.2 } as const;
+export const BARFI = {
+  plaza: { minX: -36, maxX: 12, minZ: 84, maxZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement },
+  church: { minX: -80, maxX: -44, minZ: 85, maxZ: 98, height: 13 }
+} as const;
+export const BAHNHOFSTRASSE = { x: 20, halfWidth: 5, pavement: 4.2, minZ: STEINENBERG.z + STEINENBERG.halfWidth, maxZ: STATION.minZ - 10 } as const;
+/** Plane trees down both pavements of the station street. */
+export const BAHNHOF_TREES: readonly (readonly [number, number])[] = Array.from({ length: 5 }, (_, i) => BAHNHOFSTRASSE.minZ + 9 + i * 8).flatMap((z) =>
+  [-1, 1].map((s) => [BAHNHOFSTRASSE.x + s * (BAHNHOFSTRASSE.halfWidth + BAHNHOFSTRASSE.pavement * 0.55), z] as const));
+
 /**
  * Behind Basel SBB: the wide track field, platforms under long canopies with trains standing at
  * them, crossed by the Passerelle, the glass footbridge from the station hall to Gundeli.
  */
 export const SBB_YARD = {
-  minX: -70, maxX: 152, minZ: 100, maxZ: 152,
-  platforms: [106, 118, 130, 142],
-  passerelle: { x: 22, halfWidth: 6, height: 8, minZ: 78, maxZ: 158 }
+  minX: -70, maxX: 152, minZ: 200, maxZ: 252,
+  platforms: [206, 218, 230, 242],
+  passerelle: { x: 22, halfWidth: 6, height: 8, minZ: 178, maxZ: 258 }
 } as const;
 /**
  * Buses waiting on the Centralbahnplatz in front of the station, along its kerb: green BVB city
@@ -210,7 +226,7 @@ export const HIGHRISES: readonly Box[] = [
   // Round the city.
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
   { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
-  { minX: -222, maxX: -202, minZ: 120, maxZ: 140, height: 46 },
+  { minX: -222, maxX: -202, minZ: 220, maxZ: 240, height: 46 },
   { minX: -62, maxX: -42, minZ: -202, maxZ: -182, height: 42 },
   { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
   { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
@@ -240,7 +256,7 @@ export const MESSE = {
  * the quarter's grid), close enough in to be seen: a rectangular
  * bowl of stands round the pitch under a roof, wrapped in a facade that glows red and blue.
  */
-export const STADIUM = { minX: 240, maxX: 332, minZ: 128, maxZ: 204, height: 22, pitch: { minX: 262, maxX: 310, minZ: 150, maxZ: 182 } } as const;
+export const STADIUM = { minX: 240, maxX: 332, minZ: 228, maxZ: 304, height: 22, pitch: { minX: 262, maxX: 310, minZ: 250, maxZ: 282 } } as const;
 
 /**
  * Roundabouts where streets meet, after Basel's squares: Claraplatz up from the Mittlere Brücke,
@@ -259,7 +275,7 @@ export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
  * down over the railway to the stadium's forecourt. Control points [x, z], smoothed into a curve.
  */
 export const ROADS: readonly { name: string; points: readonly (readonly [number, number])[]; halfWidth: number; pavement: number }[] = [
-  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [100, 73], [124, 76], [160, 77], [198, 88], [222, 105], [238, 120]], halfWidth: 4, pavement: 2.2 }
+  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 138], [172, 158], [204, 178], [226, 200], [240, 220]], halfWidth: 4, pavement: 2.2 }
 ];
 
 /** A road's centre line as points about `step` metres apart (a Catmull-Rom curve through its control points). */
@@ -279,7 +295,7 @@ export function roadPath(points: readonly (readonly [number, number])[], step = 
 }
 
 /** The St. Jakob-Turm: the slim glass tower beside the stadium, at its north-east corner. */
-export const STADIUM_TOWER = { minX: 336, maxX: 348, minZ: 114, maxZ: 128, height: 36 } as const;
+export const STADIUM_TOWER = { minX: 336, maxX: 348, minZ: 214, maxZ: 228, height: 36 } as const;
 
 /**
  * The Kasernenareal: where the Kleinbasel street ends west of Claraplatz, a park with lawns,
@@ -351,12 +367,12 @@ export const BADISCHER = {
  * Badischer Bahnhof, on an embankment over a steel truss bridge across the Rhine, and down to the
  * main railway along the bottom of the map. Two trains run it up and down, stopping at the station.
  */
-export const RAIL_NS = { tracks: [281, 291], minX: 276, maxX: 296, minZ: MAP.minZ, maxZ: 84, deck: 1.8 } as const;
+export const RAIL_NS = { tracks: [281, 291], minX: 276, maxX: 296, minZ: MAP.minZ, maxZ: RAILWAY.minZ, deck: 1.8 } as const;
 export const TRAINS: readonly TramRoute[] = [
-  { name: "S6", route: [[281, MAP.minZ + 8], [281, 78]], color: "#f1f1ec", offset: 0,
-    stops: [{ name: "Riehen", at: 34 }, { name: "Basel Badischer Bahnhof", at: -332 - (MAP.minZ + 8) }, { name: "Basel SBB", at: 78 - (MAP.minZ + 8) - 32 }] },
-  { name: "RE", route: [[291, 78], [291, MAP.minZ + 8]], color: "#f1f1ec", offset: 37,
-    stops: [{ name: "Basel SBB", at: 32 }, { name: "Basel Badischer Bahnhof", at: 78 + 332 }, { name: "Freiburg", at: 78 - (MAP.minZ + 8) - 34 }] }
+  { name: "S6", route: [[281, MAP.minZ + 8], [281, RAILWAY.minZ - 6]], color: "#f1f1ec", offset: 0,
+    stops: [{ name: "Riehen", at: 34 }, { name: "Basel Badischer Bahnhof", at: -332 - (MAP.minZ + 8) }, { name: "Basel SBB", at: RAILWAY.minZ - 6 - (MAP.minZ + 8) - 32 }] },
+  { name: "RE", route: [[291, RAILWAY.minZ - 6], [291, MAP.minZ + 8]], color: "#f1f1ec", offset: 37,
+    stops: [{ name: "Basel SBB", at: 32 }, { name: "Basel Badischer Bahnhof", at: RAILWAY.minZ - 6 + 332 }, { name: "Freiburg", at: RAILWAY.minZ - 6 - (MAP.minZ + 8) - 34 }] }
 ];
 /** How high the rails run: on the ground, rising onto an embankment and the bridge by the river. */
 export function railHeight(z: number) {
@@ -370,7 +386,7 @@ export function railHeight(z: number) {
  * four- and five-storey houses round green courtyards, just past the track field. Street centre
  * lines at GUNDELI.x and .z.
  */
-export const GUNDELI = { x: [-24, 28, 80, 132, 184], z: [164, 208, 252, 296, 340], half: 5, depth: 11 } as const;
+export const GUNDELI = { x: [-24, 28, 80, 132, 184], z: [264, 308, 352, 396, 440], half: 5, depth: 11 } as const;
 /** The blocks between the streets, each [minX, maxX, minZ, maxZ]. */
 export const GUNDELI_BLOCKS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = GUNDELI.x.slice(0, -1).flatMap((x0, i) =>
   GUNDELI.z.slice(0, -1).map((z0, j) => ({ minX: x0 + GUNDELI.half, maxX: GUNDELI.x[i + 1]! - GUNDELI.half, minZ: z0 + GUNDELI.half, maxZ: GUNDELI.z[j + 1]! - GUNDELI.half })));
@@ -387,13 +403,13 @@ export const GUNDELI_STREETS: readonly { minX: number; maxX: number; minZ: numbe
  * winding paths and trees all round, a fence, and the gate on the corner nearest the station.
  */
 export const ZOO = {
-  minX: -240, maxX: -56, minZ: 178, maxZ: 394,
-  gate: { x: -68, z: 178 },
-  elephants: { minX: -122, maxX: -70, minZ: 188, maxZ: 234 },
-  house: { minX: -120, maxX: -96, minZ: 218, maxZ: 234, height: 8 },
-  savannah: { minX: -206, maxX: -140, minZ: 192, maxZ: 242 },
-  flamingos: { x: -152, z: 304, r: 12 },
-  ducks: { x: -92, z: 334, r: 7 }
+  minX: -240, maxX: -56, minZ: 278, maxZ: 494,
+  gate: { x: -68, z: 278 },
+  elephants: { minX: -122, maxX: -70, minZ: 288, maxZ: 334 },
+  house: { minX: -120, maxX: -96, minZ: 318, maxZ: 334, height: 8 },
+  savannah: { minX: -206, maxX: -140, minZ: 292, maxZ: 342 },
+  flamingos: { x: -152, z: 404, r: 12 },
+  ducks: { x: -92, z: 434, r: 7 }
 } as const;
 
 /** Trees in Gundeli's courtyards, and all round the zoo. */
@@ -403,9 +419,9 @@ export const GUNDELI_TREES: readonly (readonly [number, number])[] = GUNDELI_BLO
 });
 /** The winding paths through the zoo, as control points: from the gate round the enclosures. */
 export const ZOO_PATHS: readonly (readonly (readonly [number, number])[])[] = [
-  [[ZOO.gate.x, ZOO.gate.z + 1], [-66, 192], [-64, 240], [-80, 262], [-110, 270], [-140, 264], [-172, 258], [-212, 256], [-226, 282], [-216, 322], [-190, 352], [-150, 362], [-112, 358], [-82, 372], [-68, 386]],
-  [[-66, 186], [-90, 183], [-140, 184], [-200, 184], [-226, 200], [-228, 240], [-226, 282]],
-  [[-110, 270], [-122, 300], [-120, 330], [-112, 358]]
+  [[ZOO.gate.x, ZOO.gate.z + 1], [-66, 292], [-64, 340], [-80, 362], [-110, 370], [-140, 364], [-172, 358], [-212, 356], [-226, 382], [-216, 422], [-190, 452], [-150, 462], [-112, 458], [-82, 472], [-68, 486]],
+  [[-66, 286], [-90, 283], [-140, 284], [-200, 284], [-226, 300], [-228, 340], [-226, 382]],
+  [[-110, 370], [-122, 400], [-120, 430], [-112, 458]]
 ];
 export const ZOO_TREES: readonly (readonly [number, number])[] = (() => {
   const out: [number, number][] = [];
@@ -503,7 +519,7 @@ export const TREES: readonly (readonly [number, number])[] = [
   [-48, -14], [-30, -14], [8, -14], [-96, -20], [-62, -40], [62, -30], [126, -30],
   // South of the street, between the blocks and by the station.
   [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26], [-90, 64], [-120, 70], [-150, 66],
-  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20], [-188, 110], [-120, 112], [-40, 114], [40, 112], [120, 114], [180, 112],
+  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20], [-188, 210], [-120, 212], [-40, 214], [40, 212], [120, 214], [180, 212],
   // Kleinbasel back streets and St. Johann.
   [-60, -140], [-14, -140], [62, -142], [-130, -138], [-180, -140], [-186, -40],
   // Round the casino.
@@ -528,8 +544,10 @@ export const TRAM_LINES: readonly TramRoute[] = [
     stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
   { name: "8", route: [[-18.8, -14], [-18.8, -330]], color: "#2f8f4e", offset: 14,
     stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }] },
-  { name: "15", route: [[61.2, 48], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
-    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Wettsteinplatz", at: 170 }, { name: "Messeplatz", at: 300 }, { name: "Badischer Bahnhof", at: 551 }] },
+  { name: "15", route: [[61.2, 148], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
+    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Aeschenplatz", at: 118 }, { name: "Wettsteinplatz", at: 270 }, { name: "Messeplatz", at: 400 }, { name: "Badischer Bahnhof", at: 651 }] },
+  { name: "11", route: [[-96, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STATION.minZ - 12]], color: "#2f8f4e", offset: 22,
+    stops: [{ name: "Theater", at: 18 }, { name: "Barfüsserplatz", at: 74 }, { name: "Bahnhof SBB", at: 144 }] },
   { name: "2", route: [[-50, -106.8], [400, -106.8]], color: "#2f8f4e", offset: 9,
     stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] },
   { name: "1", route: [[-50, -109.2], [400, -109.2]], color: "#e0c232", offset: 63,
@@ -547,6 +565,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...MUENSTER },
   { ...RATHAUS },
   { ...STATION },
+  { ...BARFI.church },
   ...BUSES.map((b) => box(b.x, b.z, 12, 2.6, 3.2)),
   ...ROCHE.towers.map((t, i) => ({ minX: t.minX, maxX: t.maxX, minZ: t.minZ, maxZ: t.maxZ, height: ROCHE_HEIGHTS[i]! })),
   ...ROCHE.buildings.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, height: b.h })),

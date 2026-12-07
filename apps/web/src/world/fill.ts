@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO, BARFI, BAHNHOFSTRASSE, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -76,6 +76,10 @@ export const OPEN: readonly Rect[] = [
   ...GUNDELI_BLOCKS.map((b) => grow(b, -GUNDELI.depth - 0.3)),
   grow(ZOO, 2),
   grow(SBB_YARD, 3),
+  // Barfüsserplatz and its church, Steinenberg, and the station street.
+  grow(BARFI.plaza, 1), grow(BARFI.church, 2),
+  { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement - 1, maxZ: STEINENBERG.z + STEINENBERG.halfWidth + STEINENBERG.pavement + 1 },
+  { minX: BAHNHOFSTRASSE.x - BAHNHOFSTRASSE.halfWidth - BAHNHOFSTRASSE.pavement - 1, maxX: BAHNHOFSTRASSE.x + BAHNHOFSTRASSE.halfWidth + BAHNHOFSTRASSE.pavement + 1, minZ: BAHNHOFSTRASSE.minZ - 2, maxZ: BAHNHOFSTRASSE.maxZ + 10 },
   { minX: SBB_YARD.passerelle.x - 8, maxX: SBB_YARD.passerelle.x + 8, minZ: SBB_YARD.minZ, maxZ: SBB_YARD.passerelle.maxZ + 4 },
   // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
   { minX: BADISCHER.forecourt.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: BADISCHER.forecourt.minZ - 8, maxZ: BADISCHER.forecourt.maxZ + 8 },
@@ -207,6 +211,26 @@ function buildFill(seed: number): FillHouse[] {
     row(b.minX, b.maxX, (c, len) => tryPlace(c, b.maxZ - D / 2, len, D, 0, rest()));
     row(b.minZ + D, b.maxZ - D, (c, len) => tryPlace(b.minX + D / 2, c, D, len, 0, rest()));
     row(b.minZ + D, b.maxZ - D, (c, len) => tryPlace(b.maxX - D / 2, c, D, len, 0, rest()));
+  }
+
+  // 0. The station street and Steinenberg: tall shop-and-office houses shoulder to shoulder.
+  {
+    const bs = BAHNHOFSTRASSE, edge = bs.halfWidth + bs.pavement + 1.2;
+    for (const side of [-1, 1] as const) {
+      let z = bs.minZ + 4;
+      while (z < bs.maxZ - 6) {
+        const len = 8 + random() * 4, depth = 12 + random() * 3;
+        const placed = tryPlace(bs.x + side * (edge + depth / 2), z + len / 2, depth, len - 0.4, 0, { h: 11 + Math.floor(random() * 2) * 3, roof: random() < 0.7 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
+        z += placed ? len : 2;
+      }
+    }
+    const sb = STEINENBERG, sedge = sb.halfWidth + sb.pavement + 1.2;
+    let x = sb.minX + 2;
+    while (x < sb.maxX - 6) {
+      const len = 8 + random() * 4, depth = 12 + random() * 2;
+      const placed = tryPlace(x + len / 2, sb.z + sedge + depth / 2, len - 0.4, depth, 0, { h: 11 + Math.floor(random() * 2) * 3, roof: random() < 0.7 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
+      x += placed ? len : 2;
+    }
   }
 
   // 0. Schwarzwaldallee: a row of city blocks along both sides, so the street (and the station on

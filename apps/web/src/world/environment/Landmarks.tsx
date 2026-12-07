@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BUSES, HIGHRISES, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BARFI, BUSES, HIGHRISES, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -76,6 +76,20 @@ export function Landmarks() {
       windows(k, r.minX, r.maxX, r.maxZ + 0.05, 12, [1.4, 1.8], 3.4);
       k.push({ geometry: G.box, color: "#c4352a", position: [r.maxX - 2.5, r.height + 6, r.maxZ - 3], scale: [3.4, 12, 3.4] });
       k.push({ geometry: pyramid, color: "#e0b04f", position: [r.maxX - 2.5, r.height + 14.5, r.maxZ - 3], rotation: [0, Math.PI / 4, 0], scale: [3.6, 5, 3.6] });
+    }
+
+    // The Barfüsserkirche on the Barfüsserplatz: a long, tall Gothic nave of red sandstone under a
+    // steep tiled roof, a higher choir at its east end, a slim ridge turret, tall lancet windows.
+    {
+      const cs = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, color: string) => k.push({ geometry: G.box, color, position: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], scale: [x1 - x0, y1 - y0, z1 - z0] });
+      const c = BARFI.church, cz = (c.minZ + c.maxZ) / 2, d = c.maxZ - c.minZ, choir = c.maxX - 10;
+      cs(c.minX, choir, c.minZ, c.maxZ, 0, c.height, "#b5654f");
+      cs(choir, c.maxX, c.minZ + 1.5, c.maxZ - 1.5, 0, c.height + 3, "#b5654f");
+      k.push({ geometry: gable, color: "#8a3f33", position: [(c.minX + choir) / 2, c.height + 4, cz], scale: [choir - c.minX, 8, d] });
+      k.push({ geometry: gable, color: "#8a3f33", position: [(choir + c.maxX) / 2, c.height + 3 + 3.5, cz], scale: [c.maxX - choir, 7, d - 3] });
+      k.push({ geometry: G.box, color: "#3f5f5a", position: [c.minX + 10, c.height + 10, cz], scale: [1.6, 4, 1.6] });
+      k.push({ geometry: G.cone, color: "#3f5f5a", position: [c.minX + 10, c.height + 14, cz], scale: [1.4, 4, 1.4] });
+      for (let x = c.minX + 3; x < c.maxX - 1; x += 4) for (const z of [c.minZ - 0.06, c.maxZ + 0.06]) k.push({ geometry: G.box, color: WINDOW, position: [x, c.height * 0.5, z], scale: [1.2, c.height * 0.6, 0.1] });
     }
 
     // Basel SBB, after the real station: a neo-baroque sandstone front facing the Centralbahnplatz,

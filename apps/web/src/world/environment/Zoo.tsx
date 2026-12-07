@@ -125,13 +125,13 @@ export function Zoo() {
     k.push({ geometry: G.sphere, color: "#5f8a5a", position: [hx, H.height, hz], scale: [H.maxX - H.minX + 1, 5, H.maxZ - H.minZ + 1] });
     k.push({ geometry: G.box, color: "#ffd58f", position: [hx, 3, H.minZ - 0.05], scale: [H.maxX - H.minX - 4, 2.4, 0.1] });
     // The animals.
-    elephant(k, -104, 202, 0.3);
-    elephant(k, -86, 212, 2.6);
-    elephant(k, -80, 198, -0.8, 0.6);
-    giraffe(k, -190, 204, 0.2);
-    giraffe(k, -172, 220, 2.8);
-    giraffe(k, -154, 206, -1.2);
-    giraffe(k, -162, 234, 1.4);
+    elephant(k, -104, 302, 0.3);
+    elephant(k, -86, 312, 2.6);
+    elephant(k, -80, 298, -0.8, 0.6);
+    giraffe(k, -190, 304, 0.2);
+    giraffe(k, -172, 320, 2.8);
+    giraffe(k, -154, 306, -1.2);
+    giraffe(k, -162, 334, 1.4);
     for (let i = 0; i < 22; i++) {
       const a = i * 2.39996, r = 2 + (i % 5) * 1.7;
       flamingo(k, ZOO.flamingos.x + Math.cos(a) * r, ZOO.flamingos.z + Math.sin(a) * r * 0.8, a + 1);

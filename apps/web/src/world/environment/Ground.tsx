@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  BADISCHER, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  BADISCHER, BAHNHOFSTRASSE, BARFI, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -139,6 +139,22 @@ export function Ground() {
       {GUNDELI_BLOCKS.map((b, i) => (
         <Slab key={`c${i}`} minX={b.minX + GUNDELI.depth} maxX={b.maxX - GUNDELI.depth} minZ={b.minZ + GUNDELI.depth} maxZ={b.maxZ - GUNDELI.depth} height={0.1} top={m.park} />
       ))}
+      {/* Steinenberg and the station street, with pavements; the Barfüsserplatz. */}
+      {(() => {
+        const sb = STEINENBERG, bs = BAHNHOFSTRASSE, P = BARFI.plaza;
+        return (
+          <group>
+            <Slab minX={sb.minX} maxX={sb.maxX + 4} minZ={sb.z - sb.halfWidth} maxZ={sb.z + sb.halfWidth} height={0.02} top={m.road} />
+            <Slab minX={sb.minX} maxX={sb.maxX} minZ={sb.z + sb.halfWidth} maxZ={sb.z + sb.halfWidth + sb.pavement} height={KERB} top={m.walk} />
+            <Slab minX={sb.minX} maxX={P.minX} minZ={sb.z - sb.halfWidth - sb.pavement} maxZ={sb.z - sb.halfWidth} height={KERB} top={m.walk} />
+            <Slab minX={P.maxX} maxX={sb.maxX} minZ={sb.z - sb.halfWidth - sb.pavement} maxZ={sb.z - sb.halfWidth} height={KERB} top={m.walk} />
+            <Slab minX={bs.x - bs.halfWidth} maxX={bs.x + bs.halfWidth} minZ={bs.minZ} maxZ={bs.maxZ} height={0.02} top={m.road} />
+            <Slab minX={bs.x - bs.halfWidth - bs.pavement} maxX={bs.x - bs.halfWidth} minZ={bs.minZ + sb.pavement} maxZ={bs.maxZ} height={KERB} top={m.walk} />
+            <Slab minX={bs.x + bs.halfWidth} maxX={bs.x + bs.halfWidth + bs.pavement} minZ={bs.minZ + sb.pavement} maxZ={bs.maxZ} height={KERB} top={m.walk} />
+            <Slab minX={P.minX} maxX={P.maxX} minZ={P.minZ} maxZ={P.maxZ} height={KERB} top={m.square} />
+          </group>
+        );
+      })()}
       {/* Schwarzwaldallee, in front of the Badischer Bahnhof: road and pavements. */}
       {(() => {
         const st = BADISCHER.street, w = st.halfWidth, p = st.pavement;
