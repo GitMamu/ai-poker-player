@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -9,9 +9,10 @@ import { FHMMCampus } from "./environment/FHMM.js";
 import { Ground } from "./environment/Ground.js";
 import { Houses } from "./environment/Houses.js";
 import { Landmarks } from "./environment/Landmarks.js";
+import { Player, walker } from "./environment/Player.js";
 import { Rhine } from "./environment/Rhine.js";
 import { StreetProps } from "./environment/StreetProps.js";
-import { ISLAND, MAP } from "./layout.js";
+import { ISLAND, MAP, type CitySpot } from "./layout.js";
 
 /**
  * The street as an isometric diorama at night. The camera looks from the south-west, so FHMM sits
@@ -70,7 +71,8 @@ function FitZoom() {
   return null;
 }
 
-function Lights() {
+/** The moon, and soft sky light. Walking, the moon's shadow follows the walker so it stays crisp. */
+function Lights({ walk = false }: { walk?: boolean }) {
   const moon = useMemo(() => {
     const light = new THREE.DirectionalLight("#c9d6ff", 2.4);
     light.position.set(-90, 210, 165);
@@ -80,14 +82,67 @@ function Lights() {
     cam.left = -480; cam.right = 480; cam.top = 440; cam.bottom = -440; cam.near = 1; cam.far = 1200;
     light.shadow.bias = -0.0015;
     light.shadow.normalBias = 0.35;
+    if (walk) {
+      cam.left = -70; cam.right = 70; cam.top = 70; cam.bottom = -70; cam.far = 400;
+      light.shadow.mapSize.set(2048, 2048);
+      light.shadow.normalBias = 0.05;
+      light.shadow.bias = -0.0008;
+    }
     return light;
-  }, []);
+  }, [walk]);
+  useFrame(() => {
+    if (!walk) return;
+    moon.position.set(walker.x - 54, 126, walker.z + 99);
+    moon.target.position.set(walker.x, 0, walker.z);
+    moon.target.updateMatrixWorld();
+  });
   return (
     <>
       <hemisphereLight args={["#7d8fd0", "#2c2540", 1.3]} />
       <primitive object={moon} />
       <primitive object={moon.target} />
     </>
+  );
+}
+
+/** Everything the city is made of, the same in both views. */
+function City() {
+  return (
+    <>
+      <Ground />
+      <Houses />
+      <FHMMCampus />
+      <AICasino />
+      <StreetProps />
+      <Rhine />
+      <Landmarks />
+      <CityFill />
+    </>
+  );
+}
+
+/** Night fog for the walking view: the far city fades into the sky. */
+function Night() {
+  const { scene } = useThree();
+  useEffect(() => {
+    const color = new THREE.Color("#1a2140");
+    scene.background = color;
+    scene.fog = new THREE.Fog(color, 90, 380);
+    return () => { scene.background = null; scene.fog = null; };
+  }, [scene]);
+  return null;
+}
+
+/** Third person: walk the city. */
+export function WalkScene({ onSpot }: { onSpot?: (spot: CitySpot | null) => void }) {
+  return (
+    <Canvas flat shadows dpr={[1, 2]} gl={{ antialias: true }} camera={{ fov: 52, near: 0.25, far: 900 }} style={{ position: "absolute", inset: 0 }}>
+      <ComicSync />
+      <Night />
+      <Lights walk />
+      <City />
+      <Player onSpot={onSpot} />
+    </Canvas>
   );
 }
 
@@ -107,14 +162,7 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
       <ComicSync />
       <FitZoom />
       <Lights />
-      <Ground />
-      <Houses />
-      <FHMMCampus />
-      <AICasino />
-      <StreetProps />
-      <Rhine />
-      <Landmarks />
-      <CityFill />
+      <City />
       <KeepOnMap />
       {interactive && (
         <OrbitControls
@@ -134,13 +182,36 @@ export function CityScene({ interactive = true }: { interactive?: boolean }) {
   );
 }
 
-/** A full-screen preview of the street, opened with ?city while the rest of the world is built. */
+const SPOT_LABEL: Record<CitySpot, string> = {
+  fhmm: "FHMM · campus entrance",
+  casino: "AI CASINO · the doors open in the next step"
+};
+
+const button = (active: boolean): React.CSSProperties => ({
+  font: "600 13px/1 system-ui, sans-serif", padding: "9px 14px", borderRadius: 8, cursor: "pointer",
+  border: "1px solid #3b466f", color: active ? "#141a30" : "#d6dcf0", background: active ? "#ffcf7a" : "rgba(20,26,48,.75)"
+});
+
+/** A full-screen preview of the city, opened with ?city: the overview, or walk it in third person. */
 export default function CityPreview() {
+  const [mode, setMode] = useState<"overview" | "walk">(() => (new URLSearchParams(location.search).has("walk") ? "walk" : "overview"));
+  const [spot, setSpot] = useState<CitySpot | null>(null);
   return (
     <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse at 60% 35%, #26315a 0%, #141a30 55%, #0b0e1c 100%)" }}>
-      <CityScene />
-      <div style={{ position: "absolute", left: 16, bottom: 14, color: "#c9d0e8", font: "500 13px/1.4 system-ui, sans-serif", opacity: 0.8, pointerEvents: "none" }}>
-        AI Poker City, street preview. Drag to turn, scroll to zoom, right-drag to pan.
+      {mode === "overview" ? <CityScene /> : <WalkScene onSpot={setSpot} />}
+      <div style={{ position: "absolute", top: 14, right: 16, display: "flex", gap: 8 }}>
+        <button style={button(mode === "overview")} onClick={() => setMode("overview")}>Overview</button>
+        <button style={button(mode === "walk")} onClick={() => { setSpot(null); setMode("walk"); }}>Walk</button>
+      </div>
+      {mode === "walk" && spot && (
+        <div style={{ position: "absolute", left: "50%", bottom: 64, transform: "translateX(-50%)", padding: "10px 16px", borderRadius: 10, background: "rgba(20,26,48,.85)", border: "1px solid #ffcf7a", color: "#ffe7b5", font: "600 15px/1.3 system-ui, sans-serif", pointerEvents: "none" }}>
+          {SPOT_LABEL[spot]}
+        </div>
+      )}
+      <div style={{ position: "absolute", left: 16, bottom: 14, color: "#c9d0e8", font: "500 13px/1.4 system-ui, sans-serif", opacity: 0.85, pointerEvents: "none" }}>
+        {mode === "overview"
+          ? "AI Poker City. Drag to turn, scroll to zoom, right-drag to pan. Press Walk to explore on foot."
+          : "WASD or arrows to walk · Shift to run · drag the mouse to turn and tilt the camera · scroll to zoom · Q / E to turn"}
       </div>
     </div>
   );

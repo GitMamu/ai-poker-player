@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { HIGHRISES, MUENSTER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BUSES, HIGHRISES, MUENSTER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -125,6 +125,26 @@ export function Landmarks() {
           { geometry: G.box, color: "#3a3e48", position: [x - 3.3, 1.5, fz - 6.8], scale: [0.12, 2.9, 0.12] },
           { geometry: G.box, color: "#3a3e48", position: [x + 3.3, 1.5, fz - 6.8], scale: [0.12, 2.9, 0.12] }
         );
+      }
+    }
+
+    // Buses waiting on the Centralbahnplatz, nose to tail along the kerb.
+    for (const b of BUSES) {
+      const stripe = b.color === "#f4f2ec" ? "#2f8f4e" : "#f4f2ec";
+      k.push(
+        { geometry: G.box, color: b.color, position: [b.x, 1.75, b.z], scale: [12, 2.7, 2.55] },
+        { geometry: G.box, color: WINDOW, position: [b.x + 0.4, 2.15, b.z], scale: [10.4, 1.05, 2.58] },
+        { geometry: G.box, color: "#1d2233", position: [b.x - 5.6, 2.1, b.z], scale: [0.85, 1.5, 2.5] },
+        { geometry: G.box, color: stripe, position: [b.x, 1.15, b.z], scale: [12.02, 0.28, 2.57] },
+        { geometry: G.box, color: "#d9dde4", position: [b.x + 1.5, 3.25, b.z], scale: [5, 0.35, 1.9] },
+        { geometry: G.box, color: "#ffb347", position: [b.x - 6.02, 2.85, b.z], scale: [0.06, 0.35, 1.7] },
+        { geometry: G.box, color: "#2b2c33", position: [b.x - 2.5, 1.45, b.z + 1.28], scale: [1.2, 2.1, 0.04] },
+        { geometry: G.box, color: "#2b2c33", position: [b.x + 2.5, 1.45, b.z + 1.28], scale: [1.2, 2.1, 0.04] },
+        { geometry: G.box, color: "#fff3c4", position: [b.x - 6.02, 0.9, b.z - 0.85], scale: [0.06, 0.25, 0.4] },
+        { geometry: G.box, color: "#fff3c4", position: [b.x - 6.02, 0.9, b.z + 0.85], scale: [0.06, 0.25, 0.4] }
+      );
+      for (const wx of [-3.6, 3.4]) for (const wz of [-1.15, 1.15]) {
+        k.push({ geometry: G.cyl, color: "#1b1c22", position: [b.x + wx, 0.55, b.z + wz], rotation: [Math.PI / 2, 0, 0], scale: [1, 0.3, 1] });
       }
     }
 

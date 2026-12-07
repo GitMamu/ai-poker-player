@@ -150,6 +150,16 @@ export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -23, maxZ: NORTH_EDGE } 
 export const RATHAUS = { minX: -50, maxX: -30, minZ: -37, maxZ: -25, height: 15 } as const;
 export const STATION = { minX: 2, maxX: 66, minZ: 62, maxZ: 78, height: 13 } as const;
 /**
+ * Buses waiting on the Centralbahnplatz in front of the station, along its kerb: green BVB city
+ * buses and the airport bus. [centre x, centre z]; each 12 m long, along x.
+ */
+export const BUSES: readonly { x: number; z: number; color: string; sign: string }[] = [
+  { x: 4, z: STATION.minZ - 8.6, color: "#2f8f4e", sign: "30 Badischer Bahnhof" },
+  { x: 19, z: STATION.minZ - 8.6, color: "#2f8f4e", sign: "36 Kleinhüningen" },
+  { x: 34, z: STATION.minZ - 8.6, color: "#f4f2ec", sign: "50 EuroAirport" }
+];
+
+/**
  * The Roche campus in Kleinbasel, upstream of the Wettsteinbrücke on the north bank, as it stands:
  * Bau 1 on the river side of Grenzacherstrasse, and the taller Bau 2 directly across the street on
  * the campus's northern edge, a little further east. Seen from the Rhine each is a stepped wedge:
@@ -318,6 +328,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...MUENSTER },
   { ...RATHAUS },
   { ...STATION },
+  ...BUSES.map((b) => box(b.x, b.z, 12, 2.6, 3.2)),
   ...ROCHE.towers.map((t, i) => ({ minX: t.minX, maxX: t.maxX, minZ: t.minZ, maxZ: t.maxZ, height: ROCHE_HEIGHTS[i]! })),
   ...ROCHE.buildings.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, height: b.h })),
   ...HIGHRISES,

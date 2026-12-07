@@ -124,7 +124,18 @@ function quarterAt(x: number, z: number): Quarter {
 /** The old town: around the Marktplatz and the Münster, on both banks. */
 const OLD_TOWN = { x: -10, z: -50, radius: 140 } as const;
 
+const cache = new Map<number, FillHouse[]>();
+
+/** The generated houses for a seed; built once and shared by the renderer and the walker. */
 export function cityFill(seed = 4051): FillHouse[] {
+  const hit = cache.get(seed);
+  if (hit) return hit;
+  const houses = buildFill(seed);
+  cache.set(seed, houses);
+  return houses;
+}
+
+function buildFill(seed: number): FillHouse[] {
   const random = mulberry32(seed);
   const houses: FillHouse[] = [];
   // A coarse spatial hash, so each new house is only checked against its neighbours.
