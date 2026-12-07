@@ -27,10 +27,13 @@ describe("the city fill", () => {
   });
 
   it("keeps the promenade, the streets, the squares and the landmarks clear", () => {
+    // Collect what is wrong and check once: an expect per pair is slow over thousands of houses.
+    const wrong: string[] = [];
     for (const h of houses) {
-      for (const [x, z] of corners(h)) expect(riverDistance(x, z)).toBeGreaterThanOrEqual(FILL_RIVER_CLEAR - 1e-6);
-      for (const o of OPEN) expect(h.minX < o.maxX && o.minX < h.maxX && h.minZ < o.maxZ && o.minZ < h.maxZ).toBe(false);
+      for (const [x, z] of corners(h)) if (riverDistance(x, z) < FILL_RIVER_CLEAR - 1e-6) wrong.push(`by the river: ${h.cx}, ${h.cz}`);
+      for (const o of OPEN) if (h.minX < o.maxX && o.minX < h.maxX && h.minZ < o.maxZ && o.minZ < h.maxZ) wrong.push(`in ${JSON.stringify(o)}: ${h.cx}, ${h.cz}`);
     }
+    expect(wrong).toEqual([]);
   });
 
   it("never stacks two houses on one spot", () => {

@@ -768,7 +768,12 @@ export const ZOLLI_PLAZA_OUTLINE: readonly [number, number][] = (() => {
   return [...inner, ...outer.reverse()];
 })();
 /** Whether a point is on the forecourt. */
+const PLAZA_BOX = {
+  minX: Math.min(...ZOLLI_PLAZA_OUTLINE.map((p) => p[0])), maxX: Math.max(...ZOLLI_PLAZA_OUTLINE.map((p) => p[0])),
+  minZ: Math.min(...ZOLLI_PLAZA_OUTLINE.map((p) => p[1])), maxZ: Math.max(...ZOLLI_PLAZA_OUTLINE.map((p) => p[1]))
+};
 export function onZolliPlaza(x: number, z: number) {
+  if (x < PLAZA_BOX.minX || x > PLAZA_BOX.maxX || z < PLAZA_BOX.minZ || z > PLAZA_BOX.maxZ) return false;
   const P = ZOLLI_PLAZA_OUTLINE;
   let inside = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
