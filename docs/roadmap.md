@@ -206,7 +206,7 @@ multi-player evaluation (2.8) before the spec (3.1) is written.
 | 3.2 | **Python training environment** (done) | A fast Hold'em simulator for training, kept consistent with the TypeScript engine (see [Open questions](#open-questions)). This is the riskiest step of the phase, so it starts with a short spike: port only dealing, betting and hand ranking, check it against TypeScript fixtures, and measure hands per second against the TypeScript engine before committing to the full port. **Built** (see [ml/README.md](../ml/README.md)): the spike chose option (a), a Python port of the engine in `ml/poker_ml/engine.py`. It reproduces the TypeScript engine exactly on shared fixtures: seeds, shuffles, 609 hand rankings and 112 whole hands at 2 to 8 seats compared state by state, with side pots and odd chips. Speed on one core: 12,500 hands per second heads-up and 3,700 at 6 seats, against TypeScript's 56,000 and 7,000, after a direct seven-card hand ranking (tested against the step-for-step port). `HoldemEnv` in `ml/poker_ml/env.py` plays one hand at a time from the learner's seat with the 3.1 observation and mask, opponents in the other seats, and the net chips in big blinds as the reward. The TypeScript bots are not ported; 3.3 can take its teacher's decisions from TypeScript as data. |
 | 3.3 | **Imitation training** (done) | Train the network to copy the best heuristic bot or a CFR-derived strategy. Gives a working baseline and checks the pipeline end to end. **Built:** the Thinker's decisions at tables of 2, 3 and 6 seats against a mixed field (`npm run imitation:data`, 216,000 decisions) train a network of two layers of 256 (112,000 weights, 0.6 MB) in PyTorch in about 10 seconds (`ml/train_imitation.py`). It agrees with the Thinker on 87% of held-out decisions. Run in TypeScript (`createNetworkAgent`, checked against PyTorch's scores to 1e-4) and measured on fresh seeds (`npm run network:evaluate`), it beats every level up to the Champion at 2, 3 and 6 seats, loses slightly to the Thinker heads-up (-0.24 chips per hand) and is level with it at 3 and 6 seats. The weights, seeds, data summary and results are versioned in `ml/models/imitation-v1.json`. |
 | 3.4 | **Self-play fine-tuning** (done) | Continue training against past champions and fixed baselines, never only against itself. **Built:** PPO in `ml/train_selfplay.py`, starting from the imitation network, with opponents drawn in fixed shares: half the rule-based bots (ported to Python, move for move the same as TypeScript), a quarter the imitation network, a quarter the learner and its snapshots. 300 rounds of 5,000 hands take 11 minutes on one core. `selfplay-v1` is the first bot to beat the Thinker heads-up (+0.26 chips per hand, 95% range 0.13 to 0.39, on fresh seeds) and is level with it at 3 and 6 seats; it beats the Champion by more than the imitation network at every table size. A first try drew opponents evenly from a pool that filled with snapshots, so the learner ended up playing mostly itself and lost much of its edge over the rule-based bots; fixed shares fixed that (see [ml/README.md](../ml/README.md)). |
-| 3.5 | **ONNX export and browser agent** | Export to ONNX and run it in a worker behind the same pure agent interface as every other bot. A parity test checks browser output against PyTorch on fixed inputs within a stated tolerance. |
+| 3.5 | **Browser agent** | Run the network in a worker behind the same pure agent interface as every other bot. A parity test checks browser output against PyTorch on fixed inputs within a stated tolerance. **Decided (2026-12-07): no ONNX here.** The network is 0.6 MB and already runs in plain TypeScript (`createNetworkAgent`, matching PyTorch to 1e-4), so a runtime library of several megabytes would add download size and nothing else. If the language model brings ONNX into the app (5.2), the poker network can move to it then; both are tested against the same PyTorch scores. |
 | 3.6 | **Promotion gate** | A new model ships only if it beats the current champion on held-out mirrored deals, measured in the TypeScript engine, with a stated confidence interval. The model file is versioned, with its training seed, data, and result recorded next to it. |
 | 3.7 | **Top difficulty level** | The shipped network becomes the strongest opponent in the app (extends 1.2). |
 
@@ -248,7 +248,7 @@ is also trained with reinforcement learning.
 | # | Feature | What it does |
 |---|---|---|
 | 5.1 | **Model choice, fine-tuning and hosting** | At most 1B parameters, ideally right at 1B. Fine-tuned locally in **Unsloth Studio** with LoRA or QLoRA (not yet decided), on training text built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted statically (for example on Hugging Face). |
-| 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. |
+| 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. **Planned runtime:** Transformers.js running the model as ONNX, quantised to 4 bits (about 0.7 to 1 GB), in a worker. Starts with a speed spike on a 1B model; if it is too slow for chat, WebLLM (MLC format) is the fallback. |
 | 5.3 | **Language-model agent opponent** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Training data:** the model learns from the decisions and reasons of the strongest bot available, the strategy-search agent (2.1) first, never from the heuristic bots alone, because a model can only be as good as its teacher. A later round may add reinforcement learning (for example GRPO in Unsloth) with chips won as the reward, which needs the Python simulator (3.2). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
 | 5.4 | **Natural wording for explanations, and Ask the coach** | The model rephrases recorded decision data for the explain agent (2.3), and answers questions about a hand in a chat (moved here from 2.5), with every figure tied to recorded equity and pot-odds numbers. It does not decide actions or invent numbers. |
 
@@ -396,6 +396,14 @@ stored label records its classifier version.
 - The daily challenge is one fixed hand a day, scored in chips (the first try
   counts). A short session per day stays possible later if one hand proves too
   luck-driven to compare.
+- The poker network runs in plain TypeScript in the browser, not through ONNX
+  (3.5, decided 2026-12-07): it is small and already matches PyTorch, so a
+  runtime library would only add download size.
+- The language model runs in the browser with Transformers.js and ONNX on
+  WebGPU, quantised to 4 bits and hosted on Hugging Face, not Vercel (5.2,
+  decided 2026-12-07). WebLLM is the fallback if a speed test shows ONNX is too
+  slow for chat. If ONNX enters the app this way, the poker network may move to
+  it too.
 
 ## Open questions
 
@@ -425,11 +433,10 @@ These need a decision before the phase that depends on them starts.
   consent rule as Phase 6: asked first, easy to decline.
 - **Realtime provider (Phase 6):** Cloudflare or PartyKit, and how nicknames,
   rate limits, and data deletion are handled.
-- **Language model choice (feature 5.1):** which 1B-class base model, where its
-  file is hosted, and how the model Unsloth Studio exports is converted for the
-  browser's WebGPU runtime (5.2), for example to ONNX for Transformers.js or to
-  the MLC format for WebLLM. Also LoRA or QLoRA: the tool, Unsloth Studio, is
-  decided.
+- **Language model choice (feature 5.1):** which 1B-class base model, and LoRA
+  or QLoRA (the tool, Unsloth Studio, is decided). The runtime and hosting are
+  decided (see Decided), so the base model must have a working ONNX export for
+  Transformers.js.
 
 ## Coverage checklist
 
