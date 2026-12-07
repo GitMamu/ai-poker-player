@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLARA_ROWS, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, CLARA_ROWS, TRAM_LINES, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 
 const dist = (b: { minX: number; maxX: number; minZ: number; maxZ: number }, x: number, z: number) =>
@@ -52,5 +52,17 @@ describe("roundabouts and curving streets", () => {
     expect(CLARA_ROWS.filter((b) => b.z < 0).length).toBeGreaterThan(8);
     expect(CLARA_ROWS.filter((b) => b.z > 0).length).toBeGreaterThan(8);
     expect(CLARA_ROWS.every((b) => b.shop)).toBe(true);
+  });
+
+  it("put the Badischer Bahnhof east of Messeplatz, with tram 15 ending at its forecourt", () => {
+    const messe = solid.find((b) => b.height === 20 && b.minX === 86)!;
+    expect(BADISCHER.building.minX).toBeGreaterThan(messe.maxX);
+    const line = TRAM_LINES.find((l) => l.name === "15")!;
+    const last = line.stops.at(-1)!;
+    expect(last.name).toBe("Badischer Bahnhof");
+    const end = line.route.at(-1)!;
+    expect(end[0]).toBeLessThan(BADISCHER.forecourt.maxX);
+    expect(end[0]).toBeGreaterThan(BADISCHER.forecourt.minX);
+    for (const h of cityFill()) expect(h.maxX <= BADISCHER.forecourt.minX - 2 || h.minX >= BADISCHER.tracks.maxX + 3 || h.maxZ <= BADISCHER.tracks.minZ || h.minZ >= BADISCHER.tracks.maxZ).toBe(true);
   });
 });

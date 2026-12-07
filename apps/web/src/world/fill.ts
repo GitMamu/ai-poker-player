@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BRIDGES, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -71,6 +71,9 @@ export const OPEN: readonly Rect[] = [
   grow(ROCHE.area, 4),
   grow(MESSE.plaza, 4),
   grow(KASERNE, 2),
+  // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
+  { minX: BADISCHER.forecourt.minX - 2, maxX: BADISCHER.tracks.maxX + 3, minZ: BADISCHER.tracks.minZ, maxZ: BADISCHER.tracks.maxZ },
+  { minX: 54, maxX: BADISCHER.forecourt.minX, minZ: -353, maxZ: -341 },
   ALTSTADT,
   grow(STADIUM, 10),
   ...COLLIDERS.filter((b: Box) => b.maxX - b.minX > 2).map((b) => grow(b, 3)),

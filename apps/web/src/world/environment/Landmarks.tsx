@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BUSES, HIGHRISES, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BUSES, HIGHRISES, BADISCHER, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -312,6 +312,58 @@ export function Landmarks() {
         slab(t.minX - 0.06, t.maxX + 0.06, t.minZ - 0.06, t.maxZ + 0.06, y, y + 1.2, n % 4 === 0 ? "#ffd58f" : "#2f5866");
       }
       k.push({ geometry: G.box, color: "#5f9fb0", position: [cx, t.height + 1.5, cz], rotation: [0, 0, 0.3], scale: [t.maxX - t.minX - 0.5, 3, t.maxZ - t.minZ] });
+    }
+    // The Badischer Bahnhof: pale sandstone with lit arched windows along its front, a taller hall
+    // in the middle, the clock tower at the front, the forecourt; behind it the tracks run north
+    // under long platform canopies, a train waiting at one of them.
+    {
+      const { building: B, hall: H, tower: T, forecourt: F, tracks: R, train } = BADISCHER;
+      const stone = "#d6c3a0", trim = "#b49a74", roof = "#5b6470";
+      slab(F.minX, F.maxX, F.minZ, F.maxZ, 0, 0.14, "#b8b2a8");
+      // The long building, its roof, and rows of windows on the front (west) face.
+      slab(B.minX, B.maxX, B.minZ, B.maxZ, 0, B.height, stone);
+      slab(B.minX - 0.1, B.maxX + 0.1, B.minZ - 0.1, B.maxZ + 0.1, B.height - 0.8, B.height, trim);
+      k.push({ geometry: gable, color: roof, position: [(B.minX + B.maxX) / 2, B.height + 2, (B.minZ + B.maxZ) / 2], rotation: [0, Math.PI / 2, 0], scale: [B.maxZ - B.minZ, 4, B.maxX - B.minX + 1] });
+      windows(k, B.minZ + 2, B.maxZ - 2, B.minX - 0.04, 3, [1.6, 2.6], 4, true);
+      windows(k, B.minZ + 2, B.maxZ - 2, B.minX - 0.04, 8, [1.4, 1.8], 4, true);
+      // The central hall, taller, with a great arched window to the forecourt.
+      slab(H.minX, H.maxX, H.minZ, H.maxZ, 0, H.height, stone);
+      slab(H.minX - 0.1, H.maxX + 0.1, H.minZ - 0.1, H.maxZ + 0.1, H.height - 1, H.height, trim);
+      k.push({ geometry: gable, color: roof, position: [(H.minX + H.maxX) / 2, H.height + 3, (H.minZ + H.maxZ) / 2], rotation: [0, Math.PI / 2, 0], scale: [H.maxZ - H.minZ, 6, H.maxX - H.minX + 1] });
+      const hz = (H.minZ + H.maxZ) / 2;
+      k.push({ geometry: G.box, color: WINDOW, position: [H.minX - 0.05, 7, hz], scale: [0.1, 10, 12] });
+      k.push({ geometry: vault, color: WINDOW, position: [H.minX - 0.05, 12, hz], rotation: [0, 0, Math.PI / 2], scale: [6, 0.1, 6] });
+      for (let i = -2; i <= 2; i++) k.push({ geometry: G.box, color: trim, position: [H.minX - 0.12, 8, hz + i * 2.4], scale: [0.12, 13, 0.25] });
+      // The clock tower: sandstone, a clock on each face, a steep roof and a little lantern on top.
+      const tx = (T.minX + T.maxX) / 2, tz = (T.minZ + T.maxZ) / 2, tw = T.maxX - T.minX;
+      slab(T.minX, T.maxX, T.minZ, T.maxZ, 0, T.height, stone);
+      slab(T.minX - 0.4, T.maxX + 0.4, T.minZ - 0.4, T.maxZ + 0.4, T.height - 7, T.height - 6.4, trim);
+      for (const [dx, dz, ry] of [[0, 1, 0], [0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, Math.PI / 2]] as const) {
+        const px = tx + dx * (tw / 2 + 0.06), pz = tz + dz * (tw / 2 + 0.06);
+        k.push({ geometry: G.cyl, color: "#fffaf0", position: [px, T.height - 3.4, pz], rotation: [Math.PI / 2, ry, 0], scale: [4, 0.1, 4] });
+        k.push({ geometry: G.box, color: "#1d1e24", position: [px + dx * 0.08, T.height - 2.8, pz + dz * 0.08], rotation: [0, ry, 0], scale: [0.2, 1.3, 0.05] });
+        k.push({ geometry: G.box, color: "#1d1e24", position: [px + dx * 0.08, T.height - 3.4, pz + dz * 0.08], rotation: [0, ry, 0.0], scale: [1.0, 0.18, 0.05] });
+      }
+      k.push({ geometry: pyramid, color: roof, position: [tx, T.height + 3, tz], rotation: [0, Math.PI / 4, 0], scale: [tw + 1, 6, tw + 1] });
+      k.push({ geometry: G.sphere, color: "#e8c35a", position: [tx, T.height + 6.4, tz], scale: [0.5, 0.5, 0.5] });
+      // The tracks: a gravel bed, rails, platforms with canopies on posts.
+      slab(R.minX, R.maxX, R.minZ, R.maxZ, 0, 0.08, "#77717a");
+      const tracks = [240, 250, 262, 272, 284];
+      for (const x of tracks) for (const off of [-0.7, 0.7]) slab(x + off - 0.07, x + off + 0.07, R.minZ, R.maxZ, 0.08, 0.16, "#c9ccd6");
+      for (const x of [245, 267, 278]) {
+        slab(x - 2.4, x + 2.4, B.minZ - 120, B.maxZ, 0.08, 0.8, "#a9a4a0");
+        for (let z = B.minZ - 116; z < B.maxZ; z += 10) slab(x - 0.15, x + 0.15, z - 0.15, z + 0.15, 0.8, 4.6, "#3a3e48");
+        slab(x - 3.2, x + 3.2, B.minZ - 120, B.maxZ, 4.6, 4.9, "#4a5060");
+        // Lights under the canopy.
+        for (let z = B.minZ - 112; z < B.maxZ; z += 10) slab(x - 1, x + 1, z, z + 0.4, 4.45, 4.6, "#fff2c8");
+      }
+      // The waiting train: white, a red band, lit windows, darker cab ends.
+      const tc = (train.minZ + train.maxZ) / 2, tl = train.maxZ - train.minZ;
+      slab(train.x - 1.5, train.x + 1.5, train.minZ, train.maxZ, 0.4, 4.1, "#f1f1ec");
+      slab(train.x - 1.56, train.x + 1.56, train.minZ, train.maxZ, 1.2, 1.6, "#d0243a");
+      slab(train.x - 1.56, train.x + 1.56, train.minZ + 3, train.maxZ - 3, 2.2, 3.2, "#ffd58f");
+      for (let z = train.minZ + 20; z < train.maxZ; z += 20) slab(train.x - 1.58, train.x + 1.58, z - 0.3, z + 0.3, 0.5, 4, "#3a3e48");
+      k.push({ geometry: G.box, color: "#2a2d36", position: [train.x, 3.2, tc], scale: [0.6, 1.6, tl * 0.2] });
     }
     return kit(k);
   }, []);

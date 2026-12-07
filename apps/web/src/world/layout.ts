@@ -320,6 +320,21 @@ export const claraWorld = (b: Building): Box => box(CLARA.x + b.z, CLARA.from - 
 /** The Old Town quarter south-west of the Marktplatz (see altstadt.ts): the city fill stays out of it. */
 export const ALTSTADT = { minX: -86, maxX: -6, minZ: 22, maxZ: 79 } as const;
 
+/**
+ * The Badischer Bahnhof, north-east of Messeplatz as in the aerial photo: the long sandstone
+ * station building facing west onto its forecourt, the clock tower at its front, a taller central
+ * hall, and the tracks behind it running north under platform canopies. Tram 15 ends in front.
+ */
+export const BADISCHER = {
+  building: { minX: 214, maxX: 230, minZ: -372, maxZ: -292, height: 12 },
+  hall: { minX: 212, maxX: 234, minZ: -344, maxZ: -322, height: 18 },
+  tower: { minX: 204, maxX: 211, minZ: -358, maxZ: -351, height: 34 },
+  forecourt: { minX: 196, maxX: 214, minZ: -372, maxZ: -292 },
+  tracks: { minX: 236, maxX: 292, minZ: -590, maxZ: -236 },
+  /** A train waiting at a platform: [x, z from, z to]. */
+  train: { x: 250, minZ: -470, maxZ: -390 }
+} as const;
+
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
 export type Facing = "north" | "south";
@@ -424,8 +439,8 @@ export const TRAM_LINES: readonly TramRoute[] = [
     stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
   { name: "8", route: [[-18.8, -14], [-18.8, -330]], color: "#2f8f4e", offset: 14,
     stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }] },
-  { name: "15", route: [[61.2, 48], [61.2, -330]], color: "#2f8f4e", offset: 40,
-    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Wettsteinplatz", at: 170 }, { name: "Messeplatz", at: 300 }, { name: "Badischer Bahnhof", at: 364 }] },
+  { name: "15", route: [[61.2, 48], [61.2, -347], [200, -347]], color: "#2f8f4e", offset: 40,
+    stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Wettsteinplatz", at: 170 }, { name: "Messeplatz", at: 300 }, { name: "Badischer Bahnhof", at: 520 }] },
   { name: "2", route: [[-50, -106.8], [400, -106.8]], color: "#2f8f4e", offset: 9,
     stops: [{ name: "Rheingasse", at: 14 }, { name: "Roche", at: 210 }, { name: "Solitude", at: 436 }] },
   { name: "1", route: [[-50, -109.2], [400, -109.2]], color: "#e0c232", offset: 63,
@@ -456,6 +471,10 @@ export const COLLIDERS: readonly Box[] = [
   ...[MESSE.bridge.minX + 1.5, MESSE.bridge.maxX - 1.5].map((x) => box(x, MESSE.bridge.maxZ - 1.5, 3, 3, MESSE.bridge.top)),
   { ...STADIUM },
   { ...STADIUM_TOWER },
+  { ...BADISCHER.building },
+  { ...BADISCHER.hall },
+  { ...BADISCHER.tower },
+  { minX: BADISCHER.train.x - 1.6, maxX: BADISCHER.train.x + 1.6, minZ: BADISCHER.train.minZ, maxZ: BADISCHER.train.maxZ, height: 4.2 },
   ...CLARA_ROWS.map(claraWorld),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
