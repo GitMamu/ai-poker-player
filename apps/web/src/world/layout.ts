@@ -244,6 +244,28 @@ export const HIGHRISES: readonly Box[] = [
 ];
 
 /**
+ * Klybeck, up the Kleinbasel bank where the Rhine runs north: Klybeckquai, the old harbour quay of
+ * concrete with a grain silo, two harbour cranes and stacked containers; the Sandoase, the urban
+ * beach bar on the quay (sand, deck chairs, palms, a container bar); and the Nordstern, the club
+ * ship moored in the river alongside. Inland, across Clarastrasse, Stücki Park: a big shopping
+ * centre with a glass front and a car park on its roof, an office tower, and a square with the
+ * tram's last stop.
+ */
+export const KLYBECK = {
+  quay: { minX: -82, maxX: -46, minZ: -540, maxZ: -330 },
+  sandoase: { minX: -82, maxX: -60, minZ: -382, maxZ: -340 },
+  silo: { minX: -62, maxX: -46, minZ: -456, maxZ: -420, height: 32 },
+  cranes: [-476, -502],
+  containers: { minX: -72, maxX: -54, minZ: -534, maxZ: -512 },
+  ship: { x: -95, half: 3.8, minZ: -434, maxZ: -388 }
+} as const;
+export const STUECKI = {
+  mall: { minX: -4, maxX: 66, minZ: -514, maxZ: -462, height: 13 },
+  tower: { minX: 46, maxX: 62, minZ: -538, maxZ: -518, height: 36 },
+  square: { minX: -13.8, maxX: 66, minZ: -462, maxZ: -440 }
+} as const;
+
+/**
  * Messe Basel round the Messeplatz, laid out from the swisstopo aerial photo (north is -z):
  * Halle 1, long and north–south, whose newer south part bridges over the square round the round
  * "City Lounge" opening above the tram stop; the Rundhofhalle to its east, square round a round
@@ -655,8 +677,8 @@ export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
 export const TRAM_LINES: readonly TramRoute[] = [
   { name: "3", route: [[-160, -1.7], [84, -1.7]], color: "#2f8f4e", offset: 0,
     stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
-  { name: "8", route: [[-18.8, -14], [-18.8, -330]], color: "#2f8f4e", offset: 14,
-    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }] },
+  { name: "8", route: [[-18.8, -14], [-18.8, -452]], color: "#2f8f4e", offset: 14,
+    stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 302 }, { name: "Stücki", at: 422 }] },
   { name: "15", route: [[61.2, 148], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
     stops: [{ name: "Bahnhof SBB", at: 14 }, { name: "Aeschenplatz", at: 118 }, { name: "Wettsteinplatz", at: 270 }, { name: "Messeplatz", at: 400 }, { name: "Badischer Bahnhof", at: 651 }] },
   { name: "11", route: [[-96, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STEINENBERG.z - 1.4], [BAHNHOFSTRASSE.x - 1.2, STATION.minZ - 12]], color: "#2f8f4e", offset: 22,
@@ -693,6 +715,9 @@ export const COLLIDERS: readonly Box[] = [
   { ...STADIUM },
   { ...STADIUM_TOWER },
   ...ZOO_BUILDINGS,
+  { ...KLYBECK.silo },
+  { ...STUECKI.mall },
+  { ...STUECKI.tower },
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },

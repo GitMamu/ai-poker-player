@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { BADISCHER, KLYBECK, STUECKI, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -255,5 +255,29 @@ describe("roundabouts and curving streets", () => {
     for (const [x, z] of rails) expect(onZolliPlaza(x, z)).toBe(false);
     for (const h of cityFill()) expect(onZolliPlaza(h.cx, h.cz)).toBe(false);
     expect(ZOLLI_PLAZA_TREES.length).toBeGreaterThan(8);
+  });
+
+  it("put Klybeck up the Kleinbasel bank: the quay with the Sandoase, the Nordstern moored in the river, Stücki Park inland with the tram", () => {
+    const Q = KLYBECK.quay, S = KLYBECK.ship;
+    // The quay runs along the river's Kleinbasel bank, the ship lies in the water beside it.
+    for (const z of [Q.minZ + 5, (Q.minZ + Q.maxZ) / 2, Q.maxZ - 5]) expect(riverDistance(Q.minX, z)).toBeLessThan(RHINE.width / 2 + PROMENADE + 2);
+    for (const z of [S.minZ, S.maxZ]) for (const x of [S.x - S.half, S.x + S.half]) expect(riverDistance(x, z)).toBeLessThan(RHINE.width / 2 - 0.5);
+    for (const k of ["sandoase", "silo", "containers"] as const) {
+      const r = KLYBECK[k];
+      expect(r.minX >= Q.minX && r.maxX <= Q.maxX && r.minZ >= Q.minZ && r.maxZ <= Q.maxZ).toBe(true);
+    }
+    const houses = cityFill();
+    for (const h of houses) {
+      expect(h.maxX <= Q.minX || h.minX >= Q.maxX || h.maxZ <= Q.minZ || h.minZ >= Q.maxZ).toBe(true);
+      expect(h.maxX <= STUECKI.square.minX || h.minX >= STUECKI.square.maxX || h.maxZ <= STUECKI.square.minZ || h.minZ >= STUECKI.square.maxZ).toBe(true);
+    }
+    // Stücki east of Clarastrasse, its square on the tram's last stop.
+    expect(STUECKI.mall.minX).toBeGreaterThan(-20 + 6.2);
+    const tram8 = TRAM_LINES.find((l) => l.name === "8")!;
+    let at: { x: number; z: number } | null = null;
+    for (let t = 0; t < 600 && !at; t += 0.25) { const p = tramPose(tram8, t); if (p.stop?.name === "Stücki") at = p; }
+    expect(at).not.toBeNull();
+    expect(at!.z).toBeGreaterThan(STUECKI.square.minZ - 14);
+    expect(at!.z).toBeLessThan(STUECKI.square.maxZ + 14);
   });
 });

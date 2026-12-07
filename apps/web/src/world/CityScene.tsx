@@ -13,6 +13,7 @@ import { Landmarks } from "./environment/Landmarks.js";
 import { Railway } from "./environment/Railway.js";
 import { Rhine } from "./environment/Rhine.js";
 import { Zoo, ZolliPlaza } from "./environment/Zoo.js";
+import { Klybeck } from "./environment/Klybeck.js";
 import { Roads } from "./environment/Roads.js";
 import { StreetProps } from "./environment/StreetProps.js";
 import { CASINO, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, ISLAND, MAP } from "./layout.js";
@@ -118,6 +119,7 @@ function City({ onPick, hover, onHover }: { onPick?: (place: Place) => void; hov
       <Railway />
       <Zoo />
       <ZolliPlaza />
+      <Klybeck />
     </>
   );
 }
