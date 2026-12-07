@@ -35,6 +35,9 @@ export const RHINE = {
   bed: -3
 } as const;
 
+/** The Rhine promenade: a paved walk along both quays, this many metres wide, with trees and benches. */
+export const PROMENADE = 7;
+
 /** The river's bank as a polyline: +1 the Grossbasel bank, −1 Kleinbasel; inset moves it inland. */
 export function riverBank(side: 1 | -1, inset = 0): [number, number][] {
   const p = RHINE.path;
@@ -44,6 +47,30 @@ export function riverBank(side: 1 | -1, inset = 0): [number, number][] {
     const off = side * (RHINE.width / 2 + inset);
     return [x + (dz / len) * off, z + (-dx / len) * off];
   });
+}
+
+/**
+ * Evenly spaced spots along both banks of the promenade, `inset` metres in from the quay edge:
+ * [x, z, angle of the river there]. Skips the bridge heads and the map's edges.
+ */
+export function promenadeSpots(inset: number, step: number, offset = 0): [number, number, number][] {
+  const spots: [number, number, number][] = [];
+  for (const side of [1, -1] as const) {
+    const line = riverBank(side, inset);
+    let carry = offset;
+    for (let i = 0; i < line.length - 1; i++) {
+      const [ax, az] = line[i]!, [bx, bz] = line[i + 1]!;
+      const len = Math.hypot(bx - ax, bz - az), angle = Math.atan2(bz - az, bx - ax);
+      for (let t = carry; t < len; t += step) {
+        const x = ax + ((bx - ax) * t) / len, z = az + ((bz - az) * t) / len;
+        carry = t + step - len;
+        if (x < MAP.minX + 8 || x > MAP.maxX - 8 || z < MAP.minZ + 8 || z > MAP.maxZ - 8) continue;
+        if (BRIDGES.some((b) => Math.abs(x - b.x) < 12 && z > -100 && z < -30)) continue;
+        spots.push([x, z, angle]);
+      }
+    }
+  }
+  return spots;
 }
 
 /** The river's centre line at x, on its east–west stretch. */
@@ -118,9 +145,9 @@ export const CASINO = {
 } as const;
 
 /** Old-town landmarks, simplified: the Münster above the river, the red Rathaus by the Marktplatz, the station. */
-export const MUENSTER = { minX: 10, maxX: 38, minZ: -40, maxZ: -28, height: 13, towers: 30 } as const;
-export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -24, maxZ: NORTH_EDGE } as const;
-export const RATHAUS = { minX: -50, maxX: -30, minZ: -38, maxZ: -26, height: 15 } as const;
+export const MUENSTER = { minX: 10, maxX: 38, minZ: -35, maxZ: -23, height: 13, towers: 30 } as const;
+export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -23, maxZ: NORTH_EDGE } as const;
+export const RATHAUS = { minX: -50, maxX: -30, minZ: -37, maxZ: -25, height: 15 } as const;
 export const STATION = { minX: 2, maxX: 66, minZ: 62, maxZ: 78, height: 13 } as const;
 /**
  * The Roche campus in Kleinbasel, upstream of the Wettsteinbrücke on the north bank, as it stands:
@@ -133,12 +160,12 @@ export const STATION = { minX: 2, maxX: 66, minZ: 62, maxZ: 78, height: 13 } as 
 export const ROCHE = {
   area: { minX: 120, maxX: 218, minZ: -160, maxZ: -78 },
   towers: [
-    { name: "Bau 1", minX: 128, maxX: 158, minZ: -100, maxZ: -82, steps: [30, 16, 12, 10, 8, 5], setback: 4 },
+    { name: "Bau 1", minX: 128, maxX: 158, minZ: -101, maxZ: -86, steps: [30, 16, 12, 10, 8, 5], setback: 4 },
     { name: "Bau 2", minX: 158, maxX: 192, minZ: -144, maxZ: -122, steps: [34, 20, 16, 13, 10, 8], setback: 4 }
   ],
   buildings: [
-    { minX: 164, maxX: 186, minZ: -98, maxZ: -85, h: 14 },
-    { minX: 190, maxX: 214, minZ: -98, maxZ: -84, h: 20 },
+    { minX: 164, maxX: 186, minZ: -99, maxZ: -87, h: 14 },
+    { minX: 190, maxX: 214, minZ: -99, maxZ: -86, h: 20 },
     { minX: 124, maxX: 152, minZ: -140, maxZ: -122, h: 18 },
     { minX: 198, maxX: 216, minZ: -150, maxZ: -120, h: 26 },
     { minX: 124, maxX: 156, minZ: -158, maxZ: -146, h: 12 },
@@ -215,23 +242,12 @@ export const STREET_ROWS: readonly Building[] = [
 
 /** A few blocks behind the street, and Kleinbasel across the river. Few, big, simple. */
 export const BACK_ROWS: readonly Building[] = [
-  // Grossbasel, between the street and the river; St. Johann to the west of the bend.
-  block(-170, -34, 22, 14, 18, 2),
-  block(-142, -34, 22, 14, 15, 0),
-  block(-114, -34, 20, 14, 20, 2),
-  block(-82, -34, 18, 14, 13, 0),
-  block(-3, -34, 14, 12, 12, 0),
-  block(78, -34, 20, 12, 14, 0),
-  block(100, -34, 18, 12, 16, 2),
+  // St. Johann, west of the bend. (Between the street and the river stand the riverfront rows.)
   block(-170, -70, 22, 18, 24, 2),
   block(-142, -70, 20, 18, 16, 1),
   block(-168, -108, 20, 18, 21, 2),
   block(-140, -110, 16, 16, 14, 0),
   // Kleinbasel.
-  block(-46, -92, 24, 14, 16, 0),
-  block(0, -92, 20, 14, 14, 0),
-  block(32, -94, 24, 14, 19, 2),
-  block(90, -94, 24, 14, 15, 0),
   block(-38, -124, 28, 18, 23, 2),
   block(6, -124, 22, 18, 19, 1),
   block(40, -124, 20, 18, 25, 2),

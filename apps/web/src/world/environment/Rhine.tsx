@@ -1,9 +1,9 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BRIDGE, BRIDGES, RHINE, riverBank, riverZ } from "../layout.js";
+import { BRIDGE, BRIDGES, PROMENADE, RHINE, riverBank, riverZ } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
-import { ashlar, bridgeSide, PALETTE, riverWater } from "../textures.js";
+import { ashlar, bridgeSide, PALETTE, paving, riverWater } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
 import { plate } from "./Ground.js";
@@ -23,9 +23,29 @@ export function Rhine() {
       ]
     };
   }, []);
+  // The promenade: a paved walk along both quays, kerb-high, with a railing at the water's edge.
+  const promenade = useMemo(() => {
+    const rail: Part[] = [];
+    for (const side of [1, -1] as const) {
+      const edge = riverBank(side, 0.35);
+      for (let i = 0; i < edge.length - 1; i++) {
+        const [ax, az] = edge[i]!, [bx, bz] = edge[i + 1]!;
+        const len = Math.hypot(bx - ax, bz - az), angle = -Math.atan2(bz - az, bx - ax);
+        rail.push({ geometry: G.box, color: "#3a3e48", position: [(ax + bx) / 2, 1.15, (az + bz) / 2], rotation: [0, angle, 0], scale: [len, 0.1, 0.1] });
+        for (let t = 0; t < len; t += 3) rail.push({ geometry: G.box, color: "#3a3e48", position: [ax + ((bx - ax) * t) / len, 0.65, az + ((bz - az) * t) / len], scale: [0.08, 1, 0.08] });
+      }
+    }
+    return {
+      walks: ([1, -1] as const).map((side) => plate([...riverBank(side, 0), ...riverBank(side, PROMENADE).reverse()], 0.14)),
+      material: [toon({ map: paving([1 / 2.6, 1 / 2.6], "#c9bfae") }), toon({ color: PALETTE.sandstone })],
+      rail: kit(rail)
+    };
+  }, []);
   return (
     <group>
       <Inked geometry={water.geometry} material={water.material} position={[0, RHINE.water, 0]} shadows={false} />
+      {promenade.walks.map((g, i) => <Inked key={i} geometry={g} material={promenade.material} position={[0, 0.14, 0]} shadows={false} />)}
+      <mesh geometry={promenade.rail} material={kitToon} />
       {BRIDGES.map((b) => (b.kind === "stone" ? <StoneBridge key={b.name} x={b.x} /> : <SteelBridge key={b.name} x={b.x} />))}
       <Ferry x={104} />
     </group>

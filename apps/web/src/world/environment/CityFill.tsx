@@ -76,42 +76,53 @@ class Builder {
   }
 }
 
+/** Turns a house's local point (x along its front, z across it, about its centre) into the world. */
+const placer = (h: FillHouse) => {
+  const c = Math.cos(h.angle), s = Math.sin(h.angle);
+  return ([x, y, z]: number[]) => [h.cx + x! * c - z! * s, y!, h.cz + x! * s + z! * c];
+};
+
 /** The four walls of a house, with UVs in bays and storeys so every window is the same size. */
 function walls(b: Builder, h: FillHouse, color: string) {
-  const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, h: y } = h;
+  const T = placer(h), x0 = -h.w / 2, x1 = h.w / 2, z0 = -h.d / 2, z1 = h.d / 2, y = h.h;
+  const off = Math.abs(h.cx * 0.37 + h.cz * 0.11) % 1;
   const face = (a: number[], c: number[], length: number) => {
-    const u = length / (BAY * 4), v = y / (STOREY * 4), off = ((a[0]! + a[2]!) * 0.37) % 1;
-    b.quad([a[0]!, 0, a[2]!], [c[0]!, 0, c[2]!], [c[0]!, y, c[2]!], [a[0]!, y, a[2]!], color, [[off, 0], [off + u, 0], [off + u, v], [off, v]]);
+    const u = length / (BAY * 4), v = y / (STOREY * 4);
+    b.quad(T([a[0]!, 0, a[1]!]), T([c[0]!, 0, c[1]!]), T([c[0]!, y, c[1]!]), T([a[0]!, y, a[1]!]), color, [[off, 0], [off + u, 0], [off + u, v], [off, v]]);
   };
-  face([x0, 0, z1], [x1, 0, z1], x1 - x0); // south
-  face([x1, 0, z0], [x0, 0, z0], x1 - x0); // north
-  face([x1, 0, z1], [x1, 0, z0], z1 - z0); // east
-  face([x0, 0, z0], [x0, 0, z1], z1 - z0); // west
+  face([x0, z1], [x1, z1], h.w);
+  face([x1, z0], [x0, z0], h.w);
+  face([x1, z1], [x1, z0], h.d);
+  face([x0, z0], [x0, z1], h.d);
 }
 
-/** A roof: a red tiled gable along the longer side, or a flat roof with a low parapet. */
+/** A roof: a tiled gable along the longer side (steep on the riverfront), or a flat roof. */
 function roof(b: Builder, h: FillHouse, wall: string, pick: number) {
-  const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, h: y } = h;
+  const T = placer(h), x0 = -h.w / 2, x1 = h.w / 2, z0 = -h.d / 2, z1 = h.d / 2, y = h.h;
   if (h.roof === "flat") {
-    const c = FLAT_ROOFS[pick % FLAT_ROOFS.length]!;
-    b.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c);
+    b.quad(T([x0, y, z1]), T([x1, y, z1]), T([x1, y, z0]), T([x0, y, z0]), FLAT_ROOFS[pick % FLAT_ROOFS.length]!);
     return;
   }
   const tile = ROOF_TILES[pick % ROOF_TILES.length]!;
-  if (x1 - x0 >= z1 - z0) {
-    const zc = (z0 + z1) / 2, r = Math.min((z1 - z0) * 0.45, 5.5), top = y + r;
-    b.quad([x0, y, z1], [x1, y, z1], [x1, top, zc], [x0, top, zc], tile);
-    b.quad([x1, y, z0], [x0, y, z0], [x0, top, zc], [x1, top, zc], tile);
-    b.tri([x1, y, z1], [x1, y, z0], [x1, top, zc], wall);
-    b.tri([x0, y, z0], [x0, y, z1], [x0, top, zc], wall);
+  const pitch = h.riverfront ? 0.7 : 0.45;
+  // Riverfront houses turn their ridge along the river, eaves to the water, whatever their width.
+  if (h.riverfront || x1 - x0 >= z1 - z0) {
+    const r = Math.min((z1 - z0) * pitch, 7.5), top = y + r;
+    b.quad(T([x0, y, z1]), T([x1, y, z1]), T([x1, top, 0]), T([x0, top, 0]), tile);
+    b.quad(T([x1, y, z0]), T([x0, y, z0]), T([x0, top, 0]), T([x1, top, 0]), tile);
+    b.tri(T([x1, y, z1]), T([x1, y, z0]), T([x1, top, 0]), wall);
+    b.tri(T([x0, y, z0]), T([x0, y, z1]), T([x0, top, 0]), wall);
   } else {
-    const xc = (x0 + x1) / 2, r = Math.min((x1 - x0) * 0.45, 5.5), top = y + r;
-    b.quad([x1, y, z1], [x1, y, z0], [xc, top, z0], [xc, top, z1], tile);
-    b.quad([x0, y, z0], [x0, y, z1], [xc, top, z1], [xc, top, z0], tile);
-    b.tri([x0, y, z1], [x1, y, z1], [xc, top, z1], wall);
-    b.tri([x1, y, z0], [x0, y, z0], [xc, top, z0], wall);
+    const r = Math.min((x1 - x0) * pitch, 6), top = y + r;
+    b.quad(T([x1, y, z1]), T([x1, y, z0]), T([0, top, z0]), T([0, top, z1]), tile);
+    b.quad(T([x0, y, z0]), T([x0, y, z1]), T([0, top, z1]), T([0, top, z0]), tile);
+    b.tri(T([x0, y, z1]), T([x1, y, z1]), T([0, top, z1]), wall);
+    b.tri(T([x1, y, z0]), T([x0, y, z0]), T([0, top, z0]), wall);
   }
 }
+
+/** The Rhine front's bright plaster: ochre, rose, sky, sage, cream, terracotta. */
+const RIVERFRONT = ["#e7b25c", "#e39a8a", "#9fc3e0", "#b9cf94", "#f1dfb4", "#d9875f", "#c9a7d9", "#f0c98a"] as const;
 
 /** The rest of Basel: hundreds of simple houses in perimeter blocks, merged into two meshes. */
 export function CityFill() {
@@ -119,7 +130,7 @@ export function CityFill() {
     const wallsB = new Builder(), roofsB = new Builder();
     for (const h of cityFill()) {
       // Beyond the casino (east of x = 140), no white renders: coloured blocks only.
-      const palette = h.roof === "gable" ? PLASTER : h.tint % 3 === 0 && h.minX < 140 ? RENDER : CITY;
+      const palette = h.riverfront ? RIVERFRONT : h.roof === "gable" ? PLASTER : h.tint % 3 === 0 && h.minX < 140 ? RENDER : CITY;
       const color = palette[h.tint % palette.length]!;
       walls(wallsB, h, color);
       roof(roofsB, h, color, h.tint >> 3);

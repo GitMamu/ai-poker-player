@@ -1,21 +1,32 @@
 /**
- * The rest of Basel: a street grid of perimeter blocks filling the map round the hand-placed
- * street, so the overview reads as a whole city with no empty ground. Old-town houses with red
- * gabled roofs near the river and the centre; taller, flat-roofed blocks further out. Every house
- * keeps clear of the streets, squares, river, railway, landmarks and trees. Pure data, seeded.
+ * The rest of Basel, generated: every house the hand-placed plan leaves out, so the overview reads
+ * as a whole city with no empty ground. Pure data, seeded.
+ *
+ * - Along both banks of the Rhine, behind the promenade, a row of tall, narrow, colourful
+ *   riverfront houses with steep tiled roofs, following the curve of the river and facing it.
+ * - Behind them, each quarter has its own street grid, turned to its own angle and with its own
+ *   block size, so streets run in different directions as they do in Basel: the old town, St.
+ *   Johann, Kleinbasel, Gundeli beyond the railway, the east.
+ * - Old-town houses (tiled gables, plaster colours) near the centre, taller flat-roofed blocks
+ *   further out. Every house keeps clear of the streets, squares, river, promenade, railway,
+ *   landmarks and trees, and of every other house.
  */
 import {
-  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROCHE, STATION, TREES, type Box
+  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
+  /** Centre, size along its own axes, and turn about y (radians): local x is the street front. */
+  cx: number; cz: number; w: number; d: number; angle: number;
+  /** Bounding box in plan, for quick tests. */
   minX: number; maxX: number; minZ: number; maxZ: number;
   /** Eaves height. */
   h: number;
-  /** "gable": red tiled roof; "flat": a flat roof. */
   roof: "gable" | "flat";
   /** Index into the wall colours. */
   tint: number;
+  /** Faces the river: a riverfront house. */
+  riverfront: boolean;
 }>;
 
 type Rect = Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number }>;
@@ -46,81 +57,155 @@ const all = { min: -1e4, max: 1e4 };
 
 /** Ground that must stay open: streets, squares, the railway, and room round every landmark. */
 export const OPEN: readonly Rect[] = [
-  // The main street and its pavements.
   { minX: all.min, maxX: all.max, minZ: -12, maxZ: 12 },
-  // Streets to the bridges and through Kleinbasel.
   ...BRIDGES.map((b) => ({ minX: b.x - 8, maxX: b.x + 8, minZ: all.min, maxZ: -9 })),
-  // Kleinbasel's street along the river.
   { minX: all.min, maxX: all.max, minZ: -114, maxZ: -102 },
-  // The station road, forecourt and track shed; the railway.
   { minX: 54, maxX: 66, minZ: 9, maxZ: STATION.minZ },
   { minX: STATION.minX - 6, maxX: STATION.maxX + 6, minZ: STATION.minZ - 12, maxZ: STATION.maxZ + 16 },
   { minX: all.min, maxX: all.max, minZ: RAILWAY.minZ - 4, maxZ: RAILWAY.maxZ + 4 },
-  // Squares, the park, FHMM's plaza and the casino's forecourt.
   grow(MARKTPLATZ, 2),
   { minX: MUENSTER.minX - 6, maxX: MUENSTER.maxX + 4, minZ: MUENSTER.minZ - 4, maxZ: -9 },
   grow(PARK, 2),
   grow({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.plaza.minZ, maxZ: FHMM.low.maxZ }, 6),
   { minX: 110, maxX: CASINO.center[0] + CASINO.depth / 2 + 8, minZ: -20, maxZ: 20 },
-  // The Roche campus keeps its own open, white grounds.
   grow(ROCHE.area, 4),
-  // Every hand-placed building, with a lane round it.
   ...COLLIDERS.filter((b: Box) => b.maxX - b.minX > 2).map((b) => grow(b, 3)),
-  // Street trees.
   ...TREES.map(([x, z]) => grow({ minX: x, maxX: x, minZ: z, maxZ: z }, 2.6))
 ];
 
+/** Houses stand back from the river by the quay, the promenade, and a little more. */
+const RIVER_CLEAR = RHINE.width / 2 + PROMENADE + 1;
+
+/** The four corners of an oriented rectangle. */
+export function corners(h: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">): [number, number][] {
+  const c = Math.cos(h.angle), s = Math.sin(h.angle);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+    const lx = (u! * h.w) / 2, lz = (v! * h.d) / 2;
+    return [h.cx + lx * c - lz * s, h.cz + lx * s + lz * c];
+  });
+}
+
+/** Whether two oriented rectangles overlap (separating axis test), with a small tolerance. */
+export function overlaps(a: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">, b: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">) {
+  const ca = corners(a), cb = corners(b);
+  for (const angle of [a.angle, a.angle + Math.PI / 2, b.angle, b.angle + Math.PI / 2]) {
+    const ax = Math.cos(angle), az = Math.sin(angle);
+    const project = (cs: [number, number][]) => cs.map(([x, z]) => x * ax + z * az);
+    const pa = project(ca), pb = project(cb);
+    if (Math.max(...pa) <= Math.min(...pb) + 0.05 || Math.max(...pb) <= Math.min(...pa) + 0.05) return false;
+  }
+  return true;
+}
+
 const hits = (a: Rect, b: Rect) => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
 
-/** Whether a house may stand on this footprint. */
-export function buildable(r: Rect) {
-  if (r.minX < MAP.minX + 2 || r.maxX > MAP.maxX - 2 || r.minZ < MAP.minZ + 2 || r.maxZ > MAP.maxZ - 2) return false;
-  for (const [x, z] of [[r.minX, r.minZ], [r.maxX, r.minZ], [r.minX, r.maxZ], [r.maxX, r.maxZ], [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2]] as const) {
-    if (riverDistance(x, z) < RHINE.width / 2 + 5) return false;
-  }
-  return !OPEN.some((o) => hits(r, o));
+/** Where the quarters lie, each with its own grid: angle, block size, and old town or not. */
+type Quarter = { name: string; angle: number; pitch: [number, number]; block: [number, number]; old: number; origin: [number, number] };
+const QUARTERS: Record<string, Quarter> = {
+  altstadt: { name: "Altstadt", angle: 0, pitch: [34, 30], block: [26, 22], old: 1, origin: [-14, 12] },
+  stJohann: { name: "St. Johann", angle: 0.38, pitch: [40, 34], block: [31, 26], old: 0.25, origin: [0, 0] },
+  iselin: { name: "Iselin", angle: -0.22, pitch: [38, 32], block: [29, 24], old: 0.3, origin: [0, 0] },
+  kleinbasel: { name: "Kleinbasel", angle: -0.3, pitch: [32, 28], block: [24, 20], old: 0.7, origin: [0, 0] },
+  wettstein: { name: "Wettstein", angle: 0.2, pitch: [36, 30], block: [28, 22], old: 0.4, origin: [0, 0] },
+  gundeli: { name: "Gundeli", angle: 0.12, pitch: [42, 30], block: [34, 22], old: 0.15, origin: [0, 0] },
+  east: { name: "Breite", angle: -0.1, pitch: [40, 34], block: [31, 26], old: 0.1, origin: [0, 0] }
+};
+
+/** Which quarter a point belongs to. */
+function quarterAt(x: number, z: number): Quarter {
+  const kleinbasel = z < -60 && x > -100;
+  if (z > RAILWAY.maxZ) return QUARTERS.gundeli!;
+  if (kleinbasel) return x > 40 ? QUARTERS.wettstein! : QUARTERS.kleinbasel!;
+  if (x < -100) return z < 0 ? QUARTERS.stJohann! : QUARTERS.iselin!;
+  if (x > 150) return QUARTERS.east!;
+  return QUARTERS.altstadt!;
 }
 
 /** The old town: around the Marktplatz and the Münster, on both banks. */
-const OLD_TOWN = { x: -10, z: -50, radius: 150 } as const;
-
-/** Block grid: 28 × 24 m blocks with 8 m streets, aligned so the main street (z = 0) is a street. */
-const PITCH_X = 36, PITCH_Z = 32, BLOCK_X = 28, BLOCK_Z = 24;
+const OLD_TOWN = { x: -10, z: -50, radius: 140 } as const;
 
 export function cityFill(seed = 4051): FillHouse[] {
   const random = mulberry32(seed);
   const houses: FillHouse[] = [];
-  const x0 = Math.floor(MAP.minX / PITCH_X) * PITCH_X - 14;
-  for (let bx = x0; bx < MAP.maxX; bx += PITCH_X) {
-    for (let k = -20; k <= 20; k++) {
-      // Blocks start 12 m either side of the main street's centre line.
-      const minZ = k >= 0 ? 12 + k * PITCH_Z : -12 - (-k) * PITCH_Z;
-      const block = { minX: bx, maxX: bx + BLOCK_X, minZ, maxZ: minZ + BLOCK_Z };
-      if (block.maxZ < MAP.minZ || block.minZ > MAP.maxZ) continue;
-      const cx = (block.minX + block.maxX) / 2, cz = (block.minZ + block.maxZ) / 2;
-      const old = Math.hypot(cx - OLD_TOWN.x, cz - OLD_TOWN.z) < OLD_TOWN.radius + random() * 40;
-      // A perimeter block: a row of narrow houses along each long side, a courtyard between.
-      const depth = old ? 10 : 11;
-      for (const [rz0, rz1] of [[block.minZ, block.minZ + depth], [block.maxZ - depth, block.maxZ]] as const) {
-        let x = block.minX;
-        while (x < block.maxX - 4) {
-          const w = Math.min(block.maxX - x, old ? 6 + random() * 5 : 9 + random() * 8);
-          const r = { minX: x, maxX: x + w, minZ: rz0, maxZ: rz1 };
-          if (buildable(r)) {
-            const h = old ? 9 + Math.floor(random() * 3) * 3 : 13 + Math.floor(random() * 5) * 3.2;
-            houses.push({ ...r, h, roof: old || random() < 0.25 ? "gable" : "flat", tint: Math.floor(random() * 1000) });
-          }
-          x += w;
+  // A coarse spatial hash, so each new house is only checked against its neighbours.
+  const CELL = 40;
+  const grid = new Map<string, FillHouse[]>();
+  const cellsOf = (r: Rect) => {
+    const keys: string[] = [];
+    for (let i = Math.floor(r.minX / CELL); i <= Math.floor(r.maxX / CELL); i++) for (let j = Math.floor(r.minZ / CELL); j <= Math.floor(r.maxZ / CELL); j++) keys.push(`${i},${j}`);
+    return keys;
+  };
+
+  const tryPlace = (cx: number, cz: number, w: number, d: number, angle: number, rest: Pick<FillHouse, "h" | "roof" | "tint" | "riverfront">) => {
+    const shape = { cx, cz, w, d, angle };
+    const cs = corners(shape);
+    const xs = cs.map((c) => c[0]), zs = cs.map((c) => c[1]);
+    const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+    if (box.minX < MAP.minX + 2 || box.maxX > MAP.maxX - 2 || box.minZ < MAP.minZ + 2 || box.maxZ > MAP.maxZ - 2) return false;
+    for (const [x, z] of [...cs, [cx, cz]]) if (riverDistance(x!, z!) < RIVER_CLEAR) return false;
+    if (OPEN.some((o) => hits(box, o))) return false;
+    const keys = cellsOf(box);
+    for (const k of keys) for (const other of grid.get(k) ?? []) if (hits(box, other) && overlaps(shape, other)) return false;
+    const house: FillHouse = { ...shape, ...box, ...rest };
+    houses.push(house);
+    for (const k of keys) (grid.get(k) ?? grid.set(k, []).get(k)!).push(house);
+    return true;
+  };
+
+  // 1. The riverfront rows: narrow, tall, colourful houses along both banks, facing the water.
+  for (const side of [1, -1] as const) {
+    const inner = riverBank(side, PROMENADE + 1.2);
+    for (let i = 0; i < inner.length - 1; i++) {
+      const [ax, az] = inner[i]!, [bx, bz] = inner[i + 1]!;
+      const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+      // Inland is to the side's side of the flow direction.
+      const nx = side * uz, nz = side * -ux;
+      const angle = Math.atan2(uz, ux);
+      let t = 2;
+      while (t < len - 2) {
+        const w = 6 + random() * 4.5, d = 11 + random() * 2;
+        const along = t + w / 2;
+        const cx = ax + ux * along + nx * (d / 2), cz = az + uz * along + nz * (d / 2);
+        tryPlace(cx, cz, w, d, angle, { h: 13 + Math.floor(random() * 3) * 2.8, roof: "gable", tint: Math.floor(random() * 1000), riverfront: true });
+        t += w;
+      }
+    }
+  }
+
+  // 2. Each quarter's perimeter blocks, on its own turned grid.
+  for (const q of Object.values(QUARTERS)) {
+    const c = Math.cos(q.angle), s = Math.sin(q.angle);
+    const reach = 700;
+    for (let u = -reach; u < reach; u += q.pitch[0]) for (let v = -reach; v < reach; v += q.pitch[1]) {
+      // Block centre in the quarter's frame, then in the world.
+      const bu = q.origin[0] + u + q.block[0] / 2, bv = q.origin[1] + v + q.block[1] / 2;
+      const wx = bu * c - bv * s, wz = bu * s + bv * c;
+      if (wx < MAP.minX || wx > MAP.maxX || wz < MAP.minZ || wz > MAP.maxZ) continue;
+      if (quarterAt(wx, wz) !== q) continue;
+      const old = Math.hypot(wx - OLD_TOWN.x, wz - OLD_TOWN.z) < OLD_TOWN.radius + random() * 40 || random() < q.old * 0.3;
+      const depth = old ? 9.5 : 10.5;
+      const at = (lu: number, lv: number) => [(bu + lu) * c - (bv + lv) * s, (bu + lu) * s + (bv + lv) * c] as const;
+      const height = () => (old ? 9 + Math.floor(random() * 3) * 3 : 13 + Math.floor(random() * 5) * 3.2);
+      // Rows along the two long sides of the block, a courtyard between.
+      for (const sideV of [-1, 1]) {
+        let lu = -q.block[0] / 2;
+        while (lu < q.block[0] / 2 - 4) {
+          const w = Math.min(q.block[0] / 2 - lu, old ? 6 + random() * 5 : 9 + random() * 8);
+          const [x, z] = at(lu + w / 2, sideV * (q.block[1] / 2 - depth / 2));
+          tryPlace(x, z, w, depth, q.angle, { h: height(), roof: old || random() < 0.25 ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
+          lu += w;
         }
       }
-      // Short end houses close the courtyard's sides.
-      for (const [ex0, ex1] of [[block.minX, block.minX + 8], [block.maxX - 8, block.maxX]] as const) {
-        const r = { minX: ex0, maxX: ex1, minZ: block.minZ + depth, maxZ: block.maxZ - depth };
-        if (r.maxZ - r.minZ > 2 && buildable(r)) {
-          houses.push({ ...r, h: old ? 9 : 13 + Math.floor(random() * 3) * 3.2, roof: old ? "gable" : "flat", tint: Math.floor(random() * 1000) });
-        }
+      // End houses closing the courtyard.
+      const inner = q.block[1] - 2 * depth;
+      if (inner > 2) for (const sideU of [-1, 1]) {
+        const [x, z] = at(sideU * (q.block[0] / 2 - 4), 0);
+        tryPlace(x, z, 8, inner, q.angle, { h: old ? 9 : 13 + Math.floor(random() * 3) * 3.2, roof: old ? "gable" : "flat", tint: Math.floor(random() * 1000), riverfront: false });
       }
     }
   }
   return houses;
 }
+
+/** For tests: the margin every house keeps from the river's centre line. */
+export const FILL_RIVER_CLEAR = RIVER_CLEAR;

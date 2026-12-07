@@ -1,7 +1,12 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BENCHES, FOUNTAIN, PARK_TREES, STREETLIGHTS, TRAM, TRAM_LINES, TREES } from "../layout.js";
+import { BENCHES, FOUNTAIN, PARK_TREES, PROMENADE, STREETLIGHTS, TRAM, TRAM_LINES, TREES, promenadeSpots } from "../layout.js";
+
+/** Along the promenade: trees on its inland edge, benches facing the water, lamps between. */
+const PROMENADE_TREES = promenadeSpots(PROMENADE - 1.4, 13, 4);
+const PROMENADE_BENCHES = promenadeSpots(PROMENADE - 3.4, 26, 10);
+const LIGHTS = [...STREETLIGHTS, ...promenadeSpots(PROMENADE - 1.2, 26, 17).map(([x, z, a]) => [x, z, -a + Math.PI / 2] as const)];
 import { G, kit, placements, type Part } from "../kit.js";
 import { PALETTE, softDisc } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -19,11 +24,11 @@ function Streetlights() {
     ]);
     const lamp = new THREE.BoxGeometry(0.4, 0.06, 0.75);
     const pool = new THREE.PlaneGeometry(1, 1);
-    const matrices = placements(STREETLIGHTS.map(([x, z, ry]) => [x, 0.15, z, ry] as const));
-    const pools = STREETLIGHTS.map(([x, z, ry]) => [x - Math.sin(ry) * 1.6, z - Math.cos(ry) * 1.6] as const);
+    const matrices = placements(LIGHTS.map(([x, z, ry]) => [x, 0.15, z, ry] as const));
+    const pools = LIGHTS.map(([x, z, ry]) => [x - Math.sin(ry) * 1.6, z - Math.cos(ry) * 1.6] as const);
     return { pole, lamp, pool, matrices, pools };
   }, []);
-  const lampMatrices = useMemo(() => placements(STREETLIGHTS.map(([x, z, ry]) => [x - Math.sin(ry) * 1.6, 6.08, z - Math.cos(ry) * 1.6, ry] as const)), []);
+  const lampMatrices = useMemo(() => placements(LIGHTS.map(([x, z, ry]) => [x - Math.sin(ry) * 1.6, 6.08, z - Math.cos(ry) * 1.6, ry] as const)), []);
   const poolMaterial = useMemo(() => new THREE.MeshBasicMaterial({
     map: softDisc("rgba(255,196,110,.55)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
   }), []);
@@ -49,7 +54,8 @@ function Trees() {
     ]);
     const spots: (readonly [number, number, number, number?, number?])[] = [
       ...PARK_TREES.map(([x, z]) => [x, 0.2, z, 0, 1] as const),
-      ...TREES.map(([x, z]) => [x, 0, z] as const)
+      ...TREES.map(([x, z]) => [x, 0, z] as const),
+      ...PROMENADE_TREES.map(([x, z]) => [x, 0.14, z] as const)
     ];
     return { geometry, matrices: placements(spots.map(([x, y, z], i) => [x, y, z, i, 0.85 + ((i * 37) % 10) / 30] as const)) };
   }, []);
@@ -87,7 +93,7 @@ function Benches() {
       { geometry: G.box, color: "#3a3e48", position: [-0.8, 0.25, 0], scale: [0.08, 0.5, 0.5] },
       { geometry: G.box, color: "#3a3e48", position: [0.8, 0.25, 0], scale: [0.08, 0.5, 0.5] }
     ]);
-    return { geometry, matrices: placements(BENCHES.map(([x, z, ry]) => [x, 0.22, z, ry] as const)) };
+    return { geometry, matrices: placements([...BENCHES.map(([x, z, ry]) => [x, 0.22, z, ry] as const), ...PROMENADE_BENCHES.map(([x, z, a]) => [x, 0.14, z, -a] as const)]) };
   }, []);
   return <Instanced geometry={geometry} material={kitToon} matrices={matrices} />;
 }

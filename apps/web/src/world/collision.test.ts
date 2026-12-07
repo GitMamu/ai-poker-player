@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
 import type { Box } from "./layout.js";
 import {
-  BACK_ROWS, BRIDGES, CASINO, HIGHRISES, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, RATHAUS, RHINE, ROCHE, ROCHE_HEIGHTS, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
+  BACK_ROWS, BRIDGES, CASINO, HIGHRISES, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, PROMENADE, RATHAUS, RHINE, ROCHE, ROCHE_HEIGHTS, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -148,7 +148,7 @@ describe("city plan", () => {
     const boxes = [...FHMM_BLOCKS, ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1)), { ...MUENSTER }, { ...RATHAUS }, { ...STATION }, ...ROCHE.towers, ...ROCHE.buildings, ...HIGHRISES];
     for (const b of boxes) {
       for (const [x, z] of [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ], [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2]] as const) {
-        expect(segDist(x, z), `${b.minX},${b.minZ}`).toBeGreaterThan(RHINE.width / 2 + 1);
+        expect(segDist(x, z), `${b.minX},${b.minZ}`).toBeGreaterThan(RHINE.width / 2 + PROMENADE);
         expect(x > MAP.minX && x < MAP.maxX && z > MAP.minZ && z < MAP.maxZ).toBe(true);
       }
     }

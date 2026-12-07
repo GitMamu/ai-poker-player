@@ -1,23 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { cityFill, OPEN, riverDistance } from "./fill.js";
-import { MAP, RHINE } from "./layout.js";
+import { cityFill, corners, FILL_RIVER_CLEAR, OPEN, overlaps, riverDistance } from "./fill.js";
+import { MAP } from "./layout.js";
 
 describe("the city fill", () => {
   const houses = cityFill();
 
   it("fills the map with a city", () => {
     expect(houses.length).toBeGreaterThan(800);
-    const area = houses.reduce((sum, h) => sum + (h.maxX - h.minX) * (h.maxZ - h.minZ), 0);
-    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.3);
+    const area = houses.reduce((sum, h) => sum + h.w * h.d, 0);
+    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.25);
   });
 
   it("is the same every time for a seed", () => {
     expect(cityFill()).toEqual(houses);
   });
 
-  it("keeps out of the river, the streets, the squares and the landmarks", () => {
+  it("runs its streets in several directions, quarter by quarter", () => {
+    const angles = new Set(houses.filter((h) => !h.riverfront).map((h) => h.angle.toFixed(2)));
+    expect(angles.size).toBeGreaterThanOrEqual(5);
+  });
+
+  it("lines both banks with riverfront houses that follow the river", () => {
+    const front = houses.filter((h) => h.riverfront);
+    expect(front.length).toBeGreaterThan(60);
+    expect(new Set(front.map((h) => h.angle.toFixed(2))).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it("keeps the promenade, the streets, the squares and the landmarks clear", () => {
     for (const h of houses) {
-      expect(riverDistance((h.minX + h.maxX) / 2, (h.minZ + h.maxZ) / 2)).toBeGreaterThan(RHINE.width / 2);
+      for (const [x, z] of corners(h)) expect(riverDistance(x, z)).toBeGreaterThanOrEqual(FILL_RIVER_CLEAR - 1e-6);
       for (const o of OPEN) expect(h.minX < o.maxX && o.minX < h.maxX && h.minZ < o.maxZ && o.minZ < h.maxZ).toBe(false);
     }
   });
@@ -26,7 +37,7 @@ describe("the city fill", () => {
     const sorted = [...houses].sort((a, b) => a.minX - b.minX);
     for (let i = 0; i < sorted.length; i++) for (let j = i + 1; j < sorted.length && sorted[j]!.minX < sorted[i]!.maxX; j++) {
       const a = sorted[i]!, b = sorted[j]!;
-      expect(a.minX < b.maxX - 0.01 && b.minX < a.maxX - 0.01 && a.minZ < b.maxZ - 0.01 && b.minZ < a.maxZ - 0.01).toBe(false);
+      if (a.minZ < b.maxZ && b.minZ < a.maxZ) expect(overlaps(a, b)).toBe(false);
     }
   });
 });
