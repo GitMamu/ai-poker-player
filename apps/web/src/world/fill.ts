@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, BRIDGES, RAIL_NS, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -72,7 +72,8 @@ export const OPEN: readonly Rect[] = [
   grow(MESSE.plaza, 4),
   grow(KASERNE, 2),
   // The Badischer Bahnhof, its forecourt and tracks, and tram 15's last stretch to it.
-  { minX: BADISCHER.forecourt.minX - 2, maxX: BADISCHER.tracks.maxX + 3, minZ: BADISCHER.tracks.minZ, maxZ: BADISCHER.tracks.maxZ },
+  { minX: BADISCHER.forecourt.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: BADISCHER.forecourt.minZ - 8, maxZ: BADISCHER.forecourt.maxZ + 8 },
+  { minX: RAIL_NS.minX - 2, maxX: RAIL_NS.maxX + 3, minZ: RAIL_NS.minZ, maxZ: RAIL_NS.maxZ },
   { minX: BADISCHER.street.x - BADISCHER.street.halfWidth - BADISCHER.street.pavement - 1, maxX: BADISCHER.street.x + BADISCHER.street.halfWidth + BADISCHER.street.pavement + 1, minZ: BADISCHER.street.minZ, maxZ: BADISCHER.street.maxZ },
   { minX: 54, maxX: BADISCHER.forecourt.minX, minZ: -353, maxZ: -341 },
   ALTSTADT,

@@ -68,6 +68,7 @@ export function promenadeSpots(inset: number, step: number, offset = 0): [number
         carry = t + step - len;
         if (x < MAP.minX + 8 || x > MAP.maxX - 8 || z < MAP.minZ + 8 || z > MAP.maxZ - 8) continue;
         if (BRIDGES.some((b) => Math.abs(x - b.x) < 12 && z > -100 && z < -30)) continue;
+        if (x > 270 && x < 302) continue; // the railway bridge
         spots.push([x, z, angle]);
       }
     }
@@ -195,8 +196,8 @@ export const HIGHRISES: readonly Box[] = [
   { minX: 198, maxX: 222, minZ: -38, maxZ: -20, height: 30 },
   { minX: 232, maxX: 252, minZ: -40, maxZ: -22, height: 22 },
   { minX: 196, maxX: 220, minZ: 28, maxZ: 50, height: 28 },
-  { minX: 264, maxX: 286, minZ: -32, maxZ: -12, height: 26 },
-  { minX: 266, maxX: 290, minZ: 18, maxZ: 42, height: 24 },
+  { minX: 302, maxX: 324, minZ: -32, maxZ: -12, height: 26 },
+  { minX: 304, maxX: 328, minZ: 18, maxZ: 42, height: 24 },
   // Round the city.
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
   { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
@@ -333,10 +334,27 @@ export const BADISCHER = {
   building: { minX: 250, maxX: 266, minZ: -372, maxZ: -292, height: 12 },
   hall: { minX: 248, maxX: 270, minZ: -344, maxZ: -322, height: 18 },
   tower: { minX: 240, maxX: 247, minZ: -358, maxZ: -351, height: 34 },
-  tracks: { minX: 272, maxX: 328, minZ: -590, maxZ: -236 },
-  /** A train waiting at a platform: [x, z from, z to]. */
-  train: { x: 286, minZ: -470, maxZ: -390 }
+  /** The platforms: one along the station, an island between the two tracks. */
+  platforms: [{ minX: 271, maxX: 278.5 }, { minX: 283.5, maxX: 288.5 }]
 } as const;
+
+/**
+ * The railway north–south through Kleinbasel: two tracks from the top of the map past the
+ * Badischer Bahnhof, on an embankment over a steel truss bridge across the Rhine, and down to the
+ * main railway along the bottom of the map. Two trains run it up and down, stopping at the station.
+ */
+export const RAIL_NS = { tracks: [281, 291], minX: 276, maxX: 296, minZ: MAP.minZ, maxZ: 84, deck: 1.8 } as const;
+export const TRAINS: readonly TramRoute[] = [
+  { name: "S6", route: [[281, MAP.minZ + 8], [281, 78]], color: "#f1f1ec", offset: 0,
+    stops: [{ name: "Riehen", at: 34 }, { name: "Basel Badischer Bahnhof", at: -332 - (MAP.minZ + 8) }, { name: "Basel SBB", at: 78 - (MAP.minZ + 8) - 32 }] },
+  { name: "RE", route: [[291, 78], [291, MAP.minZ + 8]], color: "#f1f1ec", offset: 37,
+    stops: [{ name: "Basel SBB", at: 32 }, { name: "Basel Badischer Bahnhof", at: 78 + 332 }, { name: "Freiburg", at: 78 - (MAP.minZ + 8) - 34 }] }
+];
+/** How high the rails run: on the ground, rising onto an embankment and the bridge by the river. */
+export function railHeight(z: number) {
+  const fromBank = Math.abs(z - riverZ((RAIL_NS.minX + RAIL_NS.maxX) / 2)) - (RHINE.width / 2 + PROMENADE);
+  return RAIL_NS.deck * Math.min(1, Math.max(0, 1 - fromBank / 40));
+}
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
@@ -477,7 +495,6 @@ export const COLLIDERS: readonly Box[] = [
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },
-  { minX: BADISCHER.train.x - 1.6, maxX: BADISCHER.train.x + 1.6, minZ: BADISCHER.train.minZ, maxZ: BADISCHER.train.maxZ, height: 4.2 },
   ...CLARA_ROWS.map(claraWorld),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),

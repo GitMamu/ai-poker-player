@@ -315,9 +315,9 @@ export function Landmarks() {
     }
     // The Badischer Bahnhof: pale sandstone with lit arched windows along its front, a taller hall
     // in the middle, the clock tower at the front, the forecourt; behind it the tracks run north
-    // under long platform canopies, a train waiting at one of them.
+    // under the platform canopies (see Railway.tsx).
     {
-      const { building: B, hall: H, tower: T, forecourt: F, tracks: R, train } = BADISCHER;
+      const { building: B, hall: H, tower: T, forecourt: F } = BADISCHER;
       const stone = "#d6c3a0", trim = "#b49a74", roof = "#5b6470";
       slab(F.minX, F.maxX, F.minZ, F.maxZ, 0, 0.14, "#b8b2a8");
       // The long building, its roof, and rows of windows on the front (west) face.
@@ -346,24 +346,6 @@ export function Landmarks() {
       }
       k.push({ geometry: pyramid, color: roof, position: [tx, T.height + 3, tz], rotation: [0, Math.PI / 4, 0], scale: [tw + 1, 6, tw + 1] });
       k.push({ geometry: G.sphere, color: "#e8c35a", position: [tx, T.height + 6.4, tz], scale: [0.5, 0.5, 0.5] });
-      // The tracks: a gravel bed, rails, platforms with canopies on posts.
-      slab(R.minX, R.maxX, R.minZ, R.maxZ, 0, 0.08, "#77717a");
-      const tracks = [4, 14, 26, 36, 48].map((d) => R.minX + d);
-      for (const x of tracks) for (const off of [-0.7, 0.7]) slab(x + off - 0.07, x + off + 0.07, R.minZ, R.maxZ, 0.08, 0.16, "#c9ccd6");
-      for (const x of [9, 31, 42].map((d) => R.minX + d)) {
-        slab(x - 2.4, x + 2.4, B.minZ - 120, B.maxZ, 0.08, 0.8, "#a9a4a0");
-        for (let z = B.minZ - 116; z < B.maxZ; z += 10) slab(x - 0.15, x + 0.15, z - 0.15, z + 0.15, 0.8, 4.6, "#3a3e48");
-        slab(x - 3.2, x + 3.2, B.minZ - 120, B.maxZ, 4.6, 4.9, "#4a5060");
-        // Lights under the canopy.
-        for (let z = B.minZ - 112; z < B.maxZ; z += 10) slab(x - 1, x + 1, z, z + 0.4, 4.45, 4.6, "#fff2c8");
-      }
-      // The waiting train: white, a red band, lit windows, darker cab ends.
-      const tc = (train.minZ + train.maxZ) / 2, tl = train.maxZ - train.minZ;
-      slab(train.x - 1.5, train.x + 1.5, train.minZ, train.maxZ, 0.4, 4.1, "#f1f1ec");
-      slab(train.x - 1.56, train.x + 1.56, train.minZ, train.maxZ, 1.2, 1.6, "#d0243a");
-      slab(train.x - 1.56, train.x + 1.56, train.minZ + 3, train.maxZ - 3, 2.2, 3.2, "#ffd58f");
-      for (let z = train.minZ + 20; z < train.maxZ; z += 20) slab(train.x - 1.58, train.x + 1.58, z - 0.3, z + 0.3, 0.5, 4, "#3a3e48");
-      k.push({ geometry: G.box, color: "#2a2d36", position: [train.x, 3.2, tc], scale: [0.6, 1.6, tl * 0.2] });
     }
     return kit(k);
   }, []);

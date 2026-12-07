@@ -11,6 +11,7 @@ import { Ground } from "./environment/Ground.js";
 import { Houses } from "./environment/Houses.js";
 import { Landmarks } from "./environment/Landmarks.js";
 import { Player, VIEWS, walker, type View } from "./environment/Player.js";
+import { Railway } from "./environment/Railway.js";
 import { Rhine } from "./environment/Rhine.js";
 import { Roads } from "./environment/Roads.js";
 import { StreetProps } from "./environment/StreetProps.js";
@@ -126,6 +127,7 @@ function City() {
       <Landmarks />
       <CityFill />
       <Altstadt />
+      <Railway />
     </>
   );
 }
