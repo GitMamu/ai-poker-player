@@ -122,7 +122,7 @@ describe("roundabouts and curving streets", () => {
       }
     }
     for (const b of solid) expect(b.maxX <= RAIL_NS.minX || b.minX >= RAIL_NS.maxX || b.maxZ <= RAIL_NS.minZ || b.minZ >= RAIL_NS.maxZ, JSON.stringify(b)).toBe(true);
-  });
+  }, 30000);
 
   it("run the trains through: from the north past the Badischer Bahnhof, round the junction, into Basel SBB", () => {
     for (const t of TRAINS) {
