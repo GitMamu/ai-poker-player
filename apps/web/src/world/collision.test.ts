@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
 import type { Box } from "./layout.js";
 import {
-  BACK_ROWS, BRIDGES, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, RATHAUS, RHINE, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
+  BACK_ROWS, BRIDGES, CASINO, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, RATHAUS, RHINE, ROCHE, ROCHE_HEIGHTS, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -144,13 +144,20 @@ describe("city plan", () => {
       }
       return best;
     };
-    const boxes = [...FHMM_BLOCKS, ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1)), { ...MUENSTER }, { ...RATHAUS }, { ...STATION }];
+    const boxes = [...FHMM_BLOCKS, ...[...STREET_ROWS, ...BACK_ROWS].map((b) => box(b.x, b.z, b.w, b.d, 1)), { ...MUENSTER }, { ...RATHAUS }, { ...STATION }, ...ROCHE.towers, ...ROCHE.buildings];
     for (const b of boxes) {
       for (const [x, z] of [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ], [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2]] as const) {
         expect(segDist(x, z), `${b.minX},${b.minZ}`).toBeGreaterThan(RHINE.width / 2 + 1);
         expect(x > MAP.minX && x < MAP.maxX && z > MAP.minZ && z < MAP.maxZ).toBe(true);
       }
     }
+  });
+
+  it("gives Roche two white towers, Bau 2 the taller, with campus buildings round them", () => {
+    expect(ROCHE.towers).toHaveLength(2);
+    expect(ROCHE_HEIGHTS[1]).toBeGreaterThan(ROCHE_HEIGHTS[0]!);
+    expect(ROCHE.buildings.length).toBeGreaterThanOrEqual(4);
+    for (const t of ROCHE.towers) expect(t.maxX - (t.steps.length - 1) * t.setback - t.minX).toBeGreaterThan(5);
   });
 
   it("lands each bridge on the river's east–west stretch", () => {

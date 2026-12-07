@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { MUENSTER, RATHAUS, STATION, TOWER } from "../layout.js";
+import { MUENSTER, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -78,16 +78,33 @@ export function Landmarks() {
       for (let x = s.minX - 8; x <= s.maxX + 8; x += 12) for (const z of [s.maxZ + 2.5, s.maxZ + 13.5]) k.push({ geometry: G.box, color: "#4a4f5c", position: [x, 3.5, z], scale: [0.4, 7, 0.4] });
     }
 
-    // A white stepped tower: four setbacks, the Kleinbasel skyline's modern landmark.
+    // The Roche campus: two white stepped towers and lower white buildings, all banded in dark glass.
     {
-      const t = TOWER;
-      let y = 0;
-      t.steps.forEach((h, i) => {
-        const shrink = i * 2.6;
-        k.push({ geometry: G.box, color: "#eef0f2", position: [t.x + shrink / 2, y + h / 2, t.z], scale: [t.w - shrink, h, t.d - i * 1.2] });
-        for (let f = 1.6; f < h - 0.5; f += 3.4) k.push({ geometry: G.box, color: "#3c4a68", position: [t.x + shrink / 2, y + f, t.z + (t.d - i * 1.2) / 2 + 0.03], scale: [t.w - shrink - 0.6, 1.1, 0.06] });
-        y += h;
+      const white = "#f3f4f6", glass = "#3c4a68", lit = "#ffd58f", rail = "#c9ced8";
+      /** A white box banded with dark glass storey by storey, some bands lit, on every face. */
+      const banded = (minX: number, maxX: number, minZ: number, maxZ: number, y0: number, h: number, seed: number) => {
+        const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, w = maxX - minX, d = maxZ - minZ;
+        k.push({ geometry: G.box, color: white, position: [cx, y0 + h / 2, cz], scale: [w, h, d] });
+        let n = seed;
+        for (let f = 1.2; f < h - 0.8; f += 3.3) {
+          n = (n * 16807) % 2147483647;
+          const color = n % 5 === 0 ? lit : glass;
+          k.push({ geometry: G.box, color, position: [cx, y0 + f, cz], scale: [w + 0.08, 1.25, d + 0.08] });
+        }
+        k.push({ geometry: G.box, color: rail, position: [cx, y0 + h + 0.4, cz], scale: [w - 0.6, 0.8, d - 0.6] });
+      };
+      ROCHE.towers.forEach((t, ti) => {
+        let y = 0;
+        t.steps.forEach((h, i) => {
+          banded(t.minX, t.maxX - i * t.setback, t.minZ, t.maxZ, y, h, 7 + ti * 31 + i);
+          y += h;
+        });
+        // A crown: the plant storey on the top step, and a slim mast.
+        const topX = t.maxX - (t.steps.length - 1) * t.setback;
+        k.push({ geometry: G.box, color: "#dfe2e8", position: [(t.minX + topX) / 2, y + 1.6, (t.minZ + t.maxZ) / 2], scale: [topX - t.minX - 4, 3.2, t.maxZ - t.minZ - 4] });
+        k.push({ geometry: G.cyl, color: "#c9ced8", position: [t.minX + 4, y + 7, (t.minZ + t.maxZ) / 2], scale: [0.4, 10, 0.4] });
       });
+      ROCHE.buildings.forEach((b, i) => banded(b.minX, b.maxX, b.minZ, b.maxZ, 0, b.h, 101 + i * 13));
     }
     return kit(k);
   }, []);

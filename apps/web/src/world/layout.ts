@@ -18,9 +18,9 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -420, maxX: 420, minZ: -380, maxZ: 300, depth: 3 } as const;
+export const MAP = { minX: -420, maxX: 420, minZ: -620, maxZ: 300, depth: 3 } as const;
 /** The part the overview frames when it opens. */
-export const ISLAND = { minX: -176, maxX: 156, minZ: -130, maxZ: 70, depth: MAP.depth } as const;
+export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.depth } as const;
 
 /**
  * The Rhine, simplified from Basel's map: it comes in from the east, runs west past the old town,
@@ -29,7 +29,7 @@ export const ISLAND = { minX: -176, maxX: 156, minZ: -130, maxZ: 70, depth: MAP.
  * Kleinbasel.
  */
 export const RHINE = {
-  path: [[420, -70], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -380]] as const,
+  path: [[420, -70], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -620]] as const,
   width: 28,
   water: -1.7,
   bed: -3
@@ -122,8 +122,29 @@ export const MUENSTER = { minX: 10, maxX: 38, minZ: -40, maxZ: -28, height: 13, 
 export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -24, maxZ: NORTH_EDGE } as const;
 export const RATHAUS = { minX: -50, maxX: -30, minZ: -38, maxZ: -26, height: 15 } as const;
 export const STATION = { minX: 2, maxX: 66, minZ: 62, maxZ: 78, height: 13 } as const;
-/** A white stepped tower across the river: the skyline's modern landmark. */
-export const TOWER = { x: 140, z: -112, w: 22, d: 16, steps: [30, 24, 18, 12] } as const;
+/**
+ * The Roche campus in Kleinbasel, downstream of the Wettsteinbrücke: two white towers, Bau 1 and
+ * the taller Bau 2, side by side, each narrowing in setbacks on its east side so it reads as a
+ * staircase against the sky, with white horizontal window bands; round them lower white campus
+ * buildings, between the river and the street and behind the towers. `steps` are the storey
+ * heights of each setback, bottom up; each one is `setback` metres shorter at its east end.
+ */
+export const ROCHE = {
+  area: { minX: 120, maxX: 218, minZ: -160, maxZ: -78 },
+  towers: [
+    { name: "Bau 1", minX: 126, maxX: 156, minZ: -140, maxZ: -122, steps: [30, 16, 12, 10, 8, 5], setback: 4 },
+    { name: "Bau 2", minX: 166, maxX: 198, minZ: -144, maxZ: -122, steps: [34, 20, 16, 13, 10, 8], setback: 4 }
+  ],
+  buildings: [
+    { minX: 124, maxX: 150, minZ: -98, maxZ: -84, h: 18 },
+    { minX: 156, maxX: 176, minZ: -97, maxZ: -85, h: 12 },
+    { minX: 182, maxX: 214, minZ: -98, maxZ: -84, h: 22 },
+    { minX: 202, maxX: 216, minZ: -150, maxZ: -120, h: 26 },
+    { minX: 124, maxX: 160, minZ: -158, maxZ: -146, h: 14 },
+    { minX: 166, maxX: 196, minZ: -158, maxZ: -150, h: 10 }
+  ]
+} as const;
+export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
 export type Facing = "north" | "south";
 export type Building = Readonly<{
@@ -210,14 +231,14 @@ export const TREES: readonly (readonly [number, number])[] = [
   // Along the Grossbasel quay.
   [-150, -48], [-122, -48], [-94, -46], [-66, -46], [-8, -45], [44, -44], [88, -46], [126, -46], [168, -46],
   // Along the Kleinbasel quay.
-  [-56, -80], [-32, -77], [10, -76], [40, -74], [80, -79], [120, -80], [160, -80], [186, -80],
+  [-56, -80], [-32, -77], [10, -76], [40, -74], [80, -79], [120, -80],
   // Squares and side yards.
   [-48, -14], [-30, -14], [8, -14], [-96, -20], [-62, -40], [62, -30], [126, -30],
   // South of the street, between the blocks and by the station.
   [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26], [-90, 64], [-120, 70], [-150, 66],
   [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20], [-188, 110], [-120, 112], [-40, 114], [40, 112], [120, 114], [180, 112],
   // Kleinbasel back streets and St. Johann.
-  [-60, -140], [-14, -140], [62, -142], [120, -142], [170, -100], [-130, -138], [-180, -140], [-186, -40],
+  [-60, -140], [-14, -140], [62, -142], [-130, -138], [-180, -140], [-186, -40],
   // Round the casino.
   [146, -18], [146, 18], [158, 0]
 ];
@@ -242,6 +263,8 @@ export const COLLIDERS: readonly Box[] = [
   { ...MUENSTER },
   { ...RATHAUS },
   { ...STATION },
+  ...ROCHE.towers.map((t, i) => ({ minX: t.minX, maxX: t.maxX, minZ: t.minZ, maxZ: t.maxZ, height: ROCHE_HEIGHTS[i]! })),
+  ...ROCHE.buildings.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, height: b.h })),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
   ...STREETLIGHTS.map(([x, z]) => box(x, z, 0.4, 0.4, 6)),

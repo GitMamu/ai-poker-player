@@ -5,7 +5,7 @@
  * keeps clear of the streets, squares, river, railway, landmarks and trees. Pure data, seeded.
  */
 import {
-  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, STATION, TOWER, TREES, type Box
+  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROCHE, STATION, TREES, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -62,7 +62,8 @@ export const OPEN: readonly Rect[] = [
   grow(PARK, 2),
   grow({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.plaza.minZ, maxZ: FHMM.low.maxZ }, 6),
   { minX: 110, maxX: CASINO.center[0] + CASINO.depth / 2 + 8, minZ: -20, maxZ: 20 },
-  grow({ minX: TOWER.x - TOWER.w / 2, maxX: TOWER.x + TOWER.w / 2, minZ: TOWER.z - TOWER.d / 2, maxZ: TOWER.z + TOWER.d / 2 }, 6),
+  // The Roche campus keeps its own open, white grounds.
+  grow(ROCHE.area, 4),
   // Every hand-placed building, with a lane round it.
   ...COLLIDERS.filter((b: Box) => b.maxX - b.minX > 2).map((b) => grow(b, 3)),
   // Street trees.

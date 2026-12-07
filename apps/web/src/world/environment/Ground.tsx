@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  CASINO, CROSS_STREETS, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, STATION, STREET, riverBank, riverZ
+  CASINO, CROSS_STREETS, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -10,7 +10,7 @@ import { Inked } from "./common.js";
 
 const KERB = 0.15;
 /** Kleinbasel's own street, parallel to the river between its two rows of blocks. */
-export const KLEINBASEL_STREET = { minX: -62, maxX: 122, z: -108, halfWidth: 4 } as const;
+export const KLEINBASEL_STREET = { minX: -62, maxX: MAP.maxX, z: -108, halfWidth: 4 } as const;
 /** The road from the main street down to the station. */
 export const STATION_ROAD = { x: 54, halfWidth: 4 } as const;
 
@@ -50,6 +50,7 @@ export function Ground() {
     square: toon({ map: paving([12, 8], "#c8a89a") }),
     plaza: toon({ map: paving([(FHMM.plaza.maxX - FHMM.plaza.minX) / 3, 2], PALETTE.plaza) }),
     forecourt: toon({ map: paving([10, 10], "#b8b2a8") }),
+    campus: toon({ map: paving([30, 20], "#d9dade") }),
     gravel: toon({ map: paving([60, 4], "#77717a") }),
     park: toon({ map: grass([3, 3]) }),
     path: toon({ map: paving([1, 4], PALETTE.plaza) })
@@ -111,6 +112,10 @@ export function Ground() {
       <Slab minX={STATION.minX - 4} maxX={STATION.maxX + 4} minZ={STATION.minZ - 10} maxZ={STATION.minZ} height={KERB} top={m.forecourt} />
       <Slab minX={FHMM.plaza.minX} maxX={FHMM.plaza.maxX} minZ={FHMM.plaza.minZ} maxZ={FHMM.plaza.maxZ} height={KERB + 0.02} top={m.plaza} />
       <Slab minX={STREET.maxX} maxX={CASINO.center[0] + CASINO.depth / 2 + 6} minZ={-18} maxZ={18} height={KERB} top={m.forecourt} />
+
+      {/* The Roche campus: pale stone grounds either side of the street. */}
+      <Slab minX={ROCHE.area.minX} maxX={ROCHE.area.maxX} minZ={ROCHE.area.minZ} maxZ={KLEINBASEL_STREET.z - KLEINBASEL_STREET.halfWidth} height={0.06} top={m.campus} />
+      <Slab minX={ROCHE.area.minX} maxX={ROCHE.area.maxX} minZ={KLEINBASEL_STREET.z + KLEINBASEL_STREET.halfWidth} maxZ={ROCHE.area.maxZ} height={0.06} top={m.campus} />
 
       {/* The park: lawn with a cross of paths and the fountain in the middle. */}
       <Slab minX={PARK.minX} maxX={PARK.maxX} minZ={PARK.minZ} maxZ={PARK.maxZ} height={0.2} top={m.park} side={PALETTE.sandstone} />
