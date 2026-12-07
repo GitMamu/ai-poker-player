@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COLLIDERS, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
-import { cityFill } from "./fill.js";
+import { CLARA_ROWS, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { cityFill, riverDistance } from "./fill.js";
 
 const dist = (b: { minX: number; maxX: number; minZ: number; maxZ: number }, x: number, z: number) =>
   Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
@@ -40,5 +40,17 @@ describe("roundabouts and curving streets", () => {
       for (const o of ROUNDABOUTS) expect(dist(h, o.x, o.z)).toBeGreaterThan(ROUNDABOUT.r + ROUNDABOUT.pavement);
       for (const [x, z] of samples) if (Math.abs(x - h.cx) < 30 && Math.abs(z - h.cz) < 30) expect(dist(h, x, z)).toBeGreaterThan(4 + 2.2);
     }
+  });
+
+  it("put the Kaserne park where the Kleinbasel street ends, clear of the Rhine promenade", () => {
+    for (const [x, z] of [[KASERNE.minX, KASERNE.minZ], [KASERNE.maxX, KASERNE.minZ], [KASERNE.maxX, KASERNE.maxZ], [KASERNE.minX, KASERNE.maxZ]] as const)
+      expect(riverDistance(x, z)).toBeGreaterThan(RHINE.width / 2 + PROMENADE);
+    for (const b of solid) expect(b.maxX <= KASERNE.minX || b.minX >= KASERNE.maxX || b.maxZ <= KASERNE.minZ || b.minZ >= KASERNE.maxZ).toBe(true);
+  });
+
+  it("line Clarastrasse with shops on both sides", () => {
+    expect(CLARA_ROWS.filter((b) => b.z < 0).length).toBeGreaterThan(8);
+    expect(CLARA_ROWS.filter((b) => b.z > 0).length).toBeGreaterThan(8);
+    expect(CLARA_ROWS.every((b) => b.shop)).toBe(true);
   });
 });

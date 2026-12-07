@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  BRIDGES, CASINO, COLLIDERS, FHMM, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  BRIDGES, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -70,6 +70,7 @@ export const OPEN: readonly Rect[] = [
   { minX: 110, maxX: CASINO.center[0] + CASINO.depth / 2 + 8, minZ: -20, maxZ: 20 },
   grow(ROCHE.area, 4),
   grow(MESSE.plaza, 4),
+  grow(KASERNE, 2),
   grow(STADIUM, 10),
   ...COLLIDERS.filter((b: Box) => b.maxX - b.minX > 2).map((b) => grow(b, 3)),
   ...TREES.map(([x, z]) => grow({ minX: x, maxX: x, minZ: z, maxZ: z }, 2.6))

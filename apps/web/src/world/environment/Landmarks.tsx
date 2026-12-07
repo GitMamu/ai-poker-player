@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BUSES, HIGHRISES, MESSE, MUENSTER, STADIUM, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
+import { BUSES, HIGHRISES, MESSE, MUENSTER, STADIUM, STADIUM_TOWER, RAILWAY, RATHAUS, ROCHE, STATION } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { PALETTE } from "../textures.js";
 import { kitToon } from "../toon.js";
@@ -301,6 +301,17 @@ export function Landmarks() {
       // The roof over the stands, and floodlights along its inner edge.
       ring(-0.5, 13, S.height, S.height + 1.4, "#3a3f4c");
       for (let x = S.minX + 16; x < S.maxX - 12; x += 12) for (const z of [S.minZ + 13.2, S.maxZ - 13.6]) slab(x, x + 3, z, z + 0.4, S.height - 0.6, S.height, "#fff6d6");
+    }
+    // The St. Jakob-Turm: slim green-blue glass beside the stadium, banded, with a slanted crown.
+    {
+      const t = STADIUM_TOWER, cx = (t.minX + t.maxX) / 2, cz = (t.minZ + t.maxZ) / 2;
+      slab(t.minX, t.maxX, t.minZ, t.maxZ, 0, t.height, "#5f9fb0");
+      let n = 4211;
+      for (let y = 1.6; y < t.height - 1; y += 3.1) {
+        n = (n * 16807) % 2147483647;
+        slab(t.minX - 0.06, t.maxX + 0.06, t.minZ - 0.06, t.maxZ + 0.06, y, y + 1.2, n % 4 === 0 ? "#ffd58f" : "#2f5866");
+      }
+      k.push({ geometry: G.box, color: "#5f9fb0", position: [cx, t.height + 1.5, cz], rotation: [0, 0, 0.3], scale: [t.maxX - t.minX - 0.5, 3, t.maxZ - t.minZ] });
     }
     return kit(k);
   }, []);

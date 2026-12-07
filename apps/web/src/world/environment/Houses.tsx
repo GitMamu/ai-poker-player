@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { BACK_ROWS, STREET_ROWS, type Building } from "../layout.js";
+import { BACK_ROWS, STREET_ROWS, type Building, CLARA, CLARA_ROWS } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { awning, CITY, modernFacade, oldTownFacade, PALETTE, PLASTER, RENDER, roofTiles, signBoard, type PaintedFacade } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -159,6 +159,12 @@ export function Houses() {
       {[...STREET_ROWS, ...BACK_ROWS].map((b, i) => b.style === 0
         ? <OldTownHouse key={i} b={b} seed={i * 7 + 3} />
         : <ModernBlock key={i} b={b} seed={i * 7 + 3} />)}
+      {/* Clarastrasse's shops, laid out along the street and turned to run north from Claraplatz. */}
+      <group position={[CLARA.x, 0, CLARA.from]} rotation={[0, Math.PI / 2, 0]}>
+        {CLARA_ROWS.map((b, i) => b.style === 0
+          ? <OldTownHouse key={i} b={b} seed={i * 11 + 5} />
+          : <ModernBlock key={i} b={b} seed={i * 11 + 5} />)}
+      </group>
     </group>
   );
 }

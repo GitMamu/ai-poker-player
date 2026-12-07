@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  CASINO, CROSS_STREETS, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  CASINO, CROSS_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -133,6 +133,14 @@ export function Ground() {
       <Slab minX={ROCHE.area.minX} maxX={ROCHE.area.maxX} minZ={KLEINBASEL_STREET.z + KLEINBASEL_STREET.halfWidth} maxZ={ROCHE.area.maxZ} height={0.06} top={m.campus} />
 
       {/* The park: lawn with a cross of paths and the fountain in the middle. */}
+      {/* The Kasernenareal park at the end of the Kleinbasel street: lawn, paths crossing it, a pond. */}
+      <Slab minX={KASERNE.minX} maxX={KASERNE.maxX} minZ={KASERNE.minZ} maxZ={KASERNE.maxZ} height={0.2} top={m.park} side={PALETTE.sandstone} />
+      <Slab minX={-62} maxX={-58} minZ={KASERNE.minZ + 0.3} maxZ={KASERNE.maxZ + 4} height={0.22} top={m.path} />
+      <Slab minX={KASERNE.minX + 0.3} maxX={KASERNE.maxX - 0.3} minZ={(KASERNE.minZ + KASERNE.maxZ) / 2 - 2} maxZ={(KASERNE.minZ + KASERNE.maxZ) / 2 + 2} height={0.22} top={m.path} />
+      <mesh position={[KASERNE.pond.x, 0.23, KASERNE.pond.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[KASERNE.pond.r, 32]} />
+        <meshBasicMaterial color="#3d6fb8" />
+      </mesh>
       <Slab minX={PARK.minX} maxX={PARK.maxX} minZ={PARK.minZ} maxZ={PARK.maxZ} height={0.2} top={m.park} side={PALETTE.sandstone} />
       <Slab minX={PARK.minX + 0.2} maxX={PARK.maxX - 0.2} minZ={FOUNTAIN.z - 1} maxZ={FOUNTAIN.z + 1} height={0.22} top={m.path} />
       <Slab minX={FOUNTAIN.x - 1} maxX={FOUNTAIN.x + 1} minZ={PARK.minZ + 0.2} maxZ={PARK.maxZ - 0.2} height={0.22} top={m.path} />

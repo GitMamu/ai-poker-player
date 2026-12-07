@@ -269,6 +269,54 @@ export function roadPath(points: readonly (readonly [number, number])[], step = 
   return out;
 }
 
+/** The St. Jakob-Turm: the slim glass tower beside the stadium, at its north-east corner. */
+export const STADIUM_TOWER = { minX: 188, maxX: 200, minZ: 102, maxZ: 116, height: 36 } as const;
+
+/**
+ * The Kasernenareal: where the Kleinbasel street ends west of Claraplatz, a park with lawns,
+ * trees round its edge, paths crossing it and a pond, running down towards the Rhine.
+ */
+export const KASERNE = { minX: -78, maxX: -54, minZ: -176, maxZ: -113, pond: { x: -71, z: -158, r: 4.5 } } as const;
+export const KASERNE_TREES: readonly (readonly [number, number])[] = (() => {
+  const out: [number, number][] = [];
+  const midX = -60, midZ = (KASERNE.minZ + KASERNE.maxZ) / 2;
+  for (let x = KASERNE.minX + 3; x <= KASERNE.maxX - 3; x += 5.5) for (let z = KASERNE.minZ + 3; z <= KASERNE.maxZ - 3; z += 6) {
+    const edge = x < KASERNE.minX + 5 || x > KASERNE.maxX - 5 || z < KASERNE.minZ + 5 || z > KASERNE.maxZ - 5;
+    const onPath = Math.abs(x - midX) < 3 || Math.abs(z - midZ) < 3;
+    const inPond = Math.hypot(x - KASERNE.pond.x, z - KASERNE.pond.z) < KASERNE.pond.r + 2.5;
+    // Trees round the edge, a loose scatter inside.
+    if (!onPath && !inPond && (edge || (Math.round(x * 7 + z * 3) % 3 === 0))) out.push([x, z]);
+  }
+  return out;
+})();
+
+/**
+ * Clarastrasse, Kleinbasel's shopping street, north from Claraplatz: an unbroken row of shops on
+ * each side, like Freie Strasse across the river. Laid out along the street (x = metres north of
+ * CLARA.from, z = across it, west row −, east row +) and turned into place by the renderer.
+ */
+export const CLARA = { x: -20, from: -128, length: 176, setback: 12.4 } as const;
+const SHOPS = ["MODE", "SCHUHE", "BÄCKEREI", "KAFFEE", "BLUMEN", "BÜCHER", "UHREN", "APOTHEKE", "VELO", "PIZZA", "KIOSK", "OPTIKER", "SPIELWAREN", "CONFISERIE", "MUSIK", "SPORT", "GLACE", "DELI", "PAPETERIE", "FOTO"];
+export const CLARA_ROWS: readonly Building[] = (() => {
+  const out: Building[] = [];
+  let shop = 0;
+  for (const side of [-1, 1] as const) {
+    let x = 0, i = side > 0 ? 3 : 0;
+    while (x < CLARA.length) {
+      // A side lane every few houses.
+      if (i % 6 === 5) { x += 7; i++; continue; }
+      const w = 12 + ((i * 7 + (side > 0 ? 3 : 0)) % 4) * 2.5;
+      if (x + w > CLARA.length) break;
+      const style = ((i * 5 + side) % 3 === 0 ? 1 : 0) as Building["style"];
+      out.push({ x: x + w / 2, z: side * CLARA.setback, w: w - 0.4, d: 12, h: 13 + ((i * 3) % 4) * 2, front: side < 0 ? "south" : "north", style, shop: SHOPS[shop++ % SHOPS.length] });
+      x += w; i++;
+    }
+  }
+  return out;
+})();
+/** A Clarastrasse building's footprint in the world: the street runs north (−z), across is ±x. */
+export const claraWorld = (b: Building): Box => box(CLARA.x + b.z, CLARA.from - b.x, b.d, b.w, b.h);
+
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
 export type Facing = "north" | "south";
@@ -406,6 +454,8 @@ export const COLLIDERS: readonly Box[] = [
   // Halle 1's bridge stands on legs at its corners over the square.
   ...[MESSE.bridge.minX + 1.5, MESSE.bridge.maxX - 1.5].map((x) => box(x, MESSE.bridge.maxZ - 1.5, 3, 3, MESSE.bridge.top)),
   { ...STADIUM },
+  { ...STADIUM_TOWER },
+  ...CLARA_ROWS.map(claraWorld),
   ...STREET_ROWS.map(rowBox),
   ...BACK_ROWS.map(rowBox),
   ...STREETLIGHTS.map(([x, z]) => box(x, z, 0.4, 0.4, 6)),
