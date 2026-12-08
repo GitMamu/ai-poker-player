@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GATE_SEED_BASE, gateChecks, gateSeed, sha256, type GateResult, type Range } from "./promotion.js";
+import {
+  addToHall, checkHall, currentChampion, earlierMembers, GATE_SEED_BASE, gateChecks, gateSeed, loadHall, sha256, type GateResult, type Range
+} from "./promotion.js";
 
 const r = (low: number, high: number): Range => [low, high];
 const all = (range: Range) => ({ "2": range, "3": range, "6": range });
@@ -31,6 +33,38 @@ describe("promotion gate rules", () => {
   });
 });
 
+describe("hall of fame rules", () => {
+  const hall = { members: [{ name: "thinker", kind: "rule-based" as const, joined: "2026-12-07" }, { name: "a", kind: "network" as const, sha256: "a", joined: "2026-12-08" }] };
+
+  it("fail a model that beats the champion but clearly loses to an earlier champion", () => {
+    const checks = gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(-0.4, -0.1) });
+    expect(checks.filter((c) => !c.passed).map((c) => c.rule)).toEqual([expect.stringContaining("past champion thinker")]);
+  });
+
+  it("pass a model that is level with an earlier champion", () => {
+    expect(gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(-0.2, 0.1) }).every((c) => c.passed)).toBe(true);
+  });
+
+  it("make the newest member the champion and check the rest heads-up", () => {
+    expect(currentChampion(hall).name).toBe("a");
+    expect(earlierMembers(hall).map((m) => m.name)).toEqual(["thinker"]);
+    const next = addToHall(hall, { name: "b", kind: "network", sha256: "b", joined: "2026-12-09" });
+    expect(currentChampion(next).name).toBe("b");
+    expect(earlierMembers(next).map((m) => m.name)).toEqual(["thinker", "a"]);
+  });
+
+  it("never add the same model twice, or a model named like the Thinker", () => {
+    expect(() => addToHall(hall, { name: "a", kind: "network", sha256: "a", joined: "2026-12-09" })).toThrow(/already/);
+    expect(() => addToHall(hall, { name: "thinker", kind: "network", sha256: "t", joined: "2026-12-09" })).toThrow(/already/);
+  });
+
+  it("refuse a hall that is empty, does not start with the Thinker, or has a network without its hash", () => {
+    expect(() => checkHall({ members: [] })).toThrow(/no members/);
+    expect(() => checkHall({ members: [{ name: "a", kind: "network", sha256: "a", joined: "x" }] })).toThrow(/start with the Thinker/);
+    expect(() => checkHall({ members: [...hall.members, { name: "c", kind: "network", joined: "x" }] })).toThrow(/sha256/);
+  });
+});
+
 describe("the model the app ships", () => {
   const web = JSON.parse(readFileSync("apps/web/src/models/network.json", "utf8")) as { source: string };
   const modelPath = `ml/models/${web.source}.json`;
@@ -42,5 +76,17 @@ describe("the model the app ships", () => {
     expect(gate.passed).toBe(true);
     expect(gate.checks.every((check) => check.passed)).toBe(true);
     expect(gate.candidateSha256).toBe(sha256(modelPath));
+  });
+
+  it("is the newest hall-of-fame member, and every network member is the file it passed the gate as", () => {
+    const hall = loadHall();
+    expect(currentChampion(hall).name).toBe(web.source);
+    expect(new Set(hall.members.map((m) => m.name)).size).toBe(hall.members.length);
+    for (const member of hall.members.filter((m) => m.kind === "network")) {
+      expect(member.sha256).toBe(sha256(`ml/models/${member.name}.json`));
+      const gate = JSON.parse(readFileSync(`ml/models/${member.name}.gate.json`, "utf8")) as GateResult;
+      expect(gate.passed).toBe(true);
+      expect(gate.candidateSha256).toBe(member.sha256);
+    }
   });
 });

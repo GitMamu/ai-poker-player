@@ -123,9 +123,13 @@ file), it:
 
 1. beats the current champion heads-up, with the whole 95% range above zero;
 2. does not clearly lose to it at 3 or at 6 seats (the top of the range above zero);
-3. still beats the rule-based Champion at 2, 3 and 6 seats, with the whole range above zero.
+3. still beats the rule-based Champion at 2, 3 and 6 seats, with the whole range above zero;
+4. does not clearly lose heads-up to any earlier champion in the hall of fame (the top of the range above
+   zero), so strength cannot quietly slide back over several promotions (roadmap 4.1).
 
-The current champion is the model the app ships once one has passed, else the Thinker. A test fails if the
+The hall of fame, `ml/models/hall-of-fame.json`, lists every champion in order: the Thinker (the champion
+before any network passed), then each promoted model with the SHA-256 of its file. The newest member is the
+current champion; `--promote` adds a passing model to the end. A test fails if the
 shipped model has no passing gate record for that exact file (checked by SHA-256), so a model cannot reach
 the app by accident. Add PyTorch reference scores first (`ml/add_parity_samples.py`) so the app's parity test
 covers it.
@@ -133,4 +137,4 @@ covers it.
 | Model | Against | Heads-up | 3 seats | 6 seats | Result |
 |---|---|---|---|---|---|
 | `selfplay-v1` | Thinker | +0.17 to +0.42 | +0.03 to +0.33 | +0.04 to +0.35 | **passed**, ships |
-| `imitation-v1` | `selfplay-v1` | -0.75 to -0.52 | -0.26 to +0.00 | -0.44 to -0.18 | failed |
+| `imitation-v1` | `selfplay-v1` | -0.75 to -0.52 | -0.26 to +0.00 | -0.44 to -0.18 | failed (and lost to the Thinker heads-up, -0.35 to -0.18) |

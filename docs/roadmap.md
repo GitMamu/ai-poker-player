@@ -84,7 +84,7 @@ confidence interval.
 | 1 | Product features on the current bots | No | Done |
 | 2 | Smarter agents and analysis | No | Done |
 | 3 | A learned policy network (Python) | No (offline training) | Done |
-| 4 | League, hall of fame, autonomous training (Python) | No (offline) | Planned |
+| 4 | League, hall of fame, autonomous training (Python) | No (offline) | In progress (4.1 done) |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
 | 6 | Online play and shared data | **Yes** | Planned |
 
@@ -224,7 +224,7 @@ against it is reproducible from its seed.
 
 | # | Feature | What it does |
 |---|---|---|
-| 4.1 | **Hall of fame** | Keeps past champions; every new candidate is evaluated against them so strength cannot quietly regress. |
+| 4.1 | **Hall of fame** (done) | Keeps past champions; every new candidate is evaluated against them so strength cannot quietly regress. **Built:** `ml/models/hall-of-fame.json` lists every champion in order, starting with the Thinker (the champion before any network) and then `selfplay-v1`; the newest member is the current champion. The promotion gate (3.6) now also plays the candidate heads-up against every earlier member and fails it if it clearly loses to any of them (top of the 95% range below zero), and `--promote` adds a passing model to the hall. A test checks that the shipped model is the newest member and that every network member is the exact file that passed the gate. Re-gated under the new rules, `imitation-v1` also fails against the Thinker (-0.35 to -0.18 chips per hand). |
 | 4.2 | **Evolve network weights** | Agents play each other, the worst are removed, and the best survive, applied to network weights or fine-tuned copies. Kept/eliminated and lineage tracking carry over from the heuristic evolution. |
 | 4.3 | **League mode** | Agents with different styles (tight, loose, bluffer, exploiter) compete. The exploiter's job is to find weaknesses in the current champion. |
 | 4.4 | **Autonomous training loop** | A Python script runs the whole cycle (generate data, train, tournament, ship only if better) with readable logs. The tournament step runs in the TypeScript engine on the exported model, so the gate measures exactly what ships. Each run records seeds, parameters, and the decision. |

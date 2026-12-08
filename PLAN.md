@@ -108,7 +108,7 @@ Bring every milestone into one page so a visitor can play, compare bots, watch l
 
 Every lab run is deterministic from an explicit seed, validated against browser-size limits, and executed in a Web Worker. No engine rules, rewards, or payouts change in this milestone; tests cover tab behavior, hidden cards, replay, and the lab runners.
 
-## Status (2026-12-03)
+## Status (2026-12-08)
 
 | Milestone | State |
 |---|---|
@@ -117,7 +117,7 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
 | Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian |
 | Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
-| Roadmap | Phase 0, Phase 1 and Phase 2 done; Phase 3 to 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
+| Roadmap | Phases 0 to 3 done; Phase 4 in progress (4.1 hall of fame done); Phases 5 and 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 Next, in order (the full plan, with features and open questions, is in [docs/roadmap.md](docs/roadmap.md)):

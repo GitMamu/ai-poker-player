@@ -32,6 +32,12 @@
       1.612
     ]
   },
+  "vsHall": {
+    "thinker": [
+      -0.348,
+      -0.181
+    ]
+  },
   "checks": [
     {
       "rule": "beats the current champion heads-up (95% range above zero)",
@@ -56,6 +62,10 @@
     {
       "rule": "beats the rule-based Champion at 6 seats (95% range above zero)",
       "passed": true
+    },
+    {
+      "rule": "does not clearly lose to past champion thinker heads-up (top of the range above zero)",
+      "passed": false
     }
   ],
   "passed": false
