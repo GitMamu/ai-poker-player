@@ -35,7 +35,8 @@
     "bots:py-fixtures": "tsx scripts/generate-bot-py-fixtures.ts",
     "selfplay:train": "ml/.venv/bin/python ml/train_selfplay.py",
     "network:web": "tsx scripts/export-web-network.ts",
-    "network:gate": "tsx scripts/promotion-gate.ts"
+    "network:gate": "tsx scripts/promotion-gate.ts",
+    "network:evolve": "ml/.venv/bin/python ml/evolve_networks.py"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -84,7 +84,7 @@ confidence interval.
 | 1 | Product features on the current bots | No | Done |
 | 2 | Smarter agents and analysis | No | Done |
 | 3 | A learned policy network (Python) | No (offline training) | Done |
-| 4 | League, hall of fame, autonomous training (Python) | No (offline) | In progress (4.1 done) |
+| 4 | League, hall of fame, autonomous training (Python) | No (offline) | In progress (4.1 and 4.2 done) |
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
 | 6 | Online play and shared data | **Yes** | Planned |
 
@@ -225,7 +225,7 @@ against it is reproducible from its seed.
 | # | Feature | What it does |
 |---|---|---|
 | 4.1 | **Hall of fame** (done) | Keeps past champions; every new candidate is evaluated against them so strength cannot quietly regress. **Built:** `ml/models/hall-of-fame.json` lists every champion in order, starting with the Thinker (the champion before any network) and then `selfplay-v1`; the newest member is the current champion. The promotion gate (3.6) now also plays the candidate heads-up against every earlier member and fails it if it clearly loses to any of them (top of the 95% range below zero), and `--promote` adds a passing model to the hall. A test checks that the shipped model is the newest member and that every network member is the exact file that passed the gate. Re-gated under the new rules, `imitation-v1` also fails against the Thinker (-0.35 to -0.18 chips per hand). |
-| 4.2 | **Evolve network weights** | Agents play each other, the worst are removed, and the best survive, applied to network weights or fine-tuned copies. Kept/eliminated and lineage tracking carry over from the heuristic evolution. |
+| 4.2 | **Evolve network weights** (done) | Agents play each other, the worst are removed, and the best survive, applied to network weights or fine-tuned copies. Kept/eliminated and lineage tracking carry over from the heuristic evolution. **Built:** `ml/evolve_networks.py` (`npm run network:evolve`): six copies of the champion train with PPO in parallel, each with its own learning rate and entropy bonus, against the rule-based bots, two fixed networks and each other. After each generation they play a tournament on fresh mirrored deals (every member against every other heads-up, and against the champion heads-up and at 6 seats); the better half is kept and each of the rest is replaced by a copy of a kept member with mutated settings. Every member's parent, settings and scores are recorded, and a run repeats exactly from its seed (a shared optimizer state first made it drift; a test-sized run now matches byte for byte). The first run (6 generations, 9 minutes in 6 processes) produced `evolved-v1`, which passed the gate against `selfplay-v1` (heads-up +0.09 to +0.27 chips per hand, level at 3 and 6 seats) and the Thinker, and now plays as Grandmaster. |
 | 4.3 | **League mode** | Agents with different styles (tight, loose, bluffer, exploiter) compete. The exploiter's job is to find weaknesses in the current champion. |
 | 4.4 | **Autonomous training loop** | A Python script runs the whole cycle (generate data, train, tournament, ship only if better) with readable logs. The tournament step runs in the TypeScript engine on the exported model, so the gate measures exactly what ships. Each run records seeds, parameters, and the decision. |
 | 4.5 | **Critique feedback** | Mistakes flagged by the self-critique agent (2.4) become training data for the next round. |

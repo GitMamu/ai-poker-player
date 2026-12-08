@@ -293,7 +293,7 @@ Grandmaster, is the trained neural network:
 | Expert | Calculator (probability-aware) | about 0.7 to 1.0 |
 | Champion | Champion (evolved) | about 0.5 to 0.6 |
 | Master | Thinker (strategy search) | about 1.6 to 1.9 |
-| Grandmaster | Neural net (`selfplay-v1`, roadmap 3.4) | about 0.3 to 0.8 (0.17 to 0.42 chips per hand) |
+| Grandmaster | Neural net (`evolved-v1`, roadmap 4.2) | about 0.2 to 0.5 over `selfplay-v1`, the Grandmaster before it (0.09 to 0.27 chips per hand) |
 
 The figures are heads-up results on 2,000 mirrored deals from two fresh seed ranges, with every
 95% range above zero. `apps/web/src/difficulty.test.ts` re-checks the order on every test run.
@@ -308,8 +308,9 @@ play, not against human players, and a lower level can still beat a stronger one
 about 0.45 MB that the page fetches only when you pick the level, so the site loads no slower without it; it
 shows "Loading the neural net" meanwhile and keeps your current opponent if the download fails. Its place
 above Master is not re-measured by `difficulty.test.ts` but by the promotion gate (`npm run network:gate`),
-which a model must pass before it ships: on 2,000 fresh deals it beat the Thinker heads-up by 0.17 to 0.42
-chips per hand (0.34 to 0.84 per mirrored deal) and was ahead at 3 and 6 seats too. The Bots tab's tools offer it
+which a model must pass before it ships. The first network, `selfplay-v1`, beat the Thinker heads-up by 0.17 to 0.42
+chips per hand on 2,000 fresh deals; the one shipped now, `evolved-v1`, beat `selfplay-v1` by 0.09 to 0.27 and the
+Thinker by 0.02 to 0.28 (see the hall of fame in `ml/README.md`). The Bots tab's tools offer it
 too: they run in a worker, which loads the weights itself for each run that needs them (the browser downloads them once and then caches them). Each move records
 how strongly the network favoured each legal move (a softmax of its scores over the allowed moves; it plays the
 highest), and the Replay tab shows that as its "why". It has no written rules, so that is all there is to quote.

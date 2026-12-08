@@ -168,6 +168,68 @@ def export(model: PolicyNet, path: Path, info: dict):
     path.write_text(json.dumps({"format": "mlp-relu-v1", **info, "layers": layers}) + "\n")
 
 
+class Trainer:
+    """One PPO learner: the policy, its value network and both optimizers, trained one iteration at a time.
+    `main` below runs one; ml/evolve_networks.py (roadmap 4.2) runs a population of them."""
+
+    def __init__(self, policy: PolicyNet, *, lr: float, entropy: float, clip: float = 0.2, epochs: int = 4,
+                 minibatch: int = 1024, warmup: int = 3, reward_scale: float = 10.0):
+        self.policy, self.value = policy, ValueNet()
+        self.policy_opt = torch.optim.Adam(policy.parameters(), lr=lr)
+        self.value_opt = torch.optim.Adam(self.value.parameters(), lr=1e-3)
+        self.lr, self.entropy, self.clip, self.epochs, self.minibatch = lr, entropy, clip, epochs, minibatch
+        self.warmup, self.reward_scale = warmup, reward_scale
+        self.iteration = 0
+
+    def set_hyperparameters(self, lr: float, entropy: float):
+        self.lr, self.entropy = lr, entropy
+        for group in self.policy_opt.param_groups:
+            group["lr"] = lr
+
+    def train_iteration(self, groups, weights, league, hands: int, first_seed: int, rng: np.random.Generator) -> dict:
+        """Plays `hands` hands from `first_seed` with the current policy sampling its moves, then one PPO update.
+        `league[0]` is replaced with the current learner, so the league group always includes itself."""
+        self.iteration += 1
+        learner = NumpyPolicy(self.policy, greedy=False)
+        league[0] = ("self", learner.as_policy())
+        batch, mean_reward = rollout(learner, groups, weights, hands, first_seed, rng, self.reward_scale)
+        n = len(batch["actions"])
+        policy, value = self.policy, self.value
+
+        with torch.no_grad():
+            advantages = batch["returns"] - value(batch["observations"])
+        advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
+        train_policy = self.iteration > self.warmup
+        clipped_share = []
+        for _ in range(self.epochs):
+            order = torch.randperm(n)
+            for begin in range(0, n, self.minibatch):
+                idx = order[begin:begin + self.minibatch]
+                value_loss = ((value(batch["observations"][idx]) - batch["returns"][idx]) ** 2).mean()
+                self.value_opt.zero_grad()
+                value_loss.backward()
+                self.value_opt.step()
+                if not train_policy:
+                    continue
+                logits = policy(batch["observations"][idx], batch["masks"][idx])
+                log_probs_all = torch.log_softmax(logits, dim=1)
+                new_log_probs = log_probs_all.gather(1, batch["actions"][idx].unsqueeze(1)).squeeze(1)
+                ratio = torch.exp(new_log_probs - batch["log_probs"][idx])
+                adv = advantages[idx]
+                surrogate = torch.min(ratio * adv, torch.clamp(ratio, 1 - self.clip, 1 + self.clip) * adv)
+                probs = log_probs_all.exp()
+                entropy = -(probs * log_probs_all.clamp(min=-30)).sum(dim=1).mean()
+                loss = -surrogate.mean() - self.entropy * entropy
+                self.policy_opt.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
+                self.policy_opt.step()
+                clipped_share.append(float(((ratio - 1).abs() > self.clip).float().mean()))
+
+        return {"iteration": self.iteration, "decisions": n, "meanRewardBB": round(mean_reward, 4),
+                "clipped": round(float(np.mean(clipped_share)), 3) if clipped_share else None}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", default=str(ROOT / "models" / "imitation-v1.json"))
@@ -193,9 +255,8 @@ def main():
     rng = np.random.default_rng(args.seed)
     policy, start_info = load_policy(Path(args.start))
     imitation = NumpyPolicy(load_policy(Path(args.start))[0], greedy=True)
-    value = ValueNet()
-    policy_opt = torch.optim.Adam(policy.parameters(), lr=args.lr)
-    value_opt = torch.optim.Adam(value.parameters(), lr=1e-3)
+    trainer = Trainer(policy, lr=args.lr, entropy=args.entropy, clip=args.clip, epochs=args.epochs,
+                      minibatch=args.minibatch, warmup=args.warmup, reward_scale=args.reward_scale)
 
     # Opponents in three groups with fixed shares: the rule-based bots, the imitation network, and the league
     # (the learner itself, then its snapshots as training goes on).
@@ -211,44 +272,8 @@ def main():
     first_seed = TRAIN_SEED
 
     for iteration in range(1, args.iterations + 1):
-        learner = NumpyPolicy(policy, greedy=False)
-        league[0] = ("self", learner.as_policy())
-        batch, mean_reward = rollout(learner, groups, weights, args.hands, first_seed, rng, args.reward_scale)
+        record = trainer.train_iteration(groups, weights, league, args.hands, first_seed, rng)
         first_seed += args.hands
-        n = len(batch["actions"])
-
-        with torch.no_grad():
-            advantages = batch["returns"] - value(batch["observations"])
-        advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
-        train_policy = iteration > args.warmup
-        clipped_share = []
-        for _ in range(args.epochs):
-            order = torch.randperm(n)
-            for begin in range(0, n, args.minibatch):
-                idx = order[begin:begin + args.minibatch]
-                value_loss = ((value(batch["observations"][idx]) - batch["returns"][idx]) ** 2).mean()
-                value_opt.zero_grad()
-                value_loss.backward()
-                value_opt.step()
-                if not train_policy:
-                    continue
-                logits = policy(batch["observations"][idx], batch["masks"][idx])
-                log_probs_all = torch.log_softmax(logits, dim=1)
-                new_log_probs = log_probs_all.gather(1, batch["actions"][idx].unsqueeze(1)).squeeze(1)
-                ratio = torch.exp(new_log_probs - batch["log_probs"][idx])
-                adv = advantages[idx]
-                surrogate = torch.min(ratio * adv, torch.clamp(ratio, 1 - args.clip, 1 + args.clip) * adv)
-                probs = log_probs_all.exp()
-                entropy = -(probs * log_probs_all.clamp(min=-30)).sum(dim=1).mean()
-                loss = -surrogate.mean() - args.entropy * entropy
-                policy_opt.zero_grad()
-                loss.backward()
-                nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
-                policy_opt.step()
-                clipped_share.append(float(((ratio - 1).abs() > args.clip).float().mean()))
-
-        record = {"iteration": iteration, "decisions": n, "meanRewardBB": round(mean_reward, 4),
-                  "clipped": round(float(np.mean(clipped_share)), 3) if clipped_share else None}
         if iteration % args.snapshot_every == 0:
             league.append((f"snapshot-{iteration}", NumpyPolicy(policy, greedy=False).as_policy()))
         if iteration % args.progress_every == 0 or iteration == args.iterations:

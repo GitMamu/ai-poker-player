@@ -1,4 +1,4 @@
-# ml: machine learning in Python (roadmap Phase 3)
+# ml: machine learning in Python (roadmap Phases 3 and 4)
 
 Run everything from the repository root. The engine, environment and their tests need only Python 3.12 or
 newer. Training needs PyTorch and NumPy in a local environment (`ml/.venv`, not committed):
@@ -16,6 +16,8 @@ uv pip install --python ml/.venv/bin/python -r ml/requirements-train.txt
 | `train_imitation.py` | Imitation training (3.3): a network learns to copy the Thinker |
 | `poker_ml/bots.py` | The six rule-based bots, ported as training opponents; same moves as TypeScript (`bots-v1.json`) |
 | `train_selfplay.py` | Self-play fine-tuning (3.4): PPO from the imitation network |
+| `evolve_networks.py` | Evolving network weights (4.2): a population trains, plays a tournament, and the better half survives |
+| `poker_ml/evolution.py` | The evolution's bookkeeping: selection, mutation, seed ranges and lineage, without PyTorch |
 | `models/` | Trained models, each with its seeds, data summary and results |
 
 ```bash
@@ -111,6 +113,41 @@ It is the first bot to beat the Thinker heads-up, and it beats every level at ev
 wins less than the imitation network from the weakest bots at 6 seats (for example +5.24 against a table of
 Random bots, against +6.88), where the Thinker's style of raising a lot pays most.
 
+## Evolving networks (roadmap 4.2)
+
+```bash
+npm run network:evolve                       # about 9 minutes on 10 cores; writes ml/models/evolved-v1.json
+ml/.venv/bin/python ml/add_parity_samples.py ml/models/evolved-v1.json
+npm run network:gate -- ml/models/evolved-v1.json [--promote]
+```
+
+A population (`--population 6`) starts from the champion, each member with its own learning rate and entropy
+bonus (`--lrs`, `--entropies`), and trains with the same PPO as self-play (`train_selfplay.Trainer`), one process
+per member. Opponent seats are drawn in fixed shares (`--mix 0.4,0.3,0.3`): the rule-based bots, the fixed
+networks `imitation-v1` and `selfplay-v1`, and the population itself as it stood at the start of the generation.
+After each generation (`--iterations 12` of `--hands 4000`) every member plays, on fresh deals (from 120,000,000 on,
+each played from both seats heads-up):
+
+- every other member heads-up,
+- the champion heads-up, and at a 6-seat table against five copies of it,
+- the rule-based Champion heads-up (recorded, not scored).
+
+Its fitness is the average of the first three. The better half is kept; each of the rest is replaced by a copy of a
+kept member, weights and optimizer state, with its two settings each multiplied by 0.5, 0.8, 1.25 or 2
+(`poker_ml/evolution.py`). Training seeds start at 100,000,000, one range per member and generation. The model file
+records every generation (members, parents, settings, scores, who was removed) and the winner's lineage.
+
+The first run (`--seed 1`, defaults) took 9 minutes. The larger learning rates did best early (1e-4 led
+generation 0), and the winner `evolved-v1` descends from that member: `g0-m2 -> g3-c1 -> g5-c1`. Its own
+tournament put it +0.08 big blinds per hand (±0.05) ahead of `selfplay-v1` heads-up. The gate, on its own deals in
+TypeScript:
+
+| Model | Against | Heads-up | 3 seats | 6 seats | Result |
+|---|---|---|---|---|---|
+| `evolved-v1` | `selfplay-v1` | +0.09 to +0.27 | -0.02 to +0.21 | -0.07 to +0.12 | **passed**, ships |
+| | Thinker (hall of fame) | +0.02 to +0.28 | | | |
+| | rule-based Champion | +0.51 to +0.83 | +0.90 to +1.35 | +1.07 to +1.63 | |
+
 ## Shipping a model: the promotion gate (roadmap 3.6)
 
 ```bash
@@ -136,5 +173,6 @@ covers it.
 
 | Model | Against | Heads-up | 3 seats | 6 seats | Result |
 |---|---|---|---|---|---|
-| `selfplay-v1` | Thinker | +0.17 to +0.42 | +0.03 to +0.33 | +0.04 to +0.35 | **passed**, ships |
+| `selfplay-v1` | Thinker | +0.17 to +0.42 | +0.03 to +0.33 | +0.04 to +0.35 | **passed**, shipped until `evolved-v1` |
+| `evolved-v1` | `selfplay-v1` | +0.09 to +0.27 | -0.02 to +0.21 | -0.07 to +0.12 | **passed**, ships (see above) |
 | `imitation-v1` | `selfplay-v1` | -0.75 to -0.52 | -0.26 to +0.00 | -0.44 to -0.18 | failed (and lost to the Thinker heads-up, -0.35 to -0.18) |

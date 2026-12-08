@@ -10,6 +10,12 @@
       "kind": "network",
       "sha256": "539204f98c184356feb8a2c4eaf77c917159be4e00231e5d9215f7b076283565",
       "joined": "2026-12-07"
+    },
+    {
+      "name": "evolved-v1",
+      "kind": "network",
+      "sha256": "228a77975d6d14d4c3f6b2271bf3b16f4c0a5a9dd03703a4bd946cf02298a3de",
+      "joined": "2026-12-08"
     }
   ]
 }
