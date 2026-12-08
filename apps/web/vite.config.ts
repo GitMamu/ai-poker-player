@@ -4,6 +4,9 @@ import { fileURLToPath, URL } from "node:url";
 
 export default defineConfig({
   plugins: [react()],
+  // Every worker is started with { type: "module" }, and the lab worker downloads the neural net's weights as a
+  // separate file only when a run needs them, which needs ES-module worker output (the default, IIFE, cannot split).
+  worker: { format: "es" },
   resolve: {
     alias: [
       {

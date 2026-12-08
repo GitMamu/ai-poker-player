@@ -9,6 +9,17 @@ import type { BotInfo } from "./bots.js";
  */
 export const NETWORK_ID = "network";
 
+/**
+ * How the Bots tab lists the neural net before its weights are downloaded: the tools run in a worker that
+ * downloads them itself, so the page needs only the name. Playing this listing directly is refused.
+ */
+export const NETWORK_LISTING: BotInfo = {
+  id: NETWORK_ID,
+  label: "Neural net",
+  description: "A neural network trained by playing millions of hands. The first bot to beat the Thinker heads-up.",
+  agent: () => { throw new Error("The neural net is not loaded yet"); }
+};
+
 let loading: Promise<BotInfo> | null = null;
 
 export function loadNetworkBot(): Promise<BotInfo> {
@@ -20,6 +31,10 @@ export function loadNetworkBot(): Promise<BotInfo> {
       description: `A neural network trained by playing millions of hands (${file.source}). The first bot to beat the Thinker heads-up.`,
       agent: createNetworkAgent(loadNetwork(file))
     };
+  }).catch((error: unknown) => {
+    // Forget a failed download, so picking the bot again tries again instead of failing at once.
+    loading = null;
+    throw error;
   });
   return loading;
 }

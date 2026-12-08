@@ -22,7 +22,7 @@ import {
 } from "@ai-poker/poker-engine";
 import { ADAPTIVE_ID, BUILT_IN_BOTS, READER_ID, adaptiveBot, evolvedBot, readerBot, type BotInfo, type BotRef } from "./bots.js";
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
-import { loadNetworkBot, NETWORK_ID } from "./networkBot.js";
+import { loadNetworkBot, NETWORK_ID, NETWORK_LISTING } from "./networkBot.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
@@ -192,9 +192,10 @@ export function App() {
   const customInfos = useMemo(() => customBots.map(customBotInfo), [customBots]);
   const bots = useMemo(() => [...BUILT_IN_BOTS, ...(networkBot ? [networkBot] : []), adaptive, reader, ...customInfos, ...evolvedBots],
     [networkBot, adaptive, reader, customInfos, evolvedBots]);
-  // The Bots tab's tools run in a worker that rebuilds bots from their ids, and the neural net's weights are only
-  // loaded on this page, so it is left out there for now; it is played on the Game tab as Grandmaster.
-  const labBots = useMemo(() => bots.filter((bot) => bot.id !== NETWORK_ID), [bots]);
+  // The Bots tab's tools run in a worker that rebuilds bots from their ids and downloads the neural net itself
+  // when a run needs it, so the tab lists it even before this page has loaded it.
+  const labBots = useMemo(() => (networkBot ? bots
+    : [...BUILT_IN_BOTS, NETWORK_LISTING, ...bots.slice(BUILT_IN_BOTS.length)]), [bots, networkBot]);
   const opponent = bots.find((bot) => bot.id === opponentId) ?? BUILT_IN_BOTS[0]!;
   // The opponent plays a whole hand as it was when the hand was dealt: the Adaptive bot with the genome it had
   // then, and a bot you built as it was even if you edit it in the Bots tab meanwhile. (Choosing another opponent

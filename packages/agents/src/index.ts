@@ -24,7 +24,8 @@ export type BotRule =
   | "equity-call"     // Thinker: facing a bet, its chance beat what the pot odds asked for
   | "equity-fold"     // Thinker: facing a bet, its chance fell short of what a call needed
   | "equity-bluff"    // Thinker: nothing to call, weaker than its raise line, but the bluff draw came up
-  | "equity-check";   // Thinker: nothing to call and not strong enough to bet
+  | "equity-check"    // Thinker: nothing to call and not strong enough to bet
+  | "network";        // Neural net: played the legal move its trained policy rated highest
 
 /**
  * Why a bot chose its move, recorded at the moment it decided. Plain JSON-safe numbers and words, and
@@ -55,6 +56,13 @@ export type BotReason = Readonly<{
   potOdds?: number;
   iterations?: number;
   opponents?: number;
+  /**
+   * Neural net: how its trained policy split its preference over the legal moves, from 0 to 1 (a softmax of its
+   * scores over the moves it was allowed). It plays the highest. A move that was not allowed is left out.
+   */
+  foldShare?: number;
+  callShare?: number;
+  raiseShare?: number;
 }>;
 
 export type AgentOutput = Readonly<{

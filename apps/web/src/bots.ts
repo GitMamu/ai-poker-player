@@ -137,6 +137,14 @@ export function evolvedBot(id: string, genome: HeuristicGenome): BotInfo {
   };
 }
 
+/**
+ * Bots whose weights are downloaded rather than built in (the neural net, see networkBot.ts). The page or the
+ * lab worker loads one and registers it here, and from then on a BotRef with its id resolves to it.
+ */
+const loadedBots = new Map<string, BotInfo>();
+export function registerBot(bot: BotInfo): void { loadedBots.set(bot.id, bot); }
+export function isBotLoaded(id: string): boolean { return loadedBots.has(id); }
+
 export function resolveBot(ref: BotRef): BotInfo {
   if (ref.id === ADAPTIVE_ID) {
     if (!ref.genome) throw new Error("The Adaptive bot needs the genome it learned from your hands (BotRef.genome)");
@@ -147,7 +155,7 @@ export function resolveBot(ref: BotRef): BotInfo {
     return readerBot(ref.search);
   }
   if (ref.genome) return evolvedBot(ref.id, ref.genome);
-  const found = BUILT_IN_BOTS.find((bot) => bot.id === ref.id);
+  const found = BUILT_IN_BOTS.find((bot) => bot.id === ref.id) ?? loadedBots.get(ref.id);
   if (!found) throw new Error(`Unknown bot: ${ref.id}`);
   return found;
 }

@@ -335,6 +335,14 @@ export function runCritiqueLab(request: CritiqueRequest): CritiqueLabResult {
   return { kind: "critique", request, report: critiqueBot(bot.agent, bot.id, opponent.agent, opponent.id, request.deals, request.seed) };
 }
 
+/** Every bot id a request names, read defensively: the worker checks this before the request itself is checked. */
+export function requestBotIds(request: unknown): string[] {
+  if (!request || typeof request !== "object") return [];
+  const value = request as Record<string, unknown>;
+  const refs = [value.botA, value.botB, value.bot, value.opponent, ...(Array.isArray(value.bots) ? value.bots : [])];
+  return refs.flatMap((ref) => (ref && typeof ref === "object" && typeof (ref as { id?: unknown }).id === "string" ? [(ref as { id: string }).id] : []));
+}
+
 export function runLab(request: LabRequest, onProgress?: (progress: LabProgress) => void): LabResult {
   switch (request.kind) {
     case "matchup": return runMatchupLab(request);

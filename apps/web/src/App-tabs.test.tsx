@@ -541,10 +541,20 @@ describe("difficulty levels", () => {
     expect(container.querySelector(".seat-1 strong")!.textContent).toBe("S1 NEURAL NET");
     expect(panel("play").textContent).toContain("It beats the Thinker heads-up");
     expect(panel("play").textContent).not.toContain("Loading the neural net");
-    // The Bots tab's tools run in a worker that cannot load it, so it is not offered there.
+    // The Bots tab's tools offer it too (their worker downloads it itself), once in each list.
     openTab("Bots");
-    expect([...panel("bots").querySelectorAll("option")].map((option) => option.value)).not.toContain("network");
-    expect(panel("bots").querySelectorAll("option").length).toBeGreaterThan(0);
+    for (const select of panel("bots").querySelectorAll("select")) {
+      const values = [...select.querySelectorAll("option")].map((option) => option.value);
+      if (values.includes("check-call")) expect(values.filter((value) => value === "network")).toHaveLength(1);
+    }
+  });
+
+  it("offers the neural net in the Bots tab before it is loaded on the page", () => {
+    openTab("Bots");
+    const bots = [...panel("bots").querySelectorAll("select")][0]!;
+    expect([...bots.querySelectorAll("option")].map((option) => option.value)).toContain("network");
+    expect(opponentSelect().options.length).toBeGreaterThan(0);
+    expect([...opponentSelect().options].map((option) => option.value)).not.toContain("network");
   });
 
   it("follows the Opponent list: picking a bot there moves the level, a bred bot clears it", () => {

@@ -309,9 +309,10 @@ about 0.45 MB that the page fetches only when you pick the level, so the site lo
 shows "Loading the neural net" meanwhile and keeps your current opponent if the download fails. Its place
 above Master is not re-measured by `difficulty.test.ts` but by the promotion gate (`npm run network:gate`),
 which a model must pass before it ships: on 2,000 fresh deals it beat the Thinker heads-up by 0.17 to 0.42
-chips per hand (0.34 to 0.84 per mirrored deal) and was ahead at 3 and 6 seats too. It is not offered in the
-Bots tab's tools yet, which run in a worker that cannot load it. Its moves carry no recorded reason, so the
-Replay tab has no "why" for them.
+chips per hand (0.34 to 0.84 per mirrored deal) and was ahead at 3 and 6 seats too. The Bots tab's tools offer it
+too: they run in a worker, which loads the weights itself for each run that needs them (the browser downloads them once and then caches them). Each move records
+how strongly the network favoured each legal move (a softmax of its scores over the allowed moves; it plays the
+highest), and the Replay tab shows that as its "why". It has no written rules, so that is all there is to quote.
 
 ## Bigger tables
 

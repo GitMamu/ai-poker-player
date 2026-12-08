@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createSearchAgent, defaultSearchSettings, type Agent, type BotReason } from "@ai-poker/agents";
+import { readFileSync } from "node:fs";
+import { createNetworkAgent, createSearchAgent, defaultSearchSettings, loadNetwork, type Agent, type BotReason } from "@ai-poker/agents";
 import {
   applyAction, createMultiwayGame, dealNextStreet, event, isBettingRoundComplete, type GameEvent
 } from "@ai-poker/poker-engine";
@@ -35,7 +36,8 @@ function botHand(agent: Agent, seed: number, seatCount: number): GameEvent[] {
  * Thinker no longer bluffs, so a bluffing Thinker (as the Reader plays against a player who folds a lot) is
  * added to reach its bluff sentence too.
  */
-const sampleBots = [...BUILT_IN_BOTS, { agent: createSearchAgent({ ...defaultSearchSettings, bluffFrequency: 0.3 }) }];
+const network = createNetworkAgent(loadNetwork(JSON.parse(readFileSync(new URL("./models/network.json", import.meta.url), "utf8"))));
+const sampleBots = [...BUILT_IN_BOTS, { agent: createSearchAgent({ ...defaultSearchSettings, bluffFrequency: 0.3 }) }, { agent: network }];
 const decisions = sampleBots.flatMap((bot) =>
   [2, 3, 6].flatMap((seats) => Array.from({ length: 12 }, (_, index) => reviewHand(botHand(bot.agent, 1000 + index * 7 + seats, seats))).flat()));
 
@@ -57,7 +59,7 @@ describe("why a bot moved", () => {
     // The sample reaches every branch, so the explanation test below covers every sentence.
     expect([...rules].sort()).toEqual([
       "bluff", "check-call", "default", "equity-bluff", "equity-call", "equity-check", "equity-fold", "equity-raise",
-      "medium", "random", "strong", "weak", "weak-facing-bet"
+      "medium", "network", "random", "strong", "weak", "weak-facing-bet"
     ]);
   });
 
@@ -100,6 +102,18 @@ describe("why a bot moved", () => {
     expect(readReason({ reason: { ...good, strength: 0.9 } })).toBeUndefined(); // above the raise line is not "medium"
     expect(readReason({ reason: { ...good, raiseThreshold: undefined } })).toBeUndefined();
     expect(readReason({ reason: { rule: "random", wanted: "fold", facingBet: false } })).toBeUndefined();
+  });
+
+  it("explains the neural net from its preferences, and refuses ones that do not match its move", () => {
+    const net: BotReason = { rule: "network", wanted: "raise", facingBet: true, foldShare: 0.05, callShare: 0.25, raiseShare: 0.7 };
+    expect(readReason({ reason: net })).toEqual(net);
+    expect(all(net, "raise")[0]).toBe("This bot is a neural network. It follows no written rules: it learned from millions of hands which moves win chips. " +
+      "How strongly it favoured each move it was allowed: fold 5%, call 25%, raise 70%. It plays the one it favours most. So it wanted to raise.");
+    expect(readReason({ reason: { ...net, wanted: "fold" } })).toBeUndefined(); // it rated raising higher
+    expect(readReason({ reason: { ...net, raiseShare: 0.5 } })).toBeUndefined(); // the preferences must add up to 1
+    expect(readReason({ reason: { rule: "network", wanted: "check", facingBet: false } })).toBeUndefined();
+    expect(readReason({ reason: { rule: "network", wanted: "check", facingBet: true, callShare: 1 } })).toBeUndefined(); // a bet was waiting
+    expect(readReason({ reason: { rule: "network", wanted: "call", facingBet: false, callShare: 1 } })).toBeUndefined(); // nothing to call
   });
 
   it("is not given to a person's move even if the event carries one", () => {

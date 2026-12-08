@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createNetworkAgent, loadNetwork, networkScores, type NetworkFile } from "@ai-poker/agents";
 import { applyAction, createMultiwayGame, dealNextStreet, isBettingRoundComplete } from "@ai-poker/poker-engine";
 import { loadNetworkBot, NETWORK_ID } from "./networkBot.js";
@@ -19,6 +19,22 @@ describe("the network bot in the app", () => {
     const first = loadNetworkBot();
     expect(loadNetworkBot()).toBe(first);
     expect((await first).id).toBe(NETWORK_ID);
+  });
+
+  it("tries the download again after a failure, instead of repeating the old failure", async () => {
+    vi.resetModules();
+    vi.doMock("./models/network.json", () => { throw new Error("offline"); });
+    try {
+      const { loadNetworkBot: load } = await import("./networkBot.js");
+      const first = load();
+      await expect(first).rejects.toThrow();
+      const second = load();
+      expect(second).not.toBe(first); // a new attempt, not the cached failure
+      await expect(second).rejects.toThrow();
+    } finally {
+      vi.doUnmock("./models/network.json");
+      vi.resetModules();
+    }
   });
 
   it("matches PyTorch's scores through the app's own loading path", async () => {

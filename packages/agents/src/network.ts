@@ -1,4 +1,4 @@
-import type { Agent } from "./index.js";
+import type { Agent, BotReason } from "./index.js";
 import { actionForIndex, encodeObservation, legalActionMask, OBSERVATION_SIZE, OBSERVATION_VERSION } from "./observationSpec.js";
 
 /**
@@ -87,6 +87,17 @@ export function createNetworkAgent(network: Network): Agent {
       if (mask[index] && (best < 0 || scores[index]! > scores[best]!)) best = index;
     }
     if (best < 0) throw new Error("no legal action for the network");
-    return { action: actionForIndex(state, playerIndex, best as 0 | 1 | 2), rngState };
+    const action = actionForIndex(state, playerIndex, best as 0 | 1 | 2);
+    // The recorded reason: its preference over the legal moves (a softmax of the scores), so the Replay tab can
+    // say how sure it was. It only explains the choice; the move itself is still the highest score.
+    const top = scores[best]!;
+    const weights = scores.map((score, index) => (mask[index] ? Math.exp(score - top) : 0));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    const share = (index: number) => (mask[index] ? weights[index]! / total : undefined);
+    const reason: BotReason = {
+      rule: "network", wanted: action.type, facingBet: state.currentBet > state.players[playerIndex]!.streetCommitted,
+      ...(mask[0] ? { foldShare: share(0) } : {}), ...(mask[1] ? { callShare: share(1) } : {}), ...(mask[2] ? { raiseShare: share(2) } : {})
+    };
+    return { action, rngState, reason };
   };
 }

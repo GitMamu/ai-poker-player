@@ -55,4 +55,16 @@ describe("lab worker", () => {
     expect(sent.map((message) => ("progress" in message ? "progress" : message.ok ? "result" : "error"))).toEqual(["progress", "error"]);
     expect(sent[1]).toEqual({ ok: false, error: "could not copy" });
   });
+
+  it("downloads the neural net the first time a run needs it, then plays it like any bot", async () => {
+    const request = { kind: "matchup", botA: { id: "network" }, botB: { id: "search" }, deals: 10, seed: 1 } as const satisfies LabRequest;
+    const sent = runWorker(request);
+    expect(sent).toEqual([]); // the answer comes once the weights are in
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect("result" in sent[0]! && sent[0]!.result.kind === "matchup" && sent[0]!.result.labelA).toBe("Neural net");
+    // The second run finds it already loaded and answers at once.
+    const chart = runWorker({ kind: "chart", bot: { id: "network" }, spot: "open", samples: 1, seed: 1 } satisfies LabRequest);
+    expect(chart).toHaveLength(1);
+    expect(chart[0]!.ok && "result" in chart[0]! && chart[0]!.result.kind).toBe("chart");
+  });
 });

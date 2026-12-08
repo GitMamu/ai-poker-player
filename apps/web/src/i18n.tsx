@@ -401,6 +401,9 @@ const en = {
       equityFold: (line: string, odds: string) => `A call needed ${odds}% to break even, ${line}% with its safety margin, and it had less.`,
       equityBluff: (raise: string, roll: string, rate: string) => `That is under its raise line of ${raise}%, but nobody had bet and its bluff draw came up: ${roll} is under its bluff rate of ${rate}.`,
       equityCheck: (raise: string) => `That is under its raise line of ${raise}%, and nobody had bet.`,
+      network: "This bot is a neural network. It follows no written rules: it learned from millions of hands which moves win chips.",
+      networkShares: (parts: readonly string[]) => `How strongly it favoured each move it was allowed: ${parts.join(", ")}. It plays the one it favours most.`,
+      networkPart: (action: string, share: string) => `${action} ${share}%`,
       scoreNote: "The score is the bot's own quick rating of its two hole cards from 0 to 100, not its chance to win.",
       missing: "No reason was saved for this move (an older hand, a shared link, or a loaded file)."
     }
@@ -787,6 +790,9 @@ const de: Dict = {
       equityFold: (line, odds) => `Ein Call brauchte ${odds}%, um sich zu lohnen, mit Sicherheitsabstand ${line}%, und er hatte weniger.`,
       equityBluff: (raise, roll, rate) => `Das liegt unter seiner Raise-Grenze von ${raise}%, aber niemand hatte gesetzt und sein Bluff-Wurf traf: ${roll} liegt unter seiner Bluff-Rate von ${rate}.`,
       equityCheck: (raise) => `Das liegt unter seiner Raise-Grenze von ${raise}%, und niemand hatte gesetzt.`,
+      network: "Dieser Bot ist ein neuronales Netz. Er folgt keinen geschriebenen Regeln: Er hat in Millionen von Händen gelernt, welche Züge Chips gewinnen.",
+      networkShares: (parts) => `Wie stark er jeden erlaubten Zug bevorzugte: ${parts.join(", ")}. Er spielt den, den er am meisten bevorzugt.`,
+      networkPart: (action, share) => `${action} ${share}%`,
       scoreNote: "Die Punktzahl ist die schnelle eigene Bewertung des Bots für seine zwei Karten, von 0 bis 100, nicht seine Gewinnchance.",
       missing: "Für diesen Zug wurde kein Grund gespeichert (eine ältere Hand, ein geteilter Link oder eine geladene Datei)."
     }
@@ -1171,6 +1177,9 @@ const fr: Dict = {
       equityFold: (line, odds) => `Un suivi demandait ${odds} % pour être rentable, ${line} % avec sa marge de sécurité, et il avait moins.`,
       equityBluff: (raise, roll, rate) => `C'est sous son seuil de relance de ${raise} %, mais personne n'avait misé et son tirage de bluff est tombé : ${roll} est sous son taux de bluff de ${rate}.`,
       equityCheck: (raise) => `C'est sous son seuil de relance de ${raise} %, et personne n'avait misé.`,
+      network: "Ce bot est un réseau neuronal. Il ne suit aucune règle écrite : il a appris en jouant des millions de mains quels coups gagnent des jetons.",
+      networkShares: (parts) => `À quel point il préférait chaque coup permis : ${parts.join(", ")}. Il joue celui qu'il préfère le plus.`,
+      networkPart: (action, share) => `${action} ${share} %`,
       scoreNote: "Le score est la note rapide que le bot donne à ses deux cartes, de 0 à 100, pas sa chance de gagner.",
       missing: "Aucune raison n'a été enregistrée pour ce coup (une main plus ancienne, un lien partagé ou un fichier chargé)."
     }
@@ -1556,6 +1565,9 @@ const it: Dict = {
       equityFold: (line, odds) => `Una chiamata richiedeva il ${odds}% per essere conveniente, il ${line}% con il suo margine di sicurezza, e lui aveva meno.`,
       equityBluff: (raise, roll, rate) => `È sotto la sua soglia di rilancio del ${raise}%, ma nessuno aveva puntato e l'estrazione del bluff è riuscita: ${roll} è sotto il suo tasso di bluff di ${rate}.`,
       equityCheck: (raise) => `È sotto la sua soglia di rilancio del ${raise}%, e nessuno aveva puntato.`,
+      network: "Questo bot è una rete neurale. Non segue regole scritte: ha imparato in milioni di mani quali mosse fanno vincere gettoni.",
+      networkShares: (parts) => `Quanto preferiva ogni mossa permessa: ${parts.join(", ")}. Gioca quella che preferisce di più.`,
+      networkPart: (action, share) => `${action} ${share}%`,
       scoreNote: "Il punteggio è la valutazione rapida che il bot dà alle sue due carte, da 0 a 100, non la sua probabilità di vincere.",
       missing: "Per questa mossa non è stato salvato nessun motivo (una mano più vecchia, un link condiviso o un file caricato)."
     }

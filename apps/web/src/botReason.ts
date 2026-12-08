@@ -11,10 +11,14 @@ import type { Dict } from "./i18n.js";
 
 const RULES: readonly BotRule[] = [
   "check-call", "random", "strong", "bluff", "medium", "weak", "weak-facing-bet", "default",
-  "equity-raise", "equity-call", "equity-fold", "equity-bluff", "equity-check"
+  "equity-raise", "equity-call", "equity-fold", "equity-bluff", "equity-check", "network"
 ];
 const ACTION_TYPES: readonly Action["type"][] = ["fold", "check", "call", "raise"];
-const SHARES = ["strength", "equity", "potOdds", "callThreshold", "raiseThreshold", "bluffFrequency", "bluffRoll"] as const;
+const SHARES = [
+  "strength", "equity", "potOdds", "callThreshold", "raiseThreshold", "bluffFrequency", "bluffRoll", "foldShare", "callShare", "raiseShare"
+] as const;
+/** The neural net's preference for each move, by the move it belongs to (check and call share one output). */
+const POLICY = { fold: "foldShare", check: "callShare", call: "callShare", raise: "raiseShare" } as const;
 /** Whole numbers a reason may hold, with the largest value accepted. */
 const COUNTS = { options: 10, iterations: 100_000, opponents: 7 } as const;
 type Share = (typeof SHARES)[number];
@@ -35,7 +39,8 @@ const NEEDS: Readonly<Record<BotRule, readonly Field[]>> = {
   "equity-call": [...SEARCH, "potOdds", "callThreshold"],
   "equity-fold": [...SEARCH, "potOdds", "callThreshold"],
   "equity-bluff": [...SEARCH, "bluffFrequency", "bluffRoll"],
-  "equity-check": SEARCH
+  "equity-check": SEARCH,
+  network: []
 };
 
 function consistent(reason: BotReason): boolean {
@@ -57,6 +62,14 @@ function consistent(reason: BotReason): boolean {
     case "equity-check":
       return !reason.facingBet && equity < raiseThreshold! &&
         (bluffRoll === undefined || bluffFrequency === undefined || bluffRoll >= bluffFrequency);
+    case "network": {
+      // The preferences cover the allowed moves, add up to 1, and the move it wanted is the one it rated highest.
+      const shares = [reason.foldShare, reason.callShare, reason.raiseShare].filter((x): x is number => x !== undefined);
+      const wanted = reason[POLICY[reason.wanted]];
+      const fitsBet = reason.facingBet ? reason.wanted !== "check" : reason.wanted !== "call";
+      return fitsBet && shares.length > 0 && Math.abs(shares.reduce((a, b) => a + b, 0) - 1) < 1e-6 &&
+        wanted !== undefined && shares.every((share) => share <= wanted);
+    }
     default: return true;
   }
 }
@@ -97,7 +110,8 @@ export function readReason(payload: unknown): BotReason | undefined {
 export function scoreDigits(reason: BotReason): number {
   const pairs: [number | undefined, number | undefined][] = [
     [reason.strength, reason.callThreshold], [reason.strength, reason.raiseThreshold], [reason.bluffRoll, reason.bluffFrequency],
-    [reason.equity, reason.callThreshold], [reason.equity, reason.raiseThreshold]
+    [reason.equity, reason.callThreshold], [reason.equity, reason.raiseThreshold],
+    [reason.foldShare, reason.callShare], [reason.foldShare, reason.raiseShare], [reason.callShare, reason.raiseShare]
   ];
   for (let digits = 0; digits < 4; digits += 1) {
     const round = (value: number) => Math.round(value * 100 * 10 ** digits);
@@ -129,6 +143,10 @@ export type ReasonText = Readonly<{
   odds?: string;
   iterations?: number;
   opponents?: number;
+  /** Neural net: its preference for each allowed move, as shown. */
+  fold?: string;
+  callShare?: string;
+  raiseShare?: string;
   wanted: Action["type"];
   /** The move actually played, when the wanted one was not allowed. */
   instead?: Action["type"];
@@ -142,6 +160,7 @@ export function reasonText(reason: BotReason, chosen: Action["type"], format: (v
     strength: score(reason.strength), call: score(reason.callThreshold), raise: score(reason.raiseThreshold),
     roll: score(reason.bluffRoll), rate: score(reason.bluffFrequency), options: reason.options,
     equity: score(reason.equity), odds: score(reason.potOdds), iterations: reason.iterations, opponents: reason.opponents,
+    fold: score(reason.foldShare), callShare: score(reason.callShare), raiseShare: score(reason.raiseShare),
     instead: chosen === reason.wanted ? undefined : chosen
   };
   for (const key of Object.keys(text)) if (text[key] === undefined) delete text[key];
@@ -166,11 +185,16 @@ export function explainReason(text: ReasonText, why: Dict["review"]["why"]): str
       case "equity-fold": return why.equityFold(call, text.odds ?? "");
       case "equity-bluff": return why.equityBluff(raise, text.roll ?? "", text.rate ?? "");
       case "equity-check": return why.equityCheck(raise);
+      case "network": return why.network;
     }
   })();
   const sentences = text.rule.startsWith("equity-")
     ? [why.simulated(text.iterations ?? 0, text.opponents ?? 0, text.equity ?? ""), first]
     : [first];
+  if (text.rule === "network") {
+    const parts: [Action["type"], string | undefined][] = [["fold", text.fold], [text.facingBet ? "call" : "check", text.callShare], ["raise", text.raiseShare]];
+    sentences.push(why.networkShares(parts.flatMap(([action, share]) => (share === undefined ? [] : [why.networkPart(action, share)]))));
+  }
   if (text.rule !== "check-call" && text.rule !== "random") sentences.push(why.wanted(text.wanted));
   if (text.instead !== undefined) sentences.push(why.instead(text.wanted, text.instead));
   return sentences;
