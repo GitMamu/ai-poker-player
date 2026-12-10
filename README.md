@@ -88,19 +88,23 @@ never seen. The numbers are chips won per hand in that test (the middle of its 9
 ```mermaid
 flowchart LR
     t["Thinker<br/>champion until Dec 7"] -- "selfplay-v1 wins<br/>+0.30 per hand" --> s["selfplay-v1<br/>champion Dec 7"]
-    s -- "evolved-v1 wins<br/>+0.18 per hand" --> e["evolved-v1<br/>champion since Dec 8"]
+    s -- "evolved-v1 wins<br/>+0.18 per hand" --> e["evolved-v1<br/>champion Dec 8"]
+    e -- "league-v2 wins<br/>+0.15 per hand" --> g["league-v2<br/>champion since Dec 10"]
     t -. "imitation-v1 loses<br/>−0.26 per hand" .-> x["imitation-v1<br/>not shipped"]
     classDef champ fill:#1f883d,stroke:#116329,color:#ffffff
     classDef old fill:#ddf4ff,stroke:#0969da,color:#0a3069
     classDef failed fill:#eaeef2,stroke:#6e7781,color:#57606a,stroke-dasharray:4 3
-    class e champ
-    class t,s old
+    class g champ
+    class t,s,e old
     class x failed
 ```
 
 - **imitation-v1** only copied the Thinker, and lost to it, so it was **not** shipped.
 - **selfplay-v1** practised against itself and other bots, and became the first bot to beat the Thinker.
 - **evolved-v1** came out of a tournament of six copies where only the best survived, and beat selfplay-v1.
+- **league-v2** trained against "exploiters", networks whose only job was to find its weaknesses, and beat
+  evolved-v1. A first try, league-v1, also beat evolved-v1 but was no better than the Thinker, so it was not
+  shipped: Grandmaster must stay stronger than Master.
 
 Every champion so far is kept in a hall of fame, and a new one must also hold its own against all of them, so
 the AI cannot quietly get worse.

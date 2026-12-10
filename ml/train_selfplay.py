@@ -105,11 +105,11 @@ def draw_opponent(groups, weights, rng: np.random.Generator):
 
 
 def rollout(learner: NumpyPolicy, groups, weights, hands: int, first_seed: int, rng: np.random.Generator,
-            reward_scale: float):
+            reward_scale: float, seat_choices=SEAT_CHOICES):
     observations, masks, actions, log_probs, returns, rewards = [], [], [], [], [], []
     for offset in range(hands):
         seed = first_seed + offset
-        seats = SEAT_CHOICES[rng.integers(len(SEAT_CHOICES))]
+        seats = seat_choices[rng.integers(len(seat_choices))]
         opponents = [draw_opponent(groups, weights, rng) for _ in range(seats - 1)]
         env = HoldemEnv(seats, opponents)
         step = env.reset(seed)
@@ -186,13 +186,16 @@ class Trainer:
         for group in self.policy_opt.param_groups:
             group["lr"] = lr
 
-    def train_iteration(self, groups, weights, league, hands: int, first_seed: int, rng: np.random.Generator) -> dict:
+    def train_iteration(self, groups, weights, league, hands: int, first_seed: int, rng: np.random.Generator,
+                        seat_choices=SEAT_CHOICES) -> dict:
         """Plays `hands` hands from `first_seed` with the current policy sampling its moves, then one PPO update.
-        `league[0]` is replaced with the current learner, so the league group always includes itself."""
+        `league[0]` is replaced with the current learner, so the league group always includes itself; pass
+        league=None for a learner that must never play itself (an exploiter). Tables are drawn from `seat_choices`."""
         self.iteration += 1
         learner = NumpyPolicy(self.policy, greedy=False)
-        league[0] = ("self", learner.as_policy())
-        batch, mean_reward = rollout(learner, groups, weights, hands, first_seed, rng, self.reward_scale)
+        if league is not None:
+            league[0] = ("self", learner.as_policy())
+        batch, mean_reward = rollout(learner, groups, weights, hands, first_seed, rng, self.reward_scale, seat_choices)
         n = len(batch["actions"])
         policy, value = self.policy, self.value
 

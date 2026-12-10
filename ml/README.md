@@ -18,6 +18,8 @@ uv pip install --python ml/.venv/bin/python -r ml/requirements-train.txt
 | `train_selfplay.py` | Self-play fine-tuning (3.4): PPO from the imitation network |
 | `evolve_networks.py` | Evolving network weights (4.2): a population trains, plays a tournament, and the better half survives |
 | `poker_ml/evolution.py` | The evolution's bookkeeping: selection, mutation, seed ranges and lineage, without PyTorch |
+| `train_league.py` | League training (4.3): exploiters find the champion's weaknesses, and it trains against them |
+| `poker_ml/league.py` | The league's bookkeeping: style agents, seed ranges and the weakness verdict, without PyTorch |
 | `models/` | Trained models, each with its seeds, data summary and results |
 
 ```bash
@@ -144,9 +146,55 @@ TypeScript:
 
 | Model | Against | Heads-up | 3 seats | 6 seats | Result |
 |---|---|---|---|---|---|
-| `evolved-v1` | `selfplay-v1` | +0.09 to +0.27 | -0.02 to +0.21 | -0.07 to +0.12 | **passed**, ships |
+| `evolved-v1` | `selfplay-v1` | +0.09 to +0.27 | -0.02 to +0.21 | -0.07 to +0.12 | **passed**, shipped until `league-v2` |
 | | Thinker (hall of fame) | +0.02 to +0.28 | | | |
 | | rule-based Champion | +0.51 to +0.83 | +0.90 to +1.35 | +1.07 to +1.63 | |
+
+## League training (roadmap 4.3)
+
+```bash
+npm run network:league                       # about 5 minutes; writes ml/models/league-v2.json
+ml/.venv/bin/python ml/add_parity_samples.py ml/models/league-v2.json
+npm run network:gate -- ml/models/league-v2.json [--promote]
+```
+
+**Why:** a network trained against a fixed set of opponents can have blind spots that none of them happens to hit.
+League training looks for those on purpose and trains them away, the idea behind AlphaStar's league.
+
+The main agent starts as the champion (the newest member of the hall of fame, or `--start`). Each round
+(`--rounds 6`) has three steps, in order:
+
+1. **Find.** Two exploiters (`--exploiter-lrs 1e-4,3e-4`) start as copies of the main agent and train with PPO
+   (`--exploiter-iterations 24`) only against it, heads-up. Their one job is to beat it.
+2. **Fix.** The main agent trains (`--iterations 12`) against the league, in fixed shares (`--mix 0.3,0.35,0.35`):
+   the rule-based bots; the hall of fame's networks, `imitation-v1` (`--anchors`: a copy of the Thinker, which is
+   not ported to Python) and three **style agents**, the champion with its move scores shifted to play tight,
+   loose or as a bluffer (`poker_ml/league.py`); and itself with every exploiter so far, this round's included.
+3. **Check.** On fresh deals (from 160,000,000 on), each new exploiter plays the main agent from before and after
+   step 2. If it clearly won before (the whole 95% range above zero), it **found** a weakness; if it no longer
+   clearly wins after, the weakness was **closed**. The main agent is also measured against the starting champion,
+   the rule-based Champion and the style agents. Earlier exploiters are not measured again.
+
+Training seeds start at 130,000,000, one range per agent and round; every choice comes from `--seed`, and two runs
+with the same seed give the same file, whatever the number of processes. `--out` may not name a model in the hall
+of fame, so a run cannot overwrite a shipped file.
+
+**Two runs, both from `evolved-v1` with `--seed 1`.** The first (`league-v1`, without the Thinker's copy:
+`--start evolved-v1 --anchors "" --out ml/models/league-v1.json`) beat `evolved-v1` but was only level with the
+Thinker. That is why the gate now asks Grandmaster to clearly beat the Thinker (rule 5 below), and `league-v1`
+fails it. The second (`league-v2`, the defaults) added `imitation-v1` to the pool and passed every rule, with a
+larger edge over the Thinker than `evolved-v1` had. In its run the exploiters found small weaknesses in every
+round (about +0.05 to +0.13 big blinds per hand); three were closed in their own round (rounds 0 and 3), the
+others stayed open when measured. So the league makes the champion stronger, but not yet unexploitable. The gate,
+on its own deals in TypeScript:
+
+| Model | Against | Heads-up | 3 seats | 6 seats | Result |
+|---|---|---|---|---|---|
+| `league-v2` | `evolved-v1` | +0.04 to +0.27 | -0.08 to +0.14 | -0.04 to +0.10 | **passed**, ships |
+| | Thinker (hall of fame) | +0.13 to +0.42 | | | |
+| | `selfplay-v1` (hall of fame) | +0.06 to +0.30 | | | |
+| | rule-based Champion | +0.49 to +0.78 | +0.63 to +1.05 | +0.51 to +0.99 | |
+| `league-v1` | `evolved-v1` | +0.03 to +0.26 | -0.11 to +0.09 | -0.06 to +0.09 | failed: only level with the Thinker (-0.20 to +0.07) |
 
 ## Shipping a model: the promotion gate (roadmap 3.6)
 
@@ -162,7 +210,9 @@ file), it:
 2. does not clearly lose to it at 3 or at 6 seats (the top of the range above zero);
 3. still beats the rule-based Champion at 2, 3 and 6 seats, with the whole range above zero;
 4. does not clearly lose heads-up to any earlier champion in the hall of fame (the top of the range above
-   zero), so strength cannot quietly slide back over several promotions (roadmap 4.1).
+   zero), so strength cannot quietly slide back over several promotions (roadmap 4.1);
+5. clearly beats the Thinker heads-up (the whole range above zero): the shipped network is Grandmaster, the level
+   above Master, so it must stay stronger than the Thinker, not only level with it (added with roadmap 4.3).
 
 The hall of fame, `ml/models/hall-of-fame.json`, lists every champion in order: the Thinker (the champion
 before any network passed), then each promoted model with the SHA-256 of its file. The newest member is the
@@ -174,5 +224,7 @@ covers it.
 | Model | Against | Heads-up | 3 seats | 6 seats | Result |
 |---|---|---|---|---|---|
 | `selfplay-v1` | Thinker | +0.17 to +0.42 | +0.03 to +0.33 | +0.04 to +0.35 | **passed**, shipped until `evolved-v1` |
-| `evolved-v1` | `selfplay-v1` | +0.09 to +0.27 | -0.02 to +0.21 | -0.07 to +0.12 | **passed**, ships (see above) |
+| `evolved-v1` | `selfplay-v1` | +0.09 to +0.27 | -0.02 to +0.21 | -0.07 to +0.12 | **passed**, shipped until `league-v2` |
+| `league-v2` | `evolved-v1` | +0.04 to +0.27 | -0.08 to +0.14 | -0.04 to +0.10 | **passed**, ships (see above) |
+| `league-v1` | `evolved-v1` | +0.03 to +0.26 | -0.11 to +0.09 | -0.06 to +0.09 | failed: level with the Thinker heads-up (-0.20 to +0.07) |
 | `imitation-v1` | `selfplay-v1` | -0.75 to -0.52 | -0.26 to +0.00 | -0.44 to -0.18 | failed (and lost to the Thinker heads-up, -0.35 to -0.18) |

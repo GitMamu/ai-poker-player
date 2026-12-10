@@ -68,6 +68,9 @@ export function addToHall(hall: Hall, member: HallMember): Hall {
 }
 
 /** The rules, kept apart from the measuring so they can be tested on their own. */
+/** The hall-of-fame name of the Thinker, the bot behind the Master level. */
+export const MASTER = "thinker";
+
 export function gateChecks(vsChampion: Record<string, Range>, vsRuleBased: Record<string, Range>, vsHall: Record<string, Range> = {}) {
   return [
     { rule: "beats the current champion heads-up (95% range above zero)", passed: vsChampion["2"]![0] > 0 },
@@ -77,10 +80,11 @@ export function gateChecks(vsChampion: Record<string, Range>, vsRuleBased: Recor
       rule: `beats the rule-based Champion at ${seats} seats (95% range above zero)`,
       passed: vsRuleBased[String(seats)]![0] > 0
     })),
-    ...Object.entries(vsHall).map(([member, range]) => ({
-      rule: `does not clearly lose to past champion ${member} heads-up (top of the range above zero)`,
-      passed: range[1] > 0
-    }))
+    ...Object.entries(vsHall).map(([member, range]) => member === MASTER
+      // The shipped network is Grandmaster, the level above Master (the Thinker), so it must clearly beat the
+      // Thinker, not only hold level with it, or the difficulty ladder would no longer be ordered by strength.
+      ? { rule: `beats ${MASTER} (Master) heads-up, so Grandmaster stays above Master (95% range above zero)`, passed: range[0] > 0 }
+      : { rule: `does not clearly lose to past champion ${member} heads-up (top of the range above zero)`, passed: range[1] > 0 })
   ];
 }
 

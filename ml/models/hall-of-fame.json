@@ -16,6 +16,12 @@
       "kind": "network",
       "sha256": "228a77975d6d14d4c3f6b2271bf3b16f4c0a5a9dd03703a4bd946cf02298a3de",
       "joined": "2026-12-08"
+    },
+    {
+      "name": "league-v2",
+      "kind": "network",
+      "sha256": "4bc948509e17ee1bb4601630cd63f104a488ada685bd08e759837986db7a635b",
+      "joined": "2026-12-10"
     }
   ]
 }

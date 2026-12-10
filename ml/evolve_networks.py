@@ -33,6 +33,7 @@ from poker_ml.env import HoldemEnv
 from poker_ml.evolution import (
     ENTROPY_RANGE, EVOLVE_TOURNAMENT_SEED, LR_RANGE, initial_population, lineage, select, tournament_seed, train_seed,
 )
+from poker_ml.league import styled_scores
 from poker_ml.observation import OBSERVATION_SIZE
 from train_imitation import PolicyNet
 from train_selfplay import NumpyPolicy, Trainer, export, load_policy
@@ -50,11 +51,26 @@ def policy_from_state(state: dict, shape: tuple[int, int]) -> PolicyNet:
     return model
 
 
+class StyledPolicy(NumpyPolicy):
+    """A frozen network whose move scores are shifted towards one style of play (poker_ml.league, roadmap 4.3)."""
+
+    def __init__(self, model, style: str, greedy: bool):
+        super().__init__(model, greedy)
+        self.style = style
+
+    def logits(self, observation, mask) -> np.ndarray:
+        return np.asarray(styled_scores(super().logits(observation, mask), self.style))
+
+
 def player(spec, shape, greedy: bool):
-    """A policy for HoldemEnv from a picklable description: ("bot", name) or ("net", state_dict)."""
+    """A policy for HoldemEnv from a picklable description: ("bot", name), ("net", state_dict) or
+    ("styled", (state_dict, style))."""
     kind, value = spec
     if kind == "bot":
         return as_policy(BOTS[value])
+    if kind == "styled":
+        state, style = value
+        return StyledPolicy(policy_from_state(state, shape), style, greedy=greedy).as_policy()
     return NumpyPolicy(policy_from_state(value, shape), greedy=greedy).as_policy()
 
 

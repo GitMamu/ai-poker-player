@@ -36,7 +36,8 @@
     "selfplay:train": "ml/.venv/bin/python ml/train_selfplay.py",
     "network:web": "tsx scripts/export-web-network.ts",
     "network:gate": "tsx scripts/promotion-gate.ts",
-    "network:evolve": "ml/.venv/bin/python ml/evolve_networks.py"
+    "network:evolve": "ml/.venv/bin/python ml/evolve_networks.py",
+    "network:league": "ml/.venv/bin/python ml/train_league.py"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

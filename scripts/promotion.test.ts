@@ -37,12 +37,17 @@ describe("hall of fame rules", () => {
   const hall = { members: [{ name: "thinker", kind: "rule-based" as const, joined: "2026-12-07" }, { name: "a", kind: "network" as const, sha256: "a", joined: "2026-12-08" }] };
 
   it("fail a model that beats the champion but clearly loses to an earlier champion", () => {
-    const checks = gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(-0.4, -0.1) });
-    expect(checks.filter((c) => !c.passed).map((c) => c.rule)).toEqual([expect.stringContaining("past champion thinker")]);
+    const checks = gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(0.1, 0.3), a: r(-0.4, -0.1) });
+    expect(checks.filter((c) => !c.passed).map((c) => c.rule)).toEqual([expect.stringContaining("past champion a")]);
   });
 
-  it("pass a model that is level with an earlier champion", () => {
-    expect(gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(-0.2, 0.1) }).every((c) => c.passed)).toBe(true);
+  it("pass a model that is level with an earlier network champion", () => {
+    expect(gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(0.1, 0.3), a: r(-0.2, 0.1) }).every((c) => c.passed)).toBe(true);
+  });
+
+  it("fail a model that is only level with the Thinker, so Grandmaster stays above Master", () => {
+    const checks = gateChecks(all(r(0.1, 0.3)), all(r(0.5, 1)), { thinker: r(-0.2, 0.07), a: r(0.1, 0.3) });
+    expect(checks.filter((c) => !c.passed).map((c) => c.rule)).toEqual([expect.stringContaining("Master")]);
   });
 
   it("make the newest member the champion and check the rest heads-up", () => {
@@ -87,6 +92,8 @@ describe("the model the app ships", () => {
       const gate = JSON.parse(readFileSync(`ml/models/${member.name}.gate.json`, "utf8")) as GateResult;
       expect(gate.passed).toBe(true);
       expect(gate.candidateSha256).toBe(member.sha256);
+      // Today's rules, re-applied to the recorded ranges: a rule added later must not leave a member that breaks it.
+      expect(gateChecks(gate.vsChampion, gate.vsRuleBased, gate.vsHall).every((c) => c.passed)).toBe(true);
     }
   });
 });
