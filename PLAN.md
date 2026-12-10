@@ -153,7 +153,7 @@ Next, in order (the full plan, with features and open questions, is in [docs/roa
 1. **Product features on the current bots:** done (roadmap Phase 1, all of 1.1 to 1.11; the MIT license in `LICENSE` is done).
 2. **Smarter agents:** done (roadmap Phase 2): the strategy-search Thinker, the Reader, the explain agent, self-critique, strategy charts and the exploitability meter. Ask the coach (2.5) moved to Phase 5.
 3. **Deeper learning:** a small learned policy network (imitation first, then self-play), evolving learned policies alongside heuristic bots, hall of fame and league mode (Phases 3-4).
-4. **Optional language model:** an agent opponent you can play against, whose moves the engine checks, and natural wording for explanations (Phase 5).
+4. **Optional language model:** an agent opponent you can play against, whose moves the engine checks, and natural wording for explanations (Phase 5) The model is Liquid AI's LFM3-1.7B: fine-tuned from the full file, then shrunk to 4 bits (about 1 GB) so it runs in the player's browser.
 5. **Online play:** server-authoritative multiplayer, leaderboard, and opt-in crowd data on a small realtime service (Phase 6).
 6. **Offline training in Python:** all new machine learning is written in Python under `ml/`, runs on a developer machine, and ships finished exported model files. The TypeScript engine stays authoritative, and a hosted training service stays out of scope unless it is documented behind a narrow API.
 
