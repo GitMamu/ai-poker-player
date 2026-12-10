@@ -24,8 +24,9 @@ the order can change when something turns out to be harder than expected.
 8. [Phase 4: League, hall of fame, and autonomous training](#phase-4-league-hall-of-fame-and-autonomous-training)
 9. [Phase 5: Language model](#phase-5-language-model)
 10. [Phase 6: Online play and shared data](#phase-6-online-play-and-shared-data)
-11. [Decided](#decided) · [Open questions](#open-questions)
-12. [Coverage checklist](#coverage-checklist)
+11. [Decided](#decided)
+12. [Open questions](#open-questions)
+13. [Coverage checklist](#coverage-checklist)
 
 ## Goals
 
@@ -90,9 +91,9 @@ confidence interval.
 
 ```mermaid
 flowchart LR
-    p0["0 · Setup"] --> p1["1 · Game features"] --> p2["2 · Smarter bots"] --> p3["3 · Neural network"] --> p4["4 · AI improves itself"]
-    p2 --> p5["5 · Talking AI"]
-    p4 --> p6["6 · Online play"]
+    p0["Setup"] --> p1["Game features"] --> p2["Smarter bots"] --> p3["Neural network"] --> p4["AI improves itself"]
+    p2 --> p5["Talking AI"]
+    p4 --> p6["Online play"]
     class p0,p1,p2,p3 done
     class p4 now
     class p5,p6 later
@@ -101,7 +102,7 @@ flowchart LR
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
 ```
 
-*Green = done · amber = in progress · grey = planned*
+*Green = done, amber = in progress, grey = planned*
 
 Phases 1–5 run entirely in the browser and deploy as static files, as today.
 Phase 6 introduces the project's first server component.

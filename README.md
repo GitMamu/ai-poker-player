@@ -46,7 +46,7 @@ The app is published online, so the link works for anyone in any browser, with
 no install. It updates automatically whenever `main` changes. To run it on your
 own computer for development, see [Run it yourself](#run-it-yourself-for-development) below.
 
-Jump to: [what each tab does](#using-the-web-page) ·
+Jump to: [what each tab does](#using-the-web-page),
 [the app's code](apps/web/src/App.tsx)
 
 ## The opponents: from simple rules to a learning AI
@@ -58,16 +58,16 @@ each one beats the one below it.
 flowchart BT
     subgraph rules["Rules written by hand"]
         direction BT
-        l1["1 · Beginner<br/>Random: any move"] --> l2["2 · Easy<br/>Careful: only good cards"] --> l3["3 · Medium<br/>Caller: always calls"] --> l4["4 · Hard<br/>Aggressive: raises a lot"] --> l5["5 · Expert<br/>Calculator: rates its cards"]
+        l1["Beginner<br/>Random: any move"] --> l2["Easy<br/>Careful: only good cards"] --> l3["Medium<br/>Caller: always calls"] --> l4["Hard<br/>Aggressive: raises a lot"] --> l5["Expert<br/>Calculator: rates its cards"]
     end
     subgraph evo["Bred by evolution"]
-        l6["6 · Champion<br/>best of many bred bots"]
+        l6["Champion<br/>best of many bred bots"]
     end
     subgraph search["Thinks ahead"]
-        l7["7 · Master<br/>Thinker: plays the hand out<br/>200 times in its head"]
+        l7["Master<br/>Thinker: plays the hand out<br/>200 times in its head"]
     end
     subgraph learned["Learned from experience"]
-        l8["8 · Grandmaster<br/>Neural net: trained on<br/>millions of hands"]
+        l8["Grandmaster<br/>Neural net: trained on<br/>millions of hands"]
     end
     l5 --> l6 --> l7 --> l8
     classDef rules fill:#eaeef2,stroke:#6e7781,color:#24292f

@@ -146,7 +146,7 @@ flowchart LR
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
 ```
 
-*Green = done · amber = in progress · grey = planned*
+*Green = done, amber = in progress, grey = planned*
 
 Next, in order (the full plan, with features and open questions, is in [docs/roadmap.md](docs/roadmap.md)):
 
