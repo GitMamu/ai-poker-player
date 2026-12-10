@@ -10,6 +10,7 @@
     "@ai-poker/agents": "workspace:*",
     "@ai-poker/poker-engine": "workspace:*",
     "@fontsource/press-start-2p": "5.1.0",
-    "@fontsource/vt323": "5.1.0"
+    "@fontsource/vt323": "5.1.0",
+    "@huggingface/transformers": "^4.3.2"
   }
 }

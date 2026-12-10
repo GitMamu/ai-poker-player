@@ -7,6 +7,15 @@ export default defineConfig({
   // Every worker is started with { type: "module" }, and the lab worker downloads the neural net's weights as a
   // separate file only when a run needs them, which needs ES-module worker output (the default, IIFE, cannot split).
   worker: { format: "es" },
+  // Two pages: the game, and the language-model speed test (roadmap 5.2), which loads Transformers.js only there.
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        speedTest: fileURLToPath(new URL("./speed-test.html", import.meta.url))
+      }
+    }
+  },
   resolve: {
     alias: [
       {
