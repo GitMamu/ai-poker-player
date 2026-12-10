@@ -2,6 +2,21 @@
 
 **Plan date:** 2026-11-08
 
+
+## The big picture
+
+```mermaid
+flowchart LR
+    you(["You"]) --> game["Poker game<br/>in the browser"]
+    game --> bots["Bots to play against"]
+    train["Training on a computer<br/>(Python)"] --> test{"Passes<br/>the test?"}
+    test -- yes --> bots
+    class you,game,bots,train,test done
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
+
 ## Problem and proposed approach
 
 The goal is to turn it into a beginner-friendly local browser application that demonstrates poker rules, bot decisions, reinforcement learning, and an evolutionary tournament loop without hiding the important concepts behind production-scale infrastructure.
@@ -119,6 +134,19 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
 | Roadmap | Phases 0 to 3 done; Phase 4 in progress (4.1 hall of fame and 4.2 evolved networks done; Grandmaster is now `evolved-v1`); Phases 5 and 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
+
+```mermaid
+flowchart LR
+    a["Game + bots"] --> b["Smarter bots"] --> c["Neural network"] --> d["AI improves itself"] --> e["Talking AI"] --> f["Online play"]
+    class a,b,c done
+    class d now
+    class e,f later
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
+
+*Green = done · amber = in progress · grey = planned*
 
 Next, in order (the full plan, with features and open questions, is in [docs/roadmap.md](docs/roadmap.md)):
 

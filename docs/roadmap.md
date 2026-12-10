@@ -88,12 +88,20 @@ confidence interval.
 | 5 | Language model, up to 1B parameters | No (static model file) | Planned |
 | 6 | Online play and shared data | **Yes** | Planned |
 
-```text
-Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 4
-                          │
-                          ├──────────────► Phase 5 (needs 2.1 and 2.3; 3.2 only for RL training)
-                          └──────────────► Phase 6 (also needs Phase 1 stats and Phase 3/4 bots)
+```mermaid
+flowchart LR
+    p0["0 · Setup"] --> p1["1 · Game features"] --> p2["2 · Smarter bots"] --> p3["3 · Neural network"] --> p4["4 · AI improves itself"]
+    p2 --> p5["5 · Talking AI"]
+    p4 --> p6["6 · Online play"]
+    class p0,p1,p2,p3 done
+    class p4 now
+    class p5,p6 later
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
 ```
+
+*Green = done · amber = in progress · grey = planned*
 
 Phases 1–5 run entirely in the browser and deploy as static files, as today.
 Phase 6 introduces the project's first server component.
@@ -194,6 +202,15 @@ figure not in the decision record).
 
 ## Phase 3: A learned policy network
 
+```mermaid
+flowchart LR
+    a["Copy the<br/>best bot"] --> b["Practise against<br/>itself and others"] --> c{"Passes<br/>the test?"} -- yes --> d["Grandmaster"]
+    class a,b,c,d done
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
+
 **Goal:** the main bot is a tiny learned network, under 20 MB, running in a
 browser worker. Training is written in Python (PyTorch) in `ml/`.
 
@@ -220,6 +237,17 @@ against it is reproducible from its seed.
 
 **Goal:** keep improving the network without it getting stuck or regressing.
 
+```mermaid
+flowchart LR
+    a["Champion"] --> b["Train many copies"] --> c["Tournament"] --> d{"Beats every<br/>old champion?"}
+    d -- yes --> e["New champion"] --> a
+    d -- no --> b
+    class a,b,c,d,e now
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
+
 **Depends on:** Phase 3.
 
 | # | Feature | What it does |
@@ -236,6 +264,16 @@ new champion or recorded why not.
 ---
 
 ## Phase 5: Language model
+
+```mermaid
+flowchart LR
+    a["Teach a small<br/>language model"] --> b["It runs in<br/>your browser"] --> c["Opponent that talks"]
+    b --> d["Coach you can ask"]
+    class a,b,c,d later
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
 
 **Goal:** three ways to use the language model, all running on the player's own
 device:
@@ -268,6 +306,17 @@ never changes game state.
 ## Phase 6: Online play and shared data
 
 **Goal:** play with other people, and learn from how people play.
+
+```mermaid
+flowchart LR
+    a(["Players"]) --> b{"Agree to<br/>share hands?"}
+    b -- yes --> c["Check the hands<br/>are real"] --> d["Sort by<br/>play style"] --> e["Train human-like bots"] --> a
+    b -- no --> f["Play as normal,<br/>nothing kept"]
+    class a,b,c,d,e,f later
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
 
 **Depends on:** Phases 1–4. This is the first phase that needs something beyond
 static files, because the static host cannot hold long-lived WebSocket
@@ -318,6 +367,15 @@ every chip accounted for, a poisoned log is rejected in a test, and the data
 policy is written and linked from the app.
 
 ### Player-style classifier (6.7)
+
+```mermaid
+flowchart LR
+    a["Bots play each other<br/>(style is known)"] --> b["Train the<br/>style classifier"] --> c["Label each<br/>player session"] --> d["Clean data,<br/>split by style"]
+    class a,b,c,d later
+    classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
+    classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+```
 
 Raw crowd hands are noisy: short sessions, scripted players, and every style
 mixed together. Before they are used to train or fine-tune any model (the
