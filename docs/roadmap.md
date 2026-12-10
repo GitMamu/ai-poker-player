@@ -307,15 +307,20 @@ never changes game state.
 
 **Goal:** play with other people, and learn from how people play.
 
+How people's play makes the AI better, round after round, like reinforcement learning with people in the loop:
+
 ```mermaid
 flowchart LR
-    a(["Players"]) --> b{"Agree to<br/>share hands?"}
-    b -- yes --> c["Check the hands<br/>are real"] --> d["Sort by<br/>play style"] --> e["Train human-like bots"] --> a
-    b -- no --> f["Play as normal,<br/>nothing kept"]
-    class a,b,c,d,e,f later
+    a(["You play"]) --> b["Your hands are sorted<br/>into a play style"]
+    b --> c["The AI trains against<br/>each style"]
+    c --> d["The AI gets better"]
+    d --> e["New, stronger<br/>opponents"]
+    e --> a
+    class a,b,c,d,e later
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+    classDef styles fill:#ddf4ff,stroke:#0969da,color:#0a3069
 ```
 
 **Depends on:** Phases 1–4. This is the first phase that needs something beyond
@@ -369,13 +374,25 @@ policy is written and linked from the app.
 ### Player-style classifier (6.7)
 
 ```mermaid
-flowchart LR
-    a["Bots play each other<br/>(style is known)"] --> b["Train the<br/>style classifier"] --> c["Label each<br/>player session"] --> d["Clean data,<br/>split by style"]
-    class a,b,c,d later
+flowchart TB
+    a(["You play about 10 hands"]) --> b{"You agreed to<br/>share your hands?"}
+    b -- no --> n["Nothing is kept"]
+    b -- yes --> c["Classifier looks at how you play"]
+    c --> styles
+    subgraph styles["Your play style"]
+        direction LR
+        s1["Caller"] ~~~ s2["Careful"] ~~~ s3["Aggressive"] ~~~ s4["Maniac"] ~~~ s5["Calculator"] ~~~ s6["Thinker"] ~~~ s7["Mixed"]
+    end
+    styles --> d["Training data for the AI"]
+    class a,b,n,c,d later
+    class s1,s2,s3,s4,s5,s6,s7 styles
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
+    classDef styles fill:#ddf4ff,stroke:#0969da,color:#0a3069
 ```
+
+*The blue boxes are the app's own bot styles, so the classifier learns them from bots playing each other, with no hand labelling.*
 
 Raw crowd hands are noisy: short sessions, scripted players, and every style
 mixed together. Before they are used to train or fine-tune any model (the
