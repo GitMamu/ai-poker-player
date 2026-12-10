@@ -543,6 +543,10 @@ It needs WebGPU with 16-bit float shaders (`shader-f16`); without them the page
 says so and the Start button stays off. The first run downloads the model from
 Hugging Face (about 0.8 to 2.1 GB).
 
+First result (2026-12-10, a recent laptop): LFM3-1.7B passed with a median
+move of 0.94 s, the first word after 0.23 s and about 67 tokens a second; all
+answers were legal moves. Details are in roadmap 5.2.
+
 ## Evaluation limitations
 
 Each mirrored deal is played twice with the agents swapping seats. Matchup wins,
