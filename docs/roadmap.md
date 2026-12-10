@@ -314,7 +314,7 @@ is also trained with reinforcement learning.
 
 | # | Feature | What it does |
 |---|---|---|
-| 5.1 | **Model choice, fine-tuning and hosting** | **LFM3-1.7B** from Liquid AI (first choice, see the table above), confirmed by the speed test of 5.2. Fine-tuned from the full 16-bit weights, not the 4-bit file, locally in **Unsloth Studio** with LoRA (decided); if Unsloth does not support LFM3 yet, Hugging Face TRL, which Liquid AI lists for LFM3, is the fallback. The training text is built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided): free, and it only serves the file; the model runs on the player's device, so there is no inference cost. |
+| 5.1 | **Model choice, fine-tuning and hosting** | **LFM3-1.7B** from Liquid AI (first choice, see the table above), confirmed by the speed test of 5.2. Fine-tuned locally in **Unsloth Studio** with LoRA (decided), starting from the full 16-bit weights of `LiquidAI/LFM3-1.7B` (3.46 GB), not the 4-bit file: training on full weights gives a better result, and the model is shrunk to 4 bits only after training. Unsloth Studio supports LFM3 (checked 2026-12-10), so training runs on a normal computer with no paid GPU. The training text is built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided): free, and it only serves the file; the model runs on the player's device, so there is no inference cost. |
 | 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. **Planned runtime:** Transformers.js running the model as ONNX, quantised to 4 bits (about 1 GB for LFM3-1.7B), in a worker. Starts with a speed spike: one poker move from LFM3-1.7B, and from the backups if needed, timed against the 3-second target; if it is too slow for chat, WebLLM (MLC format) is the fallback. **Speed test built:** the page `/speed-test.html` (not linked from the game) loads LFM3-1.7B or a backup with Transformers.js on WebGPU, asks one poker position from the engine (seed 1, a flop decision facing a bet), and times a warm-up and three answers against the 3-second target; results can be copied as JSON. Results from real devices are still to be recorded. |
 | 5.3 | **Play against the language model** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Table talk:** with each move it says a short line in character ("I'll raise, the flop missed you"), and between hands you can chat with it. Talk never changes its moves, and it only knows what its seat may see, so it cannot leak hidden cards; its lines are saved with the hand. **Training data:** the model learns from the strongest bot available, never from the heuristic bots alone, because a model can only be as good as its teacher: its moves from the self-play network (3.4, the first bot to beat the Thinker heads-up) or whatever has replaced it, and its reasons from the Thinker's recorded numbers (2.1, 2.3), since the network records none. A later round may add reinforcement learning (for example GRPO in Unsloth) with chips won as the reward, which needs the Python simulator (3.2). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
 | 5.4 | **Natural wording for explanations, and Ask the coach** | The model rephrases recorded decision data for the explain agent (2.3), and answers questions about a hand in a chat (moved here from 2.5), with every figure tied to recorded equity and pot-odds numbers. It does not decide actions or invent numbers. |
@@ -490,9 +490,12 @@ stored label records its classifier version.
 
 - All new machine learning is written in Python (`ml/`).
 - Online tables support 2–8 seats.
-- The language model is at most 1B parameters, ideally 1B.
+- The language model is small enough to run in a browser: LFM3-1.7B, about
+  1 GB at 4 bits (see 5.1).
 - The language model is fine-tuned locally in Unsloth Studio, with LoRA or
-  QLoRA (see Open questions). No hosted training.
+  QLoRA. No hosted training: LoRA trains only a small set of extra weights,
+  so a 1.7B model fits on a normal computer, and nothing is paid for. Unsloth
+  Studio supports LFM3 (checked 2026-12-10).
 - Phases, not milestones, structure this roadmap.
 - Crowd data is labelled by a player-style classifier (6.7) before any model
   trains on it. It is offline Python, sorts players into the app's bot styles,
@@ -544,9 +547,7 @@ These need a decision before the phase that depends on them starts.
 - **Does LFM3-1.7B load in Transformers.js? (feature 5.2):** a community
   ONNX export says it works with Transformers.js 4.3.2 or newer, but Liquid
   AI's docs say their own ONNX files need `onnxruntime-web` instead. The speed
-  test settles it; SmolLM3-3B is the backup. Also check first that Unsloth
-  Studio runs on the Mac (Unsloth has mainly targeted NVIDIA GPUs); if not, a
-  free Google Colab GPU is the fallback.
+  test settles it; SmolLM3-3B is the backup.
 
 ## Coverage checklist
 

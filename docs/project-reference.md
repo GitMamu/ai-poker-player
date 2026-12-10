@@ -521,6 +521,28 @@ scale (with a decimal when rounding would make two compared numbers look equal).
 with every built-in bot, reaches every rule, and fails if any sentence in any of the four languages quotes a number
 that is not in the record. Share-a-hand links do not carry reasons.
 
+## Language model speed test
+
+`/speed-test.html` (roadmap 5.2) checks whether a small language model is fast
+enough to play poker in the browser before any fine-tuning. It is a separate
+page, in English only, and not linked from the game; the game never loads
+Transformers.js.
+
+- **Models:** LFM3-1.7B (first choice, community ONNX), LFM3-1.7B from Liquid
+  AI's own ONNX files (to check whether Transformers.js can load them),
+  LFM2.5-1.2B-Instruct and SmolLM3-3B, all at 4 bits (q4f16).
+- **Question:** one engine position from seed 1, a flop decision facing a bet,
+  described only as the seat may see it, with the legal moves listed.
+- **Measured:** load time (downloaded or from the browser's cache), a warm-up
+  answer, then three answers: the whole move, the time to the first word, the
+  generation speed after the first word, and whether the answer is a legal move.
+- **Verdict:** passes when the median move is under 3 seconds. **Copy results**
+  gives the numbers as JSON to record in the roadmap.
+
+It needs WebGPU with 16-bit float shaders (`shader-f16`); without them the page
+says so and the Start button stays off. The first run downloads the model from
+Hugging Face (about 0.8 to 2.1 GB).
+
 ## Evaluation limitations
 
 Each mirrored deal is played twice with the agents swapping seats. Matchup wins,

@@ -38,7 +38,7 @@ Both fixture files are written by TypeScript and checked by Python:
 A vitest test fails if a fixture file no longer matches what TypeScript writes, and the Python tests fail if
 Python differs from it. After a deliberate engine change: regenerate, then fix Python until its tests pass.
 
-## Speed (Apple M4, one core, complete hands with settlement)
+## Speed (one laptop CPU core, complete hands with settlement)
 
 | | 2 seats | 6 seats |
 |---|---|---|
@@ -55,7 +55,7 @@ the network than in the engine, and hands run in parallel across cores, so this 
 
 ```bash
 npm run imitation:data -- 60000 8000   # the Thinker's decisions, about 70 s; writes ml/data/ (not committed)
-npm run imitation:train                 # about 10 s on an M4; writes ml/models/imitation-v1.json
+npm run imitation:train                 # about 10 s on a laptop; writes ml/models/imitation-v1.json
 npm run network:evaluate -- ml/models/imitation-v1.json 1000   # chips per hand against every level, about 3 min
 ```
 

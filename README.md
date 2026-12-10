@@ -187,6 +187,10 @@ static host can serve.
   create mutated heuristic bots; the champion is judged on held-out deals.
 - **Explanations:** an optional, provider-neutral explanation layer displays
   structured decision information. No external LLM provider is connected.
+- **Language model (planned):** a small model, Liquid AI's LFM3-1.7B, will be
+  fine-tuned on the best bots' play and run in the player's browser as a
+  talking opponent and coach. A speed test page (`/speed-test.html`) checks
+  first that it is fast enough.
 
 The engine resets stacks each hand, uses fixed blinds and a three-raise cap.
 Opponents' cards stay face down until a contested showdown; the Replay tab and
