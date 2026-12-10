@@ -8,6 +8,36 @@ Play hands in your browser, replay decisions, and run repeatable experiments.
 learning environments are intentionally simplified, and it is not intended for
 real-money play.
 
+## What I'm building, and why
+
+Game AIs can make decisions in very different ways: fixed rules, evolution, looking ahead, or learning from
+experience. This project builds **one of each** for poker and lets them play each other fairly, to see how
+each one works, where it fails, and what actually makes an AI better.
+
+```mermaid
+flowchart LR
+    q(["How do game AIs<br/>make decisions?"]) --> build["Build each kind<br/>of AI for poker"]
+    build --> fair["Let them play each other<br/>on the same cards"]
+    fair --> keep{"Proven<br/>better?"}
+    keep -- yes --> ship["Becomes the<br/>new top opponent"]
+    keep -- no --> learn["Find out why<br/>and try again"]
+    learn --> build
+    ship --> explain["Every bot explains<br/>its moves"]
+    classDef rules fill:#eaeef2,stroke:#6e7781,color:#24292f
+    classDef evo fill:#ddf4ff,stroke:#0969da,color:#0a3069
+    classDef search fill:#fff8c5,stroke:#9a6700,color:#4d2d00
+    classDef learned fill:#1f883d,stroke:#116329,color:#ffffff
+    class q,build,fair,keep,learn rules
+    class ship,explain learned
+```
+
+**Why poker?** It is harder than chess for an AI in some ways: you cannot see the other cards, luck plays a
+part, and bluffing works. So an AI cannot just calculate the answer; it has to deal with not knowing.
+
+**Why test so carefully?** In poker a bad bot can win a few hands by luck. Every comparison here replays the
+same cards with the seats swapped and states how sure the result is, so "better" means really better, not
+lucky.
+
 ## Open the web app
 
 **[Play AI Poker → ai-poker-player.vercel.app](https://ai-poker-player.vercel.app)**
@@ -18,6 +48,62 @@ own computer for development, see [Run it yourself](#run-it-yourself-for-develop
 
 Jump to: [what each tab does](#using-the-web-page) ·
 [the app's code](apps/web/src/App.tsx)
+
+## The opponents: from simple rules to a learning AI
+
+Each difficulty level is a different idea of how an AI can decide. They are ordered by measured strength:
+each one beats the one below it.
+
+```mermaid
+flowchart BT
+    subgraph rules["Rules written by hand"]
+        direction BT
+        l1["1 · Beginner<br/>Random: any move"] --> l2["2 · Easy<br/>Careful: only good cards"] --> l3["3 · Medium<br/>Caller: always calls"] --> l4["4 · Hard<br/>Aggressive: raises a lot"] --> l5["5 · Expert<br/>Calculator: rates its cards"]
+    end
+    subgraph evo["Bred by evolution"]
+        l6["6 · Champion<br/>best of many bred bots"]
+    end
+    subgraph search["Thinks ahead"]
+        l7["7 · Master<br/>Thinker: plays the hand out<br/>200 times in its head"]
+    end
+    subgraph learned["Learned from experience"]
+        l8["8 · Grandmaster<br/>Neural net: trained on<br/>millions of hands"]
+    end
+    l5 --> l6 --> l7 --> l8
+    classDef rules fill:#eaeef2,stroke:#6e7781,color:#24292f
+    classDef evo fill:#ddf4ff,stroke:#0969da,color:#0a3069
+    classDef search fill:#fff8c5,stroke:#9a6700,color:#4d2d00
+    classDef learned fill:#1f883d,stroke:#116329,color:#ffffff
+    class l1,l2,l3,l4,l5 rules
+    class l6 evo
+    class l7 search
+    class l8 learned
+```
+
+## The AI keeps getting stronger
+
+A new neural network only replaces Grandmaster if it beats the current champion on 2,000 fresh deals it has
+never seen. The numbers are chips won per hand in that test (the middle of its 95% range):
+
+```mermaid
+flowchart LR
+    t["Thinker<br/>champion until Dec 7"] -- "selfplay-v1 wins<br/>+0.30 per hand" --> s["selfplay-v1<br/>champion Dec 7"]
+    s -- "evolved-v1 wins<br/>+0.18 per hand" --> e["evolved-v1<br/>champion since Dec 8"]
+    t -. "imitation-v1 loses<br/>−0.26 per hand" .-> x["imitation-v1<br/>not shipped"]
+    classDef champ fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef old fill:#ddf4ff,stroke:#0969da,color:#0a3069
+    classDef failed fill:#eaeef2,stroke:#6e7781,color:#57606a,stroke-dasharray:4 3
+    class e champ
+    class t,s old
+    class x failed
+```
+
+- **imitation-v1** only copied the Thinker, and lost to it, so it was **not** shipped.
+- **selfplay-v1** practised against itself and other bots, and became the first bot to beat the Thinker.
+- **evolved-v1** came out of a tournament of six copies where only the best survived, and beat selfplay-v1.
+
+Every champion so far is kept in a hall of fame, and a new one must also hold its own against all of them, so
+the AI cannot quietly get worse.
 
 ## Run it yourself (for development)
 
