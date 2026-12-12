@@ -37,7 +37,8 @@
     "network:web": "tsx scripts/export-web-network.ts",
     "network:gate": "tsx scripts/promotion-gate.ts",
     "network:evolve": "ml/.venv/bin/python ml/evolve_networks.py",
-    "network:league": "ml/.venv/bin/python ml/train_league.py"
+    "network:league": "ml/.venv/bin/python ml/train_league.py",
+    "network:loop": "ml/.venv/bin/python ml/autonomous_loop.py"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

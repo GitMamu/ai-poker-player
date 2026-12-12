@@ -1,0 +1,16 @@
+
+> network:gate
+> tsx scripts/promotion-gate.ts ml/models/auto-v1.json --promote
+
+auto-v1 against league-v2 and past champions thinker, selfplay-v1, evolved-v1, 2000 deals from seed 84177500
+FAIL  beats the current champion heads-up (95% range above zero)
+PASS  does not clearly lose to it at 3 seats (top of the range above zero)
+PASS  does not clearly lose to it at 6 seats (top of the range above zero)
+PASS  beats the rule-based Champion at 2 seats (95% range above zero)
+PASS  beats the rule-based Champion at 3 seats (95% range above zero)
+PASS  beats the rule-based Champion at 6 seats (95% range above zero)
+FAIL  beats thinker (Master) heads-up, so Grandmaster stays above Master (95% range above zero)
+PASS  does not clearly lose to past champion selfplay-v1 heads-up (top of the range above zero)
+PASS  does not clearly lose to past champion evolved-v1 heads-up (top of the range above zero)
+{"vsChampion":{"2":[-0.124,0.086],"3":[-0.122,0.064],"6":[-0.065,0.064]},"vsRuleBased":{"2":[0.327,0.616],"3":[0.727,1.145],"6":[0.8,1.348]},"vsHall":{"thinker":[-0.028,0.275],"selfplay-v1":[0.037,0.301],"evolved-v1":[-0.046,0.214]}}
+FAILED: wrote ml/models/auto-v1.gate.json; the model may not ship

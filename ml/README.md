@@ -20,6 +20,9 @@ uv pip install --python ml/.venv/bin/python -r ml/requirements-train.txt
 | `poker_ml/evolution.py` | The evolution's bookkeeping: selection, mutation, seed ranges and lineage, without PyTorch |
 | `train_league.py` | League training (4.3): exploiters find the champion's weaknesses, and it trains against them |
 | `poker_ml/league.py` | The league's bookkeeping: style agents, seed ranges and the weakness verdict, without PyTorch |
+| `autonomous_loop.py` | The autonomous training loop (4.4): train, measure in TypeScript, promote only if better, log it |
+| `poker_ml/loop.py` | The loop's bookkeeping: candidate names, seeds, the decision and the readable log |
+| `runs/` | One folder per loop run: `run.json`, `log.md` and each step's output |
 | `models/` | Trained models, each with its seeds, data summary and results |
 
 ```bash
@@ -195,6 +198,40 @@ on its own deals in TypeScript:
 | | `selfplay-v1` (hall of fame) | +0.06 to +0.30 | | | |
 | | rule-based Champion | +0.49 to +0.78 | +0.63 to +1.05 | +0.51 to +0.99 | |
 | `league-v1` | `evolved-v1` | +0.03 to +0.26 | -0.11 to +0.09 | -0.06 to +0.09 | failed: only level with the Thinker (-0.20 to +0.07) |
+
+## The autonomous training loop (roadmap 4.4)
+
+```bash
+npm run network:loop                         # one cycle, about 6 minutes
+npm run network:loop -- --cycles 3           # three cycles; each starts from the champion of its time
+npm run network:loop -- --no-promote         # measure and log, but never ship
+npm run network:loop -- -- --rounds 8        # options after a second -- go to league training
+```
+
+**Why:** every earlier model was trained, checked and promoted by hand, step by step. The loop does the whole
+cycle in one command, the same way every time, and writes down what it did and why, so improving the bot no
+longer depends on someone remembering the steps.
+
+One cycle:
+
+1. **Train.** League training (4.3) from the current champion makes a candidate, named `auto-v1`, `auto-v2`, and
+   so on. Its self-play hands are the training data. The seed is one above the highest already used from that
+   champion, because the same seed from the same champion would only repeat the same model.
+2. **Reference scores.** `add_parity_samples.py` adds the scores the app's parity test checks.
+3. **Gate.** The promotion gate plays the exported file in the TypeScript engine, the same file and engine the app
+   uses, so it measures exactly what would ship.
+4. **Decide.** Only a candidate that passes every rule is promoted. One that fails is not, and the log lists the
+   rules it failed. A crash at any step is recorded as an error, never as a decision.
+
+Each run writes `ml/runs/<date>-<candidate>/`: `run.json` (commit, seeds, settings, commands, times, the gate's
+numbers and the decision), `log.md` (the same, to read) and each step's output. A candidate that is not promoted
+moves there too, so `ml/models` holds only shipped models and earlier milestones; its model file is not
+committed (it can be rebuilt from the seed), its gate record is. The loop never commits or pushes: the owner
+reviews the result and does that.
+
+The first run (`2026-12-12-auto-v1`, seed 1 from `league-v2`) ran end to end in about 5 minutes and was **not
+promoted**: it was level with `league-v2` heads-up (-0.12 to +0.09 chips per hand) and only level with the
+Thinker (-0.03 to +0.28), so it failed two rules. `league-v2` stays the champion.
 
 ## Shipping a model: the promotion gate (roadmap 3.6)
 

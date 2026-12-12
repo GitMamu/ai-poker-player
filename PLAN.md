@@ -132,7 +132,7 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
 | Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian |
 | Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
-| Roadmap | Phases 0 to 3 done; Phase 4 in progress (4.1 hall of fame, 4.2 evolved networks and 4.3 league done; Grandmaster is now `league-v2`); Phases 5 and 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
+| Roadmap | Phases 0 to 3 done; Phase 4 nearly done (4.1 hall of fame, 4.2 evolved networks, 4.3 league and 4.4 training loop done, 4.5 left; Grandmaster is `league-v2`); Phases 5 and 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 ```mermaid

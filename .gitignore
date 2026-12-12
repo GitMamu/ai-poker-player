@@ -10,3 +10,7 @@ __pycache__/
 
 # Generated training data (npm run imitation:data)
 ml/data/
+
+# A candidate the training loop did not promote can be rebuilt from its run's seed; its log and gate record are kept
+ml/runs/*/auto-v*.json
+!ml/runs/*/auto-v*.gate.json

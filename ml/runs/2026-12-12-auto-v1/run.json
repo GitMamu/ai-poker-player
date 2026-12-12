@@ -1,0 +1,134 @@
+{
+  "id": "2026-12-12-auto-v1",
+  "started": "2026-12-12T15:50:24Z",
+  "commit": "775b5f4",
+  "dirty": true,
+  "champion": "league-v2",
+  "candidate": "auto-v1",
+  "seed": 1,
+  "settings": {
+    "cycles": 1,
+    "seed": 1,
+    "promote": true,
+    "leagueOptions": "(the defaults)"
+  },
+  "steps": [
+    {
+      "name": "train",
+      "command": "ml/.venv/bin/python ml/train_league.py --out ml/models/auto-v1.json --seed 1",
+      "seconds": 258,
+      "result": "ok",
+      "exitCode": 0
+    },
+    {
+      "name": "parity",
+      "command": "ml/.venv/bin/python ml/add_parity_samples.py ml/models/auto-v1.json",
+      "seconds": 1,
+      "result": "ok",
+      "exitCode": 0
+    },
+    {
+      "name": "gate",
+      "command": "npm run network:gate -- ml/models/auto-v1.json --promote",
+      "seconds": 59,
+      "result": "ok",
+      "exitCode": 1
+    }
+  ],
+  "gate": {
+    "candidate": "auto-v1",
+    "candidateSha256": "ac7cc3872e28a276003b19f7ab0ae01a4711502f137ada844a244c9934949c22",
+    "champion": "league-v2",
+    "seed": 84177500,
+    "deals": 2000,
+    "vsChampion": {
+      "2": [
+        -0.124,
+        0.086
+      ],
+      "3": [
+        -0.122,
+        0.064
+      ],
+      "6": [
+        -0.065,
+        0.064
+      ]
+    },
+    "vsRuleBased": {
+      "2": [
+        0.327,
+        0.616
+      ],
+      "3": [
+        0.727,
+        1.145
+      ],
+      "6": [
+        0.8,
+        1.348
+      ]
+    },
+    "vsHall": {
+      "thinker": [
+        -0.028,
+        0.275
+      ],
+      "selfplay-v1": [
+        0.037,
+        0.301
+      ],
+      "evolved-v1": [
+        -0.046,
+        0.214
+      ]
+    },
+    "checks": [
+      {
+        "rule": "beats the current champion heads-up (95% range above zero)",
+        "passed": false
+      },
+      {
+        "rule": "does not clearly lose to it at 3 seats (top of the range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "does not clearly lose to it at 6 seats (top of the range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats the rule-based Champion at 2 seats (95% range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats the rule-based Champion at 3 seats (95% range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats the rule-based Champion at 6 seats (95% range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats thinker (Master) heads-up, so Grandmaster stays above Master (95% range above zero)",
+        "passed": false
+      },
+      {
+        "rule": "does not clearly lose to past champion selfplay-v1 heads-up (top of the range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "does not clearly lose to past champion evolved-v1 heads-up (top of the range above zero)",
+        "passed": true
+      }
+    ],
+    "passed": false
+  },
+  "decision": {
+    "promoted": false,
+    "outcome": "not promoted",
+    "reasons": [
+      "beats the current champion heads-up (95% range above zero)",
+      "beats thinker (Master) heads-up, so Grandmaster stays above Master (95% range above zero)"
+    ]
+  }
+}

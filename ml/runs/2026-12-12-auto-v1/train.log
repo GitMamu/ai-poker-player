@@ -1,0 +1,7 @@
+{"round": 0, "exploiters": [["r0-x0", [0.04, 0.0453], [0.0054, 0.0508], "none found"], ["r0-x1", [0.0744, 0.0554], [0.0362, 0.0611], "found and closed"]], "vsChampion2": [0.0259, 0.0376], "vsChampion6": [-0.0255, 0.1233]} 41s
+{"round": 1, "exploiters": [["r1-x0", [0.0694, 0.0471], [0.0483, 0.049], "found and closed"], ["r1-x1", [0.0631, 0.0557], [0.039, 0.0557], "found and closed"]], "vsChampion2": [0.0272, 0.038], "vsChampion6": [-0.0112, 0.1149]} 82s
+{"round": 2, "exploiters": [["r2-x0", [0.0156, 0.049], [0.0155, 0.0525], "none found"], ["r2-x1", [0.0286, 0.054], [0.0307, 0.0544], "none found"]], "vsChampion2": [0.042, 0.0421], "vsChampion6": [-0.0227, 0.1301]} 128s
+{"round": 3, "exploiters": [["r3-x0", [0.0469, 0.0421], [0.0629, 0.0466], "found, still open"], ["r3-x1", [0.0459, 0.0545], [0.0529, 0.0569], "none found"]], "vsChampion2": [0.0271, 0.0483], "vsChampion6": [-0.0855, 0.1306]} 174s
+{"round": 4, "exploiters": [["r4-x0", [0.0631, 0.0455], [0.0772, 0.05], "found, still open"], ["r4-x1", [0.0243, 0.0542], [0.0314, 0.0585], "none found"]], "vsChampion2": [-0.0235, 0.0486], "vsChampion6": [-0.0442, 0.1352]} 215s
+{"round": 5, "exploiters": [["r5-x0", [0.021, 0.0419], [-0.0091, 0.0483], "none found"], ["r5-x1", [0.0714, 0.0557], [0.056, 0.0591], "found and closed"]], "vsChampion2": [0.0081, 0.0531], "vsChampion6": [-0.1608, 0.1478]} 257s
+wrote ml/models/auto-v1.json
