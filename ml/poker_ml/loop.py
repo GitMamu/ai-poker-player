@@ -69,5 +69,20 @@ def render_log(record: dict) -> str:
         lines.append(f"| rule-based Champion | {_range(vr['2'])} | {_range(vr['3'])} | {_range(vr['6'])} |")
         for member, values in gate.get("vsHall", {}).items():
             lines.append(f"| {member} (hall of fame) | {_range(values)} | | |")
+    critique = record.get("critique") or {}
+    if critique.get("champion") or critique.get("candidate"):
+        lines += ["", "## Self-critique on fresh deals (mistakes the coach's rules flag, heads-up against the Thinker and the rule-based Champion)", "",
+                  "| Model | Decisions | Mistakes per 100 decisions | Chips lost per 100 decisions |", "|---|---|---|---|"]
+        for role in ("champion", "candidate"):
+            if critique.get(role):
+                c = critique[role]
+                lines.append(f"| {c['model']} ({role}) | {c['decisions']} | {c['mistakesPer100']:.2f} | {c['chipsLostPer100']:.2f} |")
+    for role in ("champion", "candidate"):
+        if critique.get(f"{role}Error"):
+            lines.append(f"\n{critique[role + 'Error']}")
+    trained = next((s for s in record["steps"] if s["name"] == "train"), None)
+    if critique.get("trainedOn") and trained and trained["result"] == "ok":
+        lines += ["", f"The candidate also learned the better move in {critique['trainedOn']['mistakes']} mistakes the "
+                      "champion made on other deals."]
     lines += ["", "## Settings", "", "```json", record["settingsJson"], "```", ""]
     return "\n".join(lines)

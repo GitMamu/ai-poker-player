@@ -44,6 +44,21 @@ class LoopTest(unittest.TestCase):
         self.assertIn("| thinker (hall of fame) | +0.13 to +0.42 | | |", text)
         self.assertIn("| league-v2 (champion) | +0.04 to +0.27 | -0.08 to +0.14 | -0.04 to +0.10 |", text)
 
+    def test_log_compares_the_critique(self):
+        summary = lambda model, rate: {"model": model, "decisions": 1000, "mistakes": 25, "mistakesPer100": rate, "chipsLostPer100": 7.5}
+        record = {"id": "x", "started": "s", "commit": "c", "dirty": False, "champion": "league-v2", "candidate": "auto-v2",
+                  "seed": 1, "decision": decision(gate(True), True), "steps": [], "gate": None, "settingsJson": "{}",
+                  "critique": {"champion": summary("league-v2", 2.5), "candidate": summary("auto-v2", 1.8),
+                               "trainedOn": summary("league-v2", 2.4)}}
+        text = render_log(record)
+        self.assertNotIn("also learned", text)  # no train step ran
+        record["steps"] = [{"name": "train", "command": "x", "seconds": 1, "result": "ok"}]
+        self.assertIn("also learned the better move in 25 mistakes", render_log(record))
+        record["critique"] = {"champion": summary("league-v2", 2.5), "candidateError": "the candidate's critique gave no result"}
+        self.assertIn("the candidate's critique gave no result", render_log(record))
+        self.assertIn("| league-v2 (champion) | 1000 | 2.50 | 7.50 |", text)
+        self.assertIn("| auto-v2 (candidate) | 1000 | 1.80 | 7.50 |", text)
+
 
 if __name__ == "__main__":
     unittest.main()

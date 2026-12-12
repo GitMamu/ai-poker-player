@@ -14,3 +14,5 @@ ml/data/
 # A candidate the training loop did not promote can be rebuilt from its run's seed; its log and gate record are kept
 ml/runs/*/auto-v*.json
 !ml/runs/*/auto-v*.gate.json
+# The critique data a run trained on can be rebuilt with npm run critique:data from the seed in its log
+ml/runs/*/critique.jsonl

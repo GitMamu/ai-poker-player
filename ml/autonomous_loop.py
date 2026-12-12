@@ -2,13 +2,19 @@
 
 Each cycle:
 
+0. **Critique.** The self-critique (roadmap 2.4) reviews the champion's heads-up play and writes every flagged
+   mistake, with the better move, as training data (npm run critique:data, roadmap 4.5). It also reviews the
+   champion on a second set of deals, never trained on, for the comparison in step 5.
 1. **Train.** League training (ml/train_league.py, roadmap 4.3) from the current champion, the newest member of the
-   hall of fame, makes a candidate. Its self-play hands are the training data, so there is no separate data step.
+   hall of fame, makes a candidate. Its self-play hands are the training data, and it also learns the better moves
+   from the critique.
 2. **Reference scores.** ml/add_parity_samples.py adds the PyTorch scores the app's parity test checks.
 3. **Gate.** The promotion gate (npm run network:gate) plays the exported file in the TypeScript engine, the same
    file and engine the app uses, so it measures exactly what would ship.
 4. **Decide.** A candidate that passes every rule is promoted (copied into the app and added to the hall of fame);
    one that fails is not, and the log lists the rules it failed.
+5. **Critique again.** The candidate is reviewed on that second set of deals, so the log compares both models on
+   hands neither learned from. This is reported, not a rule of the gate.
 
 Every run gets a folder, ml/runs/<date>-<candidate>/, with run.json (seeds, settings, commands, times, the gate's
 numbers and the decision) and log.md, the same as a page to read. A candidate that is not promoted is moved there
@@ -88,6 +94,23 @@ def gate_outcome(code: int, gate_file: Path, candidate: str, promote: bool) -> t
     return gate, result
 
 
+# The self-critique's deal ranges (scripts/critique-data.ts): the champion's mistakes to train on come from the
+# first, and both models are compared on the second, which no model trained on.
+CRITIQUE_DATA_SEED = 180_000_000
+CRITIQUE_CHECK_SEED = 185_000_000
+
+
+def last_json_line(path: Path) -> dict | None:
+    """The JSON summary npm run critique:data prints last, or None when there is none to read."""
+    for line in reversed(path.read_text().splitlines()):
+        if line.startswith("{"):
+            try:
+                return json.loads(line)
+            except json.JSONDecodeError:
+                return None
+    return None
+
+
 def cycle(args, league_args: list[str], dirty: bool) -> dict:
     runs = earlier_runs()
     champion = json.loads(HALL.read_text())["members"][-1]["name"]
@@ -100,28 +123,50 @@ def cycle(args, league_args: list[str], dirty: bool) -> dict:
     model = MODELS / f"{candidate}.json"
     gate_file = MODELS / f"{candidate}.gate.json"
     settings = {"cycles": args.cycles, "seed": seed, "promote": not args.no_promote,
+                "critiqueDeals": None if args.no_critique else args.critique_deals,
+                "critiqueSeeds": None if args.no_critique else {"trainOn": CRITIQUE_DATA_SEED, "compareOn": CRITIQUE_CHECK_SEED},
                 "leagueOptions": " ".join(league_args) or "(the defaults)"}
     record = {
         "id": run_id, "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": git("rev-parse", "--short", "HEAD"),
         "dirty": dirty, "champion": champion, "candidate": candidate, "seed": seed,
         "settings": settings, "settingsJson": json.dumps(settings, indent=2), "steps": [], "gate": None,
-        "decision": {"promoted": False, "outcome": "stopped by an error", "reasons": []},
+        "decision": {"promoted": False, "outcome": "stopped by an error", "reasons": []}, "critique": {},
     }
+    critique_file = folder / "critique.jsonl"
     print(f"[{run_id}] champion {champion}; training {candidate} with seed {seed}", flush=True)
 
     python = sys.executable
     try:
-        steps = [
-            ("train", [python, str(ROOT / "train_league.py"), "--out", str(model), "--seed", str(seed), *league_args]),
+        critique = lambda path, seed, *out: ["npm", "run", "-s", "critique:data", "--", "--model", str(path.relative_to(REPO)),
+                                             "--deals", str(args.critique_deals), "--seed", str(seed), *out]
+        steps = [] if args.no_critique else [
+            ("critique", critique(MODELS / f"{champion}.json", CRITIQUE_DATA_SEED, "--out", str(critique_file))),
+            ("critique-champion-check", critique(MODELS / f"{champion}.json", CRITIQUE_CHECK_SEED)),
+        ]
+        steps += [
+            ("train", [python, str(ROOT / "train_league.py"), "--out", str(model), "--seed", str(seed), *league_args,
+                       *([] if args.no_critique else ["--critique", str(critique_file)])]),
             ("parity", [python, str(ROOT / "add_parity_samples.py"), str(model)]),
             ("gate", ["npm", "run", "network:gate", "--", str(model.relative_to(REPO)), *([] if args.no_promote else ["--promote"])]),
         ]
+        if not args.no_critique:
+            steps.append(("critique-candidate-check", critique(model, CRITIQUE_CHECK_SEED)))
         for name, command in steps:
             code = run_step(record, folder, name, command, (0, 1) if name == "gate" else (0,))
             print(f"[{run_id}] {name}: {record['steps'][-1]['result']} ({record['steps'][-1]['seconds']} s)", flush=True)
             if name == "gate":
                 record["gate"], record["decision"] = gate_outcome(code, gate_file, candidate, promote=not args.no_promote)
-            elif code != 0:
+                if record["decision"]["outcome"] == "stopped by an error":
+                    break
+            elif name == "critique" and code == 0:
+                record["critique"]["trainedOn"] = last_json_line(folder / f"{name}.log")
+            elif name.endswith("-check"):
+                role = "champion" if name == "critique-champion-check" else "candidate"
+                summary = last_json_line(folder / f"{name}.log") if code == 0 else None
+                record["critique"][role] = summary
+                if summary is None:
+                    record["critique"][f"{role}Error"] = f"the {role}'s critique gave no result; see {name}.log"
+            if code != 0 and name not in ("gate", "critique-champion-check", "critique-candidate-check"):
                 record["decision"]["reasons"] = [f"the {name} step failed; see {name}.log"]
                 break
     except BaseException as error:  # noqa: BLE001 - the record is written below whatever stopped the run
@@ -150,13 +195,17 @@ def main():
     parser.add_argument("--seed", type=int, default=None,
                         help="league training seed; by default a fresh one for each run from the same champion")
     parser.add_argument("--no-promote", action="store_true", help="measure and log, but never ship")
+    parser.add_argument("--no-critique", action="store_true", help="train without the self-critique's mistakes (roadmap 4.5)")
+    parser.add_argument("--critique-deals", type=int, default=1000, help="deals per critique opponent")
     args = parser.parse_args(own)
     # The loop sets these itself and records them; a second value after -- would silently win in train_league.
-    for option in ("--seed", "--out", "--start"):
+    for option in ("--seed", "--out", "--start", "--critique"):
         if any(arg == option or arg.startswith(option + "=") for arg in league_args):
             raise SystemExit(f"{option} cannot be passed to league training here: the loop sets and records it")
     if args.cycles < 1:
         raise SystemExit("--cycles must be at least 1")
+    if args.critique_deals < 1:
+        raise SystemExit("--critique-deals must be at least 1")
     if args.seed is not None and args.cycles > 1:
         raise SystemExit("--seed fixes one run; leave it out with --cycles above 1 so each cycle gets a fresh seed")
     # Read once: later cycles see the files earlier cycles wrote, which are not changes to the code.

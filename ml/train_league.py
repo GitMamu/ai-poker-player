@@ -81,6 +81,11 @@ def train_agent(job: dict) -> dict:
         trainer.policy_opt.load_state_dict(state["policy_opt"])
         trainer.value_opt.load_state_dict(state["value_opt"])
         trainer.iteration = state["iteration"]
+    if job.get("critique"):
+        path, version, weight = job["critique"]
+        observations, masks, targets, _ = load_critique(Path(path), version)
+        if targets:
+            trainer.set_critique(observations, masks, targets, weight)
 
     if job["role"] == "exploiter":
         # Only the main agent, heads-up, playing its best move as it does in the app.
@@ -116,6 +121,32 @@ def train_agent(job: dict) -> dict:
 
 
 # --- The run -----------------------------------------------------------------------------------------------
+
+
+# The critique's better move as the network's action index: 0 fold, 1 check or call (roadmap 4.5).
+CRITIQUE_TARGET = {"fold": 0, "check": 1, "call": 1}
+
+
+def load_critique(path: Path, observation_version: int) -> tuple[list, list, list, int]:
+    """Flagged mistakes from npm run critique:data: the network's view, its legal moves and the better move, and how
+    many records had no view to learn from."""
+    observations, masks, targets, skipped = [], [], [], 0
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        if "observation" not in record:
+            skipped += 1
+            continue
+        if record.get("observationVersion") != observation_version:
+            raise SystemExit(f"{path}: an observation is version {record.get('observationVersion')}, not {observation_version}")
+        target = CRITIQUE_TARGET[record["better"]]
+        if not record["mask"][target]:
+            raise SystemExit(f"{path}: a record's better move is not legal in its position")
+        observations.append(record["observation"])
+        masks.append([bool(x) for x in record["mask"]])
+        targets.append(target)
+    return observations, masks, targets, skipped
 
 
 def check_settings(args, mix, exploiter_lrs, hands_per_round):
@@ -159,6 +190,8 @@ def main():
     parser.add_argument("--exploiter-entropy", type=float, default=0.005)
     parser.add_argument("--mix", default="0.3,0.35,0.35",
                         help="shares of the main agent's opponent seats: rule-based bots, hall of fame and styles, itself and exploiters")
+    parser.add_argument("--critique", default=None, help="JSON Lines of flagged mistakes (npm run critique:data) the main agent also learns from")
+    parser.add_argument("--critique-weight", type=float, default=0.2, help="how strongly the critique pulls, against the PPO loss")
     parser.add_argument("--workers", type=int, default=0, help="processes; 0 means as many as useful, at most the cores less one")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
@@ -191,6 +224,16 @@ def main():
         fixed.append((name, ("net", model.state_dict())))
     fixed += [(f"{champion_name}-{style}", ("styled", (champion, style))) for style in STYLES]
 
+    critique, critique_count = None, 0
+    if args.critique:
+        if args.critique_weight <= 0:
+            raise SystemExit("--critique-weight must be above zero")
+        # Checked here; each round's worker loads the file itself rather than receiving the whole list.
+        _, _, targets, skipped = load_critique(Path(args.critique), start_info["observationVersion"])
+        critique_count = len(targets)
+        critique = (str(Path(args.critique).resolve()), start_info["observationVersion"], args.critique_weight) if targets else None
+        print(f"critique: {len(targets)} flagged mistakes from {args.critique}" + (f" ({skipped} without a view)" if skipped else ""), flush=True)
+
     main_state, main_trainer = champion, None
     exploiters: list[tuple[str, dict]] = []
     workers = args.workers or max(1, min(8, (multiprocessing.cpu_count() or 2) - 1))
@@ -213,7 +256,7 @@ def main():
             # 2. Fix: the main agent trains against the whole league, this round's exploiters included.
             fixed_up = pool.map(train_agent, [{**base, "id": "main", "role": "main", "policy": main_state, "trainer": main_trainer,
                                     "lr": args.lr, "entropy": args.entropy, "mix": mix, "fixed": fixed,
-                                    "exploiters": list(exploiters), "iterations": args.iterations,
+                                    "exploiters": list(exploiters), "iterations": args.iterations, "critique": critique,
                                     "first_seed": train_seed(round_, 0, agents_per_round, hands_per_round),
                                     "seed": agent_seed}])[0]
             trained = {**found, "main": fixed_up}
@@ -265,6 +308,7 @@ def main():
         "startedFrom": f"{champion_name}.json",
         "league": {
             "settings": {k: v for k, v in vars(args).items() if k not in ("out", "workers")},
+            "critiqueMistakes": critique_count,
             "pool": {"bots": list(BOTS), "hallOfFame": networks, "anchors": anchors, "styles": list(STYLES),
                      "exploiters": [name for name, _ in exploiters]},
             "torch": torch.__version__, "seconds": round(time.time() - start),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardLabel, createHeadsUpGame } from "@ai-poker/poker-engine";
+import { OBSERVATION_SIZE, OBSERVATION_VERSION } from "@ai-poker/agents";
 import { resolveBot } from "./bots.js";
 import { FOLD_MARGIN, VERDICT_MARGIN } from "./coach.js";
 import { CRITIQUE_RECORD_VERSION, critiqueBot, toJsonLines } from "./critique.js";
@@ -68,5 +69,31 @@ describe("self-critique", () => {
     expect(() => runCritiqueLab({ ...request, deals: 9 })).toThrow("deals");
     expect(() => runCritiqueLab({ ...request, deals: 1_001 })).toThrow("deals");
     expect(() => runCritiqueLab({ ...request, seed: -1 })).toThrow("seed");
+  });
+});
+
+describe("self-critique as training data (roadmap 4.5)", () => {
+  const withViews = () => critiqueBot(resolveBot({ id: "probability" }).agent, "probability", resolveBot({ id: "search" }).agent,
+    "search", 40, 7, undefined, true);
+
+  it("adds the network's view of every mistake, with the better move legal in it", () => {
+    const report = withViews();
+    expect(report.mistakes).toBeGreaterThan(0);
+    for (const record of report.records) {
+      expect(record.observationVersion).toBe(OBSERVATION_VERSION);
+      expect(record.observation).toHaveLength(OBSERVATION_SIZE);
+      const target = record.better === "fold" ? 0 : 1;
+      expect(record.mask![target]).toBe(1);
+      // The view is of the right decision: the bot's own two hole cards are marked in it.
+      const marked = record.observation!.slice(0, 52).map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+      expect(marked).toHaveLength(2);
+    }
+  });
+
+  it("finds the same mistakes with or without the views, and leaves them out by default", () => {
+    const plain = critique("probability", "search", 40, 7);
+    const views = withViews();
+    expect(views.records.map(({ observation, mask, observationVersion, ...rest }) => rest)).toEqual(plain.records);
+    expect(plain.records.every((record) => record.observation === undefined)).toBe(true);
   });
 });

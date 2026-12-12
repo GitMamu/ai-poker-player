@@ -180,6 +180,14 @@ class Trainer:
         self.lr, self.entropy, self.clip, self.epochs, self.minibatch = lr, entropy, clip, epochs, minibatch
         self.warmup, self.reward_scale = warmup, reward_scale
         self.iteration = 0
+        self.critique = None
+
+    def set_critique(self, observations, masks, targets, weight: float):
+        """Mistakes flagged by the self-critique (roadmap 4.5): positions with the move the critique prefers. Each
+        policy update then also pulls the policy towards those moves, by `weight` times their cross-entropy."""
+        self.critique = (torch.tensor(np.asarray(observations), dtype=torch.float32),
+                         torch.tensor(np.asarray(masks), dtype=torch.bool),
+                         torch.tensor(np.asarray(targets), dtype=torch.int64), weight)
 
     def set_hyperparameters(self, lr: float, entropy: float):
         self.lr, self.entropy = lr, entropy
@@ -203,7 +211,7 @@ class Trainer:
             advantages = batch["returns"] - value(batch["observations"])
         advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
         train_policy = self.iteration > self.warmup
-        clipped_share = []
+        clipped_share, critique_losses = [], []
         for _ in range(self.epochs):
             order = torch.randperm(n)
             for begin in range(0, n, self.minibatch):
@@ -223,14 +231,23 @@ class Trainer:
                 probs = log_probs_all.exp()
                 entropy = -(probs * log_probs_all.clamp(min=-30)).sum(dim=1).mean()
                 loss = -surrogate.mean() - self.entropy * entropy
+                if self.critique is not None:
+                    c_obs, c_masks, c_targets, c_weight = self.critique
+                    pick = torch.randint(len(c_targets), (min(len(c_targets), len(idx)),))
+                    critique_loss = nn.functional.cross_entropy(policy(c_obs[pick], c_masks[pick]), c_targets[pick])
+                    loss = loss + c_weight * critique_loss
+                    critique_losses.append(float(critique_loss.detach()))
                 self.policy_opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
                 self.policy_opt.step()
                 clipped_share.append(float(((ratio - 1).abs() > self.clip).float().mean()))
 
-        return {"iteration": self.iteration, "decisions": n, "meanRewardBB": round(mean_reward, 4),
-                "clipped": round(float(np.mean(clipped_share)), 3) if clipped_share else None}
+        record = {"iteration": self.iteration, "decisions": n, "meanRewardBB": round(mean_reward, 4),
+                  "clipped": round(float(np.mean(clipped_share)), 3) if clipped_share else None}
+        if critique_losses:
+            record["critiqueLoss"] = round(float(np.mean(critique_losses)), 4)
+        return record
 
 
 def main():
