@@ -1,0 +1,240 @@
+{
+  "id": "2026-12-12-auto-v2",
+  "started": "2026-12-12T16:04:35Z",
+  "commit": "899d519",
+  "dirty": false,
+  "champion": "league-v2",
+  "candidate": "auto-v2",
+  "seed": 2,
+  "settings": {
+    "cycles": 1,
+    "seed": 2,
+    "promote": true,
+    "critiqueDeals": 1000,
+    "critiqueSeeds": {
+      "trainOn": 180000000,
+      "compareOn": 185000000
+    },
+    "leagueOptions": "(the defaults)"
+  },
+  "steps": [
+    {
+      "name": "critique",
+      "command": "npm run -s critique:data -- --model ml/models/league-v2.json --deals 1000 --seed 180000000 --out ml/runs/2026-12-12-auto-v2/critique.jsonl",
+      "seconds": 18,
+      "result": "ok",
+      "exitCode": 0
+    },
+    {
+      "name": "critique-champion-check",
+      "command": "npm run -s critique:data -- --model ml/models/league-v2.json --deals 1000 --seed 185000000",
+      "seconds": 18,
+      "result": "ok",
+      "exitCode": 0
+    },
+    {
+      "name": "train",
+      "command": "ml/.venv/bin/python ml/train_league.py --out ml/models/auto-v2.json --seed 2 --critique ml/runs/2026-12-12-auto-v2/critique.jsonl",
+      "seconds": 304,
+      "result": "ok",
+      "exitCode": 0
+    },
+    {
+      "name": "parity",
+      "command": "ml/.venv/bin/python ml/add_parity_samples.py ml/models/auto-v2.json",
+      "seconds": 1,
+      "result": "ok",
+      "exitCode": 0
+    },
+    {
+      "name": "gate",
+      "command": "npm run network:gate -- ml/models/auto-v2.json --promote",
+      "seconds": 60,
+      "result": "ok",
+      "exitCode": 1
+    },
+    {
+      "name": "critique-candidate-check",
+      "command": "npm run -s critique:data -- --model ml/models/auto-v2.json --deals 1000 --seed 185000000",
+      "seconds": 21,
+      "result": "ok",
+      "exitCode": 0
+    }
+  ],
+  "gate": {
+    "candidate": "auto-v2",
+    "candidateSha256": "6cef7c98e3a280c7a6e264c961f914fc9f37af51cf3280232261d5091325147f",
+    "champion": "league-v2",
+    "seed": 85820000,
+    "deals": 2000,
+    "vsChampion": {
+      "2": [
+        -0.42,
+        -0.126
+      ],
+      "3": [
+        -0.159,
+        0.06
+      ],
+      "6": [
+        -0.101,
+        0.041
+      ]
+    },
+    "vsRuleBased": {
+      "2": [
+        0.452,
+        0.779
+      ],
+      "3": [
+        0.602,
+        1.011
+      ],
+      "6": [
+        0.638,
+        1.174
+      ]
+    },
+    "vsHall": {
+      "thinker": [
+        -0.146,
+        0.048
+      ],
+      "selfplay-v1": [
+        -0.233,
+        0.036
+      ],
+      "evolved-v1": [
+        -0.235,
+        0.031
+      ]
+    },
+    "checks": [
+      {
+        "rule": "beats the current champion heads-up (95% range above zero)",
+        "passed": false
+      },
+      {
+        "rule": "does not clearly lose to it at 3 seats (top of the range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "does not clearly lose to it at 6 seats (top of the range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats the rule-based Champion at 2 seats (95% range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats the rule-based Champion at 3 seats (95% range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats the rule-based Champion at 6 seats (95% range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "beats thinker (Master) heads-up, so Grandmaster stays above Master (95% range above zero)",
+        "passed": false
+      },
+      {
+        "rule": "does not clearly lose to past champion selfplay-v1 heads-up (top of the range above zero)",
+        "passed": true
+      },
+      {
+        "rule": "does not clearly lose to past champion evolved-v1 heads-up (top of the range above zero)",
+        "passed": true
+      }
+    ],
+    "passed": false
+  },
+  "decision": {
+    "promoted": false,
+    "outcome": "not promoted",
+    "reasons": [
+      "beats the current champion heads-up (95% range above zero)",
+      "beats thinker (Master) heads-up, so Grandmaster stays above Master (95% range above zero)"
+    ]
+  },
+  "critique": {
+    "trainedOn": {
+      "model": "league-v2",
+      "deals": 1000,
+      "seed": 180000000,
+      "decisions": 14559,
+      "mistakes": 378,
+      "chipsLost": 1118.8619999999996,
+      "mistakesPer100": 2.6,
+      "chipsLostPer100": 7.69,
+      "perOpponent": {
+        "search": {
+          "decisions": 7871,
+          "mistakes": 231,
+          "chipsLost": 681.7179999999996,
+          "mistakesPer100": 2.93,
+          "chipsLostPer100": 8.66
+        },
+        "champion": {
+          "decisions": 6688,
+          "mistakes": 147,
+          "chipsLost": 437.14399999999995,
+          "mistakesPer100": 2.2,
+          "chipsLostPer100": 6.54
+        }
+      }
+    },
+    "champion": {
+      "model": "league-v2",
+      "deals": 1000,
+      "seed": 185000000,
+      "decisions": 14545,
+      "mistakes": 383,
+      "chipsLost": 1157.91,
+      "mistakesPer100": 2.63,
+      "chipsLostPer100": 7.96,
+      "perOpponent": {
+        "search": {
+          "decisions": 7989,
+          "mistakes": 221,
+          "chipsLost": 675.3020000000002,
+          "mistakesPer100": 2.77,
+          "chipsLostPer100": 8.45
+        },
+        "champion": {
+          "decisions": 6556,
+          "mistakes": 162,
+          "chipsLost": 482.60799999999983,
+          "mistakesPer100": 2.47,
+          "chipsLostPer100": 7.36
+        }
+      }
+    },
+    "candidate": {
+      "model": "auto-v2",
+      "deals": 1000,
+      "seed": 185000000,
+      "decisions": 17027,
+      "mistakes": 53,
+      "chipsLost": 113.84800000000003,
+      "mistakesPer100": 0.31,
+      "chipsLostPer100": 0.67,
+      "perOpponent": {
+        "search": {
+          "decisions": 9329,
+          "mistakes": 31,
+          "chipsLost": 76.53400000000002,
+          "mistakesPer100": 0.33,
+          "chipsLostPer100": 0.82
+        },
+        "champion": {
+          "decisions": 7698,
+          "mistakes": 22,
+          "chipsLost": 37.31400000000001,
+          "mistakesPer100": 0.29,
+          "chipsLostPer100": 0.48
+        }
+      }
+    }
+  }
+}

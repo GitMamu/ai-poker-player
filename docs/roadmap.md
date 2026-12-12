@@ -85,8 +85,8 @@ confidence interval.
 | 1 | Product features on the current bots | No | Done |
 | 2 | Smarter agents and analysis | No | Done |
 | 3 | A learned policy network (Python) | No (offline training) | Done |
-| 4 | League, hall of fame, autonomous training (Python) | No (offline) | In progress (4.1 and 4.2 done) |
-| 5 | Language model, up to 1B parameters | No (static model file) | Planned |
+| 4 | League, hall of fame, autonomous training (Python) | No (offline) | Done |
+| 5 | Language model (LFM3-1.7B) | No (static model file) | In progress (model chosen and speed-tested) |
 | 6 | Online play and shared data | **Yes** | Planned |
 
 ```mermaid
@@ -94,9 +94,9 @@ flowchart LR
     p0["Setup"] --> p1["Game features"] --> p2["Smarter bots"] --> p3["Neural network"] --> p4["AI improves itself"]
     p2 --> p5["Talking AI"]
     p4 --> p6["Online play"]
-    class p0,p1,p2,p3 done
-    class p4 now
-    class p5,p6 later
+    class p0,p1,p2,p3,p4 done
+    class p5 now
+    class p6 later
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
@@ -243,7 +243,7 @@ flowchart LR
     a["Champion"] --> b["Train many copies"] --> c["Tournament"] --> d{"Beats every<br/>old champion?"}
     d -- yes --> e["New champion"] --> a
     d -- no --> b
-    class a,b,c,d,e now
+    class a,b,c,d,e done
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
@@ -257,11 +257,11 @@ flowchart LR
 | 4.2 | **Evolve network weights** (done) | Agents play each other, the worst are removed, and the best survive, applied to network weights or fine-tuned copies. Kept/eliminated and lineage tracking carry over from the heuristic evolution. **Built:** `ml/evolve_networks.py` (`npm run network:evolve`): six copies of the champion train with PPO in parallel, each with its own learning rate and entropy bonus, against the rule-based bots, two fixed networks and each other. After each generation they play a tournament on fresh mirrored deals (every member against every other heads-up, and against the champion heads-up and at 6 seats); the better half is kept and each of the rest is replaced by a copy of a kept member with mutated settings. Every member's parent, settings and scores are recorded, and a run repeats exactly from its seed (a shared optimizer state first made it drift; a test-sized run now matches byte for byte). The first run (6 generations, 9 minutes in 6 processes) produced `evolved-v1`, which passed the gate against `selfplay-v1` (heads-up +0.09 to +0.27 chips per hand, level at 3 and 6 seats) and the Thinker, and now plays as Grandmaster. |
 | 4.3 | **League mode** (done) | Agents with different styles (tight, loose, bluffer, exploiter) compete. The exploiter's job is to find weaknesses in the current champion. **Built:** `ml/train_league.py` (`npm run network:league`). Each round has three steps: exploiters, copies of the champion, train only to beat it (find); the champion trains against the league of rule-based bots, the hall of fame, three style agents (itself shifted to play tight, loose or bluffer) and every exploiter so far (fix); then each exploiter plays it again on fresh deals to see whether the weakness is closed (check). Why: a network trained on fixed opponents can have blind spots none of them hits, and exploiters look for them on purpose. The first run produced `league-v1`, which beat `evolved-v1` but was only level with the Thinker heads-up (-0.20 to +0.07 chips per hand); since Grandmaster sits above Master, the promotion gate now also requires clearly beating the Thinker, and `league-v1` was not shipped. The second run added `imitation-v1` (the Thinker's copy) to the pool and produced `league-v2`, which passed every rule: heads-up +0.04 to +0.27 against `evolved-v1` (level at 3 and 6 seats) and +0.13 to +0.42 against the Thinker. It now plays as Grandmaster. Exploiters still found small weaknesses (about +0.05 to +0.13 big blinds per hand) and only some were closed in their own round, so the champion is stronger, not unexploitable; see `ml/README.md`. |
 | 4.4 | **Autonomous training loop** (done) | A Python script runs the whole cycle (generate data, train, tournament, ship only if better) with readable logs. The tournament step runs in the TypeScript engine on the exported model, so the gate measures exactly what ships. Each run records seeds, parameters, and the decision. **Built:** `ml/autonomous_loop.py` (`npm run network:loop`): league training from the current champion makes a candidate (its self-play hands are the data), reference scores are added, the promotion gate measures the exported file in TypeScript, and only a pass is promoted. Each run writes `ml/runs/<date>-<candidate>/` with `run.json` and a readable `log.md` (commit, seeds, settings, commands, times, the gate's numbers, the decision and the rules failed). Why: every earlier model was trained and promoted by hand; the loop does it the same way every time and writes down why. The first run, `auto-v1`, was not promoted: level with `league-v2` and only level with the Thinker, so `league-v2` stays champion. |
-| 4.5 | **Critique feedback** | Mistakes flagged by the self-critique agent (2.4) become training data for the next round. |
+| 4.5 | **Critique feedback** (done) | Mistakes flagged by the self-critique agent (2.4) become training data for the next round. **Built:** `npm run critique:data` writes the champion's flagged mistakes with the network's view and the better move; league training learns them as an extra pull on every policy update, and the loop does it with `--train-on-critique`. Every loop run also compares champion and candidate on critique deals no model trained on. **Result:** the first run cut the flagged mistakes on fresh deals from 2.63 to 0.31 per 100 decisions but lost to the champion heads-up (-0.42 to -0.13 chips per hand), and the gate refused it. Almost all the "mistakes" were folds that the coach's yardstick (equity against a random hand) calls wrong, though a bettor's hand is stronger than random, so learning them made the network call too much. Critique training is therefore off by default until the yardstick accounts for what the opponent's bet says; see `ml/README.md`. |
 
 **Done when:** one full loop has run end to end, logged, and either promoted a
 new champion or recorded why not. **Met** on 2026-12-12: `ml/runs/2026-12-12-auto-v1/log.md`
-records a full cycle that did not promote, and why. Only 4.5 is left.
+records a full cycle that did not promote, and why. With 4.5 built, Phase 4 is complete.
 
 ---
 

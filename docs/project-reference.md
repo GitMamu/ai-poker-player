@@ -454,7 +454,9 @@ was free), the chips they cost per 100 decisions, and the five most expensive. T
 as **JSON Lines**, one versioned record per line: the deal's seed and the bot's seat (so the hand can be
 dealt again), the street, the bot's own cards and the board, pot, cost of a call, the move, the better move,
 equity, pot odds, chips lost, and the bot's own recorded reason. These are training data for later rounds
-(roadmap 4.5).
+(roadmap 4.5): `npm run critique:data` adds the network's view of each decision so a model can learn from them.
+That has not helped yet: learning them made a network call too much and lose (see Critique feedback in
+`ml/README.md`), because the coach measures equity against a random hand, not against what a bettor holds.
 
 On 100 deals against the Thinker (seed 42): Random makes mistakes in 30% of its decisions; the Calculator in
 3.8%, mostly **folding when checking was free**, because its rule folds weak cards even when nobody bet; the

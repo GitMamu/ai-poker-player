@@ -2,12 +2,13 @@
 
 Each cycle:
 
-0. **Critique.** The self-critique (roadmap 2.4) reviews the champion's heads-up play and writes every flagged
-   mistake, with the better move, as training data (npm run critique:data, roadmap 4.5). It also reviews the
-   champion on a second set of deals, never trained on, for the comparison in step 5.
+0. **Critique.** The self-critique (roadmap 2.4) reviews the champion's heads-up play on deals no model trains on,
+   for the comparison in step 5. With --train-on-critique it also writes the champion's flagged mistakes on other
+   deals, with the better move, as training data (npm run critique:data, roadmap 4.5). That is off by default: the
+   first run with it (2026-12-12-auto-v2) cut the flagged mistakes from 2.6 to 0.3 per 100 decisions but lost to the
+   champion, because the coach's yardstick (equity against a random hand) calls many correct folds mistakes.
 1. **Train.** League training (ml/train_league.py, roadmap 4.3) from the current champion, the newest member of the
-   hall of fame, makes a candidate. Its self-play hands are the training data, and it also learns the better moves
-   from the critique.
+   hall of fame, makes a candidate. Its self-play hands are the training data.
 2. **Reference scores.** ml/add_parity_samples.py adds the PyTorch scores the app's parity test checks.
 3. **Gate.** The promotion gate (npm run network:gate) plays the exported file in the TypeScript engine, the same
    file and engine the app uses, so it measures exactly what would ship.
@@ -124,7 +125,9 @@ def cycle(args, league_args: list[str], dirty: bool) -> dict:
     gate_file = MODELS / f"{candidate}.gate.json"
     settings = {"cycles": args.cycles, "seed": seed, "promote": not args.no_promote,
                 "critiqueDeals": None if args.no_critique else args.critique_deals,
-                "critiqueSeeds": None if args.no_critique else {"trainOn": CRITIQUE_DATA_SEED, "compareOn": CRITIQUE_CHECK_SEED},
+                "trainOnCritique": args.train_on_critique,
+                "critiqueSeeds": None if args.no_critique else {"trainOn": CRITIQUE_DATA_SEED if args.train_on_critique else None,
+                                                                 "compareOn": CRITIQUE_CHECK_SEED},
                 "leagueOptions": " ".join(league_args) or "(the defaults)"}
     record = {
         "id": run_id, "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": git("rev-parse", "--short", "HEAD"),
@@ -139,13 +142,14 @@ def cycle(args, league_args: list[str], dirty: bool) -> dict:
     try:
         critique = lambda path, seed, *out: ["npm", "run", "-s", "critique:data", "--", "--model", str(path.relative_to(REPO)),
                                              "--deals", str(args.critique_deals), "--seed", str(seed), *out]
-        steps = [] if args.no_critique else [
-            ("critique", critique(MODELS / f"{champion}.json", CRITIQUE_DATA_SEED, "--out", str(critique_file))),
-            ("critique-champion-check", critique(MODELS / f"{champion}.json", CRITIQUE_CHECK_SEED)),
-        ]
+        steps = []
+        if args.train_on_critique:
+            steps.append(("critique", critique(MODELS / f"{champion}.json", CRITIQUE_DATA_SEED, "--out", str(critique_file))))
+        if not args.no_critique:
+            steps.append(("critique-champion-check", critique(MODELS / f"{champion}.json", CRITIQUE_CHECK_SEED)))
         steps += [
             ("train", [python, str(ROOT / "train_league.py"), "--out", str(model), "--seed", str(seed), *league_args,
-                       *([] if args.no_critique else ["--critique", str(critique_file)])]),
+                       *(["--critique", str(critique_file)] if args.train_on_critique else [])]),
             ("parity", [python, str(ROOT / "add_parity_samples.py"), str(model)]),
             ("gate", ["npm", "run", "network:gate", "--", str(model.relative_to(REPO)), *([] if args.no_promote else ["--promote"])]),
         ]
@@ -195,7 +199,9 @@ def main():
     parser.add_argument("--seed", type=int, default=None,
                         help="league training seed; by default a fresh one for each run from the same champion")
     parser.add_argument("--no-promote", action="store_true", help="measure and log, but never ship")
-    parser.add_argument("--no-critique", action="store_true", help="train without the self-critique's mistakes (roadmap 4.5)")
+    parser.add_argument("--no-critique", action="store_true", help="skip the self-critique comparison entirely")
+    parser.add_argument("--train-on-critique", action="store_true",
+                        help="also train on the champion's flagged mistakes (roadmap 4.5); off by default, see the docstring")
     parser.add_argument("--critique-deals", type=int, default=1000, help="deals per critique opponent")
     args = parser.parse_args(own)
     # The loop sets these itself and records them; a second value after -- would silently win in train_league.
@@ -206,6 +212,8 @@ def main():
         raise SystemExit("--cycles must be at least 1")
     if args.critique_deals < 1:
         raise SystemExit("--critique-deals must be at least 1")
+    if args.no_critique and args.train_on_critique:
+        raise SystemExit("--no-critique and --train-on-critique cannot be used together")
     if args.seed is not None and args.cycles > 1:
         raise SystemExit("--seed fixes one run; leave it out with --cycles above 1 so each cycle gets a fresh seed")
     # Read once: later cycles see the files earlier cycles wrote, which are not changes to the code.

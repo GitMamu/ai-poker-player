@@ -23,6 +23,7 @@ uv pip install --python ml/.venv/bin/python -r ml/requirements-train.txt
 | `autonomous_loop.py` | The autonomous training loop (4.4): train, measure in TypeScript, promote only if better, log it |
 | `poker_ml/loop.py` | The loop's bookkeeping: candidate names, seeds, the decision and the readable log |
 | `runs/` | One folder per loop run: `run.json`, `log.md` and each step's output |
+| `../scripts/critique-data.ts` | The champion's flagged mistakes as training data (4.5), in TypeScript like the critique itself |
 | `models/` | Trained models, each with its seeds, data summary and results |
 
 ```bash
@@ -205,6 +206,7 @@ on its own deals in TypeScript:
 npm run network:loop                         # one cycle, about 6 minutes
 npm run network:loop -- --cycles 3           # three cycles; each starts from the champion of its time
 npm run network:loop -- --no-promote         # measure and log, but never ship
+npm run network:loop -- --train-on-critique  # also train on the champion's flagged mistakes (4.5; see below)
 npm run network:loop -- -- --rounds 8        # options after a second -- go to league training
 ```
 
@@ -232,6 +234,31 @@ reviews the result and does that.
 The first run (`2026-12-12-auto-v1`, seed 1 from `league-v2`) ran end to end in about 5 minutes and was **not
 promoted**: it was level with `league-v2` heads-up (-0.12 to +0.09 chips per hand) and only level with the
 Thinker (-0.03 to +0.28), so it failed two rules. `league-v2` stays the champion.
+
+## Critique feedback (roadmap 4.5)
+
+```bash
+npm run critique:data -- --out mistakes.jsonl   # the champion's flagged mistakes as training data
+```
+
+**What it does:** the self-critique (roadmap 2.4) reviews a network's heads-up play against the Thinker and the
+rule-based Champion and flags every decision the coach's rules call a mistake. `npm run critique:data` writes
+those as JSON Lines with the network's view of the decision (its observation and legal moves) and the better move.
+`train_league.py --critique <file>` then adds a pull towards the better move to every policy update
+(`--critique-weight 0.2` times its cross-entropy), and the loop does both with `--train-on-critique`. Every loop
+run also measures the champion and the candidate on critique deals no model trained on (from 185,000,000; the
+training mistakes come from 180,000,000), and the log compares them.
+
+**What happened:** the first run with it (`ml/runs/2026-12-12-auto-v2`) worked on its own measure and failed on the
+one that matters. On fresh deals the candidate's flagged mistakes fell from 2.63 to 0.31 per 100 decisions, but
+it **lost to the champion** heads-up (-0.42 to -0.13 chips per hand), so the gate refused it. The reason is in the
+data: 372 of the 378 mistakes were folds the coach would have called. The coach compares the hand's equity
+against a **random** hand, but an opponent who bets or raises holds a stronger hand than random, so many of those
+folds were right. Learning them turned the network into a player that calls too much.
+
+So critique training stays an option, off by default, and the comparison stays on in every run as a measurement.
+It needs a better yardstick before it can help, for example equity against the hands the opponent would actually
+bet with. The gate did its job: a model that looked better by the critique's count never reached the app.
 
 ## Shipping a model: the promotion gate (roadmap 3.6)
 

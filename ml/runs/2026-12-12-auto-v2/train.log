@@ -1,0 +1,8 @@
+critique: 378 flagged mistakes from ml/runs/2026-12-12-auto-v2/critique.jsonl
+{"round": 0, "exploiters": [["r0-x0", [0.0621, 0.0503], [0.0459, 0.0838], "found and closed"], ["r0-x1", [0.0747, 0.0571], [0.0515, 0.081], "found and closed"]], "vsChampion2": [-0.0478, 0.0768], "vsChampion6": [-0.0213, 0.1576]} 43s
+{"round": 1, "exploiters": [["r1-x0", [0.1171, 0.0525], [0.1229, 0.0508], "found, still open"], ["r1-x1", [0.0936, 0.0719], [0.0899, 0.0697], "found, still open"]], "vsChampion2": [-0.0328, 0.0745], "vsChampion6": [-0.0945, 0.1519]} 96s
+{"round": 2, "exploiters": [["r2-x0", [0.1449, 0.0483], [0.1086, 0.0477], "found, still open"], ["r2-x1", [0.1365, 0.0634], [0.1055, 0.0622], "found, still open"]], "vsChampion2": [-0.1561, 0.0702], "vsChampion6": [-0.0777, 0.1642]} 148s
+{"round": 3, "exploiters": [["r3-x0", [0.115, 0.0477], [0.0915, 0.0477], "found, still open"], ["r3-x1", [0.1276, 0.0547], [0.1029, 0.0536], "found, still open"]], "vsChampion2": [-0.0958, 0.0685], "vsChampion6": [-0.176, 0.1701]} 200s
+{"round": 4, "exploiters": [["r4-x0", [0.1109, 0.0445], [0.0864, 0.0459], "found, still open"], ["r4-x1", [0.1532, 0.0617], [0.1253, 0.0623], "found, still open"]], "vsChampion2": [-0.1244, 0.0698], "vsChampion6": [-0.0765, 0.1694]} 252s
+{"round": 5, "exploiters": [["r5-x0", [0.1129, 0.0447], [0.1074, 0.0463], "found, still open"], ["r5-x1", [0.112, 0.058], [0.1253, 0.0605], "found, still open"]], "vsChampion2": [-0.1074, 0.0744], "vsChampion6": [-0.1683, 0.1636]} 303s
+wrote ml/models/auto-v2.json

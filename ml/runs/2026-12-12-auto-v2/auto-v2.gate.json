@@ -1,0 +1,88 @@
+{
+  "candidate": "auto-v2",
+  "candidateSha256": "6cef7c98e3a280c7a6e264c961f914fc9f37af51cf3280232261d5091325147f",
+  "champion": "league-v2",
+  "seed": 85820000,
+  "deals": 2000,
+  "vsChampion": {
+    "2": [
+      -0.42,
+      -0.126
+    ],
+    "3": [
+      -0.159,
+      0.06
+    ],
+    "6": [
+      -0.101,
+      0.041
+    ]
+  },
+  "vsRuleBased": {
+    "2": [
+      0.452,
+      0.779
+    ],
+    "3": [
+      0.602,
+      1.011
+    ],
+    "6": [
+      0.638,
+      1.174
+    ]
+  },
+  "vsHall": {
+    "thinker": [
+      -0.146,
+      0.048
+    ],
+    "selfplay-v1": [
+      -0.233,
+      0.036
+    ],
+    "evolved-v1": [
+      -0.235,
+      0.031
+    ]
+  },
+  "checks": [
+    {
+      "rule": "beats the current champion heads-up (95% range above zero)",
+      "passed": false
+    },
+    {
+      "rule": "does not clearly lose to it at 3 seats (top of the range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "does not clearly lose to it at 6 seats (top of the range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 2 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 3 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats the rule-based Champion at 6 seats (95% range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "beats thinker (Master) heads-up, so Grandmaster stays above Master (95% range above zero)",
+      "passed": false
+    },
+    {
+      "rule": "does not clearly lose to past champion selfplay-v1 heads-up (top of the range above zero)",
+      "passed": true
+    },
+    {
+      "rule": "does not clearly lose to past champion evolved-v1 heads-up (top of the range above zero)",
+      "passed": true
+    }
+  ],
+  "passed": false
+}
