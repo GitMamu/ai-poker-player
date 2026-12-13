@@ -1,0 +1,67 @@
+import type { CSSProperties } from "react";
+import type { Slide, Station } from "./stations.js";
+
+/** One slide, laid out by what it holds. */
+function SlideView({ slide, station, n }: { slide: Slide; station: Station; n: number }) {
+  if (slide.image && slide.full) {
+    return <div className="slide full"><img src={slide.image} alt={slide.title ?? ""} /></div>;
+  }
+  const isTitle = !slide.bullets && !slide.text && !slide.image;
+  const body = (
+    <>
+      {slide.text && <p className="text">{slide.text}</p>}
+      {slide.bullets && <ul>{slide.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+    </>
+  );
+  if (isTitle) {
+    return (
+      <div className="slide title">
+        <div className="kicker">{n} · {station.label}</div>
+        <h1>{slide.title}</h1>
+        {slide.subtitle && <p className="subtitle">{slide.subtitle}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className={`slide content${slide.image ? " split" : ""}`}>
+      <div className="col">
+        <div className="kicker">{n} · {station.label}</div>
+        {slide.title && <h2>{slide.title}</h2>}
+        {slide.subtitle && <p className="subtitle">{slide.subtitle}</p>}
+        {body}
+      </div>
+      {slide.image && <div className="pic"><img src={slide.image} alt="" /></div>}
+    </div>
+  );
+}
+
+/**
+ * The slides of one station. They open out of the building's pin as a growing circle and close
+ * back into it; the city stays behind them, blurred, swaying slowly.
+ */
+export function Deck({ station, n, index, dir, origin, closing, onNext, onBack }: {
+  station: Station; n: number; index: number; dir: 1 | -1; origin: { x: number; y: number }; closing: boolean;
+  onNext: () => void; onBack: () => void;
+}) {
+  // The circle grows until it reaches the screen corner farthest from the pin.
+  const r = Math.hypot(Math.max(origin.x, innerWidth - origin.x), Math.max(origin.y, innerHeight - origin.y)) + 2;
+  const style = { "--ox": `${origin.x}px`, "--oy": `${origin.y}px`, "--r": `${r}px`, "--accent": station.color } as CSSProperties;
+  const slide = station.slides[index]!;
+  return (
+    <div className={`deck${closing ? " closing" : ""}`} style={style} role="dialog" aria-label={station.label}>
+      <div className="deck-top">
+        <span className="chip"><b>{n}</b>{station.label}</span>
+        <button className="back" onClick={onBack}>Back to map <kbd>Esc</kbd></button>
+      </div>
+      <div className="stage" onClick={onNext}>
+        <div key={index} className={`card ${dir > 0 ? "from-right" : "from-left"}`}>
+          <SlideView slide={slide} station={station} n={n} />
+        </div>
+      </div>
+      <div className="deck-bottom">
+        <div className="dots">{station.slides.map((_, i) => <span key={i} className={i === index ? "on" : ""} />)}</div>
+        <span className="count">{index + 1} / {station.slides.length}</span>
+      </div>
+    </div>
+  );
+}
