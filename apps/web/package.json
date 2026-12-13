@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "present": "vite --config vite.present.config.ts",
-    "present:build": "vite build --config vite.present.config.ts && node present/inline.mjs"
+    "present:build": "vite build --config vite.present.config.ts && node present/inline.mjs",
+    "present:export": "npm run present:build && node present/export.mjs"
   },
   "dependencies": {
     "@ai-poker/agents": "workspace:*",
