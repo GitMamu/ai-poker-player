@@ -1,4 +1,4 @@
-import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI } from "../../src/world/layout.js";
+import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI, UNI } from "../../src/world/layout.js";
 
 /**
  * THE PRESENTATION'S CONTENT. Edit this file when the pptx is ready.
@@ -94,6 +94,13 @@ export const STATIONS: Station[] = [
     label: "Novartis Campus",
     color: "#c9a2ff",
     frame: { ...NOVARTIS.area, height: NOVARTIS.tower.height },
+    slides: placeholder("Outlook")
+  },
+  {
+    id: "uni",
+    label: "Universität Basel",
+    color: "#ff9a6a",
+    frame: { ...UNI.area, height: UNI.biozentrum.height },
     slides: placeholder("Conclusion")
   }
 ];

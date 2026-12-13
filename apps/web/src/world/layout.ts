@@ -194,17 +194,13 @@ export const CASINO = {
 
 /**
  * Round the casino in the west of St. Johann, so it sits in the city rather than in a gap: an
- * avenue with trees between it and the Novartis Campus, two perimeter blocks of flats north of it,
- * and Kannenfeldpark to the south with its paths, pond and old trees.
+ * avenue with trees between it and the Novartis Campus, industry north of it out towards the
+ * airport and the border, and Kannenfeldpark to the south with its paths, pond and old trees.
  */
 export const ST_JOHANN = {
   area: { minX: CASINO.road.x + CASINO.road.halfWidth, maxX: -293, minZ: -612, maxZ: -408 },
   avenue: { x: -305, halfWidth: 4 },
   street: { z: -541, halfWidth: 3.5 },
-  blocks: [
-    { minX: -388, maxX: -354, minZ: -606, maxZ: -548 },
-    { minX: -348, maxX: -312, minZ: -606, maxZ: -548 }
-  ],
   park: { minX: -388, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -340, z: -436, r: 7 } }
 } as const;
 
@@ -324,8 +320,7 @@ export const HIGHRISES: readonly Box[] = [
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
   { minX: -302, maxX: -282, minZ: 40, maxZ: 60, height: 38 },
   { minX: -222, maxX: -202, minZ: 220, maxZ: 240, height: 46 },
-  { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 },
-  { minX: -200, maxX: -180, minZ: -260, maxZ: -240, height: 38 }
+  { minX: 250, maxX: 270, minZ: -202, maxZ: -182, height: 40 }
 ];
 
 /**
@@ -448,20 +443,6 @@ export const MUENSTER_ROW: readonly RowHouse[] = (() => {
     const w = Math.min(widths[i % 6]!, MUENSTERPLATZ.maxX - x);
     out.push({ minX: x, maxX: x + w, minZ: -36.5, maxZ: MUENSTERPLATZ.minZ, height: 12 + (i % 3) * 1.5, color: colors[i % 6]!, roof: i % 2 ? "#8f3b2e" : "#7e3a30", alongX: true, front: "maxZ", shop: i % 3 === 1 ? AWNINGS[i % 6] : undefined });
     x += w; i++;
-  }
-  return out;
-})();
-export const ST_JOHANN_ROWS: readonly RowHouse[] = ST_JOHANN.blocks.flatMap((b, i) => perimeterBlock(b, 10, 3 + i * 4));
-/** The houses along the far side of Flughafenstrasse, out towards the border, facing the road. */
-export const FLUGHAFEN_ROW: readonly RowHouse[] = (() => {
-  const out: RowHouse[] = [], colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"];
-  const widths = [10, 8, 12, 9, 11, 8, 10], heights = [15, 12, 18, 14, 16, 13, 17];
-  const x1 = CASINO.road.x - CASINO.road.halfWidth - 3;
-  let z = MAP.minZ + 6, i = 0;
-  while (z < -306) {
-    const w = Math.min(widths[i % 7]!, -306 - z);
-    if (w > 4) out.push({ minX: x1 - 12, maxX: x1, minZ: z, maxZ: z + w, height: heights[i % 7]!, color: colors[i % 7]!, roof: i % 2 ? "#7a3a2a" : "#4a4f5c", front: "maxX", shop: i % 4 === 1 ? AWNINGS[i % 6] : undefined });
-    z += w + (i % 5 === 4 ? 6 : 0); i++;
   }
   return out;
 })();
@@ -973,6 +954,73 @@ export const TRAM_LINES: readonly TramRoute[] = [
 
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 
+/**
+ * Industrial zones: along Flughafenstrasse and north of the casino out towards the airport and the
+ * border; the Wolf freight yard's sheds west of the St. Jakob stadium; and the sheds and depots
+ * east of it. Halls in a grid with service roads between them.
+ */
+export const INDUSTRY = {
+  flughafen: { minX: MAP.minX + 2, maxX: CASINO.road.x - CASINO.road.halfWidth - 3, minZ: MAP.minZ + 4, maxZ: -306 },
+  casinoNorth: { minX: ST_JOHANN.area.minX + 2, maxX: ST_JOHANN.avenue.x - ST_JOHANN.avenue.halfWidth - 4, minZ: MAP.minZ + 6, maxZ: ST_JOHANN.street.z - ST_JOHANN.street.halfWidth - 3 },
+  wolf: { minX: 192, maxX: 228, minZ: 236, maxZ: 304 },
+  stJakob: { minX: 352, maxX: 414, minZ: 206, maxZ: 304 }
+} as const;
+export type Hall = Box & { color: string; roof: "flat" | "shed" | "barrel"; dock: "minX" | "maxX" | "minZ" | "maxZ" };
+/** Fills a zone with halls: columns across x and rows along z, a service road `lane` wide between them. */
+function industrialZone(r: { minX: number; maxX: number; minZ: number; maxZ: number }, seed: number, dock: Hall["dock"]): Hall[] {
+  const colors = ["#8c929c", "#9c958a", "#6f8296", "#a3876a", "#7d8a78", "#b0b4ba", "#8a6f66"], roofs = ["flat", "shed", "barrel", "flat"] as const;
+  const xs = [30, 24, 36, 28, 22], zs = [26, 34, 22, 30, 38], heights = [9, 12, 8, 14, 10, 11];
+  const out: Hall[] = [], lane = 8;
+  let i = seed;
+  for (let x = r.minX; x < r.maxX - 10; ) {
+    const w = Math.min(xs[i % 5]!, r.maxX - x);
+    for (let z = r.minZ; z < r.maxZ - 10; ) {
+      const d = Math.min(zs[(i * 3) % 5]!, r.maxZ - z);
+      if (w > 9 && d > 9) out.push({ minX: x, maxX: x + w, minZ: z, maxZ: z + d, height: heights[i % 6]!, color: colors[i % 7]!, roof: roofs[i % 4]!, dock });
+      z += d + lane; i++;
+    }
+    x += w + lane;
+  }
+  return out;
+}
+export const INDUSTRY_HALLS: readonly Hall[] = [
+  ...industrialZone(INDUSTRY.flughafen, 1, "maxX"),
+  ...industrialZone(INDUSTRY.casinoNorth, 4, "minZ"),
+  ...industrialZone(INDUSTRY.wolf, 2, "minX"),
+  ...industrialZone(INDUSTRY.stJakob, 5, "minZ")
+];
+
+/**
+ * The University of Basel's life-science campus at the Schällemätteli and the University Hospital,
+ * south of the Novartis Campus towards the old town. North of Spitalstrasse: the Biozentrum's glass
+ * tower, the long Department of Biomedicine, the Pharmazentrum, and the campus square between them
+ * with lawns, trees and bikes. South of it the University Hospital: the long Klinikum 1 built round
+ * the Spitalgarten, its courtyard garden (the Hof), and Klinikum 2 with the helipad on its roof.
+ * A strip of ordinary St. Johann housing separates it from the Novartis Campus to the north.
+ */
+export const UNI = {
+  area: { minX: -270, maxX: -150, minZ: -350, maxZ: -262 },
+  street: { z: -310, halfWidth: 4.5 },
+  biozentrum: { minX: -196, maxX: -176, minZ: -348, maxZ: -330, height: 52 },
+  dbm: { minX: -266, maxX: -206, minZ: -348, maxZ: -336, height: 14 },
+  pharma: { minX: -170, maxX: -152, minZ: -348, maxZ: -330, height: 18 },
+  square: { minX: -266, maxX: -152, minZ: -328, maxZ: -316 },
+  /** Klinikum 1: four wings round the Hof. */
+  klinikum: { minX: -266, maxX: -200, minZ: -302, maxZ: -264, wing: 10, height: 20 },
+  klinikum2: { minX: -190, maxX: -154, minZ: -302, maxZ: -278, height: 26 }
+} as const;
+export const UNI_HOF = { minX: UNI.klinikum.minX + UNI.klinikum.wing, maxX: UNI.klinikum.maxX - UNI.klinikum.wing, minZ: UNI.klinikum.minZ + UNI.klinikum.wing, maxZ: UNI.klinikum.maxZ - UNI.klinikum.wing } as const;
+export const UNI_BUILDINGS: readonly Box[] = (() => {
+  const U = UNI, K = U.klinikum, w = K.wing;
+  return [
+    { ...U.biozentrum }, { ...U.dbm }, { ...U.pharma }, { ...U.klinikum2 },
+    { minX: K.minX, maxX: K.maxX, minZ: K.minZ, maxZ: K.minZ + w, height: K.height },
+    { minX: K.minX, maxX: K.maxX, minZ: K.maxZ - w, maxZ: K.maxZ, height: K.height },
+    { minX: K.minX, maxX: K.minX + w, minZ: K.minZ + w, maxZ: K.maxZ - w, height: K.height },
+    { minX: K.maxX - w, maxX: K.maxX, minZ: K.minZ + w, maxZ: K.maxZ - w, height: K.height }
+  ];
+})();
+
 /** Everything you cannot walk through. */
 export const COLLIDERS: readonly Box[] = [
   ...FHMM_BLOCKS,
@@ -986,7 +1034,8 @@ export const COLLIDERS: readonly Box[] = [
   { ...KREUZGANG },
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
-  ...[...ST_JOHANN_ROWS, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
+  ...INDUSTRY_HALLS.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
+  ...UNI_BUILDINGS,
   { ...STATION },
   { ...BARFI.church },
   ...BUSES.map((b) => (b.alongZ ? box(b.x, b.z, 2.6, 12, 3.2) : box(b.x, b.z, 12, 2.6, 3.2))),

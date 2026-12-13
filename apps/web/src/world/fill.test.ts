@@ -9,7 +9,7 @@ describe("the city fill", () => {
     expect(houses.length).toBeGreaterThan(800);
     const area = houses.reduce((sum, h) => sum + h.w * h.d, 0);
     // Under a quarter of the map: the designed quarters (Klybeck, Stücki, Novartis, Dreispitz) hold their own buildings.
-    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.22);
+    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.2);
   });
 
   it("is the same every time for a seed", () => {

@@ -19,6 +19,8 @@ import { Novartis } from "./environment/Novartis.js";
 import { Dreispitz } from "./environment/Dreispitz.js";
 import { Grossbasel } from "./environment/Grossbasel.js";
 import { StJohann } from "./environment/StJohann.js";
+import { Industry } from "./environment/Industry.js";
+import { Uni } from "./environment/Uni.js";
 import { Roads } from "./environment/Roads.js";
 import { StreetProps } from "./environment/StreetProps.js";
 import { CASINO, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, ISLAND, MAP } from "./layout.js";
@@ -130,6 +132,8 @@ function City({ onPick, hover, onHover }: { onPick?: (place: Place) => void; hov
       <Dreispitz />
       <Grossbasel />
       <StJohann />
+      <Industry />
+      <Uni />
     </>
   );
 }

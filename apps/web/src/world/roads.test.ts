@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { INDUSTRY, INDUSTRY_HALLS, UNI, UNI_BUILDINGS, UNI_HOF, BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -331,6 +331,35 @@ describe("roundabouts and curving streets", () => {
     expect(TECHPARK.building.minX).toBeGreaterThan(TECHPARK.lab.maxX + 6);
     expect(TECHPARK.building.maxX + 1).toBeLessThan(226 - 6.2);
     expect(BUSES.some((b) => b.sign.includes("Stücki") && b.z > STUECKI.square.minZ && b.z < STUECKI.square.maxZ)).toBe(true);
+  });
+
+  it("put the university and the hospital south of Novartis, the Hof open, nothing on Spitalstrasse", () => {
+    expect(UNI.area.maxZ).toBeLessThan(0);
+    // Not right against Novartis: a strip of housing between them.
+    expect(UNI.area.minZ - NOVARTIS.area.maxZ).toBeGreaterThan(50);
+    expect(UNI_HOF.maxX - UNI_HOF.minX).toBeGreaterThan(40);
+    expect(UNI.biozentrum.height).toBeGreaterThan(50);
+    for (const b of UNI_BUILDINGS) {
+      expect(b.minX >= UNI.area.minX && b.maxX <= UNI.area.maxX && b.minZ >= UNI.area.minZ && b.maxZ <= UNI.area.maxZ).toBe(true);
+      expect(b.maxZ <= UNI.street.z - UNI.street.halfWidth || b.minZ >= UNI.street.z + UNI.street.halfWidth).toBe(true);
+      expect(b.minX >= UNI_HOF.maxX || b.maxX <= UNI_HOF.minX || b.minZ >= UNI_HOF.maxZ || b.maxZ <= UNI_HOF.minZ).toBe(true);
+    }
+    // Clear of the Rhine's promenade.
+    expect(UNI.area.maxX).toBeLessThan(RHINE.path.at(-1)![0] - RHINE.width / 2 - PROMENADE);
+  });
+
+  it("fill the industrial zones with halls that keep apart, off the roads and the railways", () => {
+    expect(Object.keys(INDUSTRY).length).toBe(4);
+    for (const z of Object.values(INDUSTRY)) expect(INDUSTRY_HALLS.filter((h) => h.minX >= z.minX && h.maxX <= z.maxX && h.minZ >= z.minZ && h.maxZ <= z.maxZ).length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < INDUSTRY_HALLS.length; i++) for (let j = i + 1; j < INDUSTRY_HALLS.length; j++) {
+      const a = INDUSTRY_HALLS[i]!, b = INDUSTRY_HALLS[j]!;
+      expect(a.maxX <= b.minX || b.maxX <= a.minX || a.maxZ <= b.minZ || b.maxZ <= a.minZ).toBe(true);
+    }
+    for (const h of INDUSTRY_HALLS) {
+      for (const path of RAIL_PATHS) for (const [x, z] of path) expect(x < h.minX - 3 || x > h.maxX + 3 || z < h.minZ - 3 || z > h.maxZ + 3).toBe(true);
+      for (const road of ROADS) for (const [x, z] of roadPath(road.points)) expect(x < h.minX - road.halfWidth || x > h.maxX + road.halfWidth || z < h.minZ - road.halfWidth || z > h.maxZ + road.halfWidth).toBe(true);
+      expect(h.minX < STADIUM.maxX && STADIUM.minX < h.maxX && h.minZ < STADIUM.maxZ && STADIUM.minZ < h.maxZ).toBe(false);
+    }
   });
 
   it("put the Novartis Campus up the Grossbasel bank opposite Klybeck, along Fabrikstrasse, its park on the Rhine", () => {

@@ -1,12 +1,11 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { CASINO, FLUGHAFEN_ROW, ST_JOHANN, ST_JOHANN_ROWS } from "../layout.js";
+import { CASINO, ST_JOHANN } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, riverWater } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
 import { plate } from "./Ground.js";
-import { rowHouses } from "./Klybeck.js";
 
 type R = { minX: number; maxX: number; minZ: number; maxZ: number };
 const rect = (r: R): [number, number][] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
@@ -14,8 +13,7 @@ const raised = (pts: [number, number][], top: number) => { const g = plate(pts, 
 
 /**
  * The west of St. Johann round the casino: the tree-lined avenue between it and the Novartis
- * Campus, the side street to Flughafenstrasse, two blocks of flats with green courtyards north of
- * it, and Kannenfeldpark to the south with its paths, pond, playground and old trees.
+ * Campus, the side street to Flughafenstrasse, and Kannenfeldpark to the south with its paths, pond, playground and old trees.
  */
 export function StJohann() {
   const S = ST_JOHANN, A = S.area, P = S.park;
@@ -32,7 +30,6 @@ export function StJohann() {
     avenue: raised(rect({ minX: S.avenue.x - S.avenue.halfWidth, maxX: S.avenue.x + S.avenue.halfWidth, minZ: A.minZ, maxZ: A.maxZ }), 0.03),
     street: raised(rect({ minX: A.minX, maxX: S.avenue.x - S.avenue.halfWidth, minZ: S.street.z - S.street.halfWidth, maxZ: S.street.z + S.street.halfWidth }), 0.035),
     park: raised(rect(P), 0.05),
-    courts: S.blocks.map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.05)),
     paths: [
       raised(rect({ minX: P.minX, maxX: P.maxX, minZ: P.pond.z + P.pond.r + 2, maxZ: P.pond.z + P.pond.r + 4.5 }), 0.07),
       raised(rect({ minX: P.minX + 14, maxX: P.minX + 16.5, minZ: P.minZ, maxZ: P.maxZ }), 0.07),
@@ -63,14 +60,6 @@ export function StJohann() {
     // The side street: trees on its north side.
     for (let x = A.minX + 6; x < S.avenue.x - 8; x += 10) tree(x, S.street.z - S.street.halfWidth - 1.6, 0.85);
 
-    // The blocks of flats, and trees and a play lawn in their courtyards.
-    rowHouses(k, ST_JOHANN_ROWS);
-    rowHouses(k, FLUGHAFEN_ROW);
-    for (const b of S.blocks) {
-      const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-      for (const [dx, dz] of [[-5, -12], [5, -4], [-4, 8], [5, 15]] as const) tree(cx + dx, cz + dz, 0.8);
-    }
-
     // Kannenfeldpark: old trees round the lawns, a ring of them round the pond, benches, a playground.
     for (let x = P.minX + 3; x < P.maxX - 1; x += 7) for (const z of [P.minZ + 3, P.maxZ - 3]) tree(x, z, 1.1, "#3a6e44");
     for (let z = P.minZ + 10; z < P.maxZ - 8; z += 8) for (const x of [P.minX + 3, P.maxX - 3]) tree(x, z, 1.1, "#3a6e44");
@@ -95,7 +84,6 @@ export function StJohann() {
       <mesh geometry={ground.avenue} material={m.road} receiveShadow />
       <mesh geometry={ground.street} material={m.roadX} receiveShadow />
       <mesh geometry={ground.park} material={m.lawn} receiveShadow />
-      {ground.courts.map((g, i) => <mesh key={i} geometry={g} material={m.lawn} receiveShadow />)}
       {ground.paths.map((g, i) => <mesh key={i} geometry={g} material={m.path} receiveShadow />)}
       <mesh geometry={ground.pond} material={m.water} />
       <Inked geometry={geo.props} material={kitToon} />
