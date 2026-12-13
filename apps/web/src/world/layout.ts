@@ -524,9 +524,19 @@ export const KLYBECK_CAMPUS = {
  */
 export const ST_ALBAN = {
   area: { minX: 64, maxX: 268, minZ: -60, maxZ: 14 },
-  lane: { minX: 112, maxX: 270, minZ: -6, maxZ: 6 },
-  /** Gaps between the blocks, lined up with the streets of the blocks south of them. */
-  segments: [[118, 170], [178, 208], [216, 246], [254, 268]] as const
+  /** Where the crooked old houses stand, behind the river row. */
+  quarter: { minX: 116, maxX: 268, minZ: -27.5, maxZ: 13 },
+  /** Its lanes, crooked, crossing each other at odd angles: the main street carried on to the
+   *  railway, and alleys between it and the river row. */
+  lanes: [
+    [[112, 0], [150, -4], [190, 2], [230, -3], [272, 1]],
+    [[122, -28], [138, -13], [150, 13]],
+    [[166, -28], [176, -11], [171, 13]],
+    [[198, -28], [211, -14], [222, 13]],
+    [[238, -28], [249, -9], [261, 13]],
+    [[138, -13], [176, -18], [211, -14], [249, -20], [268, -17]]
+  ] as readonly (readonly (readonly [number, number])[])[],
+  laneHalf: 2.6
 } as const;
 export const ST_ALBAN_ROWS: readonly RowHouse[] = (() => {
   const out: RowHouse[] = [], colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#d8b07a", "#9fb4c8"];
@@ -544,11 +554,6 @@ export const ST_ALBAN_ROWS: readonly RowHouse[] = (() => {
   // Along the main street's east end, both sides.
   row(66, 112, () => -21.4, 11.8, "maxZ");
   row(73, 112, () => 9.6, 11.8, "minZ");
-  // Behind the river row: closed blocks either side of the lane.
-  ST_ALBAN.segments.forEach(([a, b], j) => {
-    out.push(...perimeterBlock({ minX: a, maxX: b, minZ: -26, maxZ: ST_ALBAN.lane.minZ - 1 }, 9, 40 + j * 7));
-    row(a, b, () => ST_ALBAN.lane.maxZ + 0.5, 7, "minZ");
-  });
   return out.filter((h) => h.maxX - h.minX > 3.5 && h.maxZ - h.minZ > 3.5);
 })();
 export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap((b, i) => perimeterBlock(b, 10, i * 5));

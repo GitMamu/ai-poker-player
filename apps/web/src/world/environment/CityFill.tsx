@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { cityFill, type FillHouse } from "../fill.js";
+import { cityFill, stAlbanFill, type FillHouse } from "../fill.js";
 import { CITY, PLASTER, RENDER } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
@@ -128,7 +128,7 @@ const RIVERFRONT = ["#e7b25c", "#e39a8a", "#9fc3e0", "#b9cf94", "#f1dfb4", "#d98
 export function CityFill() {
   const { wallGeometry, roofGeometry, wallMaterial } = useMemo(() => {
     const wallsB = new Builder(), roofsB = new Builder();
-    for (const h of cityFill()) {
+    for (const h of [...cityFill(), ...stAlbanFill()]) {
       // Beyond the casino (east of x = 140), no white renders: coloured blocks only.
       const palette = h.riverfront ? RIVERFRONT : h.roof === "gable" ? PLASTER : h.tint % 3 === 0 && h.minX < 140 ? RENDER : CITY;
       const color = palette[h.tint % palette.length]!;

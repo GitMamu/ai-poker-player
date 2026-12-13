@@ -135,7 +135,11 @@ export function Neighbourhood() {
   }, []);
   const courtyards = useMemo(() => WEST_BLOCKS.filter((b) => b.depth === 10).map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.16)), []);
   // St. Alban's old lane: cobbles, the main street carried on to the railway.
-  const stAlbanLane = useMemo(() => raised(rect(ST_ALBAN.lane), 0.1), []);
+  const stAlbanLane = useMemo(() => ST_ALBAN.lanes.flatMap((l) => l.slice(1).map((b, i) => {
+    const [ax, az] = l[i]!, [bx, bz] = b, len = Math.hypot(bx - ax, bz - az), h = ST_ALBAN.laneHalf;
+    const nx = (-(bz - az) / len) * h, nz = ((bx - ax) / len) * h, ex = ((bx - ax) / len) * h, ez = ((bz - az) / len) * h;
+    return raised([[ax - ex + nx, az - ez + nz], [bx + ex + nx, bz + ez + nz], [bx + ex - nx, bz + ez - nz], [ax - ex - nx, az - ez - nz]], 0.1 + i * 0.002);
+  })), []);
   // The streets round the blocks: asphalt between them, a kerbed pavement round each block.
   const blockStreets = useMemo(() => ({
     asphalt: WEST_BLOCKS.map((b) => raised(rect({ minX: b.minX - 4, maxX: b.maxX + 4, minZ: b.minZ - 4, maxZ: b.maxZ + 4 }), 0.018)),
@@ -172,7 +176,7 @@ export function Neighbourhood() {
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
       {blockStreets.asphalt.map((g, i) => <mesh key={"ba" + i} geometry={g} material={m.roadX} receiveShadow />)}
       {blockStreets.pavement.map((g, i) => <mesh key={"bp" + i} geometry={g} material={m.walk} receiveShadow />)}
-      <mesh geometry={stAlbanLane} material={m.walk} receiveShadow />
+      {stAlbanLane.map((g, i) => <mesh key={"sl" + i} geometry={g} material={m.walk} receiveShadow />)}
       {courtyards.map((g, i) => <mesh key={"c" + i} geometry={g} material={m.lawn} receiveShadow />)}
       <Inked geometry={blockProps.props} material={kitToon} />
       <mesh geometry={blockProps.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>

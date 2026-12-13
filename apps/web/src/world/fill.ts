@@ -223,6 +223,49 @@ const OLD_TOWN = { x: -10, z: -50, radius: 140 } as const;
 const cache = new Map<number, FillHouse[]>();
 
 /** The generated houses for a seed; built once and shared by the renderer and the walker. */
+/**
+ * St. Alban's old houses: set along its crooked lanes at the lanes' own angles, a little askew,
+ * close and uneven like an old town, never on a lane.
+ */
+let stAlbanCache: FillHouse[] | undefined;
+export function stAlbanFill(): FillHouse[] {
+  if (stAlbanCache) return stAlbanCache;
+  const random = mulberry32(977), Q = ST_ALBAN.quarter, out: FillHouse[] = [];
+  const segs = ST_ALBAN.lanes.flatMap((l) => l.slice(1).map((b, i) => [l[i]!, b] as const));
+  const laneDist = (x: number, z: number) => Math.min(...segs.map(([[ax, az], [bx, bz]]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t);
+  }));
+  for (const [[ax, az], [bx, bz]] of segs) {
+    const len = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax), nx = -Math.sin(a), nz = Math.cos(a);
+    for (const side of [-1, 1]) for (let t = 1.5; t < len - 2; ) {
+      const w = 5.5 + random() * 3.5, d = 7.5 + random() * 3, skew = (random() - 0.5) * 0.22;
+      const off = ST_ALBAN.laneHalf + 0.4 + random() * 0.8 + d / 2;
+      const cx = ax + (bx - ax) * ((t + w / 2) / len) + nx * side * off, cz = az + (bz - az) * ((t + w / 2) / len) + nz * side * off;
+      const cand = { cx, cz, w, d, angle: a + skew }, cs = corners(cand);
+      const xs = cs.map((p) => p[0]), zs = cs.map((p) => p[1]);
+      const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+      const inside = box.minX >= Q.minX && box.maxX <= Q.maxX && box.minZ >= Q.minZ && box.maxZ <= Q.maxZ;
+      const clear = cs.every(([x, z]) => laneDist(x, z) > ST_ALBAN.laneHalf - 0.2) && laneDist(cx, cz) > ST_ALBAN.laneHalf + 2;
+      const free = out.every((o) => !overlaps(o, cand));
+      if (inside && clear && free) out.push({ ...cand, ...box, h: 11 + Math.floor(random() * 3) * 2, roof: "gable", tint: Math.floor(random() * 1000), riverfront: false });
+      t += w + (random() < 0.15 ? 2.5 : 0.2);
+    }
+  }
+  // Then the gaps between the lanes: more houses squeezed in at odd angles, the way old towns grow.
+  for (let n = 0; n < 900; n++) {
+    const cx = Q.minX + random() * (Q.maxX - Q.minX), cz = Q.minZ + random() * (Q.maxZ - Q.minZ);
+    const w = 5 + random() * 3.5, d = 6.5 + random() * 3, near = segs[Math.floor(random() * segs.length)]!;
+    const cand = { cx, cz, w, d, angle: Math.atan2(near[1][1] - near[0][1], near[1][0] - near[0][0]) + (random() - 0.5) * 0.5 }, cs = corners(cand);
+    const xs = cs.map((p) => p[0]), zs = cs.map((p) => p[1]);
+    const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+    if (box.minX < Q.minX || box.maxX > Q.maxX || box.minZ < Q.minZ || box.maxZ > Q.maxZ) continue;
+    if (!cs.every(([x, z]) => laneDist(x, z) > ST_ALBAN.laneHalf - 0.2) || out.some((o) => overlaps(o, cand))) continue;
+    out.push({ ...cand, ...box, h: 10 + Math.floor(random() * 3) * 2, roof: "gable", tint: Math.floor(random() * 1000), riverfront: false });
+  }
+  return (stAlbanCache = out);
+}
+
 export function cityFill(seed = 4051): FillHouse[] {
   const hit = cache.get(seed);
   if (hit) return hit;
