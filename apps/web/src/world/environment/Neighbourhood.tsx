@@ -7,7 +7,7 @@ import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
 import { plate } from "./Ground.js";
 import { rowHouses } from "./Klybeck.js";
-import { WEST_BLOCKS, WEST_BLOCK_GARDENS, WEST_BLOCK_HOUSES, fillGardens } from "../fill.js";
+import { WEST_BLOCKS, WEST_BLOCK_GARDENS, WEST_BLOCK_HOUSES, fillGardens, gardenHouses } from "../fill.js";
 
 type R = { minX: number; maxX: number; minZ: number; maxZ: number };
 const rect = (r: R): [number, number][] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
@@ -163,8 +163,20 @@ export function Neighbourhood() {
       leafy(cx, cz, 0.8 + (i % 3) * 0.1, i + 3);
       if (i % 3 === 0) bench(cx + 1.5, cz, true);
     });
+    // Houses with a garden of their own: lawn round them, a fruit tree, a hedge along the front,
+    // now and then a garden bench or a bed of flowers.
+    const blooms = ["#ff5a7a", "#ffd23f", "#e86da0", "#f2efe6", "#ff8a3f"];
+    gardenHouses().forEach((h, i) => {
+      const g = 2.4;
+      box(h.minX - g, h.maxX + g, h.minZ - g, h.maxZ + g, 0.05, 0.17, "#5b8a4a");
+      leafy(h.maxX + 1.2, h.maxZ + 1, 0.9 + (i % 3) * 0.12, i + 5);
+      if (i % 2) leafy(h.minX - 1.2, h.minZ - 0.8, 0.65, i + 6);
+      box(h.minX - g, h.maxX + g, h.maxZ + g - 0.5, h.maxZ + g, 0.05, 0.85, "#2f6a3c");
+      if (i % 3 === 0) bench(h.minX - 1.2, h.maxZ + 1.2, false);
+      else for (let j = 0; j < 4; j++) k.push({ geometry: G.sphere, color: blooms[(i + j) % 5]!, position: [h.minX + 0.6 + j * 0.9, 0.3, h.maxZ + 1.2], scale: [0.5, 0.35, 0.5] });
+    });
     fillGardens().forEach((h, i) => {
-      box(h.minX + 0.4, h.maxX - 0.4, h.minZ + 0.4, h.maxZ - 0.4, 0.02, 0.09, "#5b8a4a");
+      box(h.minX + 0.4, h.maxX - 0.4, h.minZ + 0.4, h.maxZ - 0.4, 0.05, 0.17, "#5b8a4a");
       leafy(h.cx - 1, h.cz, 0.9 + (i % 3) * 0.12, i);
       if (i % 2) leafy(h.cx + 1.8, h.cz + 1.5, 0.75, i + 1);
       if (i % 3 === 0) box(h.minX + 0.5, h.maxX - 0.5, h.minZ + 0.4, h.minZ + 1, 0.05, 0.9, "#2f6a3c");

@@ -273,6 +273,10 @@ export function stAlbanFill(): FillHouse[] {
 }
 
 const gardens: FillHouse[] = [];
+/** Houses in east Kleinbasel that keep a garden of their own round them: about a third. */
+export function gardenHouses(): readonly FillHouse[] {
+  return cityFill().filter((h) => !h.riverfront && h.cx > 290 && h.cz < -118 && ((Math.floor(h.cx * 3.7) + Math.floor(h.cz * 5.3)) & 3) === 0);
+}
 /** Where houses were left out to thin the quarter: little gardens. */
 export function fillGardens(): readonly FillHouse[] { cityFill(); return gardens; }
 
@@ -420,7 +424,7 @@ function buildFill(seed: number): FillHouse[] {
   }
   // East Kleinbasel was packed wall to wall: about a third of its houses give way to small
   // gardens with trees, so the quarter breathes.
-  const thin = (h: FillHouse) => !h.riverfront && h.cx > 290 && h.cz < -118 && ((Math.floor(h.cx * 7.3) ^ Math.floor(h.cz * 3.1)) & 7) < 3;
+  const thin = (h: FillHouse) => !h.riverfront && h.cx > 290 && h.cz < -118 && ((Math.floor(h.cx * 7.3) ^ Math.floor(h.cz * 3.1)) & 7) < 4;
   gardens.push(...houses.filter(thin));
   return houses.filter((h) => !thin(h));
 }
