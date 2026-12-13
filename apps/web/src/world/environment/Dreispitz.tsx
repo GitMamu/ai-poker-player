@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { DREISPITZ, DREISPITZ_ROW, FHMM, ST_JAKOB_QUARTER } from "../layout.js";
+import { DREISPITZ, DREISPITZ_ROW, FHMM, KLYBECK_CAMPUS, ST_JAKOB_QUARTER } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -50,6 +50,9 @@ export function Dreispitz() {
       raised(rect(D.verge), 0.045)
     ],
     florenzLink: raised(rect({ minX: D.verge.minX - 2, maxX: A.minX + 1, minZ: D.florenz.z - D.florenz.halfWidth, maxZ: D.florenz.z + D.florenz.halfWidth }), 0.055),
+    campus: raised(rect(KLYBECK_CAMPUS.area), 0.03),
+    campusGreen: raised(rect(KLYBECK_CAMPUS.green), 0.07),
+    campusPath: raised(rect({ minX: KLYBECK_CAMPUS.green.minX, maxX: KLYBECK_CAMPUS.green.maxX, minZ: -525.2, maxZ: -522.8 }), 0.09),
     rail: raised(rect({ minX: D.rail.minX, maxX: D.rail.maxX, minZ: D.rail.tracks[0] - 3.5, maxZ: D.rail.tracks[1] + 3.5 }), 0.04)
   }), [A, D]);
 
@@ -146,7 +149,7 @@ export function Dreispitz() {
 
     // The row between the street by the stadium and the freight railway: brick sheds with big
     // arched doors and saw-tooth roofs, offices with ribbon windows, flats with balconies.
-    for (const B of [...DREISPITZ_ROW, ...ST_JAKOB_QUARTER]) {
+    for (const B of [...DREISPITZ_ROW, ...ST_JAKOB_QUARTER, ...KLYBECK_CAMPUS.buildings]) {
       const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, height: h } = B;
       box(x0, x1, z0, z1, 0, h, B.color);
       box(x0 - 0.05, x1 + 0.05, z0 - 0.05, z1 + 0.05, 0, 0.6, "#4a4f5c");
@@ -204,6 +207,23 @@ export function Dreispitz() {
       }
       if (i % 4 === 1) lamp(B.minX - 2.5, B.minZ - 2);
     });
+
+    // The Klybeck campus: trees and benches on the green, trees along its lanes, a lit crown and
+    // a glass entrance on the tall tower, lamps.
+    {
+      const C = KLYBECK_CAMPUS, Gr = C.green;
+      for (let x = Gr.minX + 4, j = 0; x < Gr.maxX - 2; x += 7, j++) for (const z of [Gr.minZ + 3.5, Gr.maxZ - 3.5]) leafyTree(x + (j % 2) * 2, z, 0.85 + (j % 3) * 0.1, j);
+      for (let x = Gr.minX + 8; x < Gr.maxX - 4; x += 14) box(x, x + 2.4, -526.4, -525.6, 0.1, 0.6, "#8a6a4a");
+      C.buildings.forEach((B, i) => {
+        if (i % 2 === 0) leafyTree(B.maxX + 3.5, B.maxZ + 3, 0.8, i);
+        lamp(B.minX - 2, B.maxZ + 2);
+      });
+      const T = C.buildings[0]!;
+      box(T.minX - 0.3, T.maxX + 0.3, T.minZ - 0.3, T.maxZ + 0.3, T.height, T.height + 2.4, "#3a3e48");
+      box(T.minX + 1, T.maxX - 1, T.maxZ + 0.32, T.maxZ + 0.36, T.height + 0.6, T.height + 1.8, "#8fd3ff", glow);
+      box(T.minX + 2, T.maxX - 2, T.maxZ, T.maxZ + 3, 3.6, 4, "#3a3e48");
+      box(T.minX + 3, T.maxX - 3, T.maxZ + 0.04, T.maxZ + 0.08, 0.2, 3.4, "#9cc3dc", glow);
+    }
 
     // The Schaulager: squat and earthen, a deep cut in its north-west corner for the forecourt,
     // the little white gatehouse in front, and two big screens on its face towards Oslo-Strasse.
@@ -415,6 +435,9 @@ export function Dreispitz() {
       <mesh geometry={ground.florenz} material={m.roadX} receiveShadow />
       <mesh geometry={ground.rail} material={m.gravel} receiveShadow />
       <mesh geometry={ground.link} material={m.roadX} receiveShadow />
+      <mesh geometry={ground.campus} material={m.platz} receiveShadow />
+      <mesh geometry={ground.campusGreen} material={m.lawn} receiveShadow />
+      <mesh geometry={ground.campusPath} material={m.path} receiveShadow />
       <mesh geometry={ground.florenzLink} material={m.roadX} receiveShadow />
       {ground.verges.map((g, i) => <mesh key={i} geometry={g} material={m.lawn} receiveShadow />)}
       <Inked geometry={geo.props} material={kitToon} />

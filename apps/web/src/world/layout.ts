@@ -502,6 +502,27 @@ export const CLARA_RIVER_ROW: readonly RowHouse[] = (() => {
   }
   return out;
 })();
+/**
+ * The Klybeck campus between the harbour road and the next street east: the old chemical works'
+ * site, now offices and labs. A tall office tower at the harbour end, long lab blocks with ribbon
+ * windows, old brick lab buildings kept from the works, a green in the middle with trees.
+ */
+export const KLYBECK_CAMPUS = {
+  area: { minX: -15, maxX: 55, minZ: -593, maxZ: -456 },
+  green: { minX: -10, maxX: 52, minZ: -534, maxZ: -514 },
+  buildings: [
+    { minX: -10, maxX: 6, minZ: -589, maxZ: -573, height: 50, kind: "office", color: "#c9ced6" },
+    { minX: 15, maxX: 52, minZ: -589, maxZ: -577, height: 18, kind: "office", color: "#d8d2c4" },
+    { minX: 15, maxX: 30, minZ: -570, maxZ: -560, height: 12, kind: "brick", color: "#9a5a44" },
+    { minX: -10, maxX: 9, minZ: -563, maxZ: -542, height: 14, kind: "brick", color: "#8a4e3c" },
+    { minX: 21, maxX: 52, minZ: -555, maxZ: -541, height: 24, kind: "office", color: "#b9c4cc" },
+    { minX: -10, maxX: 11, minZ: -506, maxZ: -488, height: 28, kind: "office", color: "#e6e8ea" },
+    { minX: 19, maxX: 33, minZ: -505, maxZ: -485, height: 13, kind: "brick", color: "#a86a4e" },
+    { minX: 41, maxX: 52, minZ: -508, maxZ: -482, height: 34, kind: "office", color: "#c9ced6" },
+    { minX: -10, maxX: 20, minZ: -476, maxZ: -462, height: 16, kind: "office", color: "#d8d2c4" },
+    { minX: 28, maxX: 52, minZ: -474, maxZ: -462, height: 12, kind: "brick", color: "#9a5a44" }
+  ] as readonly DreispitzRow[]
+} as const;
 export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap((b, i) => perimeterBlock(b, 10, i * 5));
 
 /**
@@ -1170,6 +1191,7 @@ export const COLLIDERS: readonly Box[] = [
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
   { ...ST_JAKOBSHALLE },
+  ...KLYBECK_CAMPUS.buildings.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...ST_JAKOB_QUARTER.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...[...INDUSTRY_HALLS, ...OFFICES, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...UNI_BUILDINGS,
