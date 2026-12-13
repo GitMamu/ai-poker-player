@@ -10,7 +10,7 @@ describe("the city fill", () => {
     // The generated houses and the courtyard blocks of west Grossbasel together; the designed
     // quarters (Klybeck, Stücki, Novartis, Dreispitz, the parks) hold their own buildings.
     const area = houses.reduce((sum, h) => sum + h.w * h.d, 0) + WEST_BLOCK_HOUSES.reduce((sum, h) => sum + (h.maxX - h.minX) * (h.maxZ - h.minZ), 0);
-    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.18);
+    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.17);
   });
 
   it("is the same every time for a seed", () => {
@@ -24,7 +24,7 @@ describe("the city fill", () => {
 
   it("lines both banks with riverfront houses that follow the river", () => {
     const front = houses.filter((h) => h.riverfront);
-    expect(front.length).toBeGreaterThan(55);
+    expect(front.length).toBeGreaterThan(50);
     expect(new Set(front.map((h) => h.angle.toFixed(2))).size).toBeGreaterThanOrEqual(4);
   });
 

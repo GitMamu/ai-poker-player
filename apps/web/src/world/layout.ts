@@ -70,6 +70,7 @@ export function promenadeSpots(inset: number, step: number, offset = 0): [number
         if (x < MAP.minX + 8 || x > MAP.maxX - 8 || z < MAP.minZ + 8 || z > MAP.maxZ - 8) continue;
         if (BRIDGES.some((b) => Math.abs(x - b.x) < 12 && z > -100 && z < -30)) continue;
         if (Math.abs(z - JOHANNITER.z) < JOHANNITER.halfWidth + 5 && x < -60 && x > -140) continue;
+        if (Math.abs(z - DREIROSEN.z) < DREIROSEN.halfWidth + 5 && x < -60 && x > -140) continue;
         if (x > 270 && x < 302) continue; // the railway bridge
         spots.push([x, z, angle]);
       }
@@ -99,6 +100,8 @@ export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
  * north–south stretch to Kleinbasel: a plain concrete deck on two piers, then a short approach
  * to the street along the east bank.
  */
+/** The Dreirosenbrücke at the Novartis Campus's south edge, from Voltastrasse to the kHaus on the Klybeckquai. */
+export const DREIROSEN = { z: -395, halfWidth: 8, minX: -126, maxX: -82, approachX: -46 } as const;
 export const JOHANNITER = { z: -298, halfWidth: 6, minX: -126, maxX: -82, approachX: -64, eastStreet: { x: -70, halfWidth: 4, minZ: -348, maxZ: -250 } } as const;
 
 /** The main street, from the west edge past the old town. */
@@ -1079,6 +1082,7 @@ export type Avenue = { name: string; dir: "x" | "z"; at: number; from: number; t
 export const AVENUES: readonly Avenue[] = [
   { name: "Spalenring", dir: "z", at: -330, from: -404, to: -14, halfWidth: 7 },
   { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
+  { name: "Voltastrasse", dir: "x", at: -395, from: -323, to: -126, halfWidth: 7 },
   { name: "Horburgstrasse", dir: "x", at: -300, from: 298, to: MAP.maxX - 2, halfWidth: 7 },
   { name: "Erlenstrasse", dir: "x", at: -520, from: 298, to: MAP.maxX - 2, halfWidth: 7 },
   { name: "St. Alban-Anlage", dir: "x", at: 122, from: 140, to: MAP.maxX - 2, halfWidth: 7 }

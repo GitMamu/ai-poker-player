@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { JOHANNITER, RHINE, UNI, UNI_BUILDINGS, UNI_HOF } from "../layout.js";
+import { DREIROSEN, JOHANNITER, RHINE, UNI, UNI_BUILDINGS, UNI_HOF } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -40,6 +40,7 @@ export function Uni() {
     ],
     street: raised(rect({ minX: U.area.minX, maxX: U.area.maxX, minZ: U.street.z - U.street.halfWidth, maxZ: U.street.z + U.street.halfWidth }), 0.03),
     // Over the bridge and on to the street along the Kleinbasel bank.
+    dreirosenApproach: raised(rect({ minX: DREIROSEN.maxX, maxX: DREIROSEN.approachX, minZ: DREIROSEN.z - 5, maxZ: DREIROSEN.z + 5 }), 0.035),
     approach: raised(rect({ minX: JOHANNITER.maxX, maxX: JOHANNITER.approachX, minZ: JOHANNITER.z - U.street.halfWidth, maxZ: JOHANNITER.z + U.street.halfWidth }), 0.03),
     eastStreet: raised(rect({ minX: JOHANNITER.eastStreet.x - JOHANNITER.eastStreet.halfWidth, maxX: JOHANNITER.eastStreet.x + JOHANNITER.eastStreet.halfWidth, minZ: JOHANNITER.eastStreet.minZ, maxZ: JOHANNITER.eastStreet.maxZ }), 0.032),
     parks: [U.rheinpark, U.botanic, U.park].flatMap((r) => r === U.rheinpark
@@ -241,14 +242,15 @@ export function Uni() {
     // Trees in front of the hospital, along the path between it and the parks.
     for (let x = U.area.minX + 5; x < U.klinikum2.maxX; x += 10) leafy(x, U.klinikum.maxZ + 6.5, 0.8, Math.round(x));
 
-    // The Johanniterbrücke: a plain concrete deck on two piers, railings, lamps, a tram line's
-    // overhead posts; the deck sits over the promenades on both banks.
-    {
-      const J = JOHANNITER, w = J.halfWidth, top = 0.45, cx = RHINE.path[8][0] + 1;
+    // The Johanniterbrücke: a plain concrete deck on two piers, railings, lamps, a tram crossing.
+    // The Dreirosenbrücke: wider, on deep steel girders painted red, two levels, lamps, cars.
+    const bridge = (J: { z: number; halfWidth: number; minX: number; maxX: number }, girder: string, deep: number, tram: boolean) => {
+      const w = J.halfWidth, top = 0.45, cx = RHINE.path[8][0] + 1;
       box(J.minX, J.maxX, J.z - w, J.z + w, top - 0.5, top, "#a8a6a0");
-      box(J.minX, J.maxX, J.z - w - 0.3, J.z - w + 0.2, -1.4, top + 0.1, "#8d8b85");
-      box(J.minX, J.maxX, J.z + w - 0.2, J.z + w + 0.3, -1.4, top + 0.1, "#8d8b85");
-      box(J.minX, J.maxX, J.z - 3.8, J.z + 3.8, top, top + 0.03, "#3a3c44");
+      box(J.minX, J.maxX, J.z - w - 0.3, J.z - w + 0.2, -deep, top + 0.1, girder);
+      box(J.minX, J.maxX, J.z + w - 0.2, J.z + w + 0.3, -deep, top + 0.1, girder);
+      box(J.minX, J.maxX, J.z - w + 2.2, J.z + w - 2.2, top, top + 0.03, "#3a3c44");
+      for (let x = J.minX + 2; x < J.maxX - 2; x += 4) box(x, x + 1.6, J.z - 0.08, J.z + 0.08, top + 0.03, top + 0.05, "#e8e6df");
       for (const s of [-1, 1]) {
         box(J.minX, J.maxX, J.z + s * (w - 0.15) - 0.05, J.z + s * (w - 0.15) + 0.05, top + 1, top + 1.08, "#3a3e48");
         for (let x = J.minX + 1; x < J.maxX; x += 2.5) box(x, x + 0.08, J.z + s * (w - 0.15) - 0.05, J.z + s * (w - 0.15) + 0.05, top, top + 1, "#3a3e48");
@@ -258,10 +260,20 @@ export function Uni() {
         k.push({ geometry: G.cyl, color: "#2b2c33", position: [x, top + 2.8, J.z + s * (w - 0.5)], scale: [0.12, 5.6, 0.12] });
         glow.push({ geometry: G.sphere, color: "#fff2c8", position: [x, top + 5.7, J.z + s * (w - 0.5)], scale: [0.45, 0.45, 0.45] });
       }
-      // A tram crossing.
-      box(J.minX + 14, J.minX + 30, J.z - 1.6, J.z + 1.4, top + 0.3, top + 3.2, "#3f9a4a");
-      box(J.minX + 14.2, J.minX + 29.8, J.z - 1.64, J.z + 1.44, top + 1.6, top + 2.6, WINDOW, glow);
-    }
+      if (tram) {
+        box(J.minX + 14, J.minX + 30, J.z - 1.6, J.z + 1.4, top + 0.3, top + 3.2, "#3f9a4a");
+        box(J.minX + 14.2, J.minX + 29.8, J.z - 1.64, J.z + 1.44, top + 1.6, top + 2.6, WINDOW, glow);
+      } else {
+        // The lower deck seen between the girders, and cars on top.
+        box(J.minX, J.maxX, J.z - w + 0.4, J.z + w - 0.4, -deep + 0.3, -deep + 0.8, "#8d8b85");
+        for (const [dx, dz, c] of [[8, -3, "#d0243a"], [20, 3, "#e8e6df"], [31, -3, "#2f6b9a"]] as const) {
+          box(J.minX + dx, J.minX + dx + 4, J.z + dz - 0.9, J.z + dz + 0.9, top + 0.1, top + 1.3, c);
+          box(J.minX + dx + 0.8, J.minX + dx + 3.2, J.z + dz - 0.75, J.z + dz + 0.75, top + 1.3, top + 1.8, "#1d2433");
+        }
+      }
+    };
+    bridge(JOHANNITER, "#8d8b85", 1.4, true);
+    bridge(DREIROSEN, "#a8463a", 2.6, false);
     return { props: kit(k), glow: kit(glow) };
   }, [U]);
 
@@ -271,6 +283,7 @@ export function Uni() {
       {ground.aprons.map((g, i) => <mesh key={"a" + i} geometry={g} material={m.walk} receiveShadow />)}
       <mesh geometry={ground.street} material={m.road} receiveShadow />
       <mesh geometry={ground.approach} material={m.road} receiveShadow />
+      <mesh geometry={ground.dreirosenApproach} material={m.road} receiveShadow />
       <mesh geometry={ground.eastStreet} material={m.roadZ} receiveShadow />
       {ground.parks.map((g, i) => <mesh key={"p" + i} geometry={g} material={m.lawn} receiveShadow />)}
       {ground.parkPaths.map((g, i) => <mesh key={"q" + i} geometry={g} material={m.path} receiveShadow />)}

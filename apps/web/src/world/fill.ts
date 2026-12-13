@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, AVENUES, avenueRect, perimeterBlock, type RowHouse, POCKET_PARKS, BADISCHER, DREISPITZ, INDUSTRY, JOHANNITER, UNI, MUENSTERPLATZ, PFALZ, ST_JOHANN, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, DREIROSEN, AVENUES, avenueRect, perimeterBlock, type RowHouse, POCKET_PARKS, BADISCHER, DREISPITZ, INDUSTRY, JOHANNITER, UNI, MUENSTERPLATZ, PFALZ, ST_JOHANN, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -68,6 +68,7 @@ export const OPEN: readonly Rect[] = [
   ST_JOHANN.area,
   ...Object.values(INDUSTRY).map((r) => grow(r, 2)),
   grow(UNI.area, 2),
+  { minX: DREIROSEN.minX - 4, maxX: DREIROSEN.approachX, minZ: DREIROSEN.z - DREIROSEN.halfWidth - 3, maxZ: DREIROSEN.z + DREIROSEN.halfWidth + 3 },
   ...AVENUES.map((a) => grow(avenueRect(a), 1)),
   ...POCKET_PARKS.map((r) => grow(r, 1.5)),
   { minX: JOHANNITER.minX - 30, maxX: JOHANNITER.approachX + 2, minZ: JOHANNITER.z - JOHANNITER.halfWidth - 3, maxZ: JOHANNITER.z + JOHANNITER.halfWidth + 3 },
@@ -127,15 +128,32 @@ const WEST_ROWS: [number, number][] = [[-402, -376], [-368, -342], [-334, -308],
 const westFree = (b: Rect) => !OPEN.some((o) => b.minX - 2 < o.maxX && o.minX < b.maxX + 2 && b.minZ - 2 < o.maxZ && o.minZ < b.maxZ + 2)
   && [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ]].every(([x, z]) => riverDistance(x!, z!) > RHINE.width / 2 + PROMENADE + 18);
 /** Every grid cell that's free takes a full block; one that isn't tries its halves, then its quarters. */
-export const WEST_BLOCKS: readonly (Rect & { depth: number })[] = WEST_COLUMNS.flatMap(([minX, maxX]) => WEST_ROWS.flatMap(([minZ, maxZ]) => {
-  const full = { minX, maxX, minZ, maxZ };
-  if (westFree(full)) return [{ ...full, depth: 10 }];
-  const mx = (minX + maxX) / 2, mz = (minZ + maxZ) / 2;
-  const halves = [{ minX, maxX: mx - 2, minZ, maxZ }, { minX: mx + 2, maxX, minZ, maxZ }].filter(westFree);
-  if (halves.length) return halves.map((h) => ({ ...h, depth: 6.5 }));
-  return [{ minX, maxX: mx - 2, minZ, maxZ: mz - 2 }, { minX: mx + 2, maxX, minZ, maxZ: mz - 2 }, { minX, maxX: mx - 2, minZ: mz + 2, maxZ }, { minX: mx + 2, maxX, minZ: mz + 2, maxZ }]
-    .filter(westFree).map((q) => ({ ...q, depth: 5.5 }));
-}));
+function gridBlocks(columns: [number, number][], rows: [number, number][]): (Rect & { depth: number })[] {
+  return columns.flatMap(([minX, maxX]) => rows.flatMap(([minZ, maxZ]) => {
+    const full = { minX, maxX, minZ, maxZ };
+    if (westFree(full)) return [{ ...full, depth: 10 }];
+    const mx = (minX + maxX) / 2, mz = (minZ + maxZ) / 2;
+    const halves = [{ minX, maxX: mx - 2, minZ, maxZ }, { minX: mx + 2, maxX, minZ, maxZ }].filter(westFree);
+    if (halves.length) return halves.map((h) => ({ ...h, depth: 6.5 }));
+    return [{ minX, maxX: mx - 2, minZ, maxZ: mz - 2 }, { minX: mx + 2, maxX, minZ, maxZ: mz - 2 }, { minX, maxX: mx - 2, minZ: mz + 2, maxZ }, { minX: mx + 2, maxX, minZ: mz + 2, maxZ }]
+      .filter(westFree).map((q) => ({ ...q, depth: 5.5 }));
+  }));
+}
+/** Spans of `block` metres with `street`-wide gaps, from `from` until `to`. */
+const spans = (from: number, to: number, block: number, street: number): [number, number][] => {
+  const out: [number, number][] = [];
+  for (let a = from; a + block <= to; a += block + street) out.push([a, a + block]);
+  return out;
+};
+/**
+ * The same closed blocks in the other big housing quarters: Kleinbasel's north and east round the
+ * Erlenmatt and Horburg, and the St. Alban quarter in the east of Grossbasel.
+ */
+export const WEST_BLOCKS: readonly (Rect & { depth: number })[] = [
+  ...gridBlocks(WEST_COLUMNS, WEST_ROWS),
+  ...gridBlocks(spans(100, 416, 30, 8), [...spans(-604, -527, 26, 8), ...spans(-511, -307, 26, 8), ...spans(-291, -146, 26, 8)]),
+  ...gridBlocks(spans(140, 416, 30, 8), [[-46, -20], ...spans(18, 114, 26, 8), ...spans(131, 178, 24, 8)])
+];
 export const WEST_BLOCK_HOUSES: readonly RowHouse[] = WEST_BLOCKS.flatMap((b, i) => perimeterBlock(b, b.depth, 2 + i * 3));
 
 /** How far from a point an axis-aligned box is (0 inside). */
