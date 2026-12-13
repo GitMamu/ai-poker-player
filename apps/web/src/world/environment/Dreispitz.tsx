@@ -18,7 +18,7 @@ const WINDOW = "#ffd58f";
  */
 export function Dreispitz() {
   const m = useMemo(() => ({
-    yard: toon({ map: paving([1 / 5, 1 / 5], "#9d9a92") }),
+    yard: toon({ map: paving([1 / 5, 1 / 5], "#b3a998") }),
     platz: toon({ map: paving([1 / 2.4, 1 / 2.4], "#cfc5b2") }),
     lawn: toon({ map: grass([1 / 4, 1 / 4]) }),
     road: toon({ map: asphalt([1, 12]) }),
@@ -258,6 +258,103 @@ export function Dreispitz() {
       box(x, x + 2.6, z - 1.3, z + 1.3, 0.4, 3.4, "#d0a230");
       box(x + 2.8, x + 13, z - 1.3, z + 1.3, 0.6, 4, "#e6e8ea");
       for (const wx of [x + 1.3, x + 5, x + 11]) for (const s of [-1, 1]) k.push({ geometry: G.cyl, color: "#1d1e24", position: [wx, 0.5, z + s * 1.2], rotation: [Math.PI / 2, 0, 0], scale: [1, 0.4, 1] });
+    }
+
+    const greens = ["#3f7a4a", "#4f8a3c", "#2f6a44", "#5b9a4a"];
+    const leafy = (x: number, z: number, s: number, g: number) => {
+      k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.2 * s, z], scale: [0.22 * s, 2.4 * s, 0.22 * s] });
+      k.push({ geometry: G.sphere, color: greens[g % 4]!, position: [x, 3.3 * s, z], scale: [2.6 * s, 2.4 * s, 2.6 * s] });
+      k.push({ geometry: G.sphere, color: greens[(g + 1) % 4]!, position: [x + 0.8 * s, 4.1 * s, z - 0.5 * s], scale: [1.7 * s, 1.6 * s, 1.7 * s] });
+    };
+
+    // Murals on the warehouses' faces the camera sees, in big flat blocks of colour, and solar
+    // panels in rows on their roofs.
+    const mural = ["#ff5a7a", "#ffd23f", "#3fc1ff", "#7a5cff", "#3fd68a", "#ff8a3f"];
+    [...D.warehouses, D.kunsthaus].forEach((W, i) => {
+      const len = W.maxX - W.minX, hgt = W.height;
+      for (let j = 0; j < 5; j++) {
+        const a = W.minX + 1 + (len - 2) * (j / 5), b = a + (len - 2) / 5 - 0.3, top = 1 + (hgt - 2) * (0.45 + 0.5 * (((i + j) * 7) % 5) / 5);
+        box(a, b, W.maxZ + 0.04, W.maxZ + 0.1, 0.8, top, mural[(i + j) % 6]!);
+        if (j % 2 === 0) k.push({ geometry: G.sphere, color: mural[(i + j + 3) % 6]!, position: [(a + b) / 2, top * 0.6, W.maxZ + 0.1], scale: [(b - a) * 0.7, (b - a) * 0.7, 0.1] });
+      }
+      if (W === D.kunsthaus) return;
+      for (let x = W.minX + 2; x < W.maxX - 3; x += 4) for (let z = W.minZ + 2; z < W.maxZ - 2; z += 3.4) {
+        k.push({ geometry: G.box, color: "#26345a", position: [x + 1.5, hgt + 0.9, z + 1.2], rotation: [-0.35, 0, 0], scale: [3.2, 0.12, 2.2] });
+      }
+    });
+
+    // The residential tower: timber-clad, a glass band every floor, deep balconies with plants.
+    {
+      const T = D.tower;
+      box(T.minX, T.maxX, T.minZ, T.maxZ, 0, T.height, "#b98a5e");
+      for (let y = 3.2; y < T.height - 1; y += 3.2) {
+        box(T.minX - 0.9, T.maxX + 0.9, T.minZ - 0.9, T.maxZ + 0.9, y, y + 0.25, "#efece4");
+        box(T.minX - 0.04, T.maxX + 0.04, T.minZ - 0.04, T.maxZ + 0.04, y + 0.6, y + 2.6, "#3c5068");
+        for (let x = T.minX + 0.8; x < T.maxX - 1; x += 2.6) if (Math.floor(x * 5 + y) % 3) box(x, x + 1.8, T.maxZ + 0.06, T.maxZ + 0.1, y + 0.7, y + 2.5, WINDOW, glow);
+        for (let z = T.minZ + 0.8; z < T.maxZ - 1; z += 2.6) if (Math.floor(z * 5 + y) % 3) box(T.minX - 0.1, T.minX - 0.06, z, z + 1.8, y + 0.7, y + 2.5, WINDOW, glow);
+        if (Math.floor(y) % 2) for (const [x, z] of [[T.minX - 0.4, T.maxZ + 0.4], [T.maxX + 0.4, T.maxZ + 0.4]] as const) k.push({ geometry: G.sphere, color: "#4f8a3c", position: [x, y + 0.7, z], scale: [0.9, 0.8, 0.9] });
+      }
+      box(T.minX - 0.5, T.maxX + 0.5, T.minZ - 0.5, T.maxZ + 0.5, T.height, T.height + 0.5, "#efece4");
+      for (const [x, z, sc] of [[T.minX - 4, T.maxZ + 4, 1.1], [T.maxX + 3, T.maxZ + 5, 0.9], [T.minX - 3, T.minZ + 2, 1]] as const) leafy(x, z, sc, Math.round(x));
+    }
+
+    // The container bar: stacked shipping containers in bright colours, a terrace with string
+    // lights, tables and umbrellas.
+    {
+      const B = D.bar, cols = ["#d0243a", "#2f6b9a", "#f2c94c", "#3f9a6a", "#ff8a3f"];
+      const container = (x: number, z: number, y: number, c: string, along = true) => {
+        const [w, d] = along ? [12, 2.6] : [2.6, 12];
+        box(x, x + w, z, z + d, y, y + 2.6, c);
+        if (along) for (let t = x + 0.4; t < x + w; t += 0.8) box(t, t + 0.12, z + d + 0.01, z + d + 0.06, y + 0.1, y + 2.5, "#1d1e24");
+        else for (let t = z + 0.4; t < z + d; t += 0.8) box(x - 0.06, x - 0.01, t, t + 0.12, y + 0.1, y + 2.5, "#1d1e24");
+      };
+      container(B.minX, B.minZ, 0, cols[0]!); container(B.minX, B.minZ + 2.8, 0, cols[1]!); container(B.minX + 2, B.minZ + 1.4, 2.6, cols[2]!);
+      container(B.maxX - 2.6, B.minZ, 0, cols[3]!, false); container(B.maxX - 2.6, B.minZ, 2.6, cols[4]!, false);
+      box(B.minX + 1, B.minX + 11, B.minZ + 5.45, B.minZ + 5.5, 0.6, 2, "#ffe2a0", glow);
+      for (let x = B.minX + 2; x < B.maxX - 5; x += 5) for (const z of [B.minZ + 9, B.minZ + 14]) {
+        k.push({ geometry: G.cyl, color: "#efece4", position: [x, 0.75, z], scale: [1.1, 0.08, 1.1] });
+        k.push({ geometry: G.cyl, color: "#3a3e48", position: [x, 0.38, z], scale: [0.1, 0.76, 0.1] });
+        k.push({ geometry: G.cyl, color: "#3a3e48", position: [x, 1.6, z], scale: [0.06, 1.8, 0.06] });
+        k.push({ geometry: G.cone, color: cols[Math.floor(x + z) % 5]!, position: [x, 2.7, z], scale: [2.4, 0.6, 2.4] });
+      }
+      for (let x = B.minX + 1; x < B.maxX - 3; x += 1.4) glow.push({ geometry: G.sphere, color: "#ffd58f", position: [x, 3.2 - Math.sin(((x - B.minX) / 6) * Math.PI) * 0.35, B.minZ + 11.5], scale: [0.22, 0.22, 0.22] });
+    }
+
+    // The urban garden: raised beds of vegetables, a shed, a greenhouse; the court beside it.
+    {
+      const Gd = D.garden;
+      box(Gd.minX, Gd.maxX, Gd.minZ, Gd.maxZ, 0.02, 0.08, "#7a6248");
+      for (let x = Gd.minX + 1.5; x < Gd.maxX - 3; x += 4.5) for (let z = Gd.minZ + 1.5; z < Gd.maxZ - 8; z += 4) {
+        box(x, x + 3.2, z, z + 2.6, 0.08, 0.7, "#8a6a4f");
+        for (let t = 0; t < 3; t++) k.push({ geometry: G.sphere, color: ["#5b9a4a", "#3f7a4a", "#c3d94a"][(t + Math.floor(x)) % 3]!, position: [x + 0.6 + t, 0.95, z + 1.3], scale: [0.9, 0.6, 0.9] });
+      }
+      box(Gd.minX + 1.5, Gd.minX + 6, Gd.maxZ - 6, Gd.maxZ - 1.5, 0.08, 2.4, "#3f7a4a");
+      k.push({ geometry: G.box, color: "#2f5a3a", position: [Gd.minX + 3.75, 2.9, Gd.maxZ - 3.75], rotation: [0, 0, Math.PI / 4], scale: [3.4, 3.4, 4.6] });
+      box(Gd.maxX - 9, Gd.maxX - 1.5, Gd.maxZ - 6, Gd.maxZ - 1.5, 0.08, 2.8, "#cfe6f2", glow);
+      const C = D.court;
+      box(C.minX, C.maxX, C.minZ, C.maxZ, 0.02, 0.1, "#c0573a");
+      box(C.minX + 1, C.maxX - 1, C.minZ + 1, C.maxZ - 1, 0.1, 0.12, "#3f7ab0");
+      box(C.minX + 1, C.maxX - 1, (C.minZ + C.maxZ) / 2 - 0.05, (C.minZ + C.maxZ) / 2 + 0.05, 0.12, 0.14, "#f5f2e8");
+      for (const z of [C.minZ + 1.6, C.maxZ - 1.6]) {
+        box((C.minX + C.maxX) / 2 - 0.1, (C.minX + C.maxX) / 2 + 0.1, z - 0.1, z + 0.1, 0.1, 3.4, "#3a3e48");
+        box((C.minX + C.maxX) / 2 - 0.9, (C.minX + C.maxX) / 2 + 0.9, z - 0.05, z + 0.05, 3.1, 4.1, "#f5f2e8");
+      }
+      for (const [a, b] of [[C.minZ, C.minZ + 0.08], [C.maxZ - 0.08, C.maxZ]] as const) box(C.minX, C.maxX, a, b, 0.1, 3, "#3a3e48");
+      for (let z = C.minZ + 2; z < C.maxZ; z += 6) lamp(C.maxX + 1.5, z);
+    }
+
+    // Street trees on both sides of Oslo- and Florenz-Strasse, parked cars along Oslo-Strasse.
+    for (let z = D.area.minZ + 30; z < D.area.maxZ - 4; z += 10) {
+      if (Math.abs(z - D.florenz.z) < 9) continue;
+      leafy(D.oslo.x - D.oslo.halfWidth - 1.8, z, 0.85, z);
+      leafy(D.oslo.x + D.oslo.halfWidth + 1.8, z + 5, 0.85, z + 1);
+    }
+    for (let x = D.area.minX + 10; x < D.area.maxX - 4; x += 14) if (Math.abs(x - D.oslo.x) > 9 && x > D.tower.maxX + 6) leafy(x, D.florenz.z + D.florenz.halfWidth + 1.8, 0.85, x);
+    const cars = ["#d0243a", "#e8e6df", "#2f6b9a", "#2b2c33", "#9aa0aa", "#f2c94c"];
+    for (let z = D.florenz.z + 10, j = 0; z < D.area.maxZ - 6; z += 5.2, j++) {
+      const x = D.oslo.x + D.oslo.halfWidth - 1.9;
+      box(x - 0.9, x + 0.9, z, z + 4, 0.1, 1.2, cars[j % 6]!);
+      box(x - 0.75, x + 0.75, z + 0.8, z + 3, 1.2, 1.7, "#1d2433");
     }
 
     // The street between the stadium and the Dreispitz, trees along its verge; the green strip along Gundeli.

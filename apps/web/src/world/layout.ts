@@ -136,6 +136,12 @@ export const DREISPITZ = {
   helsinki: { minX: 370, maxX: 382, minZ: 352, maxZ: 410, height: 30 },
   transitlager: { minX: 214, maxX: 296, minZ: 434, maxZ: 450, height: 11, top: 9 },
   kunsthaus: { minX: 318, maxX: 360, minZ: 434, maxZ: 456, height: 9, sheds: 3 },
+  /** A slim new residential tower west of the campus, timber and glass, balconies all round. */
+  tower: { minX: 204, maxX: 220, minZ: 356, maxZ: 374, height: 46 },
+  /** Container bar between the Schaulager and Florenz-Strasse; an urban garden and a court east of Helsinki. */
+  bar: { minX: 320, maxX: 356, minZ: 396, maxZ: 414 },
+  garden: { minX: 388, maxX: 410, minZ: 352, maxZ: 380 },
+  court: { minX: 389, maxX: 409, minZ: 386, maxZ: 412 },
   warehouses: [
     { minX: 214, maxX: 254, minZ: 466, maxZ: 490, height: 8 },
     { minX: 262, maxX: 296, minZ: 466, maxZ: 490, height: 9 },
@@ -171,7 +177,7 @@ export const DREISPITZ_ROW: readonly DreispitzRow[] = (() => {
 export const DREISPITZ_BUILDINGS: readonly Box[] = [
   { ...DREISPITZ.schaulager }, { ...DREISPITZ.helsinki },
   { ...DREISPITZ.transitlager, height: DREISPITZ.transitlager.height + DREISPITZ.transitlager.top },
-  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses,
+  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses, { ...DREISPITZ.tower },
   ...DREISPITZ_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height }))
 ];
 
@@ -232,8 +238,8 @@ export const ST_JOHANN = {
   avenue: { x: -305, halfWidth: 4 },
   street: { z: -541, halfWidth: 3.5 },
   park: { minX: -388, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -340, z: -436, r: 7 } },
-  /** The Voltamatte, north of the casino: lawns, a sports pitch, a playground, big trees. */
-  voltamatte: { minX: -386, maxX: -313, minZ: -606, maxZ: -548 }
+  /** North of the casino, between it and the Novartis Campus: offices and workshops round a yard. */
+  business: { minX: -386, maxX: -313, minZ: -606, maxZ: -548 }
 } as const;
 
 /** Old-town landmarks, simplified: the Münster above the river, the red Rathaus by the Marktplatz, the station. */
@@ -1014,7 +1020,16 @@ function industrialZone(r: { minX: number; maxX: number; minZ: number; maxZ: num
   }
   return out;
 }
+/** The offices in the business block between the casino and Novartis, facing the avenue. */
+export type Office = Box & { color: string; glass: string };
+export const OFFICES: readonly Office[] = [
+  { minX: -350, maxX: -316, minZ: -602, maxZ: -586, height: 24, color: "#c9ced6", glass: "#6f9cc0" },
+  { minX: -350, maxX: -332, minZ: -578, maxZ: -552, height: 38, color: "#e6e8ea", glass: "#4f7fa8" },
+  { minX: -326, maxX: -316, minZ: -578, maxZ: -556, height: 16, color: "#d8d2c4", glass: "#8fb4d0" }
+];
 export const INDUSTRY_HALLS: readonly Hall[] = [
+  { minX: -386, maxX: -358, minZ: -604, maxZ: -584, height: 10, color: "#8c929c", roof: "shed", dock: "maxZ" },
+  { minX: -386, maxX: -358, minZ: -574, maxZ: -552, height: 12, color: "#a3876a", roof: "barrel", dock: "minX" },
   ...industrialZone(INDUSTRY.flughafen, 1, "maxX"),
   ...industrialZone(INDUSTRY.wolf, 2, "minX"),
   ...industrialZone(INDUSTRY.stJakob, 5, "minZ")
@@ -1069,7 +1084,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...KREUZGANG },
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
-  ...INDUSTRY_HALLS.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
+  ...[...INDUSTRY_HALLS, ...OFFICES].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...UNI_BUILDINGS,
   { ...STATION },
   { ...BARFI.church },

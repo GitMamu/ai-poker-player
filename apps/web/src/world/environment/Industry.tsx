@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { INDUSTRY, INDUSTRY_HALLS, type Hall } from "../layout.js";
+import { INDUSTRY, INDUSTRY_HALLS, OFFICES, ST_JOHANN, type Hall } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -16,7 +16,7 @@ const raised = (pts: [number, number][], top: number) => { const g = plate(pts, 
  */
 export function Industry() {
   const m = useMemo(() => ({ yard: toon({ map: paving([1 / 6, 1 / 6], "#8f8c86") }) }), []);
-  const ground = useMemo(() => Object.values(INDUSTRY).map((r) => raised(rect({ minX: r.minX - 2, maxX: r.maxX + 2, minZ: r.minZ - 2, maxZ: r.maxZ + 2 }), 0.015)), []);
+  const ground = useMemo(() => [...Object.values(INDUSTRY), ST_JOHANN.business].map((r) => raised(rect({ minX: r.minX - 2, maxX: r.maxX + 2, minZ: r.minZ - 2, maxZ: r.maxZ + 2 }), 0.015)), []);
 
   const geo = useMemo(() => {
     const k: Part[] = [], glow: Part[] = [];
@@ -82,6 +82,36 @@ export function Industry() {
         else if (H.dock === "minX" && d > 18) lorry(x0 - 4, z0 + 3, false, c);
       }
     });
+    // The offices between the casino and Novartis: glass bands between pale floor slabs, lit
+    // floors, a recessed glass ground floor, plant and a company sign on the roof; trees and
+    // parked cars in the yard.
+    OFFICES.forEach((O, i) => {
+      const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, height: h } = O;
+      box(x0 + 0.8, x1 - 0.8, z0 + 0.8, z1 - 0.8, 0, 4.2, O.glass);
+      box(x0 + 0.9, x1 - 0.9, z0 + 0.75, z1 - 0.75, 0.5, 3.6, "#ffe9b8", glow);
+      for (let y = 4.2; y < h; y += 3.6) {
+        box(x0, x1, z0, z1, y, y + 0.7, O.color);
+        box(x0 + 0.2, x1 - 0.2, z0 + 0.2, z1 - 0.2, y + 0.7, Math.min(h, y + 3.6), O.glass);
+        // Lit offices: runs of warm light behind the glass on the faces the camera sees.
+        for (let x = x0 + 1; x < x1 - 2; x += 4) if ((Math.floor(x * 3 + y) + i) % 3) box(x, x + 3.2, z1 - 0.19, z1 - 0.15, y + 1, y + 3.2, "#ffe2a0", glow);
+        for (let z = z0 + 1; z < z1 - 2; z += 4) if ((Math.floor(z * 3 + y) + i) % 3) box(x0 + 0.15, x0 + 0.19, z, z + 3.2, y + 1, y + 3.2, "#ffe2a0", glow);
+      }
+      box(x0, x1, z0, z1, h, h + 0.6, O.color);
+      box(x0 + 3, x0 + 9, z0 + 3, z0 + 8, h + 0.6, h + 2.6, "#8d8f98");
+      box((x0 + x1) / 2 - 4, (x0 + x1) / 2 + 4, z1 - 0.3, z1 + 0.1, h + 0.8, h + 2.2, ["#8fd3ff", "#ff9a6a", "#c3ff8f"][i % 3]!, glow);
+      for (let x = x0 + 2; x < x1 - 1; x += 7) {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.1, z1 + 3], scale: [0.2, 2.2, 0.2] });
+        k.push({ geometry: G.sphere, color: "#3f7a4a", position: [x, 3, z1 + 3], scale: [2.2, 2.2, 2.2] });
+      }
+    });
+    {
+      const B = ST_JOHANN.business, cars = ["#d0243a", "#e8e6df", "#2f6b9a", "#2b2c33", "#9aa0aa", "#f2c94c"];
+      for (let z = B.minZ + 3, j = 0; z < B.maxZ - 3; z += 3.2, j++) {
+        box(-355, -351, z, z + 1.8, 0.1, 1.2, cars[j % 6]!);
+        box(-354.6, -351.4, z + 0.15, z + 1.65, 1.2, 1.7, "#1d2433");
+        box(-355.3, -350.7, z - 0.1, z - 0.04, 0.02, 0.04, "#f5f2e8");
+      }
+    }
     return { props: kit(k), glow: kit(glow) };
   }, []);
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { JOHANNITER, RHINE, UNI, UNI_HOF } from "../layout.js";
+import { JOHANNITER, RHINE, UNI, UNI_BUILDINGS, UNI_HOF } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -29,6 +29,15 @@ export function Uni() {
   }), []);
   const ground = useMemo(() => ({
     walk: raised(rect(U.area), 0.012),
+    // Paved aprons round every building, pavements along Spitalstrasse, the hospital's forecourt
+    // and the middle of the campus square; everything else is lawn.
+    aprons: [
+      ...UNI_BUILDINGS.map((b) => raised(rect({ minX: b.minX - 2.5, maxX: b.maxX + 2.5, minZ: b.minZ - 2.5, maxZ: b.maxZ + 2.5 }), 0.025)),
+      raised(rect({ minX: U.area.minX, maxX: U.area.maxX, minZ: U.street.z - U.street.halfWidth - 3, maxZ: U.street.z + U.street.halfWidth + 3 }), 0.02),
+      raised(rect({ minX: (U.klinikum.minX + U.klinikum.maxX) / 2 - 14, maxX: (U.klinikum.minX + U.klinikum.maxX) / 2 + 14, minZ: U.street.z + U.street.halfWidth, maxZ: U.klinikum.minZ }), 0.028),
+      raised(rect({ minX: U.square.minX + 52, maxX: U.square.maxX - 50, minZ: U.square.minZ, maxZ: U.square.maxZ }), 0.03),
+      raised(rect({ minX: U.biozentrum.minX - 8, maxX: U.biozentrum.maxX + 8, minZ: U.biozentrum.maxZ, maxZ: U.square.maxZ }), 0.03)
+    ],
     street: raised(rect({ minX: U.area.minX, maxX: U.area.maxX, minZ: U.street.z - U.street.halfWidth, maxZ: U.street.z + U.street.halfWidth }), 0.03),
     // Over the bridge and on to the street along the Kleinbasel bank.
     approach: raised(rect({ minX: JOHANNITER.maxX, maxX: JOHANNITER.approachX, minZ: JOHANNITER.z - U.street.halfWidth, maxZ: JOHANNITER.z + U.street.halfWidth }), 0.03),
@@ -45,7 +54,7 @@ export function Uni() {
     pond: raised(rect({ minX: U.botanic.minX + 40, maxX: U.botanic.minX + 50, minZ: U.botanic.minZ + 3, maxZ: U.botanic.minZ + 11 }), 0.09),
     lawns: [
       raised(rect({ minX: U.square.minX + 2, maxX: U.square.minX + 52, minZ: U.square.minZ + 3, maxZ: U.square.maxZ - 3 }), 0.05),
-      raised(rect({ minX: U.square.maxX - 50, maxX: U.square.maxX - 2, minZ: U.square.minZ + 3, maxZ: U.square.maxZ - 3 }), 0.05),
+      raised(rect({ minX: U.biozentrum.maxX + 8, maxX: U.square.maxX - 2, minZ: U.square.minZ + 3, maxZ: U.square.maxZ - 3 }), 0.05),
       raised(rect(UNI_HOF), 0.06)
     ],
     paths: [
@@ -75,17 +84,35 @@ export function Uni() {
       }
     };
 
-    // The Biozentrum: a tall glass tower, dark bands of glazing, a lit crown and its name.
+    // The Biozentrum: a tall tower of white floor slabs that run out past the glass like shelves,
+    // every floor lit, a two-storey glass top floor; on a wide podium with the lecture halls,
+    // whose glass front faces the campus square under a deep overhang and the university's name.
     {
-      const B = U.biozentrum;
-      box(B.minX, B.maxX, B.minZ, B.maxZ, 0, B.height, "#5e7894");
-      floors(B, 3.6, "#3c5068", 2);
-      box(B.minX - 0.3, B.maxX + 0.3, B.minZ - 0.3, B.maxZ + 0.3, B.height - 2.4, B.height, "#d6dde4");
-      box(B.minX + 2, B.maxX - 2, B.minZ + 2, B.maxZ - 2, B.height, B.height + 3, "#8d8f98");
-      box(B.minX + 4, B.maxX - 4, B.maxZ + 0.36, B.maxZ + 0.42, B.height - 1.9, B.height - 0.5, "#ffffff", glow);
-      // The low podium with the lecture halls.
-      box(B.minX - 6, B.maxX + 6, B.maxZ, B.maxZ + 6, 0, 5, "#d6dde4");
-      box(B.minX - 5.8, B.maxX + 5.8, B.maxZ + 6.02, B.maxZ + 6.06, 0.6, 4.2, "#9cc3dc", glow);
+      const B = U.biozentrum, cx = (B.minX + B.maxX) / 2;
+      box(B.minX + 1, B.maxX - 1, B.minZ + 1, B.maxZ - 1, 0, B.height, "#3c5068");
+      for (let y = 7.5; y < B.height - 6; y += 3.8) {
+        box(B.minX - 0.6, B.maxX + 0.6, B.minZ - 0.6, B.maxZ + 0.6, y, y + 0.55, "#f2f2ee");
+        for (let x = B.minX + 1.4; x < B.maxX - 1.5; x += 2.2) if (Math.floor(x * 3 + y) % 4) box(x, x + 1.8, B.maxZ - 0.98, B.maxZ - 0.94, y + 0.8, y + 3.4, WINDOW, glow);
+        for (let z = B.minZ + 1.4; z < B.maxZ - 1.5; z += 2.2) if (Math.floor(z * 3 + y) % 4) box(B.minX + 0.94, B.minX + 0.98, z, z + 1.8, y + 0.8, y + 3.4, WINDOW, glow);
+        for (let x = B.minX + 1; x <= B.maxX - 1; x += 4) box(x - 0.12, x + 0.12, B.maxZ - 1.05, B.maxZ - 0.95, y + 0.55, y + 3.8, "#e8ecef");
+      }
+      box(B.minX - 0.6, B.maxX + 0.6, B.minZ - 0.6, B.maxZ + 0.6, B.height - 6, B.height - 5.4, "#f2f2ee");
+      box(B.minX + 1, B.maxX - 1, B.minZ + 1, B.maxZ - 1, B.height - 5.4, B.height, "#9cc3dc", glow);
+      box(B.minX - 0.6, B.maxX + 0.6, B.minZ - 0.6, B.maxZ + 0.6, B.height, B.height + 0.8, "#f2f2ee");
+      box(B.minX + 3, B.minX + 9, B.minZ + 3, B.minZ + 8, B.height + 0.8, B.height + 3, "#8d8f98");
+      // The podium.
+      const p0 = B.minX - 8, p1 = B.maxX + 4, pz = B.maxZ + 2.5;
+      box(p0, p1, B.minZ - 2, pz, 0, 7, "#e8ecef");
+      box(p0 + 0.6, p1 - 0.6, pz - 0.05, pz + 0.02, 0.6, 6, "#9cc3dc", glow);
+      box(p0 - 1, p1 + 1, pz, pz + 4, 7, 7.6, "#f2f2ee");
+      for (let x = p0 + 2; x < p1; x += 6) box(x - 0.15, x + 0.15, pz + 3.4, pz + 3.7, 0, 7, "#d6dde4");
+      box(cx - 9, cx + 9, pz + 4.02, pz + 4.08, 7.05, 7.55, "#ffffff", glow);
+      // Green roof on the podium, with a few small trees.
+      box(p0 + 0.5, p1 - 0.5, B.maxZ + 0.5, pz - 0.5, 7, 7.3, "#5b8a4a");
+      for (const x of [p0 + 3, p1 - 3]) {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 8.2, B.maxZ + 3], scale: [0.18, 1.8, 0.18] });
+        k.push({ geometry: G.sphere, color: "#4f8a3c", position: [x, 9.6, B.maxZ + 3], scale: [1.8, 1.8, 1.8] });
+      }
     }
     // The Department of Biomedicine: long, white, ribbon windows.
     box(U.dbm.minX, U.dbm.maxX, U.dbm.minZ, U.dbm.maxZ, 0, U.dbm.height, "#e8ecef");
@@ -207,6 +234,10 @@ export function Uni() {
       for (const [x, z] of [[10, 20], [34, 12], [42, 4]] as const) box(P.minX + x - 1.2, P.minX + x + 1.2, P.minZ + z - 0.35, P.minZ + z + 0.35, 0.1, 0.55, "#8a6a4f");
       for (let x = P.minX + 6; x < P.maxX; x += 16) lamp(x, P.minZ + 1.5);
     }
+    // Trees on the lawns round the campus's edge, in several greens and sizes.
+    for (let z = U.area.minZ + 4, j = 0; z < U.botanic.minZ - 4; z += 8, j++) if (Math.abs(z - U.street.z) > U.street.halfWidth + 5) leafy(U.area.minX + 2 + (j % 2), z, 0.8 + (j % 3) * 0.15, j);
+    for (let x = U.square.minX + 4, j = 0; x < U.square.maxX; x += 12, j++) leafy(x, U.area.minZ + 1.5, 0.7 + (j % 2) * 0.2, j + 1);
+    for (let x = U.klinikum2.minX + 2, j = 0; x < U.rheinpark.minX - 1; x += 8, j++) leafy(x, U.klinikum2.maxZ + 6, 0.9, j + 2);
     // Trees in front of the hospital, along the path between it and the parks.
     for (let x = U.area.minX + 5; x < U.klinikum2.maxX; x += 10) leafy(x, U.klinikum.maxZ + 6.5, 0.8, Math.round(x));
 
@@ -236,7 +267,8 @@ export function Uni() {
 
   return (
     <group>
-      <mesh geometry={ground.walk} material={m.walk} receiveShadow />
+      <mesh geometry={ground.walk} material={m.lawn} receiveShadow />
+      {ground.aprons.map((g, i) => <mesh key={"a" + i} geometry={g} material={m.walk} receiveShadow />)}
       <mesh geometry={ground.street} material={m.road} receiveShadow />
       <mesh geometry={ground.approach} material={m.road} receiveShadow />
       <mesh geometry={ground.eastStreet} material={m.roadZ} receiveShadow />
