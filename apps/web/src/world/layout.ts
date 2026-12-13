@@ -1133,6 +1133,16 @@ export const BIRSKOEPFLI_ROW: readonly DreispitzRow[] = (() => {
   }
   return out;
 })();
+/**
+ * Sports along the Kleinbasel bank east of the railway, between the riverside street and the
+ * houses: a football pitch on artificial turf, two tennis courts, and a calisthenics park.
+ */
+export const SPORTS = {
+  area: { minX: 326, maxX: 478, minZ: -150, maxZ: -113 },
+  pitch: { minX: 330, maxX: 392, minZ: -147, maxZ: -117 },
+  courts: [{ minX: 400, maxX: 412, minZ: -145, maxZ: -119 }, { minX: 416, maxX: 428, minZ: -145, maxZ: -119 }],
+  gym: { minX: 436, maxX: 474, minZ: -146, maxZ: -118 }
+} as const;
 /** The offices in the business block between the casino and Novartis, facing the avenue. */
 export type Office = Box & { color: string; glass: string };
 export const OFFICES: readonly Office[] = [

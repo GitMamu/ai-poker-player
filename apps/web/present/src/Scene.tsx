@@ -19,6 +19,7 @@ import { Industry } from "../../src/world/environment/Industry.js";
 import { Uni } from "../../src/world/environment/Uni.js";
 import { Neighbourhood } from "../../src/world/environment/Neighbourhood.js";
 import { Birskoepfli } from "../../src/world/environment/Birskoepfli.js";
+import { Sports } from "../../src/world/environment/Sports.js";
 import { Railway } from "../../src/world/environment/Railway.js";
 import { Rhine } from "../../src/world/environment/Rhine.js";
 import { Roads } from "../../src/world/environment/Roads.js";
@@ -134,6 +135,7 @@ export function Scene({ rig, pins }: { rig: Rig; pins: React.RefObject<Record<st
       <Uni />
       <Neighbourhood />
       <Birskoepfli />
+      <Sports />
     </Canvas>
   );
 }
