@@ -127,7 +127,7 @@ export const OPEN: readonly Rect[] = [
  * green courtyards, on a grid that lines up with the Spalenring and the St. Johanns-Ring, rather
  * than loose houses: every block that fits clear of the plan, the river and the open ground.
  */
-const WEST_COLUMNS: [number, number][] = [[-414, -380], [-372, -340], [-320, -288], [-280, -248], [-240, -208], [-200, -168], [-160, -128]];
+const WEST_COLUMNS: [number, number][] = [[-446, -420], [-414, -380], [-372, -340], [-320, -288], [-280, -248], [-240, -208], [-200, -168], [-160, -128]];
 const WEST_ROWS: [number, number][] = [[-402, -376], [-368, -342], [-334, -308], [-300, -274], [-266, -240], [-232, -206], [-177, -151], [-143, -117], [-100, -74], [-66, -40]];
 const westFree = (b: Rect) => !OPEN.some((o) => b.minX - 2 < o.maxX && o.minX < b.maxX + 2 && b.minZ - 2 < o.maxZ && o.minZ < b.maxZ + 2)
   && [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ]].every(([x, z]) => riverDistance(x!, z!) > RHINE.width / 2 + PROMENADE + 18);

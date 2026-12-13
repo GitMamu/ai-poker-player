@@ -21,7 +21,7 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -420, maxX: 560, minZ: -620, maxZ: 500, depth: 3 } as const;
+export const MAP = { minX: -480, maxX: 560, minZ: -620, maxZ: 500, depth: 3 } as const;
 /** The part the overview frames when it opens. */
 export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.depth } as const;
 
@@ -216,7 +216,7 @@ export const FHMM_BLOCKS: readonly Box[] = [
  * it stands west of the Novartis Campus, facing west over its forecourt and car park.
  * `width` runs along the facade (north–south), `depth` away from it (east).
  */
-const CASINO_C = [-342, -500] as const, CASINO_D = 22, CASINO_FRONT = CASINO_C[0] - CASINO_D / 2;
+const CASINO_C = [-402, -500] as const, CASINO_D = 22, CASINO_FRONT = CASINO_C[0] - CASINO_D / 2;
 export const CASINO = {
   center: CASINO_C,
   width: 26,
@@ -240,7 +240,7 @@ export const ST_JOHANN = {
   area: { minX: CASINO.road.x + CASINO.road.halfWidth, maxX: -293, minZ: -612, maxZ: -408 },
   avenue: { x: -305, halfWidth: 4 },
   street: { z: -541, halfWidth: 3.5 },
-  park: { minX: -388, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -340, z: -436, r: 7 } },
+  park: { minX: -446, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -370, z: -436, r: 7 } },
   /** North of the casino, between it and the Novartis Campus: offices and workshops round a yard. */
   business: { minX: -386, maxX: -313, minZ: -606, maxZ: -548 }
 } as const;
@@ -1109,9 +1109,24 @@ export const BIRSKOEPFLI_ROW: readonly DreispitzRow[] = (() => {
 /** The offices in the business block between the casino and Novartis, facing the avenue. */
 export type Office = Box & { color: string; glass: string };
 export const OFFICES: readonly Office[] = [
-  { minX: -350, maxX: -316, minZ: -602, maxZ: -586, height: 24, color: "#c9ced6", glass: "#6f9cc0" },
-  { minX: -350, maxX: -332, minZ: -578, maxZ: -552, height: 38, color: "#e6e8ea", glass: "#4f7fa8" },
-  { minX: -326, maxX: -316, minZ: -578, maxZ: -556, height: 16, color: "#d8d2c4", glass: "#8fb4d0" }
+  // In the business block, facing the avenue: low offices, nothing tall.
+  { minX: -350, maxX: -316, minZ: -602, maxZ: -586, height: 14, color: "#c9ced6", glass: "#6f9cc0" },
+  { minX: -350, maxX: -332, minZ: -578, maxZ: -556, height: 16, color: "#e6e8ea", glass: "#4f7fa8" },
+  { minX: -326, maxX: -316, minZ: -578, maxZ: -556, height: 11, color: "#d8d2c4", glass: "#8fb4d0" },
+  // West of the business block's halls, by Flughafenstrasse.
+  { minX: -446, maxX: -430, minZ: -600, maxZ: -586, height: 12, color: "#d8d2c4", glass: "#6f9cc0" },
+  { minX: -422, maxX: -394, minZ: -602, maxZ: -586, height: 14, color: "#c9ced6", glass: "#8fb4d0" },
+  { minX: -446, maxX: -432, minZ: -574, maxZ: -552, height: 10, color: "#e6e8ea", glass: "#4f7fa8" },
+  { minX: -424, maxX: -396, minZ: -572, maxZ: -554, height: 12, color: "#b9c4cc", glass: "#6f9cc0" },
+  // Between the casino and Novartis: a quarter of small offices along the avenue.
+  { minX: -372, maxX: -356, minZ: -532, maxZ: -518, height: 12, color: "#c9ced6", glass: "#6f9cc0" },
+  { minX: -350, maxX: -334, minZ: -534, maxZ: -520, height: 14, color: "#e6e8ea", glass: "#4f7fa8" },
+  { minX: -328, maxX: -316, minZ: -532, maxZ: -514, height: 10, color: "#d8d2c4", glass: "#8fb4d0" },
+  { minX: -372, maxX: -358, minZ: -504, maxZ: -488, height: 14, color: "#b9c4cc", glass: "#6f9cc0" },
+  { minX: -352, maxX: -336, minZ: -506, maxZ: -490, height: 10, color: "#d8d2c4", glass: "#4f7fa8" },
+  { minX: -330, maxX: -316, minZ: -504, maxZ: -486, height: 12, color: "#c9ced6", glass: "#8fb4d0" },
+  { minX: -370, maxX: -354, minZ: -482, maxZ: -470, height: 10, color: "#e6e8ea", glass: "#6f9cc0" },
+  { minX: -348, maxX: -330, minZ: -482, maxZ: -470, height: 12, color: "#b9c4cc", glass: "#4f7fa8" }
 ];
 export const INDUSTRY_HALLS: readonly Hall[] = [
   { minX: -386, maxX: -358, minZ: -604, maxZ: -584, height: 10, color: "#8c929c", roof: "shed", dock: "maxZ" },
