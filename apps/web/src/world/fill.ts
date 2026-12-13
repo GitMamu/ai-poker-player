@@ -161,7 +161,11 @@ export const WEST_BLOCKS: readonly (Rect & { depth: number })[] = [
   ...gridBlocks(WEST_COLUMNS, spans(18, 178, 26, 8)),
   ...gridBlocks(spans(140, MAP.maxX - 4, 30, 8), [[-46, -20], ...spans(18, 114, 26, 8), ...spans(131, 178, 24, 8)])
 ];
-export const WEST_BLOCK_HOUSES: readonly RowHouse[] = WEST_BLOCKS.flatMap((b, i) => perimeterBlock(b, b.depth, 2 + i * 3));
+const ALL_BLOCK_HOUSES: readonly RowHouse[] = WEST_BLOCKS.flatMap((b, i) => perimeterBlock(b, b.depth, 2 + i * 3));
+/** East Kleinbasel's blocks get gaps in their rings: some of the houses there are gardens. */
+const thinBlock = (h: RowHouse, i: number) => (h.minX + h.maxX) / 2 > 290 && (h.minZ + h.maxZ) / 2 < -118 && (i * 5) % 7 < 2;
+export const WEST_BLOCK_HOUSES: readonly RowHouse[] = ALL_BLOCK_HOUSES.filter((h, i) => !thinBlock(h, i));
+export const WEST_BLOCK_GARDENS: readonly RowHouse[] = ALL_BLOCK_HOUSES.filter(thinBlock);
 
 /** How far from a point an axis-aligned box is (0 inside). */
 const boxDistance = (b: Rect, x: number, z: number) => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
@@ -265,6 +269,10 @@ export function stAlbanFill(): FillHouse[] {
   }
   return (stAlbanCache = out);
 }
+
+const gardens: FillHouse[] = [];
+/** Where houses were left out to thin the quarter: little gardens. */
+export function fillGardens(): readonly FillHouse[] { cityFill(); return gardens; }
 
 export function cityFill(seed = 4051): FillHouse[] {
   const hit = cache.get(seed);
@@ -408,7 +416,11 @@ function buildFill(seed: number): FillHouse[] {
       }
     }
   }
-  return houses;
+  // East Kleinbasel was packed wall to wall: about a third of its houses give way to small
+  // gardens with trees, so the quarter breathes.
+  const thin = (h: FillHouse) => !h.riverfront && h.cx > 290 && h.cz < -118 && ((Math.floor(h.cx * 7.3) ^ Math.floor(h.cz * 3.1)) & 7) < 3;
+  gardens.push(...houses.filter(thin));
+  return houses.filter((h) => !thin(h));
 }
 
 /** For tests: the margin every house keeps from the river's centre line. */

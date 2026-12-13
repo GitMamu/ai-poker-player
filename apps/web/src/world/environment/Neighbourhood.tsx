@@ -7,7 +7,7 @@ import { kitToon, toon } from "../toon.js";
 import { Inked } from "./common.js";
 import { plate } from "./Ground.js";
 import { rowHouses } from "./Klybeck.js";
-import { WEST_BLOCKS, WEST_BLOCK_HOUSES } from "../fill.js";
+import { WEST_BLOCKS, WEST_BLOCK_GARDENS, WEST_BLOCK_HOUSES, fillGardens } from "../fill.js";
 
 type R = { minX: number; maxX: number; minZ: number; maxZ: number };
 const rect = (r: R): [number, number][] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
@@ -156,6 +156,20 @@ export function Neighbourhood() {
       }
     });
 
+    // The gardens where houses were left out: lawn, a tree or two, a hedge, sometimes a bench.
+    WEST_BLOCK_GARDENS.forEach((h, i) => {
+      const cx = (h.minX + h.maxX) / 2, cz = (h.minZ + h.maxZ) / 2;
+      box(h.minX + 0.3, h.maxX - 0.3, h.minZ + 0.3, h.maxZ - 0.3, 0.13, 0.2, "#5b8a4a");
+      leafy(cx, cz, 0.8 + (i % 3) * 0.1, i + 3);
+      if (i % 3 === 0) bench(cx + 1.5, cz, true);
+    });
+    fillGardens().forEach((h, i) => {
+      box(h.minX + 0.4, h.maxX - 0.4, h.minZ + 0.4, h.maxZ - 0.4, 0.02, 0.09, "#5b8a4a");
+      leafy(h.cx - 1, h.cz, 0.9 + (i % 3) * 0.12, i);
+      if (i % 2) leafy(h.cx + 1.8, h.cz + 1.5, 0.75, i + 1);
+      if (i % 3 === 0) box(h.minX + 0.5, h.maxX - 0.5, h.minZ + 0.4, h.minZ + 1, 0.05, 0.9, "#2f6a3c");
+      if (i % 4 === 1) bench(h.cx, h.maxZ - 1.5, false);
+    });
     return { props: kit(k), glow: kit(glow) };
   }, []);
 
