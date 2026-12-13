@@ -343,21 +343,21 @@ export function Klybeck() {
         k.push({ geometry: G.box, color: "#2b2c33", position: [B.maxX + 1.25, h + 1.3, z + 3], scale: [0.05, 1.2, 1.2 + i * 0] });
       });
       box(B.minX + 0.4, B.maxX - 0.4, B.minZ + 0.4, B.maxZ - 0.4, h, h + 0.5, "#4a4f5c");
-      // Stücki Park II: the lab spine and its four finger docks, glass with white fins, courtyards of lawn between.
-      const S = TECHPARK.spine, F = TECHPARK.finger;
+      // Stücki Park II: four white lab buildings in a row, glass bands with white fins, lawns and trees between.
+      const L = TECHPARK.lab;
       const lab = (x0: number, x1: number, z0: number, z1: number, hh: number) => {
         box(x0, x1, z0, z1, 0, hh, "#e8ecef");
         for (let y = 4; y < hh - 1; y += 4) box(x0 - 0.06, x1 + 0.06, z0 - 0.06, z1 + 0.06, y, y + 2.2, "#9cc3dc");
         for (let y = 4.4; y < hh - 1; y += 4) box(x0 - 0.07, x0 + (x1 - x0) * 0.4, z0 - 0.07, z1 + 0.07, y, y + 1.4, WINDOW);
         box(x0 + 1, x1 - 1, z0 + 1, z1 - 1, hh, hh + 1.6, "#8d8f98");
       };
-      lab(S.minX, S.maxX, S.minZ, S.maxZ, S.height);
-      for (const z of TECHPARK.fingers) lab(S.maxX, S.maxX + F.length, z, z + F.width, S.height - 4);
-      for (let i = 0; i < TECHPARK.fingers.length - 1; i++) {
-        const z0 = TECHPARK.fingers[i]! + F.width, z1 = TECHPARK.fingers[i + 1]!;
-        box(S.maxX + 1, S.maxX + F.length - 1, z0 + 1, z1 - 1, 0.1, 0.25, "#4f8a4a");
-        tree(S.maxX + F.length / 2, (z0 + z1) / 2, 0.9);
+      for (const z of TECHPARK.labs) lab(L.minX, L.maxX, z, z + L.depth, L.height);
+      for (let i = 0; i < TECHPARK.labs.length - 1; i++) {
+        const z0 = TECHPARK.labs[i]! + L.depth, z1 = TECHPARK.labs[i + 1]!;
+        box(L.minX + 1, L.maxX - 1, z0 + 1, z1 - 1, 0.1, 0.25, "#4f8a4a");
+        for (const x of [L.minX + 6, (L.minX + L.maxX) / 2, L.maxX - 6]) tree(x, (z0 + z1) / 2, 0.9);
       }
+      for (let z = -580; z < -470; z += 12) tree((L.maxX + B.minX) / 2, z, 0.85);
       for (const z of [-474, -588]) for (let x = 100; x < 216; x += 14) tree(x, z, 0.9);
     }
     // The Klybeck quarter: its blocks, Horburgpark with trees round the edge, crossing paths, a

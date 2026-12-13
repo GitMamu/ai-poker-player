@@ -300,9 +300,10 @@ export const KLYBECK = {
  * Messe. After the real one: the shopping centre (Diener & Diener, 2009) long and low, green with
  * climbing plants on its Wiese side, white with window openings on the other, its two entrance
  * towers crowned by 15 m LED "bar code" screens; the forecourt at its south end with the bus.
- * Over the one street east of it the Technologiepark (Hochbergerstrasse 60 A–E): one long linear
- * office building of five linked houses. Beyond, Stücki Park II's lab building: a spine with four
- * "finger docks" reaching east, courtyards between them.
+ * Its entrance tower stands at the front, by the forecourt. Over the one street east of it Stücki
+ * Park II's four white lab buildings stand in a row with lawns between; beyond them, on the east
+ * side, the Technologiepark (Hochbergerstrasse 60 A–E): one long linear office building of five
+ * linked houses.
  */
 /**
  * The kHaus doesn't stand alone: a closed row of houses runs on from both its ends along the
@@ -421,18 +422,17 @@ export const STUECKI = {
   campus: { minX: 99, maxX: 219, minZ: -594, maxZ: -452 },
   mall: { minX: 104, maxX: 144, minZ: -580, maxZ: -476, height: 12 },
   towers: [
-    { minX: 100, maxX: 110, minZ: -498, maxZ: -486, height: 26 },
-    { minX: 100, maxX: 110, minZ: -566, maxZ: -554, height: 26 }
+    { minX: 100, maxX: 110, minZ: -498, maxZ: -486, height: 26 }
   ],
   square: { minX: 101, maxX: 146, minZ: -476, maxZ: -456 },
   street: { x: 151, halfWidth: 4, minZ: -594, maxZ: -452 }
 } as const;
 export const TECHPARK = {
-  building: { minX: 160, maxX: 176, minZ: -586, maxZ: -466, height: 16 },
+  building: { minX: 198, maxX: 214, minZ: -586, maxZ: -466, height: 16 },
   houses: [-578, -554, -530, -506, -482],
-  spine: { minX: 184, maxX: 192, minZ: -582, maxZ: -470, height: 20 },
-  fingers: [-578, -550, -522, -494],
-  finger: { length: 24, width: 12 }
+  /** The four white lab buildings, between the street and the Technologiepark: their north edges. */
+  labs: [-582, -552, -522, -492],
+  lab: { minX: 160, maxX: 186, depth: 16, height: 16 }
 } as const;
 
 /**
@@ -898,8 +898,8 @@ export const COLLIDERS: readonly Box[] = [
   ...ZOO_BUILDINGS,
   { ...KLYBECK.silo }, { ...KLYBECK.museum }, { ...KLYBECK.khaus }, ...[...KHAUS_ROW, ...KLYBECK_ROWS].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...STUECKI.mall }, ...STUECKI.towers.map((t) => ({ ...t })),
-  { ...TECHPARK.building }, { ...TECHPARK.spine },
-  ...TECHPARK.fingers.map((z) => ({ minX: TECHPARK.spine.maxX, maxX: TECHPARK.spine.maxX + TECHPARK.finger.length, minZ: z, maxZ: z + TECHPARK.finger.width, height: TECHPARK.spine.height - 4 })),
+  { ...TECHPARK.building },
+  ...TECHPARK.labs.map((z) => ({ minX: TECHPARK.lab.minX, maxX: TECHPARK.lab.maxX, minZ: z, maxZ: z + TECHPARK.lab.depth, height: TECHPARK.lab.height })),
   { ...BADISCHER.building },
   { ...BADISCHER.hall },
   { ...BADISCHER.tower },

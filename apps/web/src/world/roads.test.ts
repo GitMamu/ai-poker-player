@@ -321,9 +321,14 @@ describe("roundabouts and curving streets", () => {
     for (const [x, z] of [[STUECKI.campus.minX, STUECKI.campus.minZ], [STUECKI.campus.minX, STUECKI.campus.maxZ]] as const) expect(wieseDistance(x, z)).toBeGreaterThan(WIESE.half + 2);
     expect(STUECKI.campus.maxZ).toBeLessThan(MESSE.hall1.minZ - 80);
     expect(cityFill().filter((h) => h.cx > 70 && h.cx < 200 && h.cz < MESSE.hall1.minZ - 10 && h.cz > STUECKI.campus.maxZ + 4).length).toBeGreaterThan(15);
-    // The Technologiepark over one street from the mall, the labs beyond, all clear of Schwarzwaldallee.
-    expect(TECHPARK.building.minX - STUECKI.mall.maxX).toBeLessThan(20);
-    expect(TECHPARK.spine.maxX + TECHPARK.finger.length).toBeLessThan(226 - 6.2);
+    // One entrance tower, at the front by the forecourt.
+    expect(STUECKI.towers).toHaveLength(1);
+    expect(STUECKI.towers[0]!.maxZ).toBeGreaterThan(STUECKI.mall.maxZ - 20);
+    // The four labs over one street from the mall, the Technologiepark beyond, all clear of Schwarzwaldallee.
+    expect(TECHPARK.labs).toHaveLength(4);
+    expect(TECHPARK.lab.minX - STUECKI.mall.maxX).toBeLessThan(20);
+    expect(TECHPARK.building.minX).toBeGreaterThan(TECHPARK.lab.maxX + 6);
+    expect(TECHPARK.building.maxX + 1).toBeLessThan(226 - 6.2);
     expect(BUSES.some((b) => b.sign.includes("Stücki") && b.z > STUECKI.square.minZ && b.z < STUECKI.square.maxZ)).toBe(true);
   });
 
