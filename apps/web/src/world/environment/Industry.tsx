@@ -112,20 +112,6 @@ export function Industry() {
         box(-355.3, -350.7, z - 0.1, z - 0.04, 0.02, 0.04, "#f5f2e8");
       }
     }
-    // In the scattered yards south of the arena: a tree or two beside each hall, cars parked in front.
-    INDUSTRY_HALLS.filter((H) => H.minX >= INDUSTRY.stJakob.minX && H.minZ >= ST_JAKOBSHALLE.maxZ).forEach((H, i) => {
-      for (const dz of i % 2 ? [2, (H.maxZ - H.minZ) - 2] : [(H.maxZ - H.minZ) / 2]) {
-        k.push({ geometry: G.cyl, color: "#6b4f38", position: [H.maxX + 2.6, 1.1, H.minZ + dz], scale: [0.2, 2.2, 0.2] });
-        k.push({ geometry: G.sphere, color: ["#3f7a4a", "#4f8a3c", "#2f6a44"][i % 3]!, position: [H.maxX + 2.6, 3, H.minZ + dz], scale: [2.3, 2.2, 2.3] });
-      }
-      const cars = ["#d0243a", "#e8e6df", "#2f6b9a", "#2b2c33", "#9aa0aa"];
-      for (let j = 0; j < 2 + (i % 3); j++) {
-        const x = H.minX + 1 + j * 2.6;
-        box(x, x + 1.8, H.minZ - 4.4, H.minZ - 0.8, 0.1, 1.2, cars[(i + j) % 5]!);
-        box(x + 0.15, x + 1.65, H.minZ - 3.8, H.minZ - 1.6, 1.2, 1.7, "#1d2433");
-      }
-    });
-
     // The St. Jakobshalle: pale concrete under a deep dark roof that overhangs all round, a band of
     // lit glass at its foot, tall slit windows above, the entrance canopy and sign on its west face,
     // a forecourt with trees and lamps.

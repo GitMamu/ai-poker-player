@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { DREISPITZ, DREISPITZ_ROW, FHMM } from "../layout.js";
+import { DREISPITZ, DREISPITZ_ROW, FHMM, ST_JAKOB_QUARTER } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -10,6 +10,7 @@ type R = { minX: number; maxX: number; minZ: number; maxZ: number };
 const rect = (r: R): [number, number][] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
 const raised = (pts: [number, number][], top: number) => { const g = plate(pts, top); g.translate(0, top, 0); return g; };
 const WINDOW = "#ffd58f";
+const MURAL = ["#ff5a7a", "#ffd23f", "#3fc1ff", "#7a5cff", "#3fd68a", "#ff8a3f"];
 
 /**
  * The Dreispitz: the freight railway with a train of wagons, Oslo- and Florenz-Strasse, the FHNW
@@ -145,7 +146,7 @@ export function Dreispitz() {
 
     // The row between the street by the stadium and the freight railway: brick sheds with big
     // arched doors and saw-tooth roofs, offices with ribbon windows, flats with balconies.
-    for (const B of DREISPITZ_ROW) {
+    for (const B of [...DREISPITZ_ROW, ...ST_JAKOB_QUARTER]) {
       const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, height: h } = B;
       box(x0, x1, z0, z1, 0, h, B.color);
       box(x0 - 0.05, x1 + 0.05, z0 - 0.05, z1 + 0.05, 0, 0.6, "#4a4f5c");
@@ -158,6 +159,19 @@ export function Dreispitz() {
         for (let y = 2.2; y < h - 1; y += 3) box(x0 - 0.07, x0 - 0.03, z0 + 2, z1 - 2, y, y + 1.2, WINDOW, glow);
         box(x0, x1, z0 - 0.08, z0 + 0.4, h - 1.2, h - 0.9, "#e8dcc4");
         box(x0, x1, z1 - 0.4, z1 + 0.08, h - 1.2, h - 0.9, "#e8dcc4");
+      } else if (B.kind === "warehouse") {
+        // Murals in big flat blocks of colour on the face the camera sees, solar panels on the roof,
+        // a loading door and lamp at the side.
+        const len = x1 - x0, n = Math.max(2, Math.round(len / 5));
+        for (let j = 0; j < n; j++) {
+          const a = x0 + 0.6 + (len - 1.2) * (j / n), b = a + (len - 1.2) / n - 0.3, top = 1 + (h - 2) * (0.45 + 0.5 * (((Math.round(x0) + j) * 7) % 5) / 5);
+          box(a, b, z1 + 0.04, z1 + 0.1, 0.8, top, MURAL[(Math.round(x0) + j) % 6]!);
+          if (j % 2 === 0) k.push({ geometry: G.sphere, color: MURAL[(Math.round(x0) + j + 3) % 6]!, position: [(a + b) / 2, top * 0.6, z1 + 0.1], scale: [(b - a) * 0.7, (b - a) * 0.7, 0.1] });
+        }
+        for (let x = x0 + 1.5; x < x1 - 3; x += 4) for (let z = z0 + 1.5; z < z1 - 2.5; z += 3.4)
+          k.push({ geometry: G.box, color: "#26345a", position: [x + 1.5, h + 0.9, z + 1.2], rotation: [-0.35, 0, 0], scale: [3.2, 0.12, 2.2] });
+        box(x0 - 0.06, x0 - 0.02, z0 + 2, z0 + 6, 0.2, 4.6, "#3f4552");
+        box(x0 - 0.1, x0 - 0.06, z0 + 3.4, z0 + 4.6, 5, 5.3, WINDOW, glow);
       } else if (B.kind === "office") {
         for (let y = 1.4; y < h - 1; y += 3.4) {
           box(x0 - 0.04, x1 + 0.04, z0 - 0.04, z1 + 0.04, y + 2.4, y + 3.4, "#7d8794");
@@ -173,6 +187,23 @@ export function Dreispitz() {
         k.push({ geometry: G.box, color: "#8f3b2e", position: [(x0 + x1) / 2, h + 1.4, (z0 + z1) / 2], rotation: [Math.PI / 4, 0, 0], scale: [x1 - x0, (z1 - z0) / 1.5, (z1 - z0) / 1.5] });
       }
     }
+
+    // The St. Jakob quarter's lanes: a tree here and there, cars parked along the fronts, lamps.
+    const CARS = ["#d0243a", "#e8e6df", "#2f6b9a", "#2b2c33", "#9aa0aa"];
+    const leafyTree = (x: number, z: number, sc: number, g: number) => {
+      k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.2 * sc, z], scale: [0.22 * sc, 2.4 * sc, 0.22 * sc] });
+      k.push({ geometry: G.sphere, color: ["#3f7a4a", "#4f8a3c", "#2f6a44", "#5b9a4a"][g % 4]!, position: [x, 3.3 * sc, z], scale: [2.6 * sc, 2.4 * sc, 2.6 * sc] });
+    };
+    ST_JAKOB_QUARTER.forEach((B, i) => {
+      if (i % 2 === 0) leafyTree(B.maxX + 3, (B.minZ + B.maxZ) / 2, 0.8 + (i % 3) * 0.1, i);
+      if (i % 3 === 0) for (let j = 0; j < 3; j++) {
+        const x = B.minX + 1 + j * 2.6;
+        if (x + 1.8 > B.maxX) break;
+        box(x, x + 1.8, B.maxZ + 1.2, B.maxZ + 4.6, 0.1, 1.2, CARS[(i + j) % 5]!);
+        box(x + 0.15, x + 1.65, B.maxZ + 1.8, B.maxZ + 4, 1.2, 1.7, "#1d2433");
+      }
+      if (i % 4 === 1) lamp(B.minX - 2.5, B.minZ - 2);
+    });
 
     // The Schaulager: squat and earthen, a deep cut in its north-west corner for the forecourt,
     // the little white gatehouse in front, and two big screens on its face towards Oslo-Strasse.

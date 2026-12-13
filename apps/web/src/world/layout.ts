@@ -160,7 +160,7 @@ export const DREISPITZ = {
  * and the FHNW campus don't stand face to face across an empty strip: old brick freight sheds
  * turned into studios, offices and a few flats, broken by Oslo-Strasse.
  */
-export type DreispitzRow = Box & { color: string; kind: "brick" | "office" | "flats" };
+export type DreispitzRow = Box & { color: string; kind: "brick" | "office" | "flats" | "warehouse" };
 export const DREISPITZ_ROW: readonly DreispitzRow[] = (() => {
   const out: DreispitzRow[] = [], minZ = 323, maxZ = 334;
   const widths = [18, 14, 22, 16, 12, 20, 15], heights = [10, 14, 9, 17, 12, 11, 15];
@@ -1024,30 +1024,43 @@ function industrialZone(r: { minX: number; maxX: number; minZ: number; maxZ: num
   return out;
 }
 /**
- * Smaller workshops and halls scattered loosely, not in a grid: one per cell at most, each a
- * different size, pushed off the cell's centre, with yards and gaps of 10 m or more on every
- * side; a few cells left empty for parking and storage.
- */
-function scatteredZone(r: { minX: number; maxX: number; minZ: number; maxZ: number }, seed: number): Hall[] {
-  const random = (n: number) => { const t = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453; return t - Math.floor(t); };
-  const colors = ["#8c929c", "#9c958a", "#6f8296", "#a3876a", "#7d8a78", "#b0b4ba", "#8a6f66"], roofs = ["flat", "shed", "barrel", "flat", "shed"] as const;
-  const docks = ["minZ", "maxX", "minX", "maxZ"] as const;
-  const out: Hall[] = [], cellX = 34, cellZ = 30, gap = 5;
-  let n = 0;
-  for (let cx = r.minX; cx + cellX <= r.maxX + 1; cx += cellX) for (let cz = r.minZ; cz + cellZ <= r.maxZ + 1; cz += cellZ) {
-    n++;
-    if (random(n) < 0.18) continue;
-    const w = 12 + Math.round(random(n + 100) * 10), d = 10 + Math.round(random(n + 200) * 9);
-    const x0 = cx + gap + random(n + 300) * (cellX - 2 * gap - w), z0 = cz + gap + random(n + 400) * (cellZ - 2 * gap - d);
-    out.push({ minX: Math.round(x0), maxX: Math.round(x0) + w, minZ: Math.round(z0), maxZ: Math.round(z0) + d, height: 6 + Math.round(random(n + 500) * 5), color: colors[n % 7]!, roof: roofs[n % 5]!, dock: docks[n % 4]! });
-  }
-  return out;
-}
-/**
  * The St. Jakobshalle, the arena beside the stadium: a long, low hall under a deep flat roof, a
  * lit glass band round its foot, its entrance and forecourt facing west.
  */
 export const ST_JAKOBSHALLE = { minX: 440, maxX: 520, minZ: 326, maxZ: 362, height: 15 } as const;
+/**
+ * South of the St. Jakobshalle, a quarter built like the Dreispitz: warehouses with murals and
+ * solar roofs, brick sheds, small offices and a few flats, packed in loose rows with lanes of
+ * 6–9 m between them both ways, each building a different size and set a little off its row.
+ */
+export const ST_JAKOB_QUARTER: readonly DreispitzRow[] = (() => {
+  const Z = INDUSTRY.stJakob, out: DreispitzRow[] = [];
+  const kinds = ["warehouse", "brick", "office", "brick", "warehouse", "flats", "brick", "office"] as const;
+  const colors = { brick: ["#9a5a44", "#8a4e3c", "#a86a4e"], office: ["#c9ced6", "#d8d2c4", "#b9c4cc"], flats: ["#e0cfae", "#cdd6d0", "#e6c9b8"], warehouse: ["#8c929c", "#7d8794", "#9c958a"] } as const;
+  const heights = { brick: [9, 11, 10], office: [16, 13, 19], flats: [14, 17, 15], warehouse: [8, 9, 10] } as const;
+  const widths = [18, 13, 24, 15, 20, 11, 16, 26, 14], depths = [16, 13, 18, 14], gapsX = [6, 8, 7, 9, 6], gapsZ = [7, 8, 9];
+  const rows: [number, number][] = [];
+  for (let z = ST_JAKOBSHALLE.maxZ + 12, r = 0; z + 10 <= Z.maxZ - 2; r++) {
+    const d = Math.min(depths[r % 4]!, Z.maxZ - 2 - z);
+    rows.push([z, z + d]); z += d + gapsZ[r % 3]!;
+  }
+  // The strip east of the arena, too.
+  rows.unshift([ST_JAKOBSHALLE.minZ + 2, ST_JAKOBSHALLE.maxZ - 4]);
+  let i = 0;
+  rows.forEach(([z0, z1], r) => {
+    const startX = r === 0 ? ST_JAKOBSHALLE.maxX + 9 : Z.minX + 4 + (r % 3) * 3;
+    for (let x = startX; x + 9 <= Z.maxX - 3; i++) {
+      const w = Math.min(widths[(i * 4 + r) % 9]!, Z.maxX - 3 - x);
+      if (w < 9) break;
+      const kind = kinds[(i + r * 3) % 8]!, k = (i + r) % 3;
+      // Set a little off the row's line and a little shallower, so the rows don't read as a grid.
+      const off = (i * 7 + r) % 4, dd = (i * 5) % 3;
+      out.push({ minX: x, maxX: x + w, minZ: z0 + off * 0.8, maxZ: z1 - dd, height: heights[kind][k]!, kind, color: colors[kind][k]! });
+      x += w + gapsX[(i + r) % 5]!;
+    }
+  });
+  return out;
+})();
 /** The offices in the business block between the casino and Novartis, facing the avenue. */
 export type Office = Box & { color: string; glass: string };
 export const OFFICES: readonly Office[] = [
@@ -1060,7 +1073,6 @@ export const INDUSTRY_HALLS: readonly Hall[] = [
   { minX: -386, maxX: -358, minZ: -574, maxZ: -552, height: 12, color: "#a3876a", roof: "barrel", dock: "minX" },
   ...industrialZone(INDUSTRY.flughafen, 1, "maxX"),
   ...industrialZone(INDUSTRY.wolf, 2, "minX"),
-  ...scatteredZone({ ...INDUSTRY.stJakob, minZ: ST_JAKOBSHALLE.maxZ + 12 }, 5)
 ];
 
 /**
@@ -1158,6 +1170,7 @@ export const COLLIDERS: readonly Box[] = [
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
   { ...ST_JAKOBSHALLE },
+  ...ST_JAKOB_QUARTER.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...[...INDUSTRY_HALLS, ...OFFICES, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...UNI_BUILDINGS,
   { ...STATION },
