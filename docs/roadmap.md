@@ -312,7 +312,7 @@ flowchart LR
 | Step | What happens | Why |
 |---|---|---|
 | 1. Speed test (done) | LFM3-1.7B answers a poker move in the browser in 0.94 s | Proves the model is fast enough before any training |
-| 2. **Pipeline test** (next) | One Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it as **ONNX** (4 bits, for Transformers.js) and as **GGUF** (the backup), and uploads both to Hugging Face. The speed-test page then loads them. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
+| 2. **Pipeline test** (in progress) | **Part 1, the browser side (done 2026-12-13):** see below. **Part 2:** one Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it with Liquid AI's exporter (LiquidONNX) as **ONNX** at 4 bits and with Unsloth as **GGUF** (the backup), and uploads both to Hugging Face; the speed-test page then loads the ONNX file. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
 | 3. Training data | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. Moves, table talk and explanations are mixed; 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
 | 4. Fine-tune | LoRA in 16 bits on Kaggle with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
 | 5. **LLM gate** | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
@@ -368,6 +368,30 @@ flowchart LR
 The keys this needs (a Kaggle API key and a Hugging Face write token) are kept in
 the platforms' secret stores, never in the repository.
 
+**Pipeline test, part 1: the browser can run the exporter's format (2026-12-13).**
+The community ONNX files that passed the speed test were made with a tool that is not
+public, so a fine-tuned model cannot be converted the same way. The public route is
+Liquid AI's own exporter, LiquidONNX. Its graphs failed in the first speed test, and
+comparing the two graphs showed why: they ask for two more inputs (`position_ids` and
+`logits_to_keep`) that Transformers.js does not send. So the app now has its own
+generation loop on ONNX Runtime Web (`apps/web/src/llm/onnxDecoder.ts`). It sends every
+input a graph declares, keeps the caches on the GPU between steps and picks each token
+greedily. The tokenizer and chat template still come from Transformers.js. The loop drives
+both graph styles.
+
+| Liquid AI's LFM3-1.7B ONNX (q4f16, 1.38 GB), our loop, WebGPU | Result |
+|---|---|
+| Median move (target 3 s) | **1.37 s**, passes |
+| First word | 0.24 s |
+| Speed after the first word | 29.6 tokens a second |
+| Answers | 3 of 3 legal ("Call 2" with a one-sentence reason), ending on their own at the end-of-turn token |
+| First load, with the download | 63 s |
+
+It is slower than the community file (0.94 s a move, 67 tokens a second), whose graph fuses
+more operations, but well inside the target. Our fine-tuned model will be exported the same
+way, so it should load in the game the same way. Part 2 checks that on a real fine-tuned
+model.
+
 **If the ONNX export fails (plan B, in this order):**
 
 1. **LFM2.5-1.2B**, the backup model: an older design that is easier to convert.
@@ -395,7 +419,7 @@ code.
 
 | # | Problem | Handled by |
 |---|---|---|
-| 1 | The ONNX export of a fine-tuned LFM3 is untested | Step 2, with plan B |
+| 1 | The ONNX export of a fine-tuned LFM3 is untested (the browser side now works: part 1) | Step 2, part 2, with plan B |
 | 2 | No training data yet | Step 3 |
 | 3 | Reasons from the Thinker can contradict league-v2's moves | Step 3 checks and drops them |
 | 4 | No gate for the language model yet | Step 5 |

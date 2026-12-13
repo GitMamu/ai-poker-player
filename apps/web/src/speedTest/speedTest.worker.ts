@@ -1,7 +1,9 @@
 /// <reference lib="webworker" />
-import { env, pipeline, TextStreamer, type TextGenerationPipeline } from "@huggingface/transformers";
+import { AutoTokenizer, env, pipeline, TextStreamer, type TextGenerationPipeline } from "@huggingface/transformers";
+import * as ort from "onnxruntime-web/webgpu";
 import { legalActions } from "@ai-poker/poker-engine";
-import { findModel } from "./models";
+import { generateGreedy, type SessionLike, type TensorConstructor } from "../llm/onnxDecoder";
+import { findModel, type SpeedTestModel } from "./models";
 import { describeSeat, parseMove, speedTestPosition, SYSTEM_PROMPT } from "./prompt";
 import type { MoveTiming } from "./stats";
 
@@ -25,24 +27,127 @@ async function weightsCached(repo: string, dtype: string): Promise<boolean> {
   return (await cache.keys()).some((request) => request.url.endsWith(file));
 }
 
+type Message = { role: string; content: string };
+
+/** A loaded model that answers a chat, calling onToken for every new token, greedily (no sampling). */
+type Answerer = {
+  answer(messages: Message[], maxNewTokens: number, onToken: () => void): Promise<string>;
+  dispose(): Promise<void>;
+};
+
+async function transformersAnswerer(model: SpeedTestModel): Promise<Answerer> {
+  const generator = await pipeline("text-generation", model.repo, {
+    dtype: model.dtype,
+    device: "webgpu",
+    progress_callback: (info) => {
+      if (info.status === "progress_total") post({ type: "progress", loaded: info.loaded, total: info.total });
+    }
+  }) as TextGenerationPipeline;
+  return {
+    async answer(messages, maxNewTokens, onToken) {
+      const streamer = new TextStreamer(generator.tokenizer, { skip_prompt: true, skip_special_tokens: true, token_callback_function: onToken });
+      const output = await generator(messages, {
+        max_new_tokens: maxNewTokens,
+        do_sample: false,
+        streamer,
+        tokenizer_encode_kwargs: { enable_thinking: false }
+      });
+      return lastReply(output);
+    },
+    dispose: () => generator.dispose()
+  };
+}
+
+const ONNX_CACHE = "ai-poker-onnx-models";
+
+/**
+ * Downloads a file with progress, kept in the browser's cache so the next load reads no network. The file is
+ * written straight into one buffer of its announced size, so a 1.4 GB file is held once, not twice.
+ */
+async function cachedBytes(url: string, onBytes: (bytes: number, total: number) => void): Promise<Uint8Array> {
+  const cache = typeof caches === "undefined" ? null : await caches.open(ONNX_CACHE);
+  const hit = await cache?.match(url);
+  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  const response = await fetch(url);
+  if (!response.ok || !response.body) throw new Error(`${url} answered ${response.status}`);
+  const total = Number(response.headers.get("content-length"));
+  if (!Number.isFinite(total) || total <= 0) throw new Error(`${url} did not announce its size`);
+  const bytes = new Uint8Array(total);
+  const reader = response.body.getReader();
+  let offset = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (offset + value.length > total) throw new Error(`${url} sent more than its announced size`);
+    bytes.set(value, offset);
+    offset += value.length;
+    onBytes(value.length, total);
+  }
+  if (offset !== total) throw new Error(`${url} ended after ${offset} of ${total} bytes`);
+  await cache?.put(url, new Response(bytes)).catch(() => undefined); // a full cache only costs a new download next time
+  return bytes;
+}
+
+/** Liquid AI's own ONNX graph, run with our loop on ONNX Runtime and WebGPU (see src/llm/onnxDecoder.ts). */
+async function onnxRuntimeAnswerer(model: SpeedTestModel): Promise<Answerer> {
+  const base = `https://huggingface.co/${model.repo}/resolve/main`;
+  const graph = `onnx/model_${model.dtype}.onnx`;
+  const tokenizer = await AutoTokenizer.from_pretrained(model.repo);
+  const config = await fetch(`${base}/generation_config.json`);
+  const generation = (config.ok ? await config.json().catch(() => ({})) : {}) as { eos_token_id?: number | number[] };
+  const imEnd = tokenizer.encode("<|im_end|>", { add_special_tokens: false } as never) as number[];
+  const stopIds = new Set([...[generation.eos_token_id ?? []].flat(), ...(imEnd.length === 1 ? imEnd : [])]);
+  if (stopIds.size === 0) throw new Error("no end-of-turn token found, so answers would never stop on their own");
+
+  // Progress counts only bytes really downloaded, against the sizes the server announces.
+  const totals = new Map<string, number>();
+  let loaded = 0;
+  const progressFor = (file: string) => (bytes: number, total: number) => {
+    totals.set(file, total);
+    loaded += bytes;
+    post({ type: "progress", loaded, total: [...totals.values()].reduce((sum, size) => sum + size, 0) });
+  };
+  const [graphBytes, dataBytes] = await Promise.all([
+    cachedBytes(`${base}/${graph}`, progressFor("graph")),
+    cachedBytes(`${base}/${graph}_data`, progressFor("data"))
+  ]);
+  const session = await ort.InferenceSession.create(graphBytes, {
+    executionProviders: ["webgpu"],
+    externalData: [{ path: `model_${model.dtype}.onnx_data`, data: dataBytes }],
+    // The caches stay on the GPU between steps; the loop reads back only the logits.
+    preferredOutputLocation: "gpu-buffer"
+  });
+  return {
+    async answer(messages, maxNewTokens, onToken) {
+      const prompt = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, tokenize: false, enable_thinking: false } as never) as unknown as string;
+      const ids = tokenizer.encode(prompt, { add_special_tokens: false } as never) as number[];
+      const out = await generateGreedy(session as unknown as SessionLike, ort.Tensor as unknown as TensorConstructor, ids, { maxNewTokens, stopIds, onToken });
+      return tokenizer.decode(out, { skip_special_tokens: true }).trim();
+    },
+    dispose: () => session.release()
+  };
+}
+
+/** Whether the ONNX Runtime path already holds the model's weights in its cache. */
+async function onnxCached(model: SpeedTestModel): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  const url = `https://huggingface.co/${model.repo}/resolve/main/onnx/model_${model.dtype}.onnx_data`;
+  return Boolean(await (await caches.open(ONNX_CACHE)).match(url));
+}
+
 async function run({ modelId, runs, maxNewTokens }: SpeedTestRequest) {
   const model = findModel(modelId);
   if (!model) {
     post({ type: "error", stage: "load", message: `Unknown model ${modelId}` });
     return;
   }
-  let generator: TextGenerationPipeline;
+  let answerer: Answerer;
   let downloaded = true;
   const loadStart = performance.now();
   try {
-    downloaded = !(await weightsCached(model.repo, model.dtype).catch(() => false));
-    generator = await pipeline("text-generation", model.repo, {
-      dtype: model.dtype,
-      device: "webgpu",
-      progress_callback: (info) => {
-        if (info.status === "progress_total") post({ type: "progress", loaded: info.loaded, total: info.total });
-      }
-    }) as TextGenerationPipeline;
+    const cached = model.runtime === "onnxruntime" ? onnxCached(model) : weightsCached(model.repo, model.dtype);
+    downloaded = !(await cached.catch(() => false));
+    answerer = model.runtime === "onnxruntime" ? await onnxRuntimeAnswerer(model) : await transformersAnswerer(model);
   } catch (error) {
     post({ type: "error", stage: "load", message: messageOf(error) });
     return;
@@ -60,22 +165,11 @@ async function run({ modelId, runs, maxNewTokens }: SpeedTestRequest) {
       let tokens = 0;
       let firstTokenMs: number | null = null;
       const start = performance.now();
-      const streamer = new TextStreamer(generator.tokenizer, {
-        skip_prompt: true,
-        skip_special_tokens: true,
-        token_callback_function: () => {
-          if (tokens === 0) firstTokenMs = performance.now() - start;
-          tokens += 1;
-        }
-      });
-      const output = await generator(messages, {
-        max_new_tokens: maxNewTokens,
-        do_sample: false,
-        streamer,
-        tokenizer_encode_kwargs: { enable_thinking: false }
+      const answer = await answerer.answer(messages, maxNewTokens, () => {
+        if (tokens === 0) firstTokenMs = performance.now() - start;
+        tokens += 1;
       });
       const totalMs = performance.now() - start;
-      const answer = lastReply(output);
       post({
         type: "move",
         index,
@@ -88,7 +182,7 @@ async function run({ modelId, runs, maxNewTokens }: SpeedTestRequest) {
     return;
   } finally {
     // A failed release (for example a lost GPU device) must not stop the page from hearing that the test ended.
-    await generator.dispose().catch(() => undefined);
+    await answerer.dispose().catch(() => undefined);
   }
   post({ type: "done" });
 }
