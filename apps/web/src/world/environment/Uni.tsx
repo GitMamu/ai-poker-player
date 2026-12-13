@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { UNI, UNI_HOF } from "../layout.js";
+import { JOHANNITER, RHINE, UNI, UNI_HOF } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -23,11 +23,26 @@ export function Uni() {
     walk: toon({ map: paving([1 / 2.4, 1 / 2.4], "#c9c2b4") }),
     lawn: toon({ map: grass([1 / 4, 1 / 4]) }),
     road: toon({ map: asphalt([12, 1]) }),
-    path: toon({ color: "#d8c89e" })
+    path: toon({ color: "#d8c89e" }),
+    water: toon({ color: "#4a8fd0" }),
+    roadZ: toon({ map: asphalt([1, 12]) })
   }), []);
   const ground = useMemo(() => ({
     walk: raised(rect(U.area), 0.012),
     street: raised(rect({ minX: U.area.minX, maxX: U.area.maxX, minZ: U.street.z - U.street.halfWidth, maxZ: U.street.z + U.street.halfWidth }), 0.03),
+    // Over the bridge and on to the street along the Kleinbasel bank.
+    approach: raised(rect({ minX: JOHANNITER.maxX, maxX: JOHANNITER.approachX, minZ: JOHANNITER.z - U.street.halfWidth, maxZ: JOHANNITER.z + U.street.halfWidth }), 0.03),
+    eastStreet: raised(rect({ minX: JOHANNITER.eastStreet.x - JOHANNITER.eastStreet.halfWidth, maxX: JOHANNITER.eastStreet.x + JOHANNITER.eastStreet.halfWidth, minZ: JOHANNITER.eastStreet.minZ, maxZ: JOHANNITER.eastStreet.maxZ }), 0.032),
+    parks: [U.rheinpark, U.botanic, U.park].flatMap((r) => r === U.rheinpark
+      ? [raised(rect({ ...r, maxZ: U.street.z - U.street.halfWidth - 1 }), 0.05), raised(rect({ ...r, minZ: U.street.z + U.street.halfWidth + 1 }), 0.05)]
+      : [raised(rect(r), 0.05)]),
+    parkPaths: [
+      raised([[U.park.minX, U.park.maxZ - 3.2], [U.park.maxX, U.park.minZ + 3], [U.park.maxX, U.park.minZ + 5.4], [U.park.minX, U.park.maxZ - 0.8]], 0.08),
+      raised(rect({ minX: U.botanic.minX, maxX: U.botanic.maxX, minZ: (U.botanic.minZ + U.botanic.maxZ) / 2 - 1, maxZ: (U.botanic.minZ + U.botanic.maxZ) / 2 + 1 }), 0.08),
+      raised(rect({ minX: U.rheinpark.minX + 9, maxX: U.rheinpark.minX + 11, minZ: U.rheinpark.minZ, maxZ: U.rheinpark.maxZ }), 0.08),
+      raised(rect({ minX: U.area.minX, maxX: U.area.maxX, minZ: U.klinikum.maxZ + 2, maxZ: U.klinikum.maxZ + 4.5 }), 0.06)
+    ],
+    pond: raised(rect({ minX: U.botanic.minX + 40, maxX: U.botanic.minX + 50, minZ: U.botanic.minZ + 3, maxZ: U.botanic.minZ + 11 }), 0.09),
     lawns: [
       raised(rect({ minX: U.square.minX + 2, maxX: U.square.minX + 52, minZ: U.square.minZ + 3, maxZ: U.square.maxZ - 3 }), 0.05),
       raised(rect({ minX: U.square.maxX - 50, maxX: U.square.maxX - 2, minZ: U.square.minZ + 3, maxZ: U.square.maxZ - 3 }), 0.05),
@@ -139,6 +154,83 @@ export function Uni() {
       box(K.maxX - 10.02, K.maxX - 3.98, K.maxZ + 2.9, K.maxZ + 3.5, 1.4, 1.9, "#d0243a");
       glow.push({ geometry: G.box, color: "#4a9cff", position: [K.maxX - 8, 3, K.maxZ + 3.2], scale: [0.8, 0.25, 0.5] });
     }
+    // Green roofs on the Biomedicine building and Klinikum 2, as on the real ones.
+    box(U.dbm.minX + 0.6, U.dbm.maxX - 0.6, U.dbm.minZ + 0.6, U.dbm.maxZ - 0.6, U.dbm.height, U.dbm.height + 0.3, "#5b8a4a");
+    for (let x = U.dbm.minX + 4; x < U.dbm.maxX - 3; x += 8) k.push({ geometry: G.sphere, color: "#4f8a3c", position: [x, U.dbm.height + 0.6, (U.dbm.minZ + U.dbm.maxZ) / 2], scale: [1.6, 0.9, 1.6] });
+
+    const greens = ["#3f7a4a", "#4f8a3c", "#2f6a44", "#5b9a4a"];
+    const leafy = (x: number, z: number, s: number, g: number) => {
+      k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.3 * s, z], scale: [0.24 * s, 2.6 * s, 0.24 * s] });
+      k.push({ geometry: G.sphere, color: greens[g % 4]!, position: [x, 3.5 * s, z], scale: [2.9 * s, 2.6 * s, 2.9 * s] });
+      k.push({ geometry: G.sphere, color: greens[(g + 1) % 4]!, position: [x + 0.9 * s, 4.4 * s, z - 0.6 * s], scale: [1.8 * s, 1.7 * s, 1.8 * s] });
+    };
+    // St. Johanns-Park along the Rhine: old trees scattered on the lawn, a path, benches facing the water.
+    {
+      const R = U.rheinpark;
+      for (let z = R.minZ + 5, j = 0; z < R.maxZ - 3; z += 9, j++) {
+        if (Math.abs(z - U.street.z) < U.street.halfWidth + 4) continue;
+        leafy(R.minX + 4 + (j % 2) * 1.5, z, 1 + (j % 3) * 0.15, j);
+        if (j % 2) leafy(R.maxX - 5, z + 4, 0.85, j + 2);
+        else box(R.maxX - 4, R.maxX - 3.3, z, z + 2.4, 0.05, 0.5, "#8a6a4f");
+      }
+      for (let z = R.minZ + 10; z < R.maxZ; z += 24) if (Math.abs(z - U.street.z) > 8) lamp(R.minX + 12, z);
+    }
+    // The Botanischer Garten: two glasshouses (the big Tropenhaus and a smaller one), planted beds
+    // in rows, a lily pond, trees round the edge.
+    {
+      const B = U.botanic;
+      const glass = (x0: number, x1: number, z0: number, z1: number, h: number) => {
+        box(x0, x1, z0, z1, 0, 0.6, "#4a4f5c");
+        box(x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, 0.6, h * 0.65, "#cfe6f2", glow);
+        k.push({ geometry: G.cyl, color: "#bcd8e6", position: [(x0 + x1) / 2, h * 0.65, (z0 + z1) / 2], rotation: [0, 0, Math.PI / 2], scale: [h * 0.7, x1 - x0 - 0.2, (z1 - z0) * 0.98] });
+        for (let x = x0 + 1.5; x < x1; x += 3) box(x, x + 0.12, z1 - 0.02, z1 + 0.04, 0.6, h * 0.65, "#e8ecef");
+        for (let x = x0 + 2; x < x1 - 1; x += 4) leafy(x, (z0 + z1) / 2, 0.45, Math.round(x));
+      };
+      glass(B.minX + 3, B.minX + 21, B.minZ + 3, B.minZ + 12, 9);
+      glass(B.minX + 25, B.minX + 35, B.minZ + 4, B.minZ + 10, 6);
+      const beds = ["#e86a8a", "#f2c94c", "#b98ae0", "#ff9a6a", "#6fc28a"];
+      for (let x = B.minX + 3, j = 0; x < B.maxX - 4; x += 6, j++) for (const z of [B.maxZ - 10, B.maxZ - 6]) box(x, x + 4.2, z, z + 2, 0.06, 0.45, beds[(j + (z > B.maxZ - 8 ? 2 : 0)) % 5]!);
+      for (let j = 0; j < 5; j++) k.push({ geometry: G.cyl, color: "#6fbf7a", position: [B.minX + 42 + (j % 3) * 3, 0.14, B.minZ + 5 + Math.floor(j / 3) * 3], scale: [0.9, 0.05, 0.9] });
+      for (const [x, z, s] of [[52, 4, 1.2], [58, 9, 1], [56, 26, 1.15], [3, 26, 1.1], [40, 26, 0.9]] as const) leafy(B.minX + x, B.minZ + z, s, x);
+    }
+    // The park on the old Spitalgarten: big trees, a diagonal path, a playground, benches.
+    {
+      const P = U.park;
+      for (const [x, z, s] of [[4, 4, 1.3], [12, 8, 1.1], [6, 15, 1], [22, 3.5, 1.2], [30, 22, 1.25], [40, 25, 1], [44, 14, 1.15], [36, 6, 0.9], [18, 24, 0.95]] as const) leafy(P.minX + x, P.minZ + z, s, x + z);
+      const px = P.minX + 24, pz = P.minZ + 15;
+      box(px - 5, px + 5, pz - 4, pz + 4, 0.05, 0.12, "#d6b98a");
+      box(px - 3.5, px - 3.3, pz - 1, pz + 1, 0.1, 3, "#d0243a");
+      box(px - 1.5, px - 1.3, pz - 1, pz + 1, 0.1, 3, "#d0243a");
+      box(px - 3.6, px - 1.2, pz - 1.1, pz + 1.1, 3, 3.2, "#d0243a");
+      k.push({ geometry: G.box, color: "#f2c94c", position: [px + 2.5, 1, pz], rotation: [0, 0, 0.5], scale: [4, 0.15, 1.1] });
+      box(px + 3.6, px + 4.6, pz - 0.5, pz + 0.5, 0.1, 2.4, "#2f6b9a");
+      for (const [x, z] of [[10, 20], [34, 12], [42, 4]] as const) box(P.minX + x - 1.2, P.minX + x + 1.2, P.minZ + z - 0.35, P.minZ + z + 0.35, 0.1, 0.55, "#8a6a4f");
+      for (let x = P.minX + 6; x < P.maxX; x += 16) lamp(x, P.minZ + 1.5);
+    }
+    // Trees in front of the hospital, along the path between it and the parks.
+    for (let x = U.area.minX + 5; x < U.klinikum2.maxX; x += 10) leafy(x, U.klinikum.maxZ + 6.5, 0.8, Math.round(x));
+
+    // The Johanniterbrücke: a plain concrete deck on two piers, railings, lamps, a tram line's
+    // overhead posts; the deck sits over the promenades on both banks.
+    {
+      const J = JOHANNITER, w = J.halfWidth, top = 0.45, cx = RHINE.path[8][0] + 1;
+      box(J.minX, J.maxX, J.z - w, J.z + w, top - 0.5, top, "#a8a6a0");
+      box(J.minX, J.maxX, J.z - w - 0.3, J.z - w + 0.2, -1.4, top + 0.1, "#8d8b85");
+      box(J.minX, J.maxX, J.z + w - 0.2, J.z + w + 0.3, -1.4, top + 0.1, "#8d8b85");
+      box(J.minX, J.maxX, J.z - 3.8, J.z + 3.8, top, top + 0.03, "#3a3c44");
+      for (const s of [-1, 1]) {
+        box(J.minX, J.maxX, J.z + s * (w - 0.15) - 0.05, J.z + s * (w - 0.15) + 0.05, top + 1, top + 1.08, "#3a3e48");
+        for (let x = J.minX + 1; x < J.maxX; x += 2.5) box(x, x + 0.08, J.z + s * (w - 0.15) - 0.05, J.z + s * (w - 0.15) + 0.05, top, top + 1, "#3a3e48");
+      }
+      for (const dx of [-7, 7]) box(cx + dx - 1.2, cx + dx + 1.2, J.z - w + 0.5, J.z + w - 0.5, RHINE.bed, top - 0.5, "#9d9a92");
+      for (let x = J.minX + 4; x < J.maxX; x += 12) for (const s of [-1, 1]) {
+        k.push({ geometry: G.cyl, color: "#2b2c33", position: [x, top + 2.8, J.z + s * (w - 0.5)], scale: [0.12, 5.6, 0.12] });
+        glow.push({ geometry: G.sphere, color: "#fff2c8", position: [x, top + 5.7, J.z + s * (w - 0.5)], scale: [0.45, 0.45, 0.45] });
+      }
+      // A tram crossing.
+      box(J.minX + 14, J.minX + 30, J.z - 1.6, J.z + 1.4, top + 0.3, top + 3.2, "#3f9a4a");
+      box(J.minX + 14.2, J.minX + 29.8, J.z - 1.64, J.z + 1.44, top + 1.6, top + 2.6, WINDOW, glow);
+    }
     return { props: kit(k), glow: kit(glow) };
   }, [U]);
 
@@ -146,6 +238,11 @@ export function Uni() {
     <group>
       <mesh geometry={ground.walk} material={m.walk} receiveShadow />
       <mesh geometry={ground.street} material={m.road} receiveShadow />
+      <mesh geometry={ground.approach} material={m.road} receiveShadow />
+      <mesh geometry={ground.eastStreet} material={m.roadZ} receiveShadow />
+      {ground.parks.map((g, i) => <mesh key={"p" + i} geometry={g} material={m.lawn} receiveShadow />)}
+      {ground.parkPaths.map((g, i) => <mesh key={"q" + i} geometry={g} material={m.path} receiveShadow />)}
+      <mesh geometry={ground.pond} material={m.water} receiveShadow />
       {ground.lawns.map((g, i) => <mesh key={i} geometry={g} material={m.lawn} receiveShadow />)}
       {ground.paths.map((g, i) => <mesh key={i} geometry={g} material={m.path} receiveShadow />)}
       <Inked geometry={geo.props} material={kitToon} />

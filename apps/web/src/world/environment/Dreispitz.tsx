@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { DREISPITZ, FHMM } from "../layout.js";
+import { DREISPITZ, DREISPITZ_ROW, FHMM } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -23,7 +23,9 @@ export function Dreispitz() {
     lawn: toon({ map: grass([1 / 4, 1 / 4]) }),
     road: toon({ map: asphalt([1, 12]) }),
     roadX: toon({ map: asphalt([12, 1]) }),
-    gravel: toon({ color: "#6d6660" })
+    gravel: toon({ color: "#6d6660" }),
+    path: toon({ color: "#d8c89e" }),
+    water: toon({ color: "#4a8fd0" })
   }), []);
 
   const D = DREISPITZ, A = D.area;
@@ -31,6 +33,14 @@ export function Dreispitz() {
     yard: raised(rect(A), 0.012),
     platz: raised(rect(D.platz), 0.05),
     lawn: raised(rect({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.low.maxZ, maxZ: D.platz.minZ }), 0.04),
+    // The park: the west of the square turned to lawn, a gravel path across it, a water basin.
+    parkLawn: raised(rect({ minX: D.platz.minX, maxX: D.platz.minX + 46, minZ: D.platz.minZ, maxZ: D.platz.maxZ }), 0.07),
+    paths: [
+      raised([[D.platz.minX, D.platz.maxZ - 6], [D.platz.minX + 46, D.platz.minZ + 4], [D.platz.minX + 46, D.platz.minZ + 6.4], [D.platz.minX, D.platz.maxZ - 3.6]], 0.09),
+      raised(rect({ minX: D.platz.minX + 20, maxX: D.platz.minX + 22.4, minZ: FHMM.low.maxZ, maxZ: D.platz.maxZ }), 0.09),
+      raised(rect({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: D.platz.minZ - 1.4, maxZ: D.platz.minZ + 1 }), 0.09)
+    ],
+    basin: raised(rect({ minX: D.platz.minX + 50, maxX: D.platz.minX + 62, minZ: D.platz.minZ + 9, maxZ: D.platz.maxZ - 4 }), 0.12),
     oslo: raised(rect({ minX: D.oslo.x - D.oslo.halfWidth, maxX: D.oslo.x + D.oslo.halfWidth, minZ: A.minZ, maxZ: A.maxZ }), 0.03),
     florenz: raised(rect({ minX: A.minX, maxX: A.maxX, minZ: D.florenz.z - D.florenz.halfWidth, maxZ: D.florenz.z + D.florenz.halfWidth }), 0.035),
     link: raised(rect({ minX: D.link.minX, maxX: D.link.maxX, minZ: D.link.z - D.link.halfWidth, maxZ: D.link.z + D.link.halfWidth }), 0.03),
@@ -90,18 +100,77 @@ export function Dreispitz() {
       lamp(x + 7, D.florenz.z + D.florenz.halfWidth + 0.8);
     }
 
-    // Freilager-Platz behind the campus: rows of trees, benches between them, a pavilion kiosk.
+    // Freilager-Platz behind the campus, half park: on the lawn, clumps of trees in several greens
+    // and sizes, flower beds, deck chairs and picnic tables; on the paving a shallow water basin
+    // with jets, benches, the red pavilion kiosk, and trees in a loose double row.
     {
-      const P = D.platz;
-      for (let x = P.minX + 6; x < P.maxX - 3; x += 10) for (const z of [P.minZ + 5, P.maxZ - 5]) tree(x, z, 0.95);
-      for (let x = P.minX + 11; x < P.maxX - 8; x += 10) {
-        box(x - 1.3, x + 1.3, (P.minZ + P.maxZ) / 2 - 0.35, (P.minZ + P.maxZ) / 2 + 0.35, 0.05, 0.5, "#8a6a4f");
+      const P = D.platz, L = { minX: P.minX, maxX: P.minX + 46 };
+      const greens = ["#3f7a4a", "#4f8a3c", "#2f6a44", "#5b9a4a"];
+      const leafy = (x: number, z: number, s: number, g: number) => {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.2 * s, z], scale: [0.22 * s, 2.4 * s, 0.22 * s] });
+        k.push({ geometry: G.sphere, color: greens[g % 4]!, position: [x, 3.3 * s, z], scale: [2.6 * s, 2.4 * s, 2.6 * s] });
+        k.push({ geometry: G.sphere, color: greens[(g + 1) % 4]!, position: [x + 0.8 * s, 4.1 * s, z - 0.5 * s], scale: [1.7 * s, 1.6 * s, 1.7 * s] });
+      };
+      for (const [x, z, s] of [[4, 4, 1.25], [9, 7, 0.9], [6, 17, 1.1], [14, 19, 0.85], [30, 3.5, 1.15], [36, 8, 0.9], [41, 4, 1.05], [40, 18, 1.2], [28, 18, 0.8]] as const) leafy(L.minX + x, P.minZ + z, s, Math.round(x + z));
+      // Flower beds: low boxes of colour.
+      for (const [x, z, c] of [[13, 12, "#e86a8a"], [17, 12, "#f2c94c"], [33, 13, "#b98ae0"], [37, 13, "#e86a8a"]] as const) box(L.minX + x - 1.8, L.minX + x + 1.8, P.minZ + z - 1, P.minZ + z + 1, 0.07, 0.5, c);
+      // Deck chairs in a fan, picnic tables.
+      for (let j = 0; j < 5; j++) {
+        const x = L.minX + 24 + j * 2.2, z = P.minZ + 12 + (j % 2) * 0.6;
+        k.push({ geometry: G.box, color: ["#d0243a", "#f2c94c", "#2f6b9a", "#3f9a6a", "#ff9a6a"][j]!, position: [x, 0.55, z], rotation: [-0.6, 0, 0], scale: [0.9, 0.08, 1.6] });
       }
+      for (const [x, z] of [[8, 12], [24, 5]] as const) {
+        box(L.minX + x - 1.4, L.minX + x + 1.4, P.minZ + z - 0.6, P.minZ + z + 0.6, 0.75, 0.9, "#8a6a4f");
+        for (const s of [-1, 1]) box(L.minX + x - 1.4, L.minX + x + 1.4, P.minZ + z + s * 1.1 - 0.25, P.minZ + z + s * 1.1 + 0.25, 0.4, 0.5, "#8a6a4f");
+      }
+      // The water basin and its jets.
+      const bx0 = P.minX + 50, bx1 = P.minX + 62, bz0 = P.minZ + 9, bz1 = P.maxZ - 4;
+      box(bx0 - 0.4, bx1 + 0.4, bz0 - 0.4, bz1 + 0.4, 0.05, 0.2, "#b9b2a4");
+      for (let x = bx0 + 1.5; x < bx1; x += 3) for (let z = bz0 + 1.5; z < bz1; z += 3) glow.push({ geometry: G.cyl, color: "#cfefff", position: [x, 0.9, z], scale: [0.18, 1.4, 0.18] });
+      // On the paving: trees in a loose double row, benches, the kiosk.
+      for (let x = P.minX + 50; x < P.maxX - 2; x += 8) tree(x, P.minZ + 4, 0.95);
+      for (let z = P.minZ + 9; z < P.maxZ - 2; z += 7) box(P.minX + 65, P.minX + 65.7, z, z + 2.4, 0.05, 0.5, "#8a6a4f");
       box(P.maxX - 14, P.maxX - 6, P.minZ + 8, P.minZ + 14, 0.05, 3.2, "#2b2c33");
       box(P.maxX - 13.9, P.maxX - 6.1, P.minZ + 7.95, P.minZ + 14.05, 0.6, 2.6, "#f5e1b0", glow);
       box(P.maxX - 14.6, P.maxX - 5.4, P.minZ + 7.4, P.minZ + 14.6, 3.2, 3.5, "#d0243a");
-      // A row of young trees on the lawn between the campus and the square.
-      for (let x = FHMM.minX + 4; x < FHMM.maxX; x += 9) tree(x, (FHMM.low.maxZ + P.minZ) / 2, 0.75);
+      for (const [x, z] of [[P.maxX - 18, P.minZ + 16], [P.maxX - 4, P.minZ + 17]] as const) {
+        k.push({ geometry: G.cyl, color: "#efece4", position: [x, 0.4, z], scale: [1.2, 0.08, 1.2] });
+        k.push({ geometry: G.cyl, color: "#3a3e48", position: [x, 0.2, z], scale: [0.1, 0.4, 0.1] });
+      }
+      // On the lawn between the campus and the square: varied trees, not a single row.
+      for (let x = FHMM.minX + 3, j = 0; x < FHMM.maxX; x += 7, j++) if (Math.abs(x - (D.platz.minX + 21)) > 2.5) leafy(x, FHMM.low.maxZ + 4 + (j % 2) * 5, 0.7 + (j % 3) * 0.12, j);
+      for (let x = P.minX + 30; x < P.maxX - 4; x += 16) lamp(x, P.minZ + 1.8);
+    }
+
+    // The row between the street by the stadium and the freight railway: brick sheds with big
+    // arched doors and saw-tooth roofs, offices with ribbon windows, flats with balconies.
+    for (const B of DREISPITZ_ROW) {
+      const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, height: h } = B;
+      box(x0, x1, z0, z1, 0, h, B.color);
+      box(x0 - 0.05, x1 + 0.05, z0 - 0.05, z1 + 0.05, 0, 0.6, "#4a4f5c");
+      box(x0 + 0.3, x1 - 0.3, z0 + 0.3, z1 - 0.3, h, h + 0.35, "#5d616b");
+      if (B.kind === "brick") {
+        for (let x = x0 + 1.5; x < x1 - 3; x += 5) for (const z of [z0 - 0.06, z1 + 0.02]) {
+          box(x, x + 3, z, z + 0.04, 0.6, 4.4, "#3f4552");
+          box(x + 0.2, x + 2.8, z - 0.01, z + 0.05, 5.4, 7, WINDOW, glow);
+        }
+        for (let y = 2.2; y < h - 1; y += 3) box(x0 - 0.07, x0 - 0.03, z0 + 2, z1 - 2, y, y + 1.2, WINDOW, glow);
+        box(x0, x1, z0 - 0.08, z0 + 0.4, h - 1.2, h - 0.9, "#e8dcc4");
+        box(x0, x1, z1 - 0.4, z1 + 0.08, h - 1.2, h - 0.9, "#e8dcc4");
+      } else if (B.kind === "office") {
+        for (let y = 1.4; y < h - 1; y += 3.4) {
+          box(x0 - 0.04, x1 + 0.04, z0 - 0.04, z1 + 0.04, y + 2.4, y + 3.4, "#7d8794");
+          box(x0 + 0.6, x1 - 0.6, z1 + 0.02, z1 + 0.06, y + 0.3, y + 2.2, (Math.floor(x0 + y) % 3) ? WINDOW : "#9cc3dc", glow);
+          box(x0 + 0.6, x1 - 0.6, z0 - 0.06, z0 - 0.02, y + 0.3, y + 2.2, "#9cc3dc", glow);
+          box(x0 - 0.06, x0 - 0.02, z0 + 0.6, z1 - 0.6, y + 0.3, y + 2.2, (Math.floor(z0 + y) % 2) ? WINDOW : "#9cc3dc", glow);
+        }
+      } else {
+        windowsX(x0, x1, z1 + 0.04, 1.4, h, 3.1);
+        windowsX(x0, x1, z0 - 0.04, 1.4, h, 3.1);
+        windowsZ(z0, z1, x0 - 0.04, 1.4, h, 3.1);
+        for (let y = 4.3; y < h - 1; y += 3.1) box(x0 + 1, x1 - 1, z1, z1 + 1.2, y, y + 0.18, "#e8e6df");
+        k.push({ geometry: G.box, color: "#8f3b2e", position: [(x0 + x1) / 2, h + 1.4, (z0 + z1) / 2], rotation: [Math.PI / 4, 0, 0], scale: [x1 - x0, (z1 - z0) / 1.5, (z1 - z0) / 1.5] });
+      }
     }
 
     // The Schaulager: squat and earthen, a deep cut in its north-west corner for the forecourt,
@@ -210,6 +279,9 @@ export function Dreispitz() {
       <mesh geometry={ground.yard} material={m.yard} receiveShadow />
       <mesh geometry={ground.platz} material={m.platz} receiveShadow />
       <mesh geometry={ground.lawn} material={m.lawn} receiveShadow />
+      <mesh geometry={ground.parkLawn} material={m.lawn} receiveShadow />
+      {ground.paths.map((g, i) => <mesh key={i} geometry={g} material={m.path} receiveShadow />)}
+      <mesh geometry={ground.basin} material={m.water} receiveShadow />
       <mesh geometry={ground.oslo} material={m.road} receiveShadow />
       <mesh geometry={ground.florenz} material={m.roadX} receiveShadow />
       <mesh geometry={ground.rail} material={m.gravel} receiveShadow />

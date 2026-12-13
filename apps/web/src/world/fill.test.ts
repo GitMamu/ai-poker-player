@@ -23,7 +23,7 @@ describe("the city fill", () => {
 
   it("lines both banks with riverfront houses that follow the river", () => {
     const front = houses.filter((h) => h.riverfront);
-    expect(front.length).toBeGreaterThan(60);
+    expect(front.length).toBeGreaterThan(55);
     expect(new Set(front.map((h) => h.angle.toFixed(2))).size).toBeGreaterThanOrEqual(4);
   });
 

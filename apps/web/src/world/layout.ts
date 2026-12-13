@@ -69,6 +69,7 @@ export function promenadeSpots(inset: number, step: number, offset = 0): [number
         carry = t + step - len;
         if (x < MAP.minX + 8 || x > MAP.maxX - 8 || z < MAP.minZ + 8 || z > MAP.maxZ - 8) continue;
         if (BRIDGES.some((b) => Math.abs(x - b.x) < 12 && z > -100 && z < -30)) continue;
+        if (Math.abs(z - JOHANNITER.z) < JOHANNITER.halfWidth + 5 && x < -60 && x > -140) continue;
         if (x > 270 && x < 302) continue; // the railway bridge
         spots.push([x, z, angle]);
       }
@@ -93,6 +94,12 @@ export const BRIDGES = [
   { name: "wettstein", x: 60, kind: "steel" }
 ] as const;
 export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
+/**
+ * The Johanniterbrücke, from Spitalstrasse by the University Hospital over the Rhine's
+ * north–south stretch to Kleinbasel: a plain concrete deck on two piers, then a short approach
+ * to the street along the east bank.
+ */
+export const JOHANNITER = { z: -310, halfWidth: 6, minX: -126, maxX: -82, approachX: -64, eastStreet: { x: -70, halfWidth: 4, minZ: -360, maxZ: -262 } } as const;
 
 /** The main street, from the west edge past the old town. */
 export const STREET = { minX: MAP.minX, maxX: 112, halfWidth: 5, pavement: 4 } as const;
@@ -120,7 +127,7 @@ const height = (list: readonly number[]) => list.reduce((sum, h) => sum + h, 0);
  */
 export const DREISPITZ = {
   area: { minX: 200, maxX: 414, minZ: 322, maxZ: 496 },
-  rail: { tracks: [334, 339], minX: 200, maxX: 414 },
+  rail: { tracks: [339, 344], minX: 200, maxX: 414 },
   oslo: { x: 304, halfWidth: 4.5 },
   florenz: { z: 424, halfWidth: 4.5 },
   /** Freilager-Platz, south of the campus. */
@@ -139,10 +146,33 @@ export const DREISPITZ = {
   link: { z: 313, halfWidth: 4.5, minX: 190, maxX: 414 },
   verge: { minX: 190, maxX: 199, minZ: 318, maxZ: 496 }
 } as const;
+/**
+ * A row of buildings between the street by the stadium and the freight railway, so the stadium
+ * and the FHNW campus don't stand face to face across an empty strip: old brick freight sheds
+ * turned into studios, offices and a few flats, broken by Oslo-Strasse.
+ */
+export type DreispitzRow = Box & { color: string; kind: "brick" | "office" | "flats" };
+export const DREISPITZ_ROW: readonly DreispitzRow[] = (() => {
+  const out: DreispitzRow[] = [], minZ = 323, maxZ = 334;
+  const widths = [18, 14, 22, 16, 12, 20, 15], heights = [10, 14, 9, 17, 12, 11, 15];
+  const kinds = ["brick", "office", "brick", "flats", "office", "brick", "flats"] as const;
+  const colors = { brick: ["#9c5a42", "#a8644a", "#8a4f3c"], office: ["#c9ced6", "#aab4c0", "#d8d2c4"], flats: ["#e0c89a", "#c98f6a", "#b9a6c4"] };
+  let i = 0;
+  for (const [from, to] of [[202, DREISPITZ.oslo.x - DREISPITZ.oslo.halfWidth - 2], [DREISPITZ.oslo.x + DREISPITZ.oslo.halfWidth + 2, 412]] as const) {
+    let x = from;
+    while (x < to - 8) {
+      const w = Math.min(widths[i % 7]!, to - x), kind = kinds[i % 7]!;
+      out.push({ minX: x, maxX: x + w, minZ, maxZ, height: heights[i % 7]!, kind, color: colors[kind][i % 3]! });
+      x += w + (i % 3 === 2 ? 5 : 1.5); i++;
+    }
+  }
+  return out;
+})();
 export const DREISPITZ_BUILDINGS: readonly Box[] = [
   { ...DREISPITZ.schaulager }, { ...DREISPITZ.helsinki },
   { ...DREISPITZ.transitlager, height: DREISPITZ.transitlager.height + DREISPITZ.transitlager.top },
-  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses
+  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses,
+  ...DREISPITZ_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height }))
 ];
 
 /**
@@ -201,7 +231,9 @@ export const ST_JOHANN = {
   area: { minX: CASINO.road.x + CASINO.road.halfWidth, maxX: -293, minZ: -612, maxZ: -408 },
   avenue: { x: -305, halfWidth: 4 },
   street: { z: -541, halfWidth: 3.5 },
-  park: { minX: -388, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -340, z: -436, r: 7 } }
+  park: { minX: -388, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -340, z: -436, r: 7 } },
+  /** The Voltamatte, north of the casino: lawns, a sports pitch, a playground, big trees. */
+  voltamatte: { minX: -386, maxX: -313, minZ: -606, maxZ: -548 }
 } as const;
 
 /** Old-town landmarks, simplified: the Münster above the river, the red Rathaus by the Marktplatz, the station. */
@@ -955,13 +987,12 @@ export const TRAM_LINES: readonly TramRoute[] = [
 const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 
 /**
- * Industrial zones: along Flughafenstrasse and north of the casino out towards the airport and the
- * border; the Wolf freight yard's sheds west of the St. Jakob stadium; and the sheds and depots
+ * Industrial zones: a short row along Flughafenstrasse west of the casino, out towards the airport
+ * and the border; the Wolf freight yard's sheds west of the St. Jakob stadium; and the sheds and depots
  * east of it. Halls in a grid with service roads between them.
  */
 export const INDUSTRY = {
-  flughafen: { minX: MAP.minX + 2, maxX: CASINO.road.x - CASINO.road.halfWidth - 3, minZ: MAP.minZ + 4, maxZ: -306 },
-  casinoNorth: { minX: ST_JOHANN.area.minX + 2, maxX: ST_JOHANN.avenue.x - ST_JOHANN.avenue.halfWidth - 4, minZ: MAP.minZ + 6, maxZ: ST_JOHANN.street.z - ST_JOHANN.street.halfWidth - 3 },
+  flughafen: { minX: MAP.minX + 2, maxX: CASINO.road.x - CASINO.road.halfWidth - 3, minZ: MAP.minZ + 4, maxZ: -500 },
   wolf: { minX: 192, maxX: 228, minZ: 236, maxZ: 304 },
   stJakob: { minX: 352, maxX: 414, minZ: 206, maxZ: 304 }
 } as const;
@@ -985,7 +1016,6 @@ function industrialZone(r: { minX: number; maxX: number; minZ: number; maxZ: num
 }
 export const INDUSTRY_HALLS: readonly Hall[] = [
   ...industrialZone(INDUSTRY.flughafen, 1, "maxX"),
-  ...industrialZone(INDUSTRY.casinoNorth, 4, "minZ"),
   ...industrialZone(INDUSTRY.wolf, 2, "minX"),
   ...industrialZone(INDUSTRY.stJakob, 5, "minZ")
 ];
@@ -999,7 +1029,7 @@ export const INDUSTRY_HALLS: readonly Hall[] = [
  * A strip of ordinary St. Johann housing separates it from the Novartis Campus to the north.
  */
 export const UNI = {
-  area: { minX: -270, maxX: -150, minZ: -350, maxZ: -262 },
+  area: { minX: -270, maxX: -126, minZ: -350, maxZ: -222 },
   street: { z: -310, halfWidth: 4.5 },
   biozentrum: { minX: -196, maxX: -176, minZ: -348, maxZ: -330, height: 52 },
   dbm: { minX: -266, maxX: -206, minZ: -348, maxZ: -336, height: 14 },
@@ -1007,7 +1037,12 @@ export const UNI = {
   square: { minX: -266, maxX: -152, minZ: -328, maxZ: -316 },
   /** Klinikum 1: four wings round the Hof. */
   klinikum: { minX: -266, maxX: -200, minZ: -302, maxZ: -264, wing: 10, height: 20 },
-  klinikum2: { minX: -190, maxX: -154, minZ: -302, maxZ: -278, height: 26 }
+  klinikum2: { minX: -190, maxX: -154, minZ: -302, maxZ: -278, height: 26 },
+  /** St. Johanns-Park along the Rhine, either side of the Johanniterbrücke's approach. */
+  rheinpark: { minX: -148, maxX: -126, minZ: -350, maxZ: -226 },
+  /** The Botanischer Garten with its glasshouses, and the park on the old Spitalgarten south of the hospital. */
+  botanic: { minX: -268, maxX: -206, minZ: -256, maxZ: -226 },
+  park: { minX: -200, maxX: -152, minZ: -256, maxZ: -226 }
 } as const;
 export const UNI_HOF = { minX: UNI.klinikum.minX + UNI.klinikum.wing, maxX: UNI.klinikum.maxX - UNI.klinikum.wing, minZ: UNI.klinikum.minZ + UNI.klinikum.wing, maxZ: UNI.klinikum.maxZ - UNI.klinikum.wing } as const;
 export const UNI_BUILDINGS: readonly Box[] = (() => {

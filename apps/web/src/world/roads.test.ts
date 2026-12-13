@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INDUSTRY, INDUSTRY_HALLS, UNI, UNI_BUILDINGS, UNI_HOF, BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { DREISPITZ, DREISPITZ_ROW, JOHANNITER, INDUSTRY, INDUSTRY_HALLS, UNI, UNI_BUILDINGS, UNI_HOF, BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -348,8 +348,26 @@ describe("roundabouts and curving streets", () => {
     expect(UNI.area.maxX).toBeLessThan(RHINE.path.at(-1)![0] - RHINE.width / 2 - PROMENADE);
   });
 
+  it("bridge the Rhine from the University Hospital, on Spitalstrasse, clear of every building", () => {
+    expect(JOHANNITER.z).toBe(UNI.street.z);
+    expect(JOHANNITER.minX).toBeLessThanOrEqual(UNI.area.maxX);
+    const riverX = RHINE.path.at(-1)![0];
+    expect(JOHANNITER.minX).toBeLessThan(riverX - RHINE.width / 2 - PROMENADE + 0.5);
+    expect(JOHANNITER.maxX).toBeGreaterThan(riverX + RHINE.width / 2);
+    for (const b of COLLIDERS) expect(b.maxX <= JOHANNITER.minX || b.minX >= JOHANNITER.approachX || b.maxZ <= JOHANNITER.z - JOHANNITER.halfWidth || b.minZ >= JOHANNITER.z + JOHANNITER.halfWidth, JSON.stringify(b)).toBe(true);
+  });
+
+  it("put a row of buildings between the stadium's street and the Dreispitz railway, off Oslo-Strasse", () => {
+    expect(DREISPITZ_ROW.length).toBeGreaterThan(8);
+    for (const b of DREISPITZ_ROW) {
+      expect(b.minZ).toBeGreaterThan(DREISPITZ.link.z + DREISPITZ.link.halfWidth + 3);
+      expect(b.maxZ).toBeLessThan(DREISPITZ.rail.tracks[0] - 3);
+      expect(b.maxX <= DREISPITZ.oslo.x - DREISPITZ.oslo.halfWidth || b.minX >= DREISPITZ.oslo.x + DREISPITZ.oslo.halfWidth).toBe(true);
+    }
+  });
+
   it("fill the industrial zones with halls that keep apart, off the roads and the railways", () => {
-    expect(Object.keys(INDUSTRY).length).toBe(4);
+    expect(Object.keys(INDUSTRY).length).toBe(3);
     for (const z of Object.values(INDUSTRY)) expect(INDUSTRY_HALLS.filter((h) => h.minX >= z.minX && h.maxX <= z.maxX && h.minZ >= z.minZ && h.maxZ <= z.maxZ).length).toBeGreaterThanOrEqual(2);
     for (let i = 0; i < INDUSTRY_HALLS.length; i++) for (let j = i + 1; j < INDUSTRY_HALLS.length; j++) {
       const a = INDUSTRY_HALLS[i]!, b = INDUSTRY_HALLS[j]!;

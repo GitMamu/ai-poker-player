@@ -119,7 +119,7 @@ describe("city plan", () => {
       expect(b.minX >= D.area.minX && b.maxX <= D.area.maxX && b.minZ >= D.area.minZ && b.maxZ <= D.area.maxZ).toBe(true);
       expect(b.maxX <= D.oslo.x - D.oslo.halfWidth || b.minX >= D.oslo.x + D.oslo.halfWidth).toBe(true);
       expect(b.maxZ <= D.florenz.z - D.florenz.halfWidth || b.minZ >= D.florenz.z + D.florenz.halfWidth).toBe(true);
-      expect(b.minZ).toBeGreaterThan(D.rail.tracks[1] + 3);
+      expect(b.minZ > D.rail.tracks[1] + 3 || b.maxZ < D.rail.tracks[0] - 3).toBe(true);
     }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i]!, b = all[j]!;
