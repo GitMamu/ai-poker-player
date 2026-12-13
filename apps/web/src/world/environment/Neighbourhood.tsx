@@ -36,7 +36,7 @@ export function Neighbourhood() {
       // Over the kHaus quay the street sits on top of the quay's paving, not under it.
       const Q = KLYBECK.quay, lift = r.minX < Q.maxX && Q.minX < r.maxX && r.minZ < Q.maxZ && Q.minZ < r.maxZ ? 0.16 : 0;
       walks.push(raised(rect(r), 0.02 + lift));
-      const road = a.dir === "x" ? { ...r, minZ: a.at - 4, maxZ: a.at + 4 } : { ...r, minX: a.at - 4, maxX: a.at + 4 };
+      const rw = a.road ?? 4, road = a.dir === "x" ? { ...r, minZ: a.at - rw, maxZ: a.at + rw } : { ...r, minX: a.at - rw, maxX: a.at + rw };
       (a.dir === "x" ? roadsX : roadsZ).push(raised(rect(road), 0.032 + lift));
     }
     const lawns = POCKET_PARKS.map((p) => raised(rect(p), 0.05));

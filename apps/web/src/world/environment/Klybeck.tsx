@@ -95,7 +95,7 @@ export function Klybeck() {
       box(b.minX, b.maxX, b.maxZ, b.maxZ + 0.4, 0, 0.4, "#6d6f78");
     }
     // Bridges where Clarastrasse and the street by the Technologiepark cross the Wiese.
-    for (const c of [...CROSS_STREETS, BADISCHER.street, { x: -74, halfWidth: 5, pavement: 3 }]) {
+    for (const c of [...CROSS_STREETS, BADISCHER.street, { x: -74, halfWidth: 4, pavement: 1 }]) {
       let z = 0, best = Infinity;
       for (const [x, pz] of WIESE_LINE) if (Math.abs(x - c.x) < best) { best = Math.abs(x - c.x); z = pz; }
       const w = c.halfWidth + c.pavement, L = WIESE.half * 2 + 6;

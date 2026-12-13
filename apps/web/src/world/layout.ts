@@ -101,7 +101,7 @@ export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
  * Rheinweg, the street along the Kleinbasel bank.
  */
 /** The Dreirosenbrücke at the Novartis Campus's south edge, from Voltastrasse to the kHaus on the Klybeckquai. */
-export const DREIROSEN = { z: -436, halfWidth: 8, minX: -126, maxX: -82, approachX: -69 } as const;
+export const DREIROSEN = { z: -435.5, halfWidth: 8, minX: -126, maxX: -82, approachX: -69 } as const;
 export const JOHANNITER = { z: -298, halfWidth: 6, minX: -126, maxX: -82, approachX: -69 } as const;
 
 /** The main street, from the west edge past the old town. */
@@ -422,7 +422,7 @@ export const KHAUS_ROW: readonly RowHouse[] = (() => {
   const widths = [9, 7, 11, 8, 10, 7, 9, 12, 8], heights = [16, 13, 18, 15, 12, 17, 14, 19, 13];
   let i = 0;
   // North of the kHaus the row stops at Dreirosenstrasse.
-  const northEnd = -430;
+  const northEnd = -429;
   for (let z = H.minZ; z > northEnd + 3; i++) { const w = Math.min(widths[i % 9]!, z - northEnd); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z -= w; }
   for (let z = H.maxZ; z < KLYBECK.quay.maxZ - 1; i++) { const w = Math.min(widths[i % 9]!, KLYBECK.quay.maxZ - 1 - z); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z += w; }
   // The wing round the corner, along the quay's south end towards the river: the block closes.
@@ -1227,16 +1227,16 @@ export const UNI_BUILDINGS: readonly Box[] = (() => {
  * Tree-lined avenues through the big housing quarters, so they break into blocks the way Basel's
  * do: road, pavements, a row of trees on each side. Each strip is the full width, pavements included.
  */
-export type Avenue = { name: string; dir: "x" | "z"; at: number; from: number; to: number; halfWidth: number };
+export type Avenue = { name: string; dir: "x" | "z"; at: number; from: number; to: number; halfWidth: number; /** Half the carriageway; 4 unless set. */ road?: number };
 export const AVENUES: readonly Avenue[] = [
   { name: "Spalenring", dir: "z", at: -330, from: -402, to: -14, halfWidth: 7 },
   { name: "Steinenring", dir: "z", at: -330, from: 14, to: 180, halfWidth: 7 },
   { name: "Spitalstrasse", dir: "x", at: -298, from: -323, to: -270, halfWidth: 6.5 },
   { name: "Unterer Rheinweg", dir: "z", at: -74, from: -463, to: -113, halfWidth: 5 },
-  { name: "Dreirosenstrasse", dir: "x", at: -435, from: -69, to: -15, halfWidth: 4 },
+  { name: "Dreirosenstrasse", dir: "x", at: -435.5, from: -69, to: -15, halfWidth: 6, road: 5 },
   { name: "Kleinhüningerstrasse", dir: "x", at: -458, from: -79, to: 101, halfWidth: 5 },
   { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
-  { name: "Voltastrasse", dir: "x", at: -436, from: -301, to: -126, halfWidth: 7 },
+  { name: "Voltastrasse", dir: "x", at: -435.5, from: -301, to: -126, halfWidth: 7 },
   { name: "Kannenfeldstrasse", dir: "x", at: -395, from: -337, to: -299, halfWidth: 5 },
   { name: "Horburgstrasse", dir: "x", at: -280, from: 230, to: MAP.maxX - 2, halfWidth: 7 },
   { name: "Erlenstrasse", dir: "x", at: -520, from: 230, to: MAP.maxX - 2, halfWidth: 7 },

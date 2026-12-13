@@ -40,7 +40,10 @@ export function Uni() {
     ],
     street: raised(rect({ minX: U.area.minX, maxX: U.area.maxX, minZ: U.street.z - U.street.halfWidth, maxZ: U.street.z + U.street.halfWidth }), 0.03),
     // Over the bridge and on to the street along the Kleinbasel bank.
-    dreirosenApproach: raised(rect({ minX: DREIROSEN.maxX, maxX: DREIROSEN.approachX, minZ: DREIROSEN.z - 5, maxZ: DREIROSEN.z + 5 }), 0.035),
+    // From the bridge's end over the promenade and the quay to the Rheinweg's far side, on top of
+    // the quay's paving: the carriageway as wide as the bridge's, pavements beside it to the Rheinweg.
+    dreirosenApproach: raised(rect({ minX: DREIROSEN.maxX - 0.5, maxX: DREIROSEN.approachX, minZ: DREIROSEN.z - 5, maxZ: DREIROSEN.z + 5 }), 0.215),
+    dreirosenWalks: [-1, 1].map((s) => raised(rect({ minX: DREIROSEN.maxX - 0.5, maxX: DREIROSEN.approachX - 10, minZ: s < 0 ? DREIROSEN.z - DREIROSEN.halfWidth : DREIROSEN.z + 5, maxZ: s < 0 ? DREIROSEN.z - 5 : DREIROSEN.z + DREIROSEN.halfWidth }), 0.2)),
     approach: raised(rect({ minX: JOHANNITER.maxX, maxX: JOHANNITER.approachX, minZ: JOHANNITER.z - U.street.halfWidth, maxZ: JOHANNITER.z + U.street.halfWidth }), 0.03),
     parks: [U.rheinpark, U.botanic, U.park].flatMap((r) => r === U.rheinpark
       ? [raised(rect({ ...r, maxZ: U.street.z - U.street.halfWidth - 1 }), 0.05), raised(rect({ ...r, minZ: U.street.z + U.street.halfWidth + 1 }), 0.05)]
@@ -248,7 +251,7 @@ export function Uni() {
       box(J.minX, J.maxX, J.z - w, J.z + w, top - 0.5, top, "#a8a6a0");
       box(J.minX, J.maxX, J.z - w - 0.3, J.z - w + 0.2, -deep, top + 0.1, girder);
       box(J.minX, J.maxX, J.z + w - 0.2, J.z + w + 0.3, -deep, top + 0.1, girder);
-      box(J.minX, J.maxX, J.z - w + 2.2, J.z + w - 2.2, top, top + 0.03, "#3a3c44");
+      box(J.minX, J.maxX, J.z - 5, J.z + 5, top, top + 0.03, "#3a3c44");
       for (let x = J.minX + 2; x < J.maxX - 2; x += 4) box(x, x + 1.6, J.z - 0.08, J.z + 0.08, top + 0.03, top + 0.05, "#e8e6df");
       for (const s of [-1, 1]) {
         box(J.minX, J.maxX, J.z + s * (w - 0.15) - 0.05, J.z + s * (w - 0.15) + 0.05, top + 1, top + 1.08, "#3a3e48");
@@ -283,6 +286,7 @@ export function Uni() {
       <mesh geometry={ground.street} material={m.road} receiveShadow />
       <mesh geometry={ground.approach} material={m.road} receiveShadow />
       <mesh geometry={ground.dreirosenApproach} material={m.road} receiveShadow />
+      {ground.dreirosenWalks.map((g, i) => <mesh key={"dw" + i} geometry={g} material={m.walk} receiveShadow />)}
       {ground.parks.map((g, i) => <mesh key={"p" + i} geometry={g} material={m.lawn} receiveShadow />)}
       {ground.parkPaths.map((g, i) => <mesh key={"q" + i} geometry={g} material={m.path} receiveShadow />)}
       <mesh geometry={ground.pond} material={m.water} receiveShadow />
