@@ -112,6 +112,48 @@ export function Neighbourhood() {
       box(gx - 2.6, gx + 2.6, gz + 2.6, gz + 2.72, 2.6, 2.72, "#3a3e48");
       for (const t of [-1.2, 1.2]) box(gx + t - 0.4, gx + t + 0.4, gz + 2.5, gz + 2.8, 0.6, 0.7, "#ff9a6a");
       for (const [x, z] of [[p.minX + 1, cz + 1.8], [p.maxX - 1, cz - 1.8], [cx + 6, p.minZ + 1], [cx - 6, p.maxZ - 1]] as const) lamp(x, z);
+
+      // Fuller: a clipped hedge round the edge (gaps where the paths come in), flower beds round
+      // the middle, benches all along the cross path with people on some, picnics on the lawn,
+      // more trees, and in the bigger parks a little café with umbrellas.
+      const gaps = (t: number, along: "x" | "z") => along === "x" ? Math.abs(t - cx) < 3 || t < p.minX + 3 || t > p.maxX - 3 : Math.abs(t - cz) < 3 || t < p.minZ + 3 || t > p.maxZ - 3;
+      for (let x = p.minX + 0.5; x < p.maxX - 0.5; x += 2) if (!gaps(x, "x")) for (const z of [p.minZ + 0.6, p.maxZ - 0.6]) box(x, x + 2, z - 0.45, z + 0.45, 0.05, 0.95, "#2f6a3c");
+      for (let z = p.minZ + 0.5; z < p.maxZ - 0.5; z += 2) if (!gaps(z, "z")) for (const x of [p.minX + 0.6, p.maxX - 0.6]) box(x - 0.45, x + 0.45, z, z + 2, 0.05, 0.95, "#2f6a3c");
+      const flowers = ["#ff5a7a", "#ffd23f", "#e86da0", "#f2efe6", "#ff8a3f", "#b98aff"];
+      for (const [dx, dz] of [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]] as const) {
+        box(cx + dx - 1.8, cx + dx + 1.8, cz + dz - 1.8, cz + dz + 1.8, 0.05, 0.3, "#6b4f38");
+        for (let i = 0; i < 9; i++) k.push({ geometry: G.sphere, color: flowers[(i + pi + Math.round(dx)) % 6]!, position: [cx + dx - 1.2 + (i % 3) * 1.2, 0.45, cz + dz - 1.2 + Math.floor(i / 3) * 1.2], scale: [0.55, 0.4, 0.55] });
+      }
+      const shirts = ["#d0243a", "#2f6b9a", "#f2efe6", "#2b2c33", "#f2c94c", "#2f8f4e"];
+      const sitter = (x: number, z: number, c: string) => {
+        k.push({ geometry: G.box, color: c, position: [x, 0.75, z], scale: [0.42, 0.7, 0.32] });
+        k.push({ geometry: G.sphere, color: "#e0b48a", position: [x, 1.35, z], scale: [0.34, 0.34, 0.34] });
+      };
+      for (let x = p.minX + 8, j = 0; x < p.maxX - 6; x += 7, j++) if (Math.abs(x - cx) > 7) for (const s of [-1, 1]) {
+        bench(x, cz + s * 2.2, false);
+        if ((j + (s > 0 ? 1 : 0)) % 2 === 0) sitter(x + 0.4, cz + s * 2.5, shirts[(j + pi) % 6]!);
+      }
+      const towel = ["#d0243a", "#f2c94c", "#2f6b9a", "#2f8f4e", "#e86da0", "#f2efe6"];
+      for (let i = 0; i < Math.round((w * d) / 260); i++) {
+        const x = p.minX + 5 + ((i * 37 + pi * 11) % Math.max(1, Math.floor(w - 10))), z = p.minZ + 5 + ((i * 23 + pi * 7) % Math.max(1, Math.floor(d - 10)));
+        if (Math.abs(z - cz) < 3 || (Math.abs(x - cx) < 7 && Math.abs(z - cz) < 7)) continue;
+        box(x - 1, x + 1, z - 0.7, z + 0.7, 0.06, 0.1, towel[i % 6]!);
+        if (i % 2 === 0) sitter(x, z, shirts[(i + 2) % 6]!);
+      }
+      for (const [u, v, sc] of [[0.15, 0.15, 1], [0.85, 0.85, 1.1], [0.5, 0.15, 0.9], [0.15, 0.55, 1], [0.6, 0.85, 1.05], [0.88, 0.6, 0.95]] as const) leafy(p.minX + w * u, p.minZ + d * v, sc, pi + Math.round(v * 10));
+      if (w * d > 2500) {
+        const fx = p.minX + w * 0.72, fz = p.minZ + d * 0.78;
+        box(fx - 3, fx + 3, fz - 2, fz + 2, 0, 3, "#a87c52");
+        box(fx - 3.5, fx + 3.5, fz - 2.5, fz + 2.5, 3, 3.4, "#4a4f5c");
+        box(fx - 2, fx + 2, fz - 2.04, fz - 2, 1.1, 2.3, "#ffe2a0", glow);
+        for (let i = 0; i < 4; i++) {
+          const ux = fx - 6 + i * 4, uz = fz - 6 - (i % 2) * 2;
+          k.push({ geometry: G.cyl, color: "#3a3e48", position: [ux, 1.2, uz], scale: [0.06, 2.4, 0.06] });
+          k.push({ geometry: G.cone, color: ["#d0243a", "#f2efe6", "#2f8f4e"][i % 3]!, position: [ux, 2.6, uz], scale: [2, 0.5, 2] });
+          k.push({ geometry: G.cyl, color: "#e8e2d6", position: [ux, 0.75, uz], scale: [0.7, 0.06, 0.7] });
+          sitter(ux + 0.9, uz, shirts[i % 6]!);
+        }
+      }
     });
 
     return { props: kit(k), glow: kit(glow) };

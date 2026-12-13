@@ -1234,7 +1234,7 @@ export const avenueRect = (a: Avenue) => a.dir === "x"
 /** Neighbourhood parks in the housing quarters: lawns, paths, old trees, a pond or a fountain, a playground. */
 export type PocketPark = { name: string; minX: number; maxX: number; minZ: number; maxZ: number; water: "pond" | "fountain" };
 export const POCKET_PARKS: readonly PocketPark[] = [
-  { name: "Schützenmattpark", minX: -306, maxX: -264, minZ: -98, maxZ: -62, water: "pond" },
+  { name: "Schützenmattpark", minX: -318, maxX: -253, minZ: -100, maxZ: -42, water: "pond" },
   { name: "Lindenpark", minX: -386, maxX: -346, minZ: -296, maxZ: -250, water: "fountain" },
   { name: "Horburgpark", minX: 306, maxX: 360, minZ: -436, maxZ: -380, water: "pond" },
   { name: "Gellertpark", minX: 330, maxX: 390, minZ: 50, maxZ: 104, water: "fountain" },
