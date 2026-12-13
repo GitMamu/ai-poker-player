@@ -6,6 +6,7 @@ import { Deck } from "./Deck.js";
 import { AZIMUTH, fit, Rig } from "./rig.js";
 import { Scene } from "./Scene.js";
 import { DECK, type Frame, STATIONS } from "./stations.js";
+import { STADIUM } from "../../src/world/layout.js";
 
 /**
  * The presentation: the city at night as the deck's home screen. Each station is a building; click
@@ -23,7 +24,7 @@ type Phase = "map" | "flying" | "deck" | "closing";
 const ALL: Frame = STATIONS.reduce((a, s) => ({
   minX: Math.min(a.minX, s.frame.minX), maxX: Math.max(a.maxX, s.frame.maxX),
   minZ: Math.min(a.minZ, s.frame.minZ), maxZ: Math.max(a.maxZ, s.frame.maxZ), height: Math.max(a.height, s.frame.height)
-}), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, height: 0 });
+}), { minX: Infinity, maxX: STADIUM.maxX as number, minZ: Infinity, maxZ: -Infinity, height: 0 });
 
 const overview = () => fit(ALL, innerWidth, innerHeight, AZIMUTH, 0.08);
 /** Each station seen from a slightly different side, so every flight turns a little. */

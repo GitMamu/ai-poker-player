@@ -21,7 +21,7 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -420, maxX: 420, minZ: -620, maxZ: 500, depth: 3 } as const;
+export const MAP = { minX: -420, maxX: 560, minZ: -620, maxZ: 500, depth: 3 } as const;
 /** The part the overview frames when it opens. */
 export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.depth } as const;
 
@@ -32,7 +32,7 @@ export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.
  * Kleinbasel.
  */
 export const RHINE = {
-  path: [[420, -70], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -620]] as const,
+  path: [[560, -74], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -620]] as const,
   width: 28,
   water: -1.7,
   bed: -3
@@ -152,7 +152,7 @@ export const DREISPITZ = {
     { minX: 370, maxX: 404, minZ: 434, maxZ: 490, height: 10 }
   ],
   /** Between the stadium and the Dreispitz: a street with trees and lawn verges; a green strip along Gundeli. */
-  link: { z: 313, halfWidth: 4.5, minX: 190, maxX: 414 },
+  link: { z: 313, halfWidth: 4.5, minX: 190, maxX: 558 },
   verge: { minX: 190, maxX: 199, minZ: 318, maxZ: 496 }
 } as const;
 /**
@@ -582,7 +582,7 @@ export const MESSE = {
  * the quarter's grid), close enough in to be seen: a rectangular
  * bowl of stands round the pitch under a roof, wrapped in a facade that glows red and blue.
  */
-export const STADIUM = { minX: 240, maxX: 332, minZ: 228, maxZ: 304, height: 22, pitch: { minX: 262, maxX: 310, minZ: 250, maxZ: 282 } } as const;
+export const STADIUM = { minX: 440, maxX: 532, minZ: 228, maxZ: 304, height: 22, pitch: { minX: 462, maxX: 510, minZ: 250, maxZ: 282 } } as const;
 
 /**
  * Roundabouts where streets meet, after Basel's squares: Claraplatz up from the Mittlere Brücke,
@@ -601,7 +601,7 @@ export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
  * down over the railway to the stadium's forecourt. Control points [x, z], smoothed into a curve.
  */
 export const ROADS: readonly { name: string; points: readonly (readonly [number, number])[]; halfWidth: number; pavement: number }[] = [
-  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 134], [170, 148], [204, 158], [224, 170], [231, 190], [233, 212], [234, 234], [234, 272], [234, 309]], halfWidth: 4, pavement: 2.2 }
+  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 134], [170, 148], [204, 158], [224, 170], [230, 186], [236, 199], [246, 208], [260, 214], [280, 217], [320, 218], [380, 219], [436, 224]], halfWidth: 4, pavement: 2.2 }
 ];
 
 /** A road's centre line as points about `step` metres apart (a Catmull-Rom curve through its control points). */
@@ -621,7 +621,7 @@ export function roadPath(points: readonly (readonly [number, number])[], step = 
 }
 
 /** The St. Jakob-Turm: the slim glass tower beside the stadium, at its north-east corner. */
-export const STADIUM_TOWER = { minX: 336, maxX: 348, minZ: 214, maxZ: 228, height: 36 } as const;
+export const STADIUM_TOWER = { minX: 536, maxX: 548, minZ: 214, maxZ: 228, height: 36 } as const;
 
 /**
  * The Kasernenareal: where the Kleinbasel street ends west of Claraplatz, a park with lawns,
@@ -1003,7 +1003,7 @@ const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 export const INDUSTRY = {
   flughafen: { minX: MAP.minX + 2, maxX: CASINO.road.x - CASINO.road.halfWidth - 3, minZ: MAP.minZ + 4, maxZ: -500 },
   wolf: { minX: 192, maxX: 226, minZ: 236, maxZ: 304 },
-  stJakob: { minX: 352, maxX: 414, minZ: 206, maxZ: 304 }
+  stJakob: { minX: 424, maxX: 556, minZ: 324, maxZ: 496 }
 } as const;
 export type Hall = Box & { color: string; roof: "flat" | "shed" | "barrel"; dock: "minX" | "maxX" | "minZ" | "maxZ" };
 /** Fills a zone with halls: columns across x and rows along z, a service road `lane` wide between them. */
@@ -1101,7 +1101,8 @@ export const POCKET_PARKS: readonly PocketPark[] = [
   { name: "Lindenpark", minX: -386, maxX: -346, minZ: -296, maxZ: -250, water: "fountain" },
   { name: "Horburgpark", minX: 306, maxX: 360, minZ: -436, maxZ: -380, water: "pond" },
   { name: "Gellertpark", minX: 330, maxX: 390, minZ: 50, maxZ: 104, water: "fountain" },
-  { name: "Tellplatz", minX: 86, maxX: 126, minZ: 448, maxZ: 494, water: "fountain" }
+  { name: "Tellplatz", minX: 86, maxX: 126, minZ: 448, maxZ: 494, water: "fountain" },
+  { name: "Merian Gärten", minX: 300, maxX: 424, minZ: 232, maxZ: 300, water: "pond" }
 ];
 
 /** Houses along the far side of Flughafenstrasse, south of the industrial halls, facing the road. */

@@ -152,10 +152,10 @@ const spans = (from: number, to: number, block: number, street: number): [number
  */
 export const WEST_BLOCKS: readonly (Rect & { depth: number })[] = [
   ...gridBlocks(WEST_COLUMNS, WEST_ROWS),
-  ...gridBlocks(spans(100, 416, 30, 8), [...spans(-604, -527, 26, 8), ...spans(-511, -289, 26, 8), ...spans(-271, -146, 26, 8)]),
+  ...gridBlocks(spans(100, MAP.maxX - 4, 30, 8), [...spans(-604, -527, 26, 8), ...spans(-511, -289, 26, 8), ...spans(-271, -146, 26, 8)]),
   // Between the main street and the railway, west of the old town.
   ...gridBlocks(WEST_COLUMNS, spans(18, 178, 26, 8)),
-  ...gridBlocks(spans(140, 416, 30, 8), [[-46, -20], ...spans(18, 114, 26, 8), ...spans(131, 178, 24, 8)])
+  ...gridBlocks(spans(140, MAP.maxX - 4, 30, 8), [[-46, -20], ...spans(18, 114, 26, 8), ...spans(131, 178, 24, 8)])
 ];
 export const WEST_BLOCK_HOUSES: readonly RowHouse[] = WEST_BLOCKS.flatMap((b, i) => perimeterBlock(b, b.depth, 2 + i * 3));
 
