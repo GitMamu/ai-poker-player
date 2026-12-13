@@ -502,7 +502,7 @@ export const CLARA_RIVER_ROW: readonly RowHouse[] = (() => {
  * windows, old brick lab buildings kept from the works, a green in the middle with trees.
  */
 export const KLYBECK_CAMPUS = {
-  area: { minX: -15, maxX: 55, minZ: -593, maxZ: -456 },
+  area: { minX: -15, maxX: 55, minZ: -593, maxZ: -464 },
   green: { minX: -10, maxX: 52, minZ: -534, maxZ: -514 },
   buildings: [
     { minX: -10, maxX: 6, minZ: -589, maxZ: -573, height: 50, kind: "office", color: "#c9ced6" },
@@ -513,8 +513,8 @@ export const KLYBECK_CAMPUS = {
     { minX: -10, maxX: 11, minZ: -506, maxZ: -488, height: 28, kind: "office", color: "#e6e8ea" },
     { minX: 19, maxX: 33, minZ: -505, maxZ: -485, height: 13, kind: "brick", color: "#a86a4e" },
     { minX: 41, maxX: 52, minZ: -508, maxZ: -482, height: 34, kind: "office", color: "#c9ced6" },
-    { minX: -10, maxX: 20, minZ: -476, maxZ: -462, height: 16, kind: "office", color: "#d8d2c4" },
-    { minX: 28, maxX: 52, minZ: -474, maxZ: -462, height: 12, kind: "brick", color: "#9a5a44" }
+    { minX: -10, maxX: 20, minZ: -478, maxZ: -466, height: 16, kind: "office", color: "#d8d2c4" },
+    { minX: 28, maxX: 52, minZ: -477, maxZ: -466, height: 12, kind: "brick", color: "#9a5a44" }
   ] as readonly DreispitzRow[]
 } as const;
 /**
@@ -1230,7 +1230,8 @@ export const AVENUES: readonly Avenue[] = [
   { name: "Spalenring", dir: "z", at: -330, from: -402, to: -14, halfWidth: 7 },
   { name: "Steinenring", dir: "z", at: -330, from: 14, to: 180, halfWidth: 7 },
   { name: "Spitalstrasse", dir: "x", at: -298, from: -323, to: -270, halfWidth: 6.5 },
-  { name: "Unterer Rheinweg", dir: "z", at: -74, from: -402, to: -113, halfWidth: 5 },
+  { name: "Unterer Rheinweg", dir: "z", at: -74, from: -463, to: -113, halfWidth: 5 },
+  { name: "Kleinhüningerstrasse", dir: "x", at: -458, from: -79, to: 101, halfWidth: 5 },
   { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
   { name: "Voltastrasse", dir: "x", at: -395, from: -323, to: -126, halfWidth: 7 },
   { name: "Horburgstrasse", dir: "x", at: -280, from: 230, to: MAP.maxX - 2, halfWidth: 7 },
