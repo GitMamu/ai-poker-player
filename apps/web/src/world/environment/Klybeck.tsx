@@ -95,7 +95,7 @@ export function Klybeck() {
       box(b.minX, b.maxX, b.maxZ, b.maxZ + 0.4, 0, 0.4, "#6d6f78");
     }
     // Bridges where Clarastrasse and the street by the Technologiepark cross the Wiese.
-    for (const c of [...CROSS_STREETS, BADISCHER.street, { x: -74, halfWidth: 5, pavement: 0.5 }]) {
+    for (const c of [...CROSS_STREETS, BADISCHER.street, { x: -74, halfWidth: 5, pavement: 3 }]) {
       let z = 0, best = Infinity;
       for (const [x, pz] of WIESE_LINE) if (Math.abs(x - c.x) < best) { best = Math.abs(x - c.x); z = pz; }
       const w = c.halfWidth + c.pavement, L = WIESE.half * 2 + 6;
@@ -110,12 +110,6 @@ export function Klybeck() {
       const L = WIESE.half * 2 + 6;
       box(RAIL_NS.minX, RAIL_NS.maxX, z - L / 2, z + L / 2, 0.05, 0.3, "#4a4f5c");
       for (const gx of [RAIL_NS.minX - 0.3, RAIL_NS.maxX + 0.3]) box(gx - 0.3, gx + 0.3, z - L / 2, z + L / 2, 0, 1.6, "#2f6b9a");
-    }
-    // A footbridge over the Wiese's mouth on the Rhine promenade.
-    {
-      const [x, z] = WIESE_LINE[3]!;
-      box(x - 4, x + 4, z - WIESE.half - 2, z + WIESE.half + 2, 0.1, 0.35, "#8d8f98");
-      for (const s of [-4, 4]) box(x + s - 0.1, x + s + 0.1, z - WIESE.half - 2, z + WIESE.half + 2, 0.35, 1.3, "#2b2c33");
     }
 
     // The Westquai: the Hafenmuseum (a low hall with an anchor out front), Silo2 (concrete cells,

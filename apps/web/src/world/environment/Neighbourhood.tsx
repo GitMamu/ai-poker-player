@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { AVENUES, KLYBECK, FLUGHAFEN_ROW, POCKET_PARKS, ST_ALBAN, ST_ALBAN_ROWS, avenueRect } from "../layout.js";
+import { AVENUES, DREIROSEN, JOHANNITER, WIESE, wieseDistance, KLYBECK, FLUGHAFEN_ROW, POCKET_PARKS, ST_ALBAN, ST_ALBAN_ROWS, avenueRect } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -72,16 +72,33 @@ export function Neighbourhood() {
     const bench = (x: number, z: number, alongX = true) => alongX ? box(x - 1.2, x + 1.2, z - 0.35, z + 0.35, 0.1, 0.55, "#8a6a4f") : box(x - 0.35, x + 0.35, z - 1.2, z + 1.2, 0.1, 0.55, "#8a6a4f");
 
     // The avenues: a tree every 11 m on both pavements, lamps between them, a zebra crossing now and then.
+    // No street tree or lamp in another street, on a bridge or in the Wiese.
+    const rects = AVENUES.map(avenueRect);
+    const blocked = (x: number, z: number, own: number) =>
+      rects.some((r, i) => i !== own && x > r.minX - 1.5 && x < r.maxX + 1.5 && z > r.minZ - 1.5 && z < r.maxZ + 1.5) ||
+      wieseDistance(x, z) < WIESE.half + 4 ||
+      [DREIROSEN, JOHANNITER].some((B) => Math.abs(z - B.z) < B.halfWidth + 2 && x > B.minX - 2 && x < B.approachX + 2);
     AVENUES.forEach((a, ai) => {
       for (let t = a.from + 5, j = 0; t < a.to - 3; t += 11, j++) {
         for (const s of [-1, 1]) {
-          if (a.dir === "x") leafy(t, a.at + s * 5.6, 0.8 + ((j + ai) % 3) * 0.08, j + ai);
-          else leafy(a.at + s * 5.6, t, 0.8 + ((j + ai) % 3) * 0.08, j + ai);
+          const [x, z] = a.dir === "x" ? [t, a.at + s * 5.6] : [a.at + s * 5.6, t];
+          if (!blocked(x, z, ai)) leafy(x, z, 0.8 + ((j + ai) % 3) * 0.08, j + ai);
         }
-        if (j % 2) a.dir === "x" ? lamp(t + 5.5, a.at - 4.6) : lamp(a.at - 4.6, t + 5.5);
-        if (j % 9 === 4) for (let q = -3.2; q < 3.3; q += 1.1) a.dir === "x" ? box(t + 3, t + 6, a.at + q, a.at + q + 0.55, 0.033, 0.05, "#e8e6df") : box(a.at + q, a.at + q + 0.55, t + 3, t + 6, 0.033, 0.05, "#e8e6df");
+        const [lx, lz] = a.dir === "x" ? [t + 5.5, a.at - 4.6] : [a.at - 4.6, t + 5.5];
+        if (j % 2 && !blocked(lx, lz, ai)) lamp(lx, lz);
       }
     });
+    // Where two streets cross: a zebra on every arm, a lamp on each corner.
+    AVENUES.forEach((a) => AVENUES.forEach((b) => {
+      if (a.dir !== "x" || b.dir !== "z" || b.at < a.from - 1 || b.at > a.to + 1 || a.at < b.from - 1 || a.at > b.to + 1) return;
+      const x = b.at, z = a.at, ex = b.halfWidth + 1.5, ez = a.halfWidth + 1.5, Q = KLYBECK.quay;
+      const y = x > Q.minX - 8 && x < Q.maxX + 8 && z > Q.minZ - 8 && z < Q.maxZ + 8 ? 0.2 : 0.036;
+      for (const s of [-1, 1]) {
+        if ((s < 0 ? x - ex - 3 > a.from : x + ex + 3 < a.to)) for (let q = -3.2; q < 3.3; q += 1.1) box(x + s * ex - (s > 0 ? 0 : 3), x + s * ex + (s > 0 ? 3 : 0), z + q, z + q + 0.55, y, y + 0.02, "#e8e6df");
+        if ((s < 0 ? z - ez - 3 > b.from : z + ez + 3 < b.to)) for (let q = -3.2; q < 3.3; q += 1.1) box(x + q, x + q + 0.55, z + s * ez - (s > 0 ? 0 : 3), z + s * ez + (s > 0 ? 3 : 0), y, y + 0.02, "#e8e6df");
+      }
+      for (const [dx, dz] of [[-1, -1], [1, 1]] as const) lamp(x + dx * (b.halfWidth + 0.8), z + dz * (a.halfWidth + 0.8));
+    }));
 
     // The parks.
     POCKET_PARKS.forEach((p, pi) => {
