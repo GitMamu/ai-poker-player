@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, KLYBECK_CAMPUS, DREIROSEN, AVENUES, avenueRect, perimeterBlock, type RowHouse, POCKET_PARKS, BADISCHER, DREISPITZ, INDUSTRY, JOHANNITER, UNI, MUENSTERPLATZ, PFALZ, ST_JOHANN, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BIRSKOEPFLI, KLYBECK_CAMPUS, DREIROSEN, AVENUES, avenueRect, perimeterBlock, type RowHouse, POCKET_PARKS, BADISCHER, DREISPITZ, INDUSTRY, JOHANNITER, UNI, MUENSTERPLATZ, PFALZ, ST_JOHANN, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -57,6 +57,8 @@ const all = { min: -1e4, max: 1e4 };
 
 /** Ground that must stay open: streets, squares, the railway, and room round every landmark. */
 export const OPEN: readonly Rect[] = [
+  { minX: BIRSKOEPFLI.minX - 4, maxX: MAP.maxX, minZ: -90, maxZ: 6 },
+  { minX: BIRSKOEPFLI.birs.minX - 3, maxX: BIRSKOEPFLI.birs.maxX + 3, minZ: -90, maxZ: BIRSKOEPFLI.birs.maxZ },
   KLYBECK_CAMPUS.area,
   { minX: all.min, maxX: all.max, minZ: -12, maxZ: 12 },
   ...BRIDGES.map((b) => ({ minX: b.x - 8, maxX: b.x + 8, minZ: all.min, maxZ: -9 })),

@@ -1082,6 +1082,31 @@ export const ST_JAKOB_QUARTER: readonly DreispitzRow[] = (() => {
   });
   return out;
 })();
+/**
+ * The Birsköpfli: the small park on the Grossbasel bank where the Birs runs into the Rhine, at the
+ * east edge. A lawn sloping to the river under big plane trees, stone steps down into the water
+ * for swimming, the buvette with its umbrellas, the Birs's gravel mouth with a footbridge; along
+ * its back a walkway with trees, and a row of flats with balconies facing the park.
+ */
+export const BIRSKOEPFLI = {
+  minX: 436, maxX: MAP.maxX, back: -18,
+  walk: { minZ: -18, maxZ: -12 },
+  birs: { minX: 542, maxX: 551, maxZ: 14 },
+  steps: { minX: 452, maxX: 524 },
+  buvette: { x: 492, z: -32 }
+} as const;
+export const BIRSKOEPFLI_ROW: readonly DreispitzRow[] = (() => {
+  const out: DreispitzRow[] = [], widths = [16, 13, 18, 12, 15, 17, 14];
+  const kinds = ["flats", "flats", "office", "flats", "flats", "office", "flats"] as const;
+  const colors = { flats: ["#e0cfae", "#cdd6d0", "#e6c9b8", "#d8c0a0"], office: ["#c9ced6", "#d8d2c4"] } as const;
+  let i = 0;
+  for (let x = BIRSKOEPFLI.minX + 2; x + 10 <= BIRSKOEPFLI.birs.minX - 4; i++) {
+    const w = Math.min(widths[i % 7]!, BIRSKOEPFLI.birs.minX - 4 - x), kind = kinds[i % 7]!;
+    out.push({ minX: x, maxX: x + w, minZ: -9 + (i % 3) * 0.8, maxZ: 3, height: [15, 18, 16, 20, 14][i % 5]!, kind, color: kind === "office" ? colors.office[i % 2]! : colors.flats[i % 4]! });
+    x += w + 3;
+  }
+  return out;
+})();
 /** The offices in the business block between the casino and Novartis, facing the avenue. */
 export type Office = Box & { color: string; glass: string };
 export const OFFICES: readonly Office[] = [
@@ -1191,6 +1216,7 @@ export const COLLIDERS: readonly Box[] = [
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
   { ...ST_JAKOBSHALLE },
+  ...BIRSKOEPFLI_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...KLYBECK_CAMPUS.buildings.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...ST_JAKOB_QUARTER.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...[...INDUSTRY_HALLS, ...OFFICES, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),

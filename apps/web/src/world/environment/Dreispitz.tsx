@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { DREISPITZ, DREISPITZ_ROW, FHMM, KLYBECK_CAMPUS, ST_JAKOB_QUARTER } from "../layout.js";
+import { BIRSKOEPFLI_ROW, DREISPITZ, DREISPITZ_ROW, FHMM, KLYBECK_CAMPUS, ST_JAKOB_QUARTER } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -149,7 +149,7 @@ export function Dreispitz() {
 
     // The row between the street by the stadium and the freight railway: brick sheds with big
     // arched doors and saw-tooth roofs, offices with ribbon windows, flats with balconies.
-    for (const B of [...DREISPITZ_ROW, ...ST_JAKOB_QUARTER, ...KLYBECK_CAMPUS.buildings]) {
+    for (const B of [...DREISPITZ_ROW, ...ST_JAKOB_QUARTER, ...KLYBECK_CAMPUS.buildings, ...BIRSKOEPFLI_ROW]) {
       const { minX: x0, maxX: x1, minZ: z0, maxZ: z1, height: h } = B;
       box(x0, x1, z0, z1, 0, h, B.color);
       box(x0 - 0.05, x1 + 0.05, z0 - 0.05, z1 + 0.05, 0, 0.6, "#4a4f5c");
