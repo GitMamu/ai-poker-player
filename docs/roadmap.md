@@ -320,12 +320,46 @@ flowchart LR
 | 7. In the game | 5.3 and 5.4 below. | |
 | 8. Reward training (optional) | GRPO from the fine-tuned model, on Kaggle, with several small checkable rewards: a legal move, the right answer format, the same numbers as the engine, agreement with the teacher. | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
 
+**Two separate halves.** Training is private and happens once per model; playing
+happens in each player's own browser and never touches the training side.
+
+```mermaid
+flowchart LR
+    subgraph train["Training: private, only the owner"]
+        k["Kaggle notebook<br/>(private, free GPU)"]
+    end
+    subgraph pub["Public"]
+        hf["Hugging Face<br/>model file"]
+        v["Vercel<br/>the game"]
+    end
+    subgraph play["Playing: on each player's device"]
+        b["Browser with WebGPU<br/>runs the model"]
+    end
+    k -- "upload the finished model" --> hf
+    v -- "page" --> b
+    hf -- "download once (~1 GB)" --> b
+    classDef private fill:#fff1e5,stroke:#bc4c00,color:#24292f
+    class k private
+```
+
+- **Kaggle is only for training.** The notebooks and the training data are
+  **private** (a Kaggle notebook is private unless shared, and the notebook
+  settings keep it so); nobody else can open them, run them or use the GPU
+  hours. Players never connect to Kaggle.
+- **Players run the model themselves.** The game, from Vercel, downloads the
+  finished model file once from Hugging Face and runs it **in the player's own
+  browser with WebGPU**. No server answers for the model, so there is no
+  inference cost and no key in the game.
+- **Only the finished model is public**, because every player's browser must be
+  able to download it. The training data can stay private on Hugging Face.
+
 **Where each part runs:**
 
 | Service | Job | Cost |
 |---|---|---|
-| **Kaggle** | Training and export, on a free GPU (about 30 GPU hours a week). Notebooks can be started from the command line, so GitHub can start them later. | Free |
-| **Hugging Face** | Stores the training data and the models; the browser downloads the model from it. | Free |
+| **Kaggle** | Training and export only, on a free GPU (about 30 GPU hours a week), in private notebooks. Notebooks can be started from the command line, so GitHub can start them later. | Free |
+| **Hugging Face** | Stores the training data (private) and the finished models (public); each player's browser downloads the model from it. | Free |
+| **The player's browser** | Runs the model with WebGPU (Transformers.js); answers about 1 s a move in the speed test. | Free, on the player's device |
 | **GitHub** | The code, the data script, the tests and the LLM gate; later it starts each step of the loop. | Free |
 | **Vercel** | Publishes the game, as now. | Free |
 | Google Colab | Backup only, when the Kaggle hours run out. The notebook is written to run on both: data and models come from and go to Hugging Face, and it reads its key from whichever platform it runs on. | Free |
