@@ -350,11 +350,6 @@ export const ROCHE = {
  * holds them all.
  */
 export const HIGHRISES: readonly Box[] = [
-  // Behind the casino: modest office blocks.
-  { minX: 168, maxX: 188, minZ: -40, maxZ: -24, height: 24 },
-  { minX: 198, maxX: 222, minZ: -38, maxZ: -20, height: 30 },
-  { minX: 232, maxX: 252, minZ: -40, maxZ: -22, height: 22 },
-  { minX: 196, maxX: 220, minZ: 28, maxZ: 50, height: 28 },
   { minX: 304, maxX: 328, minZ: 18, maxZ: 42, height: 24 },
   // Round the city.
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
@@ -522,6 +517,40 @@ export const KLYBECK_CAMPUS = {
     { minX: 28, maxX: 52, minZ: -474, maxZ: -462, height: 12, kind: "brick", color: "#9a5a44" }
   ] as readonly DreispitzRow[]
 } as const;
+/**
+ * St. Alban, the old town east of the Wettsteinbrücke: a wall-to-wall row of narrow old houses
+ * along the Rhine promenade, the main street carried on as an old lane to the railway, and closed
+ * blocks of old houses with steep roofs either side of it, shops on their ground floors.
+ */
+export const ST_ALBAN = {
+  area: { minX: 64, maxX: 268, minZ: -60, maxZ: 14 },
+  lane: { minX: 112, maxX: 270, minZ: -6, maxZ: 6 },
+  /** Gaps between the blocks, lined up with the streets of the blocks south of them. */
+  segments: [[118, 170], [178, 208], [216, 246], [254, 268]] as const
+} as const;
+export const ST_ALBAN_ROWS: readonly RowHouse[] = (() => {
+  const out: RowHouse[] = [], colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#d8b07a", "#9fb4c8"];
+  const widths = [6, 5, 7, 5.5, 6.5, 5, 6, 7.5], heights = [14, 12, 16, 13, 15, 12, 17, 13], roofs = ["#7a3a2a", "#8a4a32", "#8f3b2e"];
+  let i = 0;
+  const row = (x0: number, x1: number, z0: (x: number) => number, depth: number, front: "minZ" | "maxZ") => {
+    for (let x = x0; x < x1 - 3; i++) {
+      const w = Math.min(widths[i % 8]!, x1 - x), z = z0(x + w / 2) + ((i * 3) % 4) * 0.25;
+      out.push({ minX: x, maxX: x + w, minZ: z, maxZ: z + depth, height: heights[i % 8]!, color: colors[i % 8]!, roof: roofs[i % 3]!, alongX: true, front, shop: i % 3 === 1 ? AWNINGS[i % 6] : undefined });
+      x += w;
+    }
+  };
+  // Along the promenade, facing the river.
+  row(66, 268, (x) => riverZ(x) + RHINE.width / 2 + PROMENADE + 1.2, 11, "minZ");
+  // Along the main street's east end, both sides.
+  row(66, 112, () => -21.4, 11.8, "maxZ");
+  row(73, 112, () => 9.6, 11.8, "minZ");
+  // Behind the river row: closed blocks either side of the lane.
+  ST_ALBAN.segments.forEach(([a, b], j) => {
+    out.push(...perimeterBlock({ minX: a, maxX: b, minZ: -26, maxZ: ST_ALBAN.lane.minZ - 1 }, 9, 40 + j * 7));
+    row(a, b, () => ST_ALBAN.lane.maxZ + 0.5, 7, "minZ");
+  });
+  return out.filter((h) => h.maxX - h.minX > 3.5 && h.maxZ - h.minZ > 3.5);
+})();
 export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap((b, i) => perimeterBlock(b, 10, i * 5));
 
 /**
@@ -935,15 +964,11 @@ export const STREET_ROWS: readonly Building[] = [
   // Globus and the Marktplatz x −92 … −38, the Rathaus, the street to the Mittlere Brücke x −26.2 … −13.8,
   // the Münsterplatz and the Münster x −12 … 50.
   // The street to the Wettsteinbrücke x 53.8 … 66.2.
-  north(68, 88, 15, 1),
-  north(90, 110, 12, 0, "BAR"),
   south(-76, -56, 11, 0, "COPY SHOP"),
   south(-54, -36, 13, 2),
   // The park with the fountain: x −22 … −4.
   south(0, 18, 12, 1),
-  south(20, 38, 10, 0, "KIOSK"),
-  south(70, 88, 14, 2),
-  south(90, 108, 11, 0)
+  south(20, 38, 10, 0, "KIOSK")
 ];
 
 /** A few blocks behind the street, and Kleinbasel across the river. Few, big, simple. */
@@ -959,10 +984,7 @@ export const BACK_ROWS: readonly Building[] = [
   block(39, -124, 18, 18, 25, 2),
   block(92, -124, 24, 18, 21, 2),
   // South of the street, towards the station.
-  block(96, 48, 24, 14, 16, 2, "north"),
-  block(-176, 70, 20, 16, 14, 2, "north"),
-  block(150, 46, 24, 16, 18, 2, "north"),
-  block(152, -30, 22, 14, 20, 2)
+  block(-176, 70, 20, 16, 14, 2, "north")
 ];
 
 export const PARK = { minX: -22, maxX: -4, minZ: SOUTH_EDGE, maxZ: SOUTH_EDGE + 16 } as const;
@@ -1230,6 +1252,7 @@ export const COLLIDERS: readonly Box[] = [
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
   { ...ST_JAKOBSHALLE },
+  ...ST_ALBAN_ROWS.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...BIRSKOEPFLI_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...KLYBECK_CAMPUS.buildings.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...ST_JAKOB_QUARTER.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),

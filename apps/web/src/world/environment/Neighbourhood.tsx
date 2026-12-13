@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { AVENUES, FLUGHAFEN_ROW, POCKET_PARKS, avenueRect } from "../layout.js";
+import { AVENUES, FLUGHAFEN_ROW, POCKET_PARKS, ST_ALBAN, ST_ALBAN_ROWS, avenueRect } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -121,6 +121,7 @@ export function Neighbourhood() {
     const k: Part[] = [];
     rowHouses(k, FLUGHAFEN_ROW);
     rowHouses(k, WEST_BLOCK_HOUSES);
+    rowHouses(k, ST_ALBAN_ROWS);
     // A tree or two in every courtyard.
     WEST_BLOCKS.forEach((b, i) => {
       if (b.depth !== 10) return;
@@ -133,6 +134,8 @@ export function Neighbourhood() {
     return kit(k);
   }, []);
   const courtyards = useMemo(() => WEST_BLOCKS.filter((b) => b.depth === 10).map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.16)), []);
+  // St. Alban's old lane: cobbles, the main street carried on to the railway.
+  const stAlbanLane = useMemo(() => raised(rect(ST_ALBAN.lane), 0.1), []);
   // The streets round the blocks: asphalt between them, a kerbed pavement round each block.
   const blockStreets = useMemo(() => ({
     asphalt: WEST_BLOCKS.map((b) => raised(rect({ minX: b.minX - 4, maxX: b.maxX + 4, minZ: b.minZ - 4, maxZ: b.maxZ + 4 }), 0.018)),
@@ -169,6 +172,7 @@ export function Neighbourhood() {
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
       {blockStreets.asphalt.map((g, i) => <mesh key={"ba" + i} geometry={g} material={m.roadX} receiveShadow />)}
       {blockStreets.pavement.map((g, i) => <mesh key={"bp" + i} geometry={g} material={m.walk} receiveShadow />)}
+      <mesh geometry={stAlbanLane} material={m.walk} receiveShadow />
       {courtyards.map((g, i) => <mesh key={"c" + i} geometry={g} material={m.lawn} receiveShadow />)}
       <Inked geometry={blockProps.props} material={kitToon} />
       <mesh geometry={blockProps.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
