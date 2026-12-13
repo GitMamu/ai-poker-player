@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { INDUSTRY, INDUSTRY_HALLS, OFFICES, ST_JOHANN, type Hall } from "../layout.js";
+import { INDUSTRY, INDUSTRY_HALLS, OFFICES, ST_JAKOBSHALLE, ST_JOHANN, type Hall } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -110,6 +110,43 @@ export function Industry() {
         box(-355, -351, z, z + 1.8, 0.1, 1.2, cars[j % 6]!);
         box(-354.6, -351.4, z + 0.15, z + 1.65, 1.2, 1.7, "#1d2433");
         box(-355.3, -350.7, z - 0.1, z - 0.04, 0.02, 0.04, "#f5f2e8");
+      }
+    }
+    // In the scattered yards south of the arena: a tree or two beside each hall, cars parked in front.
+    INDUSTRY_HALLS.filter((H) => H.minX >= INDUSTRY.stJakob.minX && H.minZ >= ST_JAKOBSHALLE.maxZ).forEach((H, i) => {
+      for (const dz of i % 2 ? [2, (H.maxZ - H.minZ) - 2] : [(H.maxZ - H.minZ) / 2]) {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [H.maxX + 2.6, 1.1, H.minZ + dz], scale: [0.2, 2.2, 0.2] });
+        k.push({ geometry: G.sphere, color: ["#3f7a4a", "#4f8a3c", "#2f6a44"][i % 3]!, position: [H.maxX + 2.6, 3, H.minZ + dz], scale: [2.3, 2.2, 2.3] });
+      }
+      const cars = ["#d0243a", "#e8e6df", "#2f6b9a", "#2b2c33", "#9aa0aa"];
+      for (let j = 0; j < 2 + (i % 3); j++) {
+        const x = H.minX + 1 + j * 2.6;
+        box(x, x + 1.8, H.minZ - 4.4, H.minZ - 0.8, 0.1, 1.2, cars[(i + j) % 5]!);
+        box(x + 0.15, x + 1.65, H.minZ - 3.8, H.minZ - 1.6, 1.2, 1.7, "#1d2433");
+      }
+    });
+
+    // The St. Jakobshalle: pale concrete under a deep dark roof that overhangs all round, a band of
+    // lit glass at its foot, tall slit windows above, the entrance canopy and sign on its west face,
+    // a forecourt with trees and lamps.
+    {
+      const J = ST_JAKOBSHALLE, h = J.height, cz = (J.minZ + J.maxZ) / 2;
+      box(J.minX, J.maxX, J.minZ, J.maxZ, 0, h, "#d8d4cc");
+      box(J.minX + 0.4, J.maxX - 0.4, J.minZ - 0.05, J.maxZ + 0.05, 0.4, 4.2, "#9cc3dc", glow);
+      box(J.minX - 0.05, J.maxX + 0.05, J.minZ + 0.4, J.maxZ - 0.4, 0.4, 4.2, "#9cc3dc", glow);
+      for (let x = J.minX + 3; x < J.maxX - 2; x += 4) for (const z of [J.minZ - 0.07, J.maxZ + 0.03]) box(x, x + 1, z, z + 0.04, 5.5, h - 2.5, "#ffe2a0", glow);
+      box(J.minX - 3, J.maxX + 3, J.minZ - 3, J.maxZ + 3, h, h + 1.6, "#3a3e48");
+      box(J.minX - 2.6, J.maxX + 2.6, J.minZ - 2.6, J.maxZ + 2.6, h - 0.4, h, "#e8e6df");
+      box(J.minX + 8, J.maxX - 8, J.minZ + 6, J.maxZ - 6, h + 1.6, h + 3.2, "#5d616b");
+      // Entrance: canopy, glass doors, the name lit along the roof's west edge.
+      box(J.minX - 8, J.minX, cz - 9, cz + 9, 4.6, 5.1, "#3a3e48");
+      for (const dz of [-8, 8]) box(J.minX - 7.6, J.minX - 7.2, cz + dz - 0.2, cz + dz + 0.2, 0, 4.6, "#3a3e48");
+      box(J.minX - 0.08, J.minX - 0.04, cz - 7, cz + 7, 0.3, 4.2, "#ffe9b8", glow);
+      box(J.minX - 3.1, J.minX - 3.04, cz - 12, cz + 12, h + 0.3, h + 1.3, "#ffffff", glow);
+      box(J.maxX - 30, J.maxX - 4, J.maxZ + 3.06, J.maxZ + 3.1, h + 0.3, h + 1.3, "#ffffff", glow);
+      for (const [x, z] of [[J.minX - 12, J.minZ + 2], [J.minX - 12, J.maxZ - 2], [J.minX - 18, cz - 6], [J.minX - 18, cz + 6]] as const) {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.2, z], scale: [0.22, 2.4, 0.22] });
+        k.push({ geometry: G.sphere, color: "#3f7a4a", position: [x, 3.3, z], scale: [2.6, 2.6, 2.6] });
       }
     }
     return { props: kit(k), glow: kit(glow) };

@@ -1023,6 +1023,31 @@ function industrialZone(r: { minX: number; maxX: number; minZ: number; maxZ: num
   }
   return out;
 }
+/**
+ * Smaller workshops and halls scattered loosely, not in a grid: one per cell at most, each a
+ * different size, pushed off the cell's centre, with yards and gaps of 10 m or more on every
+ * side; a few cells left empty for parking and storage.
+ */
+function scatteredZone(r: { minX: number; maxX: number; minZ: number; maxZ: number }, seed: number): Hall[] {
+  const random = (n: number) => { const t = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453; return t - Math.floor(t); };
+  const colors = ["#8c929c", "#9c958a", "#6f8296", "#a3876a", "#7d8a78", "#b0b4ba", "#8a6f66"], roofs = ["flat", "shed", "barrel", "flat", "shed"] as const;
+  const docks = ["minZ", "maxX", "minX", "maxZ"] as const;
+  const out: Hall[] = [], cellX = 34, cellZ = 30, gap = 5;
+  let n = 0;
+  for (let cx = r.minX; cx + cellX <= r.maxX + 1; cx += cellX) for (let cz = r.minZ; cz + cellZ <= r.maxZ + 1; cz += cellZ) {
+    n++;
+    if (random(n) < 0.18) continue;
+    const w = 12 + Math.round(random(n + 100) * 10), d = 10 + Math.round(random(n + 200) * 9);
+    const x0 = cx + gap + random(n + 300) * (cellX - 2 * gap - w), z0 = cz + gap + random(n + 400) * (cellZ - 2 * gap - d);
+    out.push({ minX: Math.round(x0), maxX: Math.round(x0) + w, minZ: Math.round(z0), maxZ: Math.round(z0) + d, height: 6 + Math.round(random(n + 500) * 5), color: colors[n % 7]!, roof: roofs[n % 5]!, dock: docks[n % 4]! });
+  }
+  return out;
+}
+/**
+ * The St. Jakobshalle, the arena beside the stadium: a long, low hall under a deep flat roof, a
+ * lit glass band round its foot, its entrance and forecourt facing west.
+ */
+export const ST_JAKOBSHALLE = { minX: 440, maxX: 520, minZ: 326, maxZ: 362, height: 15 } as const;
 /** The offices in the business block between the casino and Novartis, facing the avenue. */
 export type Office = Box & { color: string; glass: string };
 export const OFFICES: readonly Office[] = [
@@ -1035,7 +1060,7 @@ export const INDUSTRY_HALLS: readonly Hall[] = [
   { minX: -386, maxX: -358, minZ: -574, maxZ: -552, height: 12, color: "#a3876a", roof: "barrel", dock: "minX" },
   ...industrialZone(INDUSTRY.flughafen, 1, "maxX"),
   ...industrialZone(INDUSTRY.wolf, 2, "minX"),
-  ...industrialZone(INDUSTRY.stJakob, 5, "minZ")
+  ...scatteredZone({ ...INDUSTRY.stJakob, minZ: ST_JAKOBSHALLE.maxZ + 12 }, 5)
 ];
 
 /**
@@ -1132,6 +1157,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...KREUZGANG },
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
+  { ...ST_JAKOBSHALLE },
   ...[...INDUSTRY_HALLS, ...OFFICES, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...UNI_BUILDINGS,
   { ...STATION },
