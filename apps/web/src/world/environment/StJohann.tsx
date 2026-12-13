@@ -13,7 +13,7 @@ const raised = (pts: [number, number][], top: number) => { const g = plate(pts, 
 
 /**
  * The west of St. Johann round the casino: the tree-lined avenue between it and the Novartis
- * Campus, the side street to Flughafenstrasse, and Kannenfeldpark to the south with its paths, pond, playground and old trees.
+ * Campus and the side street to Flughafenstrasse.
  */
 export function StJohann() {
   const S = ST_JOHANN, A = S.area, P = S.park;
@@ -61,20 +61,6 @@ export function StJohann() {
     // The side street: trees on its north side.
     for (let x = A.minX + 6; x < S.avenue.x - 8; x += 10) tree(x, S.street.z - S.street.halfWidth - 1.6, 0.85);
 
-    // Kannenfeldpark: old trees round the lawns, a ring of them round the pond, benches, a playground.
-    for (let x = P.minX + 3; x < P.maxX - 1; x += 7) for (const z of [P.minZ + 3, P.maxZ - 3]) tree(x, z, 1.1, "#3a6e44");
-    for (let z = P.minZ + 10; z < P.maxZ - 8; z += 8) for (const x of [P.minX + 3, P.maxX - 3]) tree(x, z, 1.1, "#3a6e44");
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) tree(P.pond.x + Math.cos(a) * (P.pond.r + 4), P.pond.z + Math.sin(a) * (P.pond.r + 4) - 1, 0.9, "#4f8a4a");
-    for (const x of [P.minX + 24, P.minX + 32, P.maxX - 26]) box(x - 1.2, x + 1.2, P.pond.z + P.pond.r + 4.8, P.pond.z + P.pond.r + 5.4, 0.1, 0.55, "#8a6a4f");
-    {
-      const px = P.maxX - 8, pz = P.minZ + 14;
-      box(px - 5, px + 5, pz - 4, pz + 4, 0.06, 0.12, "#e6cf98");
-      box(px - 3, px - 2.8, pz - 1, pz - 0.8, 0, 2.6, "#d0243a");
-      box(px + 1, px + 1.2, pz - 1, pz - 0.8, 0, 2.6, "#d0243a");
-      box(px - 3, px + 1.2, pz - 1, pz - 0.8, 2.5, 2.7, "#d0243a");
-      k.push({ geometry: G.box, color: "#2f6b9a", position: [px + 3, 0.9, pz + 2], rotation: [0.5, 0, 0], scale: [0.9, 0.1, 4] });
-    }
-    for (const [x, z] of [[P.minX + 15, P.minZ + 6], [P.maxX - 17, P.maxZ - 6], [P.minX + 40, P.pond.z + P.pond.r + 3]] as const) lamp(x, z);
     void CASINO;
     return { props: kit(k), glow: kit(glow) };
   }, [A, P, S]);
@@ -84,9 +70,6 @@ export function StJohann() {
       <mesh geometry={ground.walk} material={m.walk} receiveShadow />
       <mesh geometry={ground.avenue} material={m.road} receiveShadow />
       <mesh geometry={ground.street} material={m.roadX} receiveShadow />
-      <mesh geometry={ground.park} material={m.lawn} receiveShadow />
-      {ground.paths.map((g, i) => <mesh key={i} geometry={g} material={m.path} receiveShadow />)}
-      <mesh geometry={ground.pond} material={m.water} />
       <Inked geometry={geo.props} material={kitToon} />
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
     </group>

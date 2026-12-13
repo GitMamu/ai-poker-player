@@ -1153,7 +1153,20 @@ export const OFFICES: readonly Office[] = [
   { minX: -352, maxX: -336, minZ: -506, maxZ: -490, height: 10, color: "#d8d2c4", glass: "#4f7fa8" },
   { minX: -330, maxX: -316, minZ: -504, maxZ: -486, height: 12, color: "#c9ced6", glass: "#8fb4d0" },
   { minX: -370, maxX: -354, minZ: -482, maxZ: -470, height: 10, color: "#e6e8ea", glass: "#6f9cc0" },
-  { minX: -348, maxX: -330, minZ: -482, maxZ: -470, height: 12, color: "#b9c4cc", glass: "#4f7fa8" }
+  { minX: -348, maxX: -330, minZ: -482, maxZ: -470, height: 12, color: "#b9c4cc", glass: "#4f7fa8" },
+  // Where Kannenfeldpark was: more small offices, two loose rows.
+  { minX: -444, maxX: -428, minZ: -460, maxZ: -446, height: 12, color: "#c9ced6", glass: "#6f9cc0" },
+  { minX: -420, maxX: -402, minZ: -458, maxZ: -444, height: 10, color: "#e6e8ea", glass: "#4f7fa8" },
+  { minX: -394, maxX: -380, minZ: -460, maxZ: -448, height: 14, color: "#d8d2c4", glass: "#8fb4d0" },
+  { minX: -372, maxX: -356, minZ: -458, maxZ: -444, height: 12, color: "#b9c4cc", glass: "#6f9cc0" },
+  { minX: -348, maxX: -332, minZ: -460, maxZ: -446, height: 10, color: "#c9ced6", glass: "#4f7fa8" },
+  { minX: -326, maxX: -314, minZ: -458, maxZ: -444, height: 12, color: "#e6e8ea", glass: "#8fb4d0" },
+  { minX: -446, maxX: -430, minZ: -434, maxZ: -418, height: 14, color: "#d8d2c4", glass: "#6f9cc0" },
+  { minX: -424, maxX: -408, minZ: -432, maxZ: -414, height: 10, color: "#b9c4cc", glass: "#4f7fa8" },
+  { minX: -400, maxX: -384, minZ: -436, maxZ: -420, height: 12, color: "#c9ced6", glass: "#8fb4d0" },
+  { minX: -376, maxX: -360, minZ: -432, maxZ: -414, height: 14, color: "#e6e8ea", glass: "#6f9cc0" },
+  { minX: -352, maxX: -336, minZ: -434, maxZ: -418, height: 10, color: "#d8d2c4", glass: "#4f7fa8" },
+  { minX: -330, maxX: -314, minZ: -432, maxZ: -416, height: 12, color: "#b9c4cc", glass: "#8fb4d0" }
 ];
 export const INDUSTRY_HALLS: readonly Hall[] = [
   { minX: -386, maxX: -358, minZ: -604, maxZ: -584, height: 10, color: "#8c929c", roof: "shed", dock: "maxZ" },
