@@ -57,7 +57,7 @@ const all = { min: -1e4, max: 1e4 };
 
 /** Ground that must stay open: streets, squares, the railway, and room round every landmark. */
 export const OPEN: readonly Rect[] = [
-  { minX: BIRSKOEPFLI.minX - 4, maxX: MAP.maxX, minZ: -90, maxZ: 6 },
+  { minX: BIRSKOEPFLI.minX - 4, maxX: BIRSKOEPFLI.maxX + 2, minZ: -90, maxZ: 6 },
   { minX: BIRSKOEPFLI.birs.minX - 3, maxX: BIRSKOEPFLI.birs.maxX + 3, minZ: -90, maxZ: BIRSKOEPFLI.birs.maxZ },
   KLYBECK_CAMPUS.area,
   { minX: all.min, maxX: all.max, minZ: -12, maxZ: 12 },

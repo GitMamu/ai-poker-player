@@ -16,7 +16,7 @@ const bank = (x: number) => riverZ(x) + RHINE.width / 2;
  * footbridge; along the back a walkway with trees and lamps.
  */
 export function Birskoepfli() {
-  const B = BIRSKOEPFLI, R = B.birs;
+  const B = BIRSKOEPFLI, R = B.birs, O = B.minX - 436;
   const m = useMemo(() => ({
     lawn: toon({ map: grass([1 / 4, 1 / 4]) }),
     walk: toon({ map: paving([1 / 2.4, 1 / 2.4], "#cfc5b2") }),
@@ -59,7 +59,7 @@ export function Birskoepfli() {
 
     // Plane trees: a loose row along the walkway, clusters on the lawn, shade by the buvette.
     for (let x = B.minX + 5, j = 0; x < R.minX - 3; x += 9, j++) plane(x, B.back - 2.5, 0.9 + (j % 3) * 0.1, j);
-    for (const [x, z, s] of [[448, -36, 1.2], [456, -30, 1], [474, -40, 1.1], [506, -24, 1.2], [514, -38, 1], [528, -30, 1.1], [535, -44, 0.9], [553, -34, 0.9], [555, -24, 1]] as const) plane(x, z, s, Math.round(x));
+    for (const [x, z, s] of [[448, -36, 1.2], [456, -30, 1], [474, -40, 1.1], [506, -24, 1.2], [514, -38, 1], [528, -30, 1.1], [535, -44, 0.9], [553, -34, 0.9], [555, -24, 1]] as const) plane(x + O, z, s, Math.round(x));
 
     // People on towels across the lawn, some sitting, picnic blankets.
     for (let i = 0; i < 26; i++) {
@@ -69,7 +69,8 @@ export function Birskoepfli() {
       if (i % 3 === 0) person(x, 0.1, z, shirts[i % 6]!, true);
       else if (i % 3 === 1) box(x - 0.8, x + 0.8, z - 0.2, z + 0.2, 0.13, 0.4, "#e0b48a");
     }
-    for (const [x, z] of [[466, -28], [520, -28]] as const) {
+    for (const [x0, z] of [[466, -28], [520, -28]] as const) {
+      const x = x0 + O;
       box(x - 1.6, x + 1.6, z - 1.2, z + 1.2, 0.09, 0.13, "#e8e2d6");
       box(x - 0.5, x + 0.1, z - 0.3, z + 0.3, 0.13, 0.5, "#8a6a4a");
       person(x - 1.2, 0.1, z + 1.6, "#2f6b9a", true); person(x + 1.2, 0.1, z - 1.6, "#d0243a", true);
@@ -93,12 +94,12 @@ export function Birskoepfli() {
     }
 
     // Barbecue, ping-pong table, a slackline between two planes.
-    box(462, 463.4, -23, -22, 0, 0.9, "#3a3e48"); glow.push({ geometry: G.box, color: "#ff8a3f", position: [462.7, 0.95, -22.5], scale: [1, 0.06, 0.6] });
-    person(464.2, 0, -22.4, "#2b2c33");
-    box(537, 539.8, -24, -22.4, 0.7, 0.8, "#2f6b9a"); box(538.35, 538.45, -24, -22.4, 0.8, 0.95, "#f2efe6");
-    for (const s of [-1, 1]) k.push({ geometry: G.box, color: "#3a3e48", position: [538.4, 0.35, -23.2 + s * 0.6], scale: [2.4, 0.7, 0.08] });
-    person(536.2, 0, -23.2, "#f2c94c"); person(540.6, 0, -23.2, "#d0243a");
-    box(506, 514, -24.06, -23.94, 1, 1.06, "#f2c94c"); person(510, 1.0, -24, "#2f8f4e");
+    box(462 + O, 463.4 + O, -23, -22, 0, 0.9, "#3a3e48"); glow.push({ geometry: G.box, color: "#ff8a3f", position: [462.7 + O, 0.95, -22.5], scale: [1, 0.06, 0.6] });
+    person(464.2 + O, 0, -22.4, "#2b2c33");
+    box(537 + O, 539.8 + O, -24, -22.4, 0.7, 0.8, "#2f6b9a"); box(538.35 + O, 538.45 + O, -24, -22.4, 0.8, 0.95, "#f2efe6");
+    for (const s of [-1, 1]) k.push({ geometry: G.box, color: "#3a3e48", position: [538.4 + O, 0.35, -23.2 + s * 0.6], scale: [2.4, 0.7, 0.08] });
+    person(536.2 + O, 0, -23.2, "#f2c94c"); person(540.6 + O, 0, -23.2, "#d0243a");
+    box(506 + O, 514 + O, -24.06, -23.94, 1, 1.06, "#f2c94c"); person(510 + O, 1.0, -24, "#2f8f4e");
 
     // Benches along the promenade, lamps along the walkway.
     for (let x = B.minX + 6; x < R.minX - 4; x += 14) { const z = bank(x) + PROMENADE + 1; box(x, x + 2.4, z - 0.3, z + 0.3, 0.1, 0.55, "#8a6a4a"); box(x, x + 2.4, z + 0.25, z + 0.35, 0.55, 1.1, "#8a6a4a"); }
@@ -120,7 +121,7 @@ export function Birskoepfli() {
       }
       const bag = ["#2f8f4e", "#f2c94c", "#d0243a", "#2f6b9a", "#f28c1a"];
       for (let i = 0; i < 14; i++) {
-        const x = 420 + i * 10 + (i % 3) * 3, z = bank(x) - 4 - ((i * 7) % 9);
+        const x = 420 + O + i * 10 + (i % 3) * 3, z = bank(x) - 4 - ((i * 7) % 9);
         k.push({ geometry: G.sphere, color: "#e0b48a", position: [x, RHINE.water + 0.2, z], scale: [0.36, 0.36, 0.36] });
         k.push({ geometry: G.sphere, color: bag[i % bag.length]!, position: [x - 0.8, RHINE.water + 0.25, z + 0.4], scale: [1.1, 0.55, 0.7] });
       }
@@ -133,7 +134,7 @@ export function Birskoepfli() {
       box(R.minX - 1, R.maxX + 1, B.walk.minZ, B.walk.maxZ, 0.9, 1.3, "#8a6a4a");
       for (const z of [B.walk.minZ, B.walk.maxZ]) box(R.minX - 1, R.maxX + 1, z - 0.08, z + 0.08, 1.3, 2.3, "#5d616b");
       box(R.minX - 1, R.maxX + 1, R.maxZ - 6, R.maxZ, 0.4, 1.4, "#9a958c");
-      for (const [x, z] of [[544, -40], [548, -30], [546, -4], [549, -52]] as const) k.push({ geometry: G.sphere, color: "#9a958c", position: [x, 0.15, z], scale: [0.9, 0.4, 0.7] });
+      for (const [x, z] of [[544, -40], [548, -30], [546, -4], [549, -52]] as const) k.push({ geometry: G.sphere, color: "#9a958c", position: [x + O, 0.15, z], scale: [0.9, 0.4, 0.7] });
       person(R.minX - 3, 0.12, bank(R.minX - 3) + 2.5, "#f2efe6", true);
       person(R.minX - 4.4, 0.12, bank(R.minX - 4) + 3.4, "#e86da0", true);
     }

@@ -1089,11 +1089,11 @@ export const ST_JAKOB_QUARTER: readonly DreispitzRow[] = (() => {
  * its back a walkway with trees, and a row of flats with balconies facing the park.
  */
 export const BIRSKOEPFLI = {
-  minX: 436, maxX: MAP.maxX, back: -18,
+  minX: 330, maxX: 456, back: -18,
   walk: { minZ: -18, maxZ: -12 },
-  birs: { minX: 542, maxX: 551, maxZ: 14 },
-  steps: { minX: 452, maxX: 524 },
-  buvette: { x: 492, z: -32 }
+  birs: { minX: 436, maxX: 445, maxZ: 14 },
+  steps: { minX: 346, maxX: 418 },
+  buvette: { x: 386, z: -32 }
 } as const;
 export const BIRSKOEPFLI_ROW: readonly DreispitzRow[] = (() => {
   const out: DreispitzRow[] = [], widths = [16, 13, 18, 12, 15, 17, 14];
