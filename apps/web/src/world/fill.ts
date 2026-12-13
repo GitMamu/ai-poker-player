@@ -12,7 +12,7 @@
  *   landmarks and trees, and of every other house.
  */
 import {
-  ALTSTADT, BADISCHER, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
+  ALTSTADT, BADISCHER, DREISPITZ, BRIDGES, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, RAIL_NS, SBB_YARD, ZOO_BOUNDS, zooFrame, onZolliPlaza, KLYBECK, STUECKI, NOVARTIS, KLYBECK_QUARTER, WIESE, wieseDistance, BARFI, CENTRALBAHNPLATZ, SBB_LADDERS, STEINENBERG, CASINO, COLLIDERS, FHMM, KASERNE, MAP, MESSE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, MARKTPLATZ, MUENSTER, PARK, PROMENADE, RAILWAY, RHINE, ROCHE, STATION, TREES, riverBank, type Box
 } from "./layout.js";
 
 export type FillHouse = Readonly<{
@@ -67,7 +67,9 @@ export const OPEN: readonly Rect[] = [
   { minX: MUENSTER.minX - 6, maxX: MUENSTER.maxX + 4, minZ: MUENSTER.minZ - 4, maxZ: -9 },
   grow(PARK, 2),
   grow({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.plaza.minZ, maxZ: FHMM.low.maxZ }, 6),
-  { minX: 110, maxX: CASINO.center[0] + CASINO.depth / 2 + 8, minZ: -20, maxZ: 20 },
+  grow(CASINO.forecourt, 3),
+  { minX: CASINO.road.x - CASINO.road.halfWidth - 2, maxX: CASINO.road.x + CASINO.road.halfWidth + 2, minZ: MAP.minZ, maxZ: -300 },
+  grow(DREISPITZ.area, 2),
   grow(ROCHE.area, 4),
   grow(MESSE.plaza, 4),
   grow(KASERNE, 2),

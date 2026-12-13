@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, easeInOut, move, resolveCircle, segmentHit, spotAt, type Bounds } from "./collision.js";
 import type { Box } from "./layout.js";
 import {
-  BACK_ROWS, BRIDGES, CASINO, HIGHRISES, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, PROMENADE, RATHAUS, RHINE, ROCHE, ROCHE_HEIGHTS, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
+  BACK_ROWS, BRIDGES, CASINO, DREISPITZ, DREISPITZ_BUILDINGS, NOVARTIS, HIGHRISES, CITY_SPOTS, COLLIDERS, FHMM, FHMM_BLOCKS, FHMM_HEIGHT, FHMM_LOW_HEIGHT, HALL_COLLIDERS, HALL_SPAWN, HALL_SPOTS, HALL_WALK, MAP, MUENSTER, PROMENADE, RATHAUS, RHINE, ROCHE, ROCHE_HEIGHTS, SEAT, SPAWN, STATION, STREET, STREET_ROWS, WALKABLE, box, riverZ
 } from "./layout.js";
 
 const open = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -79,14 +79,17 @@ describe("city plan", () => {
 
   it("puts every outdoor interaction spot where you can stand", () => {
     for (const [name, spot] of Object.entries(CITY_SPOTS)) {
-      expect(free(spot.x, spot.z), name).toBe(true);
+      expect(free(spot.x, spot.z, COLLIDERS, MAP), name).toBe(true);
     }
   });
 
-  it("has both doors on the street: FHMM's north face, the casino's west face closing the street", () => {
+  it("opens FHMM's door onto its plaza and the casino's onto its forecourt", () => {
     expect(FHMM.door[1]).toBeCloseTo(FHMM.wing.minZ);
+    expect(FHMM.door[1]).toBeCloseTo(FHMM.plaza.maxZ);
     expect(CASINO.door[0]).toBeCloseTo(CASINO.center[0] - CASINO.depth / 2);
-    expect(Math.abs(CASINO.door[1])).toBeLessThan(STREET.halfWidth);
+    expect(CASINO.door[0]).toBeGreaterThan(CASINO.forecourt.minX);
+    expect(CASINO.door[1]).toBeGreaterThan(CASINO.forecourt.minZ);
+    expect(CASINO.door[1]).toBeLessThan(CASINO.forecourt.maxZ);
   });
 
   it("shapes FHMM as the sketch: a long tall bar with a low bar of the same length on each side", () => {
@@ -98,9 +101,30 @@ describe("city plan", () => {
     expect(FHMM_HEIGHT).toBeGreaterThan(FHMM_LOW_HEIGHT * 1.6);
   });
 
-  it("puts FHMM at the start of the street and the casino at its end", () => {
-    expect((FHMM.minX + FHMM.maxX) / 2).toBeLessThan(-30);
-    expect(CASINO.center[0] - CASINO.depth / 2).toBeGreaterThanOrEqual(STREET.maxX);
+  it("puts FHMM in the Dreispitz and the casino west of the Novartis Campus", () => {
+    const D = DREISPITZ.area;
+    expect(FHMM.plaza.minX).toBeGreaterThanOrEqual(D.minX);
+    expect(FHMM.plaza.maxX).toBeLessThan(DREISPITZ.oslo.x - DREISPITZ.oslo.halfWidth);
+    expect(FHMM.plaza.minZ).toBeGreaterThan(DREISPITZ.rail.tracks[1]);
+    expect(FHMM.low.maxZ).toBeLessThan(DREISPITZ.platz.minZ);
+    expect(CASINO.forecourt.maxX).toBeLessThan(NOVARTIS.area.minX);
+    expect(CASINO.center[1]).toBeGreaterThan(NOVARTIS.area.minZ);
+    expect(CASINO.center[1]).toBeLessThan(NOVARTIS.area.maxZ);
+    expect(CASINO.road.x - CASINO.road.halfWidth).toBeGreaterThan(MAP.minX);
+  });
+
+  it("keeps the Dreispitz buildings apart, off its streets and its railway", () => {
+    const D = DREISPITZ, all = [...DREISPITZ_BUILDINGS, ...FHMM_BLOCKS];
+    for (const b of all) {
+      expect(b.minX >= D.area.minX && b.maxX <= D.area.maxX && b.minZ >= D.area.minZ && b.maxZ <= D.area.maxZ).toBe(true);
+      expect(b.maxX <= D.oslo.x - D.oslo.halfWidth || b.minX >= D.oslo.x + D.oslo.halfWidth).toBe(true);
+      expect(b.maxZ <= D.florenz.z - D.florenz.halfWidth || b.minZ >= D.florenz.z + D.florenz.halfWidth).toBe(true);
+      expect(b.minZ).toBeGreaterThan(D.rail.tracks[1] + 3);
+    }
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i]!, b = all[j]!;
+      expect(a.maxX <= b.minX || b.maxX <= a.minX || a.maxZ <= b.minZ || b.maxZ <= a.minZ, `${i} ${j}`).toBe(true);
+    }
   });
 
   it("keeps every street house clear of the others and of both landmarks", () => {
@@ -115,23 +139,8 @@ describe("city plan", () => {
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b, j) => expect(overlap(a, b), `${i} and ${i + j + 1}`).toBe(false)));
   });
 
-  it("lets you walk from the start to the casino door along the street", () => {
-    const route: [number, number][] = [[SPAWN.x, SPAWN.z], [-30, 3], [20, 3], [CITY_SPOTS.casino.x, CITY_SPOTS.casino.z]];
-    for (const [x, z] of route) expect(free(x, z), `${x},${z}`).toBe(true);
-    let p: { x: number; z: number } = { x: SPAWN.x, z: SPAWN.z };
-    for (const [x, z] of route.slice(1)) {
-      for (let i = 0; i < 2000 && Math.hypot(x - p.x, z - p.z) > 0.05; i++) {
-        const d = Math.hypot(x - p.x, z - p.z);
-        const step = Math.min(0.2, d);
-        p = move(p, ((x - p.x) / d) * step, ((z - p.z) / d) * step, 0.45, COLLIDERS, WALKABLE);
-      }
-      expect(Math.hypot(x - p.x, z - p.z), `blocked before ${x},${z}`).toBeLessThan(0.1);
-    }
-    expect(spotAt(p, CITY_SPOTS)).toBe("casino");
-  });
-
   it("keeps FHMM and the casino at opposite ends of the city", () => {
-    expect(CASINO.center[0] - (FHMM.minX + FHMM.maxX) / 2).toBeGreaterThan(200);
+    expect(Math.hypot(CASINO.center[0] - (FHMM.minX + FHMM.maxX) / 2, CASINO.center[1] - FHMM.door[1])).toBeGreaterThan(600);
   });
 
   it("builds nothing in the Rhine and everything on the map", () => {

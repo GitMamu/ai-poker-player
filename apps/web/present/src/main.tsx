@@ -68,6 +68,13 @@ function Presentation() {
   const minZoom = useRef(0);
 
   useEffect(() => {
+    // ?look=x,z[,zoom] points the camera somewhere fixed (for building the city).
+    const look = new URLSearchParams(location.search).get("look")?.split(",").map(Number);
+    if (look && look.length >= 2 && look.every(Number.isFinite)) {
+      rig.view = { x: look[0]!, z: look[1]!, zoom: look[2] ?? 4, az: AZIMUTH };
+      minZoom.current = overview().zoom * 0.8;
+      return;
+    }
     rig.flyTo(overview());
     minZoom.current = overview().zoom * 0.8;
   }, [rig]);

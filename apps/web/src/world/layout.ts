@@ -7,9 +7,10 @@ import type { TramRoute } from "./trams.js";
  *
  * A simplified Basel, after the city's 3D model (3d.geo.bs.ch): the Rhine bending north at the
  * Rheinknie, Grossbasel's old town with the Münster and the Rathaus on its south bank, Kleinbasel
- * across two bridges, the station and the railway to the south. One long main street runs from
- * FHMM at the west (bottom-left on screen) to AI CASINO at the east (top-right). Few buildings,
- * big and simple, so the overview reads like a map.
+ * across two bridges, the station and the railway to the south, one long main street through the
+ * middle. FHMM stands in the Dreispitz south-east of Gundeli, AI CASINO out in the west by the
+ * French border, next to the Novartis Campus. Few buildings, big and simple, so the overview reads
+ * like a map.
  */
 
 export type Box = Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number; height: number }>;
@@ -93,7 +94,7 @@ export const BRIDGES = [
 ] as const;
 export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
 
-/** The main street, from the west edge past FHMM and the old town to the casino. */
+/** The main street, from the west edge past the old town. */
 export const STREET = { minX: MAP.minX, maxX: 112, halfWidth: 5, pavement: 4 } as const;
 const NORTH_EDGE = -(STREET.halfWidth + STREET.pavement + 0.6); // −9.6
 const SOUTH_EDGE = -NORTH_EDGE; // 9.6
@@ -108,20 +109,55 @@ const storeys = (n: number) => STOREY.slice(0, n);
 const height = (list: readonly number[]) => list.reduce((sum, h) => sum + h, 0);
 
 /**
+ * The Dreispitz, south-east of Gundeli between it and St. Jakob: the old free-port and freight
+ * yard turned into a quarter of art, schools and living. A freight railway runs through it east
+ * to west; Oslo-Strasse crosses it north to south and Florenz-Strasse east to west. West of
+ * Oslo-Strasse the FHNW campus round the Freilager-Platz; east of it the Schaulager (Herzog & de
+ * Meuron, 2003), squat and earthen with its cut-in forecourt and two big screens, and the slim
+ * white Helsinki Dreispitz. South of Florenz-Strasse BIG's Transitlager, an old warehouse with
+ * zig-zag flats stacked on it, and Kunsthaus Baselland in a sheds-roofed hall; warehouses with
+ * loading docks along the south edge.
+ */
+export const DREISPITZ = {
+  area: { minX: 198, maxX: 414, minZ: 314, maxZ: 494 },
+  rail: { tracks: [326, 331], minX: 198, maxX: 414 },
+  oslo: { x: 304, halfWidth: 4.5 },
+  florenz: { z: 414, halfWidth: 4.5 },
+  /** Freilager-Platz, south of the campus. */
+  platz: { minX: 226, maxX: 296, minZ: 384, maxZ: 406 },
+  schaulager: { minX: 318, maxX: 352, minZ: 346, maxZ: 382, height: 16 },
+  helsinki: { minX: 370, maxX: 382, minZ: 344, maxZ: 402, height: 30 },
+  transitlager: { minX: 214, maxX: 296, minZ: 426, maxZ: 444, height: 11, top: 9 },
+  kunsthaus: { minX: 318, maxX: 360, minZ: 426, maxZ: 450, height: 9, sheds: 3 },
+  warehouses: [
+    { minX: 214, maxX: 254, minZ: 458, maxZ: 482, height: 8 },
+    { minX: 262, maxX: 296, minZ: 458, maxZ: 482, height: 9 },
+    { minX: 318, maxX: 358, minZ: 462, maxZ: 484, height: 8 },
+    { minX: 370, maxX: 404, minZ: 426, maxZ: 484, height: 10 }
+  ]
+} as const;
+export const DREISPITZ_BUILDINGS: readonly Box[] = [
+  { ...DREISPITZ.schaulager }, { ...DREISPITZ.helsinki },
+  { ...DREISPITZ.transitlager, height: DREISPITZ.transitlager.height + DREISPITZ.transitlager.top },
+  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses
+];
+
+/**
  * FHMM, after the new FHNW Campus Dreispitz, drawn from the sketch: a long, tall ten-storey bar in
  * the middle with a low five-storey bar of the same length along each side, stepping low–tall–low.
- * It stands on its own at the west (bottom-left) end of the main street, on the south side, with
- * lawns round it, well away from the casino at the other end.
+ * It stands in the Dreispitz west of Oslo-Strasse, its plaza and door on the north side facing
+ * the freight railway, the Freilager-Platz behind it.
  */
+const FX = 232, FZ = 342;
 export const FHMM = {
-  minX: -158,
-  maxX: -98,
-  wing: { minX: -158, maxX: -98, minZ: SOUTH_EDGE + 6, maxZ: SOUTH_EDGE + 12, storeys: storeys(5) },
-  tall: { minZ: SOUTH_EDGE + 12, maxZ: SOUTH_EDGE + 21, storeys: storeys(10) },
-  low: { minZ: SOUTH_EDGE + 21, maxZ: SOUTH_EDGE + 30, storeys: storeys(5) },
-  /** The entrance, in the street facade of the low north bar. */
-  door: [-128, SOUTH_EDGE + 6] as const,
-  plaza: { minX: -164, maxX: -92, minZ: SOUTH_EDGE, maxZ: SOUTH_EDGE + 6 }
+  minX: FX,
+  maxX: FX + 60,
+  wing: { minX: FX, maxX: FX + 60, minZ: FZ + 6, maxZ: FZ + 12, storeys: storeys(5) },
+  tall: { minZ: FZ + 12, maxZ: FZ + 21, storeys: storeys(10) },
+  low: { minZ: FZ + 21, maxZ: FZ + 30, storeys: storeys(5) },
+  /** The entrance, in the north facade of the low wing. */
+  door: [FX + 30, FZ + 6] as const,
+  plaza: { minX: FX - 6, maxX: FX + 66, minZ: FZ, maxZ: FZ + 6 }
 } as const;
 export const FHMM_LOW_HEIGHT = height(FHMM.low.storeys);
 export const FHMM_HEIGHT = height(FHMM.tall.storeys);
@@ -134,18 +170,23 @@ export const FHMM_BLOCKS: readonly Box[] = [
 /**
  * AI CASINO, after Grand Casino Basel: a tall, nearly cubic block whose facades are a grid of red
  * glass panels that glow at night, an LED band wrapped round it a third of the way up, and a flat
- * canopy over the entrance. It closes the east (top-right) end of the main street, facing west.
+ * canopy over the entrance. As the real one stands out on Flughafenstrasse by the French border,
+ * it stands west of the Novartis Campus, facing west over its forecourt and car park.
  * `width` runs along the facade (north–south), `depth` away from it (east).
  */
+const CASINO_C = [-342, -500] as const, CASINO_D = 22, CASINO_FRONT = CASINO_C[0] - CASINO_D / 2;
 export const CASINO = {
-  center: [128, 0] as const,
+  center: CASINO_C,
   width: 26,
-  depth: 22,
+  depth: CASINO_D,
   height: 21,
   storeys: 6,
   band: { y: 6.6, height: 1.3 },
-  canopy: { minX: 112.5, maxX: 117, minZ: -4, maxZ: 4, height: 4.2 },
-  door: [117, 0] as const
+  canopy: { minX: CASINO_FRONT - 4.5, maxX: CASINO_FRONT, minZ: CASINO_C[1] - 4, maxZ: CASINO_C[1] + 4, height: 4.2 },
+  door: [CASINO_FRONT, CASINO_C[1]] as const,
+  /** The forecourt and car park in front of it, out to Flughafenstrasse. */
+  forecourt: { minX: CASINO_FRONT - 36, maxX: CASINO_C[0] + CASINO_D / 2 + 14, minZ: CASINO_C[1] - 36, maxZ: CASINO_C[1] + 36 },
+  road: { x: CASINO_FRONT - 42, halfWidth: 5 }
 } as const;
 
 /** Old-town landmarks, simplified: the Münster above the river, the red Rathaus by the Marktplatz, the station. */
@@ -823,10 +864,8 @@ export const FOUNTAIN = { x: -13, z: SOUTH_EDGE + 8, radius: 1.5 } as const;
 export const PARK_TREES: readonly (readonly [number, number])[] = [[-19, SOUTH_EDGE + 3], [-7, SOUTH_EDGE + 3], [-19, SOUTH_EDGE + 13], [-7, SOUTH_EDGE + 13]];
 export const BENCHES: readonly (readonly [number, number, number])[] = [[-13, SOUTH_EDGE + 12.4, Math.PI], [-13, SOUTH_EDGE + 3.6, 0]];
 
-/** Street trees: along the quays, on the squares, round FHMM and the casino. [x, z] */
+/** Street trees: along the quays and on the squares. [x, z] */
 export const TREES: readonly (readonly [number, number])[] = [
-  // Lawns round FHMM.
-  [-170, 18], [-168, 34], [-172, 50], [-150, 48], [-130, 50], [-110, 48], [-90, 46], [-86, 30], [-88, 18],
   // Along the Grossbasel quay.
   [-150, -48], [-122, -48], [-94, -46], [-66, -46], [-8, -45], [44, -44], [88, -46], [126, -46], [168, -46],
   // Along the Kleinbasel quay.
@@ -835,11 +874,9 @@ export const TREES: readonly (readonly [number, number])[] = [
   [-48, -14], [-30, -14], [8, -14], [-96, -20], [-62, -40], [62, -30], [126, -30],
   // South of the street, between the blocks and by the station.
   [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26], [-90, 64], [-120, 70], [-150, 66],
-  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70], [180, 20],
+  [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70],
   // Kleinbasel back streets and St. Johann.
-  [-60, -140], [-14, -140], [62, -142], [-130, -138], [-180, -140], [-186, -40],
-  // Round the casino.
-  [146, -18], [146, 18], [158, 0]
+  [-60, -140], [-14, -140], [62, -142], [-130, -138], [-180, -140], [-186, -40]
 ];
 
 /** Streetlights along the main street: [x, z, rotation]. The arm points over the road. */
@@ -851,13 +888,12 @@ export const STREETLIGHTS: readonly (readonly [number, number, number])[] = [
 /** The tram runs the length of the main street and stops at the Marktplatz. */
 /**
  * The tram lines and their stops (distance along the route). The main street's tram runs from
- * FHMM's door past the Marktplatz to a stop well short of the casino, so the last stretch is a
- * short walk. The others: over the Mittlere Brücke into Kleinbasel; from the station over the
+ * the Heuwaage past the Marktplatz to the Kunstmuseum. The others: over the Mittlere Brücke into Kleinbasel; from the station over the
  * Wettstein bridge; and two along Kleinbasel's riverside street past Roche.
  */
 export const TRAM_LINES: readonly TramRoute[] = [
   { name: "3", route: [[-160, -1.7], [84, -1.7]], color: "#2f8f4e", offset: 0,
-    stops: [{ name: "FHMM", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Casino", at: 230 }] },
+    stops: [{ name: "Heuwaage", at: 32 }, { name: "Marktplatz", at: 124 }, { name: "Kunstmuseum", at: 230 }] },
   { name: "8", route: [[-18.8, -14], [-18.8, -588]], color: "#2f8f4e", offset: 14,
     stops: [{ name: "Marktplatz", at: 14 }, { name: "Claraplatz", at: 150 }, { name: "Kleinhüningen", at: 520 }] },
   { name: "15", route: [[61.2, 148], [61.2, -347], [232, -347]], color: "#2f8f4e", offset: 40,
@@ -875,6 +911,7 @@ const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
 /** Everything you cannot walk through. */
 export const COLLIDERS: readonly Box[] = [
   ...FHMM_BLOCKS,
+  ...DREISPITZ_BUILDINGS,
   box(CASINO.center[0], CASINO.center[1], CASINO.depth, CASINO.width, CASINO.height),
   box(CASINO.canopy.minX + 0.6, CASINO.canopy.minZ + 0.6, 0.8, 0.8, CASINO.canopy.height),
   box(CASINO.canopy.minX + 0.6, CASINO.canopy.maxZ - 0.6, 0.8, 0.8, CASINO.canopy.height),

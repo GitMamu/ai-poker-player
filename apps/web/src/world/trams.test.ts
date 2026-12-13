@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CASINO, FHMM, TRAM_LINES } from "./layout.js";
+import { STREET, TRAM_LINES } from "./layout.js";
 import { routeLength, TRAM_HALF, tramPose } from "./trams.js";
 
 describe("the trams", () => {
@@ -16,11 +16,13 @@ describe("the trams", () => {
     }
   });
 
-  it("run the main street from FHMM's door to a stop well short of the casino", () => {
+  it("run the main street past the Marktplatz, every stop on the street", () => {
     const x = (at: number) => main.route[0]![0] + at;
-    expect(Math.abs(x(main.stops[0]!.at) - FHMM.door[0])).toBeLessThan(6);
-    const last = x(main.stops.at(-1)!.at) + TRAM_HALF.length;
-    expect(CASINO.door[0] - last).toBeGreaterThan(25);
+    expect(main.stops.map((s) => s.name)).toContain("Marktplatz");
+    for (const s of main.stops) {
+      expect(x(s.at) - TRAM_HALF.length).toBeGreaterThan(STREET.minX);
+      expect(x(s.at) + TRAM_HALF.length).toBeLessThan(STREET.maxX);
+    }
   });
 
   it("wait at every stop and visit them all, there and back", () => {

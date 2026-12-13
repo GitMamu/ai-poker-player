@@ -77,7 +77,7 @@ export function Ground() {
     const length = STREET.maxX - STREET.minX - 1, cx = (STREET.minX + STREET.maxX) / 2;
     const parts: Part[] = [-2.2, -1.2, 1.2, 2.2].map((z) => ({ geometry: G.box, color: "#c9ccd6", position: [cx, 0.02, z], scale: [length, 0.03, 0.12] }));
     const zebra = (x: number): Part[] => Array.from({ length: 7 }, (_, i) => ({ geometry: G.box, color: "#f2efe6", position: [x, 0.015, -4.2 + i * 1.4], scale: [3, 0.02, 0.7] }));
-    parts.push(...zebra(FHMM.door[0] + 6), ...zebra(-32), ...zebra(STATION_ROAD.x + 8));
+    parts.push(...zebra(-32), ...zebra(STATION_ROAD.x + 8));
     return kit(parts);
   }, []);
 
@@ -160,12 +160,14 @@ export function Ground() {
       })()}
       <Slab minX={STATION_ROAD.x - STATION_ROAD.halfWidth} maxX={STATION_ROAD.x + STATION_ROAD.halfWidth} minZ={south + pave + 0.6} maxZ={STEINENBERG.z} height={0.02} top={m.road} />
 
-      {/* Squares: the Marktplatz, the Münsterplatz, the station forecourt, FHMM's plaza, the casino's forecourt. */}
+      {/* Squares: the Marktplatz, the Münsterplatz, the station forecourt, FHMM's plaza (in the Dreispitz), the casino's forecourt (by Novartis). */}
       <Slab minX={MARKTPLATZ.minX} maxX={MARKTPLATZ.maxX} minZ={MARKTPLATZ.minZ} maxZ={MARKTPLATZ.maxZ} height={KERB} top={m.square} />
       <Slab minX={MUENSTER.minX - 4} maxX={MUENSTER.maxX + 2} minZ={MUENSTER.maxZ} maxZ={edge} height={KERB} top={m.square} />
       <Slab minX={STATION.minX - 4} maxX={STATION.maxX + 4} minZ={STATION.minZ - 10} maxZ={STATION.minZ} height={KERB} top={m.forecourt} />
       <Slab minX={FHMM.plaza.minX} maxX={FHMM.plaza.maxX} minZ={FHMM.plaza.minZ} maxZ={FHMM.plaza.maxZ} height={KERB + 0.02} top={m.plaza} />
-      <Slab minX={STREET.maxX} maxX={CASINO.center[0] + CASINO.depth / 2 + 6} minZ={-18} maxZ={18} height={KERB} top={m.forecourt} />
+      <Slab minX={CASINO.forecourt.minX} maxX={CASINO.forecourt.maxX} minZ={CASINO.forecourt.minZ} maxZ={CASINO.forecourt.maxZ} height={KERB} top={m.forecourt} />
+      {/* Flughafenstrasse, past the casino's forecourt out towards the border. */}
+      <Slab minX={CASINO.road.x - CASINO.road.halfWidth} maxX={CASINO.road.x + CASINO.road.halfWidth} minZ={MAP.minZ} maxZ={-300} height={0.02} top={m.road} />
 
       {/* The Roche campus: pale stone grounds either side of the street. */}
       <Slab minX={ROCHE.area.minX} maxX={ROCHE.area.maxX} minZ={ROCHE.area.minZ} maxZ={KLEINBASEL_STREET.z - KLEINBASEL_STREET.halfWidth} height={0.06} top={m.campus} />

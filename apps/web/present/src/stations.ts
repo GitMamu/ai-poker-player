@@ -1,4 +1,4 @@
-import { CASINO, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI } from "../../src/world/layout.js";
+import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI } from "../../src/world/layout.js";
 
 /**
  * THE PRESENTATION'S CONTENT. Edit this file when the pptx is ready.
@@ -56,16 +56,16 @@ const placeholder = (topic: string): Slide[] => [
 export const STATIONS: Station[] = [
   {
     id: "fhmm",
-    label: "FHNW Campus",
+    label: "FHNW · Dreispitz",
     color: "#7fd1ff",
-    frame: { minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.plaza.minZ, maxZ: FHMM.low.maxZ + 4, height: FHMM_HEIGHT },
+    frame: { minX: FHMM.plaza.minX, maxX: DREISPITZ.helsinki.maxX, minZ: DREISPITZ.rail.tracks[0], maxZ: DREISPITZ.platz.maxZ, height: FHMM_HEIGHT },
     slides: placeholder("Introduction")
   },
   {
     id: "casino",
     label: "AI Casino",
     color: "#ff7a8a",
-    frame: { minX: CASINO.center[0] - 16, maxX: CASINO.center[0] + 13, minZ: CASINO.center[1] - 15, maxZ: CASINO.center[1] + 15, height: CASINO.height },
+    frame: { ...CASINO.forecourt, height: CASINO.height },
     slides: placeholder("The idea")
   },
   {
