@@ -21,7 +21,7 @@ export const box = (cx: number, cz: number, width: number, depth: number, height
 });
 
 /** The ground the city stands on. The camera is kept inside it, so its edge (the void) never shows. */
-export const MAP = { minX: -480, maxX: 560, minZ: -620, maxZ: 500, depth: 3 } as const;
+export const MAP = { minX: -480, maxX: 560, minZ: -650, maxZ: 500, depth: 3 } as const;
 /** The part the overview frames when it opens. */
 export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.depth } as const;
 
@@ -32,7 +32,7 @@ export const ISLAND = { minX: -176, maxX: 214, minZ: -270, maxZ: 60, depth: MAP.
  * Kleinbasel.
  */
 export const RHINE = {
-  path: [[560, -74], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -620]] as const,
+  path: [[560, -74], [200, -62], [110, -64], [40, -56], [-20, -58], [-60, -66], [-88, -84], [-102, -112], [-104, -650]] as const,
   width: 28,
   water: -1.7,
   bed: -3
@@ -101,7 +101,7 @@ export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
  * Rheinweg, the street along the Kleinbasel bank.
  */
 /** The Dreirosenbrücke at the Novartis Campus's south edge, from Voltastrasse to the kHaus on the Klybeckquai. */
-export const DREIROSEN = { z: -395, halfWidth: 8, minX: -126, maxX: -82, approachX: -69 } as const;
+export const DREIROSEN = { z: -436, halfWidth: 8, minX: -126, maxX: -82, approachX: -69 } as const;
 export const JOHANNITER = { z: -298, halfWidth: 6, minX: -126, maxX: -82, approachX: -69 } as const;
 
 /** The main street, from the west edge past the old town. */
@@ -381,8 +381,8 @@ export function wieseDistance(x: number, z: number) {
   return best;
 }
 export const KLYBECK = {
-  peninsula: { minX: -84, maxX: -62, minZ: -620, maxZ: -457 },
-  basin1: { minX: -62, maxX: -40, minZ: -620, maxZ: -464 },
+  peninsula: { minX: -84, maxX: -62, minZ: -650, maxZ: -457 },
+  basin1: { minX: -62, maxX: -40, minZ: -650, maxZ: -464 },
   eastQuay: { minX: -40, maxX: -26.4, minZ: -600, maxZ: -457 },
   basin2: { minX: -40, maxX: 72, minZ: -620, maxZ: -602 },
   suedquai: { minX: -26.4, maxX: 72, minZ: -602, maxZ: -594 },
@@ -398,7 +398,7 @@ export const KLYBECK = {
   /** The kHaus: the long old barracks block, crenellated towers at its ends, on the quay. */
   khaus: { minX: -44, maxX: -29, minZ: -428, maxZ: -356, height: 14 },
   /** Stone steps down into the Rhine for swimming, along the bank by the Wiese mouth. */
-  steps: { minZ: -438, maxZ: -402, count: 6, tread: 1.2 }
+  steps: { minZ: -424, maxZ: -400, count: 6, tread: 1.2 }
 } as const;
 /**
  * Stücki Park, north-east past the Wiese along Hochbergerstrasse, with housing between it and the
@@ -568,22 +568,22 @@ export const KLYBECK_ROWS: readonly RowHouse[] = KLYBECK_QUARTER.blocks.flatMap(
  * its birch grove, the 503 high-rise and labs. A park runs along the Rhine.
  */
 export const NOVARTIS = {
-  area: { minX: -292, maxX: -126, minZ: -612, maxZ: -416 },
+  area: { minX: -292, maxX: -126, minZ: -642, maxZ: -446 },
   spine: { x: -206, halfWidth: 7 },
-  park: { minX: -152, maxX: -126, minZ: -612, maxZ: -416 },
-  gate: { z: -420 },
-  sanaa: { minX: -192, maxX: -160, minZ: -448, maxZ: -430, height: 20 },
-  forum3: { minX: -194, maxX: -160, minZ: -488, maxZ: -460, height: 20 },
-  gehry: { minX: -194, maxX: -158, minZ: -536, maxZ: -500, height: 24 },
-  pavillon: { x: -176, z: -574, r: 15, height: 6 },
-  moneo: { minX: -240, maxX: -216, minZ: -452, maxZ: -430, height: 22 },
-  chipperfield: { minX: -240, maxX: -216, minZ: -490, maxZ: -464, height: 22 },
-  ando: { minX: -240, maxX: -216, minZ: -524, maxZ: -502, height: 10 },
-  forum1: { minX: -284, maxX: -250, minZ: -490, maxZ: -430, height: 18, wing: 9 },
-  tower: { minX: -280, maxX: -258, minZ: -532, maxZ: -508, height: 64 },
+  park: { minX: -152, maxX: -126, minZ: -642, maxZ: -446 },
+  gate: { z: -450 },
+  sanaa: { minX: -192, maxX: -160, minZ: -478, maxZ: -460, height: 20 },
+  forum3: { minX: -194, maxX: -160, minZ: -518, maxZ: -490, height: 20 },
+  gehry: { minX: -194, maxX: -158, minZ: -566, maxZ: -530, height: 24 },
+  pavillon: { x: -176, z: -604, r: 15, height: 6 },
+  moneo: { minX: -240, maxX: -216, minZ: -482, maxZ: -460, height: 22 },
+  chipperfield: { minX: -240, maxX: -216, minZ: -520, maxZ: -494, height: 22 },
+  ando: { minX: -240, maxX: -216, minZ: -554, maxZ: -532, height: 10 },
+  forum1: { minX: -284, maxX: -250, minZ: -520, maxZ: -460, height: 18, wing: 9 },
+  tower: { minX: -280, maxX: -258, minZ: -562, maxZ: -538, height: 64 },
   labs: [
-    { minX: -284, maxX: -248, minZ: -600, maxZ: -548, height: 22 },
-    { minX: -240, maxX: -216, minZ: -600, maxZ: -540, height: 22 }
+    { minX: -284, maxX: -248, minZ: -630, maxZ: -578, height: 22 },
+    { minX: -240, maxX: -216, minZ: -630, maxZ: -570, height: 22 }
   ]
 } as const;
 export const NOVARTIS_BUILDINGS: readonly Box[] = (() => {
@@ -753,7 +753,7 @@ export const SPALENTOR = { minX: -156, maxX: -148, minZ: 51, maxZ: 60, height: 2
  */
 export const BADISCHER = {
   /** Schwarzwaldallee: the street in front of the station, north from the Kleinbasel street. */
-  street: { x: 226, halfWidth: 4, pavement: 2.2, minZ: -620, maxZ: -112 },
+  street: { x: 226, halfWidth: 4, pavement: 2.2, minZ: -650, maxZ: -112 },
   forecourt: { minX: 232.2, maxX: 250, minZ: -372, maxZ: -292 },
   building: { minX: 250, maxX: 266, minZ: -372, maxZ: -292, height: 12 },
   hall: { minX: 248, maxX: 270, minZ: -344, maxZ: -322, height: 18 },
@@ -1233,7 +1233,8 @@ export const AVENUES: readonly Avenue[] = [
   { name: "Unterer Rheinweg", dir: "z", at: -74, from: -463, to: -113, halfWidth: 5 },
   { name: "Kleinhüningerstrasse", dir: "x", at: -458, from: -79, to: 101, halfWidth: 5 },
   { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
-  { name: "Voltastrasse", dir: "x", at: -395, from: -323, to: -126, halfWidth: 7 },
+  { name: "Voltastrasse", dir: "x", at: -436, from: -301, to: -126, halfWidth: 7 },
+  { name: "Kannenfeldstrasse", dir: "x", at: -395, from: -337, to: -299, halfWidth: 5 },
   { name: "Horburgstrasse", dir: "x", at: -280, from: 230, to: MAP.maxX - 2, halfWidth: 7 },
   { name: "Erlenstrasse", dir: "x", at: -520, from: 230, to: MAP.maxX - 2, halfWidth: 7 },
   { name: "St. Alban-Anlage", dir: "x", at: 122, from: 140, to: MAP.maxX - 2, halfWidth: 7 }
