@@ -132,7 +132,30 @@ export function Neighbourhood() {
     });
     return kit(k);
   }, []);
-  const courtyards = useMemo(() => WEST_BLOCKS.filter((b) => b.depth === 10).map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.05)), []);
+  const courtyards = useMemo(() => WEST_BLOCKS.filter((b) => b.depth === 10).map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.16)), []);
+  // The streets round the blocks: asphalt between them, a kerbed pavement round each block.
+  const blockStreets = useMemo(() => ({
+    asphalt: WEST_BLOCKS.map((b) => raised(rect({ minX: b.minX - 4, maxX: b.maxX + 4, minZ: b.minZ - 4, maxZ: b.maxZ + 4 }), 0.018)),
+    pavement: WEST_BLOCKS.map((b) => raised(rect({ minX: b.minX - 2, maxX: b.maxX + 2, minZ: b.minZ - 2, maxZ: b.maxZ + 2 }), 0.13))
+  }), []);
+  const blockProps = useMemo(() => {
+    const k: Part[] = [], glow: Part[] = [];
+    WEST_BLOCKS.forEach((b, i) => {
+      // A lamp at each corner of the pavement.
+      for (const [x, z] of [[b.minX - 1.4, b.minZ - 1.4], [b.maxX + 1.4, b.maxZ + 1.4]] as const) {
+        k.push({ geometry: G.cyl, color: "#2b2c33", position: [x, 2.3, z], scale: [0.1, 4.6, 0.1] });
+        glow.push({ geometry: G.sphere, color: "#fff2c8", position: [x, 4.7, z], scale: [0.4, 0.4, 0.4] });
+      }
+      // Street trees on the long sides of every other full block.
+      if (b.depth === 10 && i % 2 === 0) for (let x = b.minX + 4; x < b.maxX - 2; x += 8) for (const z of [b.minZ - 1.2, b.maxZ + 1.2]) {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1, z], scale: [0.16, 2, 0.16] });
+        k.push({ geometry: G.sphere, color: GREENS[(i + Math.round(x)) % 5 < 0 ? 0 : (i + Math.round(x)) % 5]!, position: [x, 2.7, z], scale: [1.7, 1.6, 1.7] });
+      }
+      // Now and then a zebra crossing in front of the block.
+      if (i % 3 === 1) for (let q = -3.4; q < 3.5; q += 1.1) k.push({ geometry: G.box, color: "#e8e6df", position: [b.minX + 6, 0.03, b.maxZ + 4 + q], scale: [3, 0.02, 0.55] });
+    });
+    return { props: kit(k), glow: kit(glow) };
+  }, []);
 
   return (
     <group>
@@ -144,7 +167,11 @@ export function Neighbourhood() {
       {ground.ponds.map((g, i) => <mesh key={"o" + i} geometry={g} material={m.water} receiveShadow />)}
       <Inked geometry={geo.props} material={kitToon} />
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
+      {blockStreets.asphalt.map((g, i) => <mesh key={"ba" + i} geometry={g} material={m.roadX} receiveShadow />)}
+      {blockStreets.pavement.map((g, i) => <mesh key={"bp" + i} geometry={g} material={m.walk} receiveShadow />)}
       {courtyards.map((g, i) => <mesh key={"c" + i} geometry={g} material={m.lawn} receiveShadow />)}
+      <Inked geometry={blockProps.props} material={kitToon} />
+      <mesh geometry={blockProps.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
       <Inked geometry={houses} material={kitToon} />
     </group>
   );

@@ -72,7 +72,6 @@ export const OPEN: readonly Rect[] = [
   ...AVENUES.map((a) => grow(avenueRect(a), 1)),
   ...POCKET_PARKS.map((r) => grow(r, 1.5)),
   { minX: JOHANNITER.minX - 30, maxX: JOHANNITER.approachX + 2, minZ: JOHANNITER.z - JOHANNITER.halfWidth - 3, maxZ: JOHANNITER.z + JOHANNITER.halfWidth + 3 },
-  { minX: JOHANNITER.eastStreet.x - JOHANNITER.eastStreet.halfWidth - 3, maxX: JOHANNITER.eastStreet.x + JOHANNITER.eastStreet.halfWidth + 3, minZ: JOHANNITER.eastStreet.minZ, maxZ: JOHANNITER.eastStreet.maxZ },
   { minX: DREISPITZ.link.minX, maxX: DREISPITZ.link.maxX, minZ: 318, maxZ: 336 },
   { minX: DREISPITZ.link.minX, maxX: DREISPITZ.link.maxX, minZ: DREISPITZ.link.z - 8, maxZ: DREISPITZ.link.z + 6 },
   grow(DREISPITZ.verge, 1),
@@ -80,7 +79,9 @@ export const OPEN: readonly Rect[] = [
   grow(PARK, 2),
   grow({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.plaza.minZ, maxZ: FHMM.low.maxZ }, 6),
   grow(CASINO.forecourt, 3),
-  { minX: CASINO.road.x - CASINO.road.halfWidth - 2, maxX: CASINO.road.x + CASINO.road.halfWidth + 2, minZ: MAP.minZ, maxZ: -300 },
+  { minX: CASINO.road.x - CASINO.road.halfWidth - 2, maxX: CASINO.road.x + CASINO.road.halfWidth + 2, minZ: MAP.minZ, maxZ: -186 },
+  // The casino's avenue on to Voltastrasse.
+  { minX: ST_JOHANN.avenue.x - 6, maxX: ST_JOHANN.avenue.x + 6, minZ: ST_JOHANN.area.maxZ - 2, maxZ: -388 },
   grow(DREISPITZ.area, 2),
   grow(ROCHE.area, 4),
   grow(MESSE.plaza, 4),
@@ -151,7 +152,9 @@ const spans = (from: number, to: number, block: number, street: number): [number
  */
 export const WEST_BLOCKS: readonly (Rect & { depth: number })[] = [
   ...gridBlocks(WEST_COLUMNS, WEST_ROWS),
-  ...gridBlocks(spans(100, 416, 30, 8), [...spans(-604, -527, 26, 8), ...spans(-511, -307, 26, 8), ...spans(-291, -146, 26, 8)]),
+  ...gridBlocks(spans(100, 416, 30, 8), [...spans(-604, -527, 26, 8), ...spans(-511, -289, 26, 8), ...spans(-271, -146, 26, 8)]),
+  // Between the main street and the railway, west of the old town.
+  ...gridBlocks(WEST_COLUMNS, spans(18, 178, 26, 8)),
   ...gridBlocks(spans(140, 416, 30, 8), [[-46, -20], ...spans(18, 114, 26, 8), ...spans(131, 178, 24, 8)])
 ];
 export const WEST_BLOCK_HOUSES: readonly RowHouse[] = WEST_BLOCKS.flatMap((b, i) => perimeterBlock(b, b.depth, 2 + i * 3));

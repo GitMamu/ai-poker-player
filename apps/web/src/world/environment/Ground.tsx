@@ -10,7 +10,7 @@ import { Inked } from "./common.js";
 
 const KERB = 0.15;
 /** Kleinbasel's own street, parallel to the river between its two rows of blocks. */
-export const KLEINBASEL_STREET = { minX: -62, maxX: MAP.maxX, z: -108, halfWidth: 4 } as const;
+export const KLEINBASEL_STREET = { minX: -78, maxX: MAP.maxX, z: -108, halfWidth: 4 } as const;
 /** The road from the main street down to the station. */
 export const STATION_ROAD = { x: 60, halfWidth: 4 } as const;
 
@@ -167,7 +167,7 @@ export function Ground() {
       <Slab minX={FHMM.plaza.minX} maxX={FHMM.plaza.maxX} minZ={FHMM.plaza.minZ} maxZ={FHMM.plaza.maxZ} height={KERB + 0.02} top={m.plaza} />
       <Slab minX={CASINO.forecourt.minX} maxX={CASINO.forecourt.maxX} minZ={CASINO.forecourt.minZ} maxZ={CASINO.forecourt.maxZ} height={KERB} top={m.forecourt} />
       {/* Flughafenstrasse, past the casino's forecourt out towards the border. */}
-      <Slab minX={CASINO.road.x - CASINO.road.halfWidth} maxX={CASINO.road.x + CASINO.road.halfWidth} minZ={MAP.minZ} maxZ={-300} height={0.02} top={m.road} />
+      <Slab minX={CASINO.road.x - CASINO.road.halfWidth} maxX={CASINO.road.x + CASINO.road.halfWidth} minZ={MAP.minZ} maxZ={-186} height={0.02} top={m.road} />
 
       {/* The Roche campus: pale stone grounds either side of the street. */}
       <Slab minX={ROCHE.area.minX} maxX={ROCHE.area.maxX} minZ={ROCHE.area.minZ} maxZ={KLEINBASEL_STREET.z - KLEINBASEL_STREET.halfWidth} height={0.06} top={m.campus} />

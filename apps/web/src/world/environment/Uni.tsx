@@ -42,7 +42,6 @@ export function Uni() {
     // Over the bridge and on to the street along the Kleinbasel bank.
     dreirosenApproach: raised(rect({ minX: DREIROSEN.maxX, maxX: DREIROSEN.approachX, minZ: DREIROSEN.z - 5, maxZ: DREIROSEN.z + 5 }), 0.035),
     approach: raised(rect({ minX: JOHANNITER.maxX, maxX: JOHANNITER.approachX, minZ: JOHANNITER.z - U.street.halfWidth, maxZ: JOHANNITER.z + U.street.halfWidth }), 0.03),
-    eastStreet: raised(rect({ minX: JOHANNITER.eastStreet.x - JOHANNITER.eastStreet.halfWidth, maxX: JOHANNITER.eastStreet.x + JOHANNITER.eastStreet.halfWidth, minZ: JOHANNITER.eastStreet.minZ, maxZ: JOHANNITER.eastStreet.maxZ }), 0.032),
     parks: [U.rheinpark, U.botanic, U.park].flatMap((r) => r === U.rheinpark
       ? [raised(rect({ ...r, maxZ: U.street.z - U.street.halfWidth - 1 }), 0.05), raised(rect({ ...r, minZ: U.street.z + U.street.halfWidth + 1 }), 0.05)]
       : [raised(rect(r), 0.05)]),
@@ -284,7 +283,6 @@ export function Uni() {
       <mesh geometry={ground.street} material={m.road} receiveShadow />
       <mesh geometry={ground.approach} material={m.road} receiveShadow />
       <mesh geometry={ground.dreirosenApproach} material={m.road} receiveShadow />
-      <mesh geometry={ground.eastStreet} material={m.roadZ} receiveShadow />
       {ground.parks.map((g, i) => <mesh key={"p" + i} geometry={g} material={m.lawn} receiveShadow />)}
       {ground.parkPaths.map((g, i) => <mesh key={"q" + i} geometry={g} material={m.path} receiveShadow />)}
       <mesh geometry={ground.pond} material={m.water} receiveShadow />

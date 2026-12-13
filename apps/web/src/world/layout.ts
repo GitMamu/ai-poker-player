@@ -97,12 +97,12 @@ export const BRIDGES = [
 export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
 /**
  * The Johanniterbrücke, from Spitalstrasse by the University Hospital over the Rhine's
- * north–south stretch to Kleinbasel: a plain concrete deck on two piers, then a short approach
- * to the street along the east bank.
+ * north–south stretch to Kleinbasel: a plain concrete deck on two piers, landing on the Unterer
+ * Rheinweg, the street along the Kleinbasel bank.
  */
 /** The Dreirosenbrücke at the Novartis Campus's south edge, from Voltastrasse to the kHaus on the Klybeckquai. */
-export const DREIROSEN = { z: -395, halfWidth: 8, minX: -126, maxX: -82, approachX: -46 } as const;
-export const JOHANNITER = { z: -298, halfWidth: 6, minX: -126, maxX: -82, approachX: -64, eastStreet: { x: -70, halfWidth: 4, minZ: -348, maxZ: -250 } } as const;
+export const DREIROSEN = { z: -395, halfWidth: 8, minX: -126, maxX: -82, approachX: -69 } as const;
+export const JOHANNITER = { z: -298, halfWidth: 6, minX: -126, maxX: -82, approachX: -69 } as const;
 
 /** The main street, from the west edge past the old town. */
 export const STREET = { minX: MAP.minX, maxX: 112, halfWidth: 5, pavement: 4 } as const;
@@ -601,7 +601,7 @@ export const ROUNDABOUTS: readonly { name: string; x: number; z: number }[] = [
  * down over the railway to the stadium's forecourt. Control points [x, z], smoothed into a curve.
  */
 export const ROADS: readonly { name: string; points: readonly (readonly [number, number])[]; halfWidth: number; pavement: number }[] = [
-  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 134], [170, 148], [204, 158], [224, 170], [231, 190], [233, 212], [234, 234]], halfWidth: 4, pavement: 2.2 }
+  { name: "St. Jakobs-Strasse", points: [[60, 30], [71, 43], [78, 62], [88, 86], [106, 112], [136, 134], [170, 148], [204, 158], [224, 170], [231, 190], [233, 212], [234, 234], [234, 272], [234, 309]], halfWidth: 4, pavement: 2.2 }
 ];
 
 /** A road's centre line as points about `step` metres apart (a Catmull-Rom curve through its control points). */
@@ -627,7 +627,7 @@ export const STADIUM_TOWER = { minX: 336, maxX: 348, minZ: 214, maxZ: 228, heigh
  * The Kasernenareal: where the Kleinbasel street ends west of Claraplatz, a park with lawns,
  * trees round its edge, paths crossing it and a pond, running down towards the Rhine.
  */
-export const KASERNE = { minX: -78, maxX: -54, minZ: -176, maxZ: -113, pond: { x: -71, z: -158, r: 4.5 } } as const;
+export const KASERNE = { minX: -67, maxX: -54, minZ: -176, maxZ: -113, pond: { x: -60.5, z: -158, r: 4 } } as const;
 export const KASERNE_TREES: readonly (readonly [number, number])[] = (() => {
   const out: [number, number][] = [];
   const midX = -60, midZ = (KASERNE.minZ + KASERNE.maxZ) / 2;
@@ -1002,7 +1002,7 @@ const rowBox = (b: Building) => box(b.x, b.z, b.w, b.d, b.h);
  */
 export const INDUSTRY = {
   flughafen: { minX: MAP.minX + 2, maxX: CASINO.road.x - CASINO.road.halfWidth - 3, minZ: MAP.minZ + 4, maxZ: -500 },
-  wolf: { minX: 192, maxX: 228, minZ: 236, maxZ: 304 },
+  wolf: { minX: 192, maxX: 226, minZ: 236, maxZ: 304 },
   stJakob: { minX: 352, maxX: 414, minZ: 206, maxZ: 304 }
 } as const;
 export type Hall = Box & { color: string; roof: "flat" | "shed" | "barrel"; dock: "minX" | "maxX" | "minZ" | "maxZ" };
@@ -1080,11 +1080,14 @@ export const UNI_BUILDINGS: readonly Box[] = (() => {
  */
 export type Avenue = { name: string; dir: "x" | "z"; at: number; from: number; to: number; halfWidth: number };
 export const AVENUES: readonly Avenue[] = [
-  { name: "Spalenring", dir: "z", at: -330, from: -404, to: -14, halfWidth: 7 },
+  { name: "Spalenring", dir: "z", at: -330, from: -402, to: -14, halfWidth: 7 },
+  { name: "Steinenring", dir: "z", at: -330, from: 14, to: 180, halfWidth: 7 },
+  { name: "Spitalstrasse", dir: "x", at: -298, from: -323, to: -270, halfWidth: 6.5 },
+  { name: "Unterer Rheinweg", dir: "z", at: -74, from: -402, to: -113, halfWidth: 5 },
   { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
   { name: "Voltastrasse", dir: "x", at: -395, from: -323, to: -126, halfWidth: 7 },
-  { name: "Horburgstrasse", dir: "x", at: -300, from: 298, to: MAP.maxX - 2, halfWidth: 7 },
-  { name: "Erlenstrasse", dir: "x", at: -520, from: 298, to: MAP.maxX - 2, halfWidth: 7 },
+  { name: "Horburgstrasse", dir: "x", at: -280, from: 230, to: MAP.maxX - 2, halfWidth: 7 },
+  { name: "Erlenstrasse", dir: "x", at: -520, from: 230, to: MAP.maxX - 2, halfWidth: 7 },
   { name: "St. Alban-Anlage", dir: "x", at: 122, from: 140, to: MAP.maxX - 2, halfWidth: 7 }
 ];
 export const avenueRect = (a: Avenue) => a.dir === "x"
@@ -1107,8 +1110,8 @@ export const FLUGHAFEN_ROW: readonly RowHouse[] = (() => {
   const widths = [10, 8, 12, 9, 11, 8, 10], heights = [15, 12, 18, 14, 16, 13, 17];
   const x1 = CASINO.road.x - CASINO.road.halfWidth - 3;
   let z = INDUSTRY.flughafen.maxZ + 6, i = 0;
-  while (z < -308) {
-    const w = Math.min(widths[i % 7]!, -308 - z);
+  while (z < -200) {
+    const w = Math.min(widths[i % 7]!, -200 - z);
     if (w > 4) out.push({ minX: x1 - 12, maxX: x1, minZ: z, maxZ: z + w, height: heights[i % 7]!, color: colors[i % 7]!, roof: i % 2 ? "#7a3a2a" : "#4a4f5c", front: "maxX", shop: i % 4 === 1 ? AWNINGS[i % 6] : undefined });
     z += w + (i % 5 === 4 ? 6 : 0); i++;
   }

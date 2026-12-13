@@ -27,7 +27,7 @@ export function StJohann() {
   }), []);
   const ground = useMemo(() => ({
     walk: raised(rect(A), 0.012),
-    avenue: raised(rect({ minX: S.avenue.x - S.avenue.halfWidth, maxX: S.avenue.x + S.avenue.halfWidth, minZ: A.minZ, maxZ: A.maxZ }), 0.03),
+    avenue: raised(rect({ minX: S.avenue.x - S.avenue.halfWidth, maxX: S.avenue.x + S.avenue.halfWidth, minZ: A.minZ, maxZ: -388 }), 0.03),
     street: raised(rect({ minX: A.minX, maxX: S.avenue.x - S.avenue.halfWidth, minZ: S.street.z - S.street.halfWidth, maxZ: S.street.z + S.street.halfWidth }), 0.035),
     park: raised(rect(P), 0.05),
 

@@ -48,6 +48,7 @@ export function Dreispitz() {
       raised(rect({ minX: D.link.minX, maxX: D.link.maxX, minZ: D.link.z + D.link.halfWidth + 0.6, maxZ: D.area.minZ }), 0.04),
       raised(rect(D.verge), 0.045)
     ],
+    florenzLink: raised(rect({ minX: D.verge.minX - 2, maxX: A.minX + 1, minZ: D.florenz.z - D.florenz.halfWidth, maxZ: D.florenz.z + D.florenz.halfWidth }), 0.055),
     rail: raised(rect({ minX: D.rail.minX, maxX: D.rail.maxX, minZ: D.rail.tracks[0] - 3.5, maxZ: D.rail.tracks[1] + 3.5 }), 0.04)
   }), [A, D]);
 
@@ -383,6 +384,7 @@ export function Dreispitz() {
       <mesh geometry={ground.florenz} material={m.roadX} receiveShadow />
       <mesh geometry={ground.rail} material={m.gravel} receiveShadow />
       <mesh geometry={ground.link} material={m.roadX} receiveShadow />
+      <mesh geometry={ground.florenzLink} material={m.roadX} receiveShadow />
       {ground.verges.map((g, i) => <mesh key={i} geometry={g} material={m.lawn} receiveShadow />)}
       <Inked geometry={geo.props} material={kitToon} />
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
