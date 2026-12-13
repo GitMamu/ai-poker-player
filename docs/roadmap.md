@@ -293,9 +293,9 @@ almost all of the quality.
 
 ### The plan (decided 2026-12-13)
 
-The model is trained in the cloud on Kaggle's free GPUs, and every step after the
-training data runs there or on GitHub, so the whole chain can later run as a loop
-with no paid service. The order is chosen so the riskiest step is tested first.
+The model is trained on Kaggle GPUs, and every step after the training data runs
+there or on GitHub, so the whole chain can later run as an automated loop. The
+order is chosen so the riskiest step is tested first.
 
 ```mermaid
 flowchart LR
@@ -316,7 +316,7 @@ flowchart LR
 | 3. Training data | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. Moves, table talk and explanations are mixed; 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
 | 4. Fine-tune | LoRA in 16 bits on Kaggle with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
 | 5. **LLM gate** | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
-| 6. Upload | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file for free; the licence must stay with any model made from LFM3. |
+| 6. Upload | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file to every player's browser; the licence must stay with any model made from LFM3. |
 | 7. In the game | 5.3 and 5.4 below. | |
 | 8. Reward training (optional) | GRPO from the fine-tuned model, on Kaggle, with several small checkable rewards: a legal move, the right answer format, the same numbers as the engine, agreement with the teacher. | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
 
@@ -326,7 +326,7 @@ happens in each player's own browser and never touches the training side.
 ```mermaid
 flowchart LR
     subgraph train["Training: private, only the owner"]
-        k["Kaggle notebook<br/>(private, free GPU)"]
+        k["Kaggle notebook<br/>(private, GPU)"]
     end
     subgraph pub["Public"]
         hf["Hugging Face<br/>model file"]
@@ -348,22 +348,22 @@ flowchart LR
   hours. Players never connect to Kaggle.
 - **Players run the model themselves.** The game, from Vercel, downloads the
   finished model file once from Hugging Face and runs it **in the player's own
-  browser with WebGPU**. No server answers for the model, so there is no
-  inference cost and no key in the game.
+  browser with WebGPU**. No server answers for the model, and the game holds
+  no keys.
 - **Only the finished model is public**, because every player's browser must be
   able to download it. The training data can stay private on Hugging Face.
 
 **Where each part runs:**
 
-| Service | Job | Cost |
-|---|---|---|
-| **Kaggle** | Training and export only, on a free GPU (about 30 GPU hours a week), in private notebooks. Notebooks can be started from the command line, so GitHub can start them later. | Free |
-| **Hugging Face** | Stores the training data (private) and the finished models (public); each player's browser downloads the model from it. | Free |
-| **The player's browser** | Runs the model with WebGPU (Transformers.js); answers about 1 s a move in the speed test. | Free, on the player's device |
-| **GitHub** | The code, the data script, the tests and the LLM gate; later it starts each step of the loop. | Free |
-| **Vercel** | Publishes the game, as now. | Free |
-| Google Colab | Backup only, when the Kaggle hours run out. The notebook is written to run on both: data and models come from and go to Hugging Face, and it reads its key from whichever platform it runs on. | Free |
-| Cloudflare | Not used: Hugging Face already serves the model file. Only worth adding if downloads prove too slow. | |
+| Service | Job |
+|---|---|
+| **Kaggle** | Training and export only, on a GPU, in private notebooks. Notebooks can be started from the command line, so GitHub can start them later. |
+| **Hugging Face** | Stores the training data (private) and the finished models (public); each player's browser downloads the model from it. |
+| **The player's browser** | Runs the model with WebGPU (Transformers.js); about 1 s a move in the speed test. |
+| **GitHub** | The code, the data script, the tests and the LLM gate; later it starts each step of the loop. |
+| **Vercel** | Publishes the game, as now. |
+| Google Colab | Backup only, when Kaggle's weekly GPU quota is used up. The notebook runs on both: data and models come from and go to Hugging Face, and it reads its key from whichever platform it runs on. |
+| Cloudflare | Not used: Hugging Face already serves the model file. Only worth adding if downloads prove too slow. |
 
 The keys this needs (a Kaggle API key and a Hugging Face write token) are kept in
 the platforms' secret stores, never in the repository.
@@ -415,15 +415,15 @@ slowly or do not fit in most browsers. Full 16-bit files in the browser are
 also left out for now; a "high quality" option may come later for strong
 devices.
 
-**Depends on:** the explain agent (2.3), whose recorded decisions and reasons
-are the training data, and the strategy-search agent (2.1), which is the
-teacher. It does not need Phase 3, except the Python simulator (3.2) if the model
-is also trained with reinforcement learning.
+**Depends on:** the Grandmaster network (league-v2, Phase 4), whose moves the
+model learns; the strategy-search agent (2.1) and the explain agent (2.3), whose
+recorded numbers become the reasons; and the TypeScript engine, which builds and
+checks every training example.
 
 | # | Feature | What it does |
 |---|---|---|
-| 5.1 | **Model choice, fine-tuning and hosting** | **LFM3-1.7B** from Liquid AI (first choice, see the table above), confirmed by the speed test of 5.2 (about 1 s a move). Fine-tuned with **Unsloth** and LoRA (decided) on **Kaggle's free GPUs** (decided 2026-12-13, see the plan above), starting from the full 16-bit weights of `LiquidAI/LFM3-1.7B` (3.46 GB), not the 4-bit file: training on full weights gives a better result, and the model is shrunk to 4 bits only after training. Unsloth Studio, which supports LFM3 (checked 2026-12-10), stays useful for trying a trained model by hand. The training text is built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided): free, and it only serves the file; the model runs on the player's device, so there is no inference cost. |
-| 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. **Planned runtime:** Transformers.js running the model as ONNX, quantised to 4 bits (about 1 GB for LFM3-1.7B), in a worker. Starts with a speed spike: one poker move from LFM3-1.7B, and from the backups if needed, timed against the 3-second target; if it is too slow for chat, WebLLM (MLC format) is the fallback. **Speed test built:** the page `/speed-test.html` (not linked from the game) loads LFM3-1.7B or a backup with Transformers.js on WebGPU, asks one poker position from the engine (seed 1, a flop decision facing a bet), and times a warm-up and three answers against the 3-second target; results can be copied as JSON. **First result (2026-12-10, a recent laptop, Chrome):** LFM3-1.7B from the community ONNX files loads with Transformers.js 4.3.2 and passes. The median move took 0.94 s (target 3 s), the first word came after 0.23 s, it wrote about 67 tokens a second, and all three answers were a legal move ("Call 2"). The first load, with the 1.09 GB download, took 41 s. The answers were identical each time, as greedy decoding should give. The answer was cut at the test's 48-token limit, so a full reason needs a somewhat higher limit; at this speed that still fits well under 3 s. **All candidates compared (same laptop and day, downloaded fresh each time):** <br>• LFM3-1.7B, community ONNX: 1.09 GB, first load 41 s, move 0.94 s, 67 tokens/s, 3 of 3 legal. Passes. <br>• LFM3-1.7B, Liquid AI's own ONNX: 1.40 GB, loads in 57 s but fails on the first answer ("Missing the following inputs: logits_to_keep"), as Liquid AI's docs say: Transformers.js cannot run those files. <br>• LFM2.5-1.2B-Instruct: 0.76 GB, first load 31 s, move 0.41 s, 75 tokens/s, 3 of 3 legal. Passes; its move looks faster only because it answered in 16 tokens instead of 48, and per token it runs at about the same speed as LFM3. <br>• SmolLM3-3B: 2.14 GB, first load 89 s, move 2.37 s, 27 tokens/s, 3 of 3 legal. Only just passes on a fast laptop, so weaker devices would miss the target. <br>**Decision:** LFM3-1.7B, as fast as the smaller model per token, newer and stronger; LFM2.5-1.2B-Instruct is the backup for weaker devices; SmolLM3-3B is dropped. |
+| 5.1 | **Model choice, fine-tuning and hosting** | **LFM3-1.7B** from Liquid AI (first choice, see the table above), confirmed by the speed test of 5.2 (about 1 s a move). Fine-tuned with **Unsloth** and LoRA (decided) on **Kaggle** GPUs (decided 2026-12-13, see the plan above), starting from the full 16-bit weights of `LiquidAI/LFM3-1.7B` (3.46 GB), not the 4-bit file: training on full weights gives a better result, and the model is shrunk to 4 bits only after training. Unsloth Studio, which supports LFM3 (checked 2026-12-10), stays useful for trying a trained model by hand. The training text is built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided), which only serves the file; the model runs on the player's device, with no server for inference. |
+| 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. **Planned runtime:** Transformers.js running the model as ONNX, quantised to 4 bits (about 1 GB for LFM3-1.7B), in a worker. Starts with a speed spike: one poker move from LFM3-1.7B, and from the backups if needed, timed against the 3-second target. It passed, so WebLLM, once the fallback for a slow result, is not needed; the fallback for a failed ONNX export is plan B above. **Speed test built:** the page `/speed-test.html` (not linked from the game) loads LFM3-1.7B or a backup with Transformers.js on WebGPU, asks one poker position from the engine (seed 1, a flop decision facing a bet), and times a warm-up and three answers against the 3-second target; results can be copied as JSON. **First result (2026-12-10, a recent laptop, Chrome):** LFM3-1.7B from the community ONNX files loads with Transformers.js 4.3.2 and passes. The median move took 0.94 s (target 3 s), the first word came after 0.23 s, it wrote about 67 tokens a second, and all three answers were a legal move ("Call 2"). The first load, with the 1.09 GB download, took 41 s. The answers were identical each time, as greedy decoding should give. The answer was cut at the test's 48-token limit, so a full reason needs a somewhat higher limit; at this speed that still fits well under 3 s. **All candidates compared (same laptop and day, downloaded fresh each time):** <br>• LFM3-1.7B, community ONNX: 1.09 GB, first load 41 s, move 0.94 s, 67 tokens/s, 3 of 3 legal. Passes. <br>• LFM3-1.7B, Liquid AI's own ONNX: 1.40 GB, loads in 57 s but fails on the first answer ("Missing the following inputs: logits_to_keep"), as Liquid AI's docs say: Transformers.js cannot run those files. <br>• LFM2.5-1.2B-Instruct: 0.76 GB, first load 31 s, move 0.41 s, 75 tokens/s, 3 of 3 legal. Passes; its move looks faster only because it answered in 16 tokens instead of 48, and per token it runs at about the same speed as LFM3. <br>• SmolLM3-3B: 2.14 GB, first load 89 s, move 2.37 s, 27 tokens/s, 3 of 3 legal. Only just passes on a fast laptop, so weaker devices would miss the target. <br>**Decision:** LFM3-1.7B, as fast as the smaller model per token, newer and stronger; LFM2.5-1.2B-Instruct is the backup for weaker devices; SmolLM3-3B is dropped. |
 | 5.3 | **Play against the language model** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Table talk:** with each move it says a short line in character ("I'll raise, the flop missed you"), and between hands you can chat with it. Talk never changes its moves, and it only knows what its seat may see, so it cannot leak hidden cards; its lines are saved with the hand. **Training data:** the model learns from the strongest bot available, never from the heuristic bots alone, because a model can only be as good as its teacher: its moves from the current Grandmaster network (league-v2, 4.3) or whatever has replaced it, and its reasons from the Thinker's recorded numbers (2.1, 2.3), since the network records none. A later round may add reinforcement learning (GRPO in Unsloth) with several small checkable rewards rather than chips won alone (see step 8 of the plan). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
 | 5.4 | **Natural wording for explanations, and Ask the coach** | The model rephrases recorded decision data for the explain agent (2.3), and answers questions about a hand in a chat (moved here from 2.5), with every figure tied to recorded equity and pot-odds numbers. It does not decide actions or invent numbers. |
 
@@ -599,11 +599,11 @@ stored label records its classifier version.
 - Online tables support 2–8 seats.
 - The language model is small enough to run in a browser: LFM3-1.7B, about
   1 GB at 4 bits (see 5.1).
-- The language model is fine-tuned with Unsloth and LoRA on **Kaggle's free
-  GPUs** (decided 2026-12-13, replacing local training): faster than a normal
-  computer, free (about 30 GPU hours a week), and Kaggle notebooks can be
-  started from the command line, so the chain can later run as a loop with
-  GitHub and Hugging Face. Nothing is paid for. Google Colab is the backup.
+- The language model is fine-tuned with Unsloth and LoRA on **Kaggle** GPUs
+  (decided 2026-12-13, replacing local training): training runs on a
+  dedicated GPU, in private notebooks, and Kaggle notebooks can be started
+  from the command line, so the chain can later run as a loop with GitHub
+  and Hugging Face. Google Colab is the backup.
   The first step is a pipeline test (Phase 5, step 2) of the one untested
   part: turning a fine-tuned LFM3 into ONNX for the browser.
 - Phases, not milestones, structure this roadmap.
@@ -634,14 +634,14 @@ stored label records its classifier version.
 - The language model runs in the browser with Transformers.js and ONNX on
   WebGPU, quantised to 4 bits (5.2, decided 2026-12-07). The website stays on
   Vercel; the model file (about 1 GB, too big for Vercel or GitHub) is hosted on
-  Hugging Face. Both are free: Hugging Face only serves the file and the model
-  runs on the player's own device, so nothing is paid for inference. Paid
-  hosted inference (for example Inference Endpoints) is not used. WebLLM is the fallback if a speed test shows ONNX is too
-  slow for chat. If ONNX enters the app this way, the poker network may move to
-  it too.
+  Hugging Face. Hugging Face only serves the file and the model runs on the
+  player's own device; hosted inference (for example Inference Endpoints) is
+  not used. If ONNX cannot be made from the fine-tuned model, plan B in
+  Phase 5 applies (the smaller backup model, then GGUF with wllama). If ONNX
+  enters the app this way, the poker network may move to it too.
 - The language model comes from **Liquid AI**, first choice **LFM3-1.7B**
-  (5.1, decided 2026-12-10). Its licence (LFM Open License v1.0) is free for
-  anyone under US$10M yearly revenue, which covers this project. The speed
+  (5.1, decided 2026-12-10). Its licence (LFM Open License v1.0) allows use
+  by anyone under US$10M yearly revenue, which covers this project. The speed
   test confirmed it (2026-12-10): it loads in the browser with
   Transformers.js and answers a move in about 1 second, well under the
   3-second target. LFM2.5-1.2B-Instruct stays as the backup for weaker
