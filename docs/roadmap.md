@@ -271,7 +271,8 @@ records a full cycle that did not promote, and why. With 4.5 built, Phase 4 is c
 flowchart LR
     a["Teach a small<br/>language model"] --> b["It runs in<br/>your browser"] --> c["Opponent that talks"]
     b --> d["Coach you can ask"]
-    class a,b,c,d later
+    class a now
+    class b,c,d later
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
@@ -290,14 +291,84 @@ small model from Liquid AI. It is trained from the full file and shipped
 shrunk to 4 bits, so players download about 1 GB instead of 3.5 GB and keep
 almost all of the quality.
 
+### The plan (decided 2026-12-13)
+
+The model is trained in the cloud on Kaggle's free GPUs, and every step after the
+training data runs there or on GitHub, so the whole chain can later run as a loop
+with no paid service. The order is chosen so the riskiest step is tested first.
+
 ```mermaid
 flowchart LR
-    a["Speed test<br/>in the browser"] --> b["Make training data<br/>from our best bots"] --> c["Fine-tune<br/>full model"] --> d["Shrink to 4 bits"] --> e["Upload to<br/>Hugging Face"] --> f["Runs in<br/>the player's browser"]
-    class a done
-    class b,c,d,e,f later
+    s["1. Speed test<br/>in the browser"] --> p["2. Pipeline test<br/>on Kaggle"] --> d["3. Training data<br/>from our bots"] --> t["4. Fine-tune<br/>on Kaggle"] --> g["5. LLM gate<br/>in our engine"] --> h["6. Upload to<br/>Hugging Face"] --> w["7. In the game"]
+    w -. later .-> r["8. Reward training<br/>(GRPO), optional"]
+    class s done
+    class p now
+    class d,t,g,h,w,r later
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
+    classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
 ```
+
+| Step | What happens | Why |
+|---|---|---|
+| 1. Speed test (done) | LFM3-1.7B answers a poker move in the browser in 0.94 s | Proves the model is fast enough before any training |
+| 2. **Pipeline test** (next) | One Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it as **ONNX** (4 bits, for Transformers.js) and as **GGUF** (the backup), and uploads both to Hugging Face. The speed-test page then loads them. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
+| 3. Training data | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. Moves, table talk and explanations are mixed; 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
+| 4. Fine-tune | LoRA in 16 bits on Kaggle with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
+| 5. **LLM gate** | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
+| 6. Upload | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file for free; the licence must stay with any model made from LFM3. |
+| 7. In the game | 5.3 and 5.4 below. | |
+| 8. Reward training (optional) | GRPO from the fine-tuned model, on Kaggle, with several small checkable rewards: a legal move, the right answer format, the same numbers as the engine, agreement with the teacher. | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
+
+**Where each part runs:**
+
+| Service | Job | Cost |
+|---|---|---|
+| **Kaggle** | Training and export, on a free GPU (about 30 GPU hours a week). Notebooks can be started from the command line, so GitHub can start them later. | Free |
+| **Hugging Face** | Stores the training data and the models; the browser downloads the model from it. | Free |
+| **GitHub** | The code, the data script, the tests and the LLM gate; later it starts each step of the loop. | Free |
+| **Vercel** | Publishes the game, as now. | Free |
+| Google Colab | Backup only, when the Kaggle hours run out. The notebook is written to run on both: data and models come from and go to Hugging Face, and it reads its key from whichever platform it runs on. | Free |
+| Cloudflare | Not used: Hugging Face already serves the model file. Only worth adding if downloads prove too slow. | |
+
+The keys this needs (a Kaggle API key and a Hugging Face write token) are kept in
+the platforms' secret stores, never in the repository.
+
+**If the ONNX export fails (plan B, in this order):**
+
+1. **LFM2.5-1.2B**, the backup model: an older design that is easier to convert.
+2. **GGUF with wllama** (llama.cpp in the browser): Unsloth exports GGUF directly, so no conversion step, but it runs on the CPU and answers more slowly. Kept in any case as the fallback for browsers without WebGPU.
+3. **Another model family** whose ONNX export is well tested, giving up Liquid AI.
+
+Other runtimes were compared: WebLLM is the fastest but needs its own compile
+step and support for LFM3's new design is unclear; MediaPipe only runs selected
+models. Transformers.js stays the main runtime because it is the only one shown
+to run LFM3 here.
+
+**Training data from elsewhere:** a public bot-vs-bot dataset (1.5 million
+heads-up no-limit hands between six simple rule-based bots, MIT licence) was
+checked on 2026-12-13 and not used: it records actions, pots and results but no
+cards at all, so a model cannot learn why a move was made; its bots are far
+weaker than league-v2; and 64% of its hands end with the first player folding.
+Its dataset card is a good model for publishing ours.
+
+**A bigger model as a writer (later):** a larger model on Kaggle may rewrite the
+reasons and table talk in better sentences for the training data. It only writes
+words: the move and every number still come from our engine and are checked by
+code.
+
+**Open problems, most urgent first:**
+
+| # | Problem | Handled by |
+|---|---|---|
+| 1 | The ONNX export of a fine-tuned LFM3 is untested | Step 2, with plan B |
+| 2 | No training data yet | Step 3 |
+| 3 | Reasons from the Thinker can contradict league-v2's moves | Step 3 checks and drops them |
+| 4 | No gate for the language model yet | Step 5 |
+| 5 | How much shrinking to 4 bits costs is unknown | Step 5 compares 16 and 4 bits |
+| 6 | The right LFM3 settings (chat template, layer names) are not in the Unsloth docs | Step 2 |
+| 7 | The speed test cut answers at 48 tokens, too short for a full reason | Raise the limit; the speed leaves room |
+| 8 | The coach's mistake rule compares equity against a random hand (see 4.5) | Later; reasons in step 3 do not rely on it |
 
 | Model | Role | Full file | In the browser (4 bits) |
 |---|---|---|---|
@@ -317,9 +388,9 @@ is also trained with reinforcement learning.
 
 | # | Feature | What it does |
 |---|---|---|
-| 5.1 | **Model choice, fine-tuning and hosting** | **LFM3-1.7B** from Liquid AI (first choice, see the table above), confirmed by the speed test of 5.2 (about 1 s a move). Fine-tuned locally in **Unsloth Studio** with LoRA (decided), starting from the full 16-bit weights of `LiquidAI/LFM3-1.7B` (3.46 GB), not the 4-bit file: training on full weights gives a better result, and the model is shrunk to 4 bits only after training. Unsloth Studio supports LFM3 (checked 2026-12-10), so training runs on a normal computer with no paid GPU. The training text is built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided): free, and it only serves the file; the model runs on the player's device, so there is no inference cost. |
+| 5.1 | **Model choice, fine-tuning and hosting** | **LFM3-1.7B** from Liquid AI (first choice, see the table above), confirmed by the speed test of 5.2 (about 1 s a move). Fine-tuned with **Unsloth** and LoRA (decided) on **Kaggle's free GPUs** (decided 2026-12-13, see the plan above), starting from the full 16-bit weights of `LiquidAI/LFM3-1.7B` (3.46 GB), not the 4-bit file: training on full weights gives a better result, and the model is shrunk to 4 bits only after training. Unsloth Studio, which supports LFM3 (checked 2026-12-10), stays useful for trying a trained model by hand. The training text is built by Python scripts in `ml/` from recorded decision data. The base model, the training data, the settings and the seed are recorded next to the exported model. The model file is hosted on Hugging Face (decided, see Decided): free, and it only serves the file; the model runs on the player's device, so there is no inference cost. |
 | 5.2 | **In-browser runtime** | Loads in the browser with WebGPU where available. Off by default, with a download-size warning and a plain-text fallback when WebGPU is missing. **Planned runtime:** Transformers.js running the model as ONNX, quantised to 4 bits (about 1 GB for LFM3-1.7B), in a worker. Starts with a speed spike: one poker move from LFM3-1.7B, and from the backups if needed, timed against the 3-second target; if it is too slow for chat, WebLLM (MLC format) is the fallback. **Speed test built:** the page `/speed-test.html` (not linked from the game) loads LFM3-1.7B or a backup with Transformers.js on WebGPU, asks one poker position from the engine (seed 1, a flop decision facing a bet), and times a warm-up and three answers against the 3-second target; results can be copied as JSON. **First result (2026-12-10, a recent laptop, Chrome):** LFM3-1.7B from the community ONNX files loads with Transformers.js 4.3.2 and passes. The median move took 0.94 s (target 3 s), the first word came after 0.23 s, it wrote about 67 tokens a second, and all three answers were a legal move ("Call 2"). The first load, with the 1.09 GB download, took 41 s. The answers were identical each time, as greedy decoding should give. The answer was cut at the test's 48-token limit, so a full reason needs a somewhat higher limit; at this speed that still fits well under 3 s. **All candidates compared (same laptop and day, downloaded fresh each time):** <br>• LFM3-1.7B, community ONNX: 1.09 GB, first load 41 s, move 0.94 s, 67 tokens/s, 3 of 3 legal. Passes. <br>• LFM3-1.7B, Liquid AI's own ONNX: 1.40 GB, loads in 57 s but fails on the first answer ("Missing the following inputs: logits_to_keep"), as Liquid AI's docs say: Transformers.js cannot run those files. <br>• LFM2.5-1.2B-Instruct: 0.76 GB, first load 31 s, move 0.41 s, 75 tokens/s, 3 of 3 legal. Passes; its move looks faster only because it answered in 16 tokens instead of 48, and per token it runs at about the same speed as LFM3. <br>• SmolLM3-3B: 2.14 GB, first load 89 s, move 2.37 s, 27 tokens/s, 3 of 3 legal. Only just passes on a fast laptop, so weaker devices would miss the target. <br>**Decision:** LFM3-1.7B, as fast as the smaller model per token, newer and stronger; LFM2.5-1.2B-Instruct is the backup for weaker devices; SmolLM3-3B is dropped. |
-| 5.3 | **Play against the language model** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Table talk:** with each move it says a short line in character ("I'll raise, the flop missed you"), and between hands you can chat with it. Talk never changes its moves, and it only knows what its seat may see, so it cannot leak hidden cards; its lines are saved with the hand. **Training data:** the model learns from the strongest bot available, never from the heuristic bots alone, because a model can only be as good as its teacher: its moves from the self-play network (3.4, the first bot to beat the Thinker heads-up) or whatever has replaced it, and its reasons from the Thinker's recorded numbers (2.1, 2.3), since the network records none. A later round may add reinforcement learning (for example GRPO in Unsloth) with chips won as the reward, which needs the Python simulator (3.2). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
+| 5.3 | **Play against the language model** | An opponent you pick like any bot, whose moves come from the fine-tuned model instead of fixed rules. On its turn it gets a text description of what its seat may see (its own cards, the board, the pot, the cost of a call, the moves so far, and the legal moves), never another player's hidden cards, and answers with one move and a short reason. The engine checks the move: an answer that cannot be read or is not legal falls back to check, or fold when checking is not possible, and the fallback is counted. The move and reason are saved with the hand like a bot's reason (2.3), so the Replay tab shows why it moved and a replay never needs the model again. Decoding is greedy or seeded, so the same model and position give the same move on the same device; different GPUs may round differently, which is why the move is recorded. **Table talk:** with each move it says a short line in character ("I'll raise, the flop missed you"), and between hands you can chat with it. Talk never changes its moves, and it only knows what its seat may see, so it cannot leak hidden cards; its lines are saved with the hand. **Training data:** the model learns from the strongest bot available, never from the heuristic bots alone, because a model can only be as good as its teacher: its moves from the current Grandmaster network (league-v2, 4.3) or whatever has replaced it, and its reasons from the Thinker's recorded numbers (2.1, 2.3), since the network records none. A later round may add reinforcement learning (GRPO in Unsloth) with several small checkable rewards rather than chips won alone (see step 8 of the plan). **Speed and size:** a move should take under 3 seconds on a recent laptop; the download size is shown before loading, and the opponent is offered only where WebGPU works. Its strength is measured in the arena (1.10) against the built-in bots, and it is listed at the difficulty level it earns. Labelled experimental. |
 | 5.4 | **Natural wording for explanations, and Ask the coach** | The model rephrases recorded decision data for the explain agent (2.3), and answers questions about a hand in a chat (moved here from 2.5), with every figure tied to recorded equity and pot-odds numbers. It does not decide actions or invent numbers. |
 
 **Done when:** the app works fully with the model turned off; tests use a mock
@@ -483,10 +554,9 @@ stored label records its classifier version.
 3. Multi-player evaluation (2.8), then Phase 3 and Phase 4 together, starting
    with the 3.2 spike. The promotion gate (3.6) and hall of fame (4.1) should
    exist before the first network is trained for real.
-4. Phase 5 after 2.1 (its teacher) and 2.3 (its training data); it can run
-   alongside Phase 3. Start with a speed test: one move of LFM3-1.7B in the
-   browser on a mid-range laptop, timed against the 3-second target, before
-   any fine-tuning.
+4. Phase 5 after 2.1 (its teacher) and 2.3 (its training data). The speed
+   test is done; next is the pipeline test on Kaggle, then the training data,
+   fine-tuning and the LLM gate (see the plan in Phase 5).
 5. Phase 6 once there is a bot and a product worth playing online.
 
 ## Decided
@@ -495,10 +565,13 @@ stored label records its classifier version.
 - Online tables support 2–8 seats.
 - The language model is small enough to run in a browser: LFM3-1.7B, about
   1 GB at 4 bits (see 5.1).
-- The language model is fine-tuned locally in Unsloth Studio, with LoRA or
-  QLoRA. No hosted training: LoRA trains only a small set of extra weights,
-  so a 1.7B model fits on a normal computer, and nothing is paid for. Unsloth
-  Studio supports LFM3 (checked 2026-12-10).
+- The language model is fine-tuned with Unsloth and LoRA on **Kaggle's free
+  GPUs** (decided 2026-12-13, replacing local training): faster than a normal
+  computer, free (about 30 GPU hours a week), and Kaggle notebooks can be
+  started from the command line, so the chain can later run as a loop with
+  GitHub and Hugging Face. Nothing is paid for. Google Colab is the backup.
+  The first step is a pipeline test (Phase 5, step 2) of the one untested
+  part: turning a fine-tuned LFM3 into ONNX for the browser.
 - Phases, not milestones, structure this roadmap.
 - Crowd data is labelled by a player-style classifier (6.7) before any model
   trains on it. It is offline Python, sorts players into the app's bot styles,
