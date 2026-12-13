@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { AVENUES, FLUGHAFEN_ROW, POCKET_PARKS, ST_ALBAN, ST_ALBAN_ROWS, avenueRect } from "../layout.js";
+import { AVENUES, KLYBECK, FLUGHAFEN_ROW, POCKET_PARKS, ST_ALBAN, ST_ALBAN_ROWS, avenueRect } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving } from "../textures.js";
 import { kitToon, toon } from "../toon.js";
@@ -33,9 +33,11 @@ export function Neighbourhood() {
     const walks: THREE.BufferGeometry[] = [], roadsX: THREE.BufferGeometry[] = [], roadsZ: THREE.BufferGeometry[] = [];
     for (const a of AVENUES) {
       const r = avenueRect(a);
-      walks.push(raised(rect(r), 0.02));
+      // Over the kHaus quay the street sits on top of the quay's paving, not under it.
+      const Q = KLYBECK.quay, lift = r.minX < Q.maxX && Q.minX < r.maxX && r.minZ < Q.maxZ && Q.minZ < r.maxZ ? 0.16 : 0;
+      walks.push(raised(rect(r), 0.02 + lift));
       const road = a.dir === "x" ? { ...r, minZ: a.at - 4, maxZ: a.at + 4 } : { ...r, minX: a.at - 4, maxX: a.at + 4 };
-      (a.dir === "x" ? roadsX : roadsZ).push(raised(rect(road), 0.032));
+      (a.dir === "x" ? roadsX : roadsZ).push(raised(rect(road), 0.032 + lift));
     }
     const lawns = POCKET_PARKS.map((p) => raised(rect(p), 0.05));
     const paths = POCKET_PARKS.flatMap((p) => {

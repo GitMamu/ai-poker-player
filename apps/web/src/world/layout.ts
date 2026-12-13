@@ -396,7 +396,7 @@ export const KLYBECK = {
   quay: { minX: -83, maxX: -27, minZ: -443, maxZ: -330 },
   marina: { x: -95, minZ: -394, maxZ: -338 },
   /** The kHaus: the long old barracks block, crenellated towers at its ends, on the quay. */
-  khaus: { minX: -44, maxX: -29, minZ: -428, maxZ: -356, height: 14 },
+  khaus: { minX: -44, maxX: -29, minZ: -421, maxZ: -350, height: 14 },
   /** Stone steps down into the Rhine for swimming, along the bank by the Wiese mouth. */
   steps: { minZ: -424, maxZ: -400, count: 6, tread: 1.2 }
 } as const;
@@ -421,7 +421,9 @@ export const KHAUS_ROW: readonly RowHouse[] = (() => {
   const colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"], roofs = ["#7a3a2a", "#4a4f5c", "#8a4a32"];
   const widths = [9, 7, 11, 8, 10, 7, 9, 12, 8], heights = [16, 13, 18, 15, 12, 17, 14, 19, 13];
   let i = 0;
-  for (let z = H.minZ; z > KLYBECK.quay.minZ + 1; i++) { const w = Math.min(widths[i % 9]!, z - KLYBECK.quay.minZ - 1); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z -= w; }
+  // North of the kHaus the row stops at Dreirosenstrasse.
+  const northEnd = -430;
+  for (let z = H.minZ; z > northEnd + 3; i++) { const w = Math.min(widths[i % 9]!, z - northEnd); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z - w, maxZ: z, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z -= w; }
   for (let z = H.maxZ; z < KLYBECK.quay.maxZ - 1; i++) { const w = Math.min(widths[i % 9]!, KLYBECK.quay.maxZ - 1 - z); out.push({ minX: H.minX + (i % 2) * 0.6, maxX: H.maxX, minZ: z, maxZ: z + w, height: heights[i % 9]!, color: colors[i % 7]!, roof: roofs[i % 3]!, front: "minX", shop: SHOPS_K[i % 4] }); z += w; }
   // The wing round the corner, along the quay's south end towards the river: the block closes.
   const wingMinZ = KLYBECK.quay.maxZ - 13;
@@ -1231,6 +1233,7 @@ export const AVENUES: readonly Avenue[] = [
   { name: "Steinenring", dir: "z", at: -330, from: 14, to: 180, halfWidth: 7 },
   { name: "Spitalstrasse", dir: "x", at: -298, from: -323, to: -270, halfWidth: 6.5 },
   { name: "Unterer Rheinweg", dir: "z", at: -74, from: -463, to: -113, halfWidth: 5 },
+  { name: "Dreirosenstrasse", dir: "x", at: -435, from: -69, to: -15, halfWidth: 4 },
   { name: "Kleinhüningerstrasse", dir: "x", at: -458, from: -79, to: 101, halfWidth: 5 },
   { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
   { name: "Voltastrasse", dir: "x", at: -436, from: -301, to: -126, halfWidth: 7 },
