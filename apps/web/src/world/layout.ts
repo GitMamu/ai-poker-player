@@ -355,7 +355,6 @@ export const HIGHRISES: readonly Box[] = [
   { minX: 198, maxX: 222, minZ: -38, maxZ: -20, height: 30 },
   { minX: 232, maxX: 252, minZ: -40, maxZ: -22, height: 22 },
   { minX: 196, maxX: 220, minZ: 28, maxZ: 50, height: 28 },
-  { minX: 302, maxX: 324, minZ: -32, maxZ: -12, height: 26 },
   { minX: 304, maxX: 328, minZ: 18, maxZ: 42, height: 24 },
   // Round the city.
   { minX: -250, maxX: -230, minZ: -62, maxZ: -42, height: 44 },
@@ -1089,10 +1088,10 @@ export const ST_JAKOB_QUARTER: readonly DreispitzRow[] = (() => {
  * its back a walkway with trees, and a row of flats with balconies facing the park.
  */
 export const BIRSKOEPFLI = {
-  minX: 330, maxX: 456, back: -18,
+  minX: 298, maxX: 456, back: -18,
   walk: { minZ: -18, maxZ: -12 },
   birs: { minX: 436, maxX: 445, maxZ: 14 },
-  steps: { minX: 346, maxX: 418 },
+  steps: { minX: 330, maxX: 418 },
   buvette: { x: 386, z: -32 }
 } as const;
 export const BIRSKOEPFLI_ROW: readonly DreispitzRow[] = (() => {

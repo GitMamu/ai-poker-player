@@ -134,9 +134,19 @@ export function Birskoepfli() {
       box(R.minX - 1, R.maxX + 1, B.walk.minZ, B.walk.maxZ, 0.9, 1.3, "#8a6a4a");
       for (const z of [B.walk.minZ, B.walk.maxZ]) box(R.minX - 1, R.maxX + 1, z - 0.08, z + 0.08, 1.3, 2.3, "#5d616b");
       box(R.minX - 1, R.maxX + 1, R.maxZ - 6, R.maxZ, 0.4, 1.4, "#9a958c");
-      for (const [x, z] of [[544, -40], [548, -30], [546, -4], [549, -52]] as const) k.push({ geometry: G.sphere, color: "#9a958c", position: [x + O, 0.15, z], scale: [0.9, 0.4, 0.7] });
+      for (const [x, z] of [[544, -40], [548, -30], [546, -4], [549, -52]] as const) k.push({ geometry: G.sphere, color: "#9a958c", position: [x - 542 + R.minX, 0.15, z], scale: [0.9, 0.4, 0.7] });
       person(R.minX - 3, 0.12, bank(R.minX - 3) + 2.5, "#f2efe6", true);
       person(R.minX - 4.4, 0.12, bank(R.minX - 4) + 3.4, "#e86da0", true);
+    }
+    // Along the railway: the park ends at a low stone retaining wall, the embankment's cut, with
+    // a coping on top, ivy down its face and a few people sitting on it.
+    {
+      const x0 = B.minX - 2.6, x1 = B.minX, z0 = bank(B.minX) + 0.5, z1 = B.walk.maxZ;
+      box(x0, x1, z0, z1, -0.2, 2.4, "#b8ad98");
+      box(x0 - 0.2, x1 + 0.2, z0, z1, 2.4, 2.7, "#d6cdbb");
+      for (let z = z0 + 0.8; z < z1 - 0.5; z += 1.6) box(x1 + 0.01, x1 + 0.03, z, z + 0.08, 0.2, 2.3, "#a39880");
+      for (let z = z0 + 3, i = 0; z < z1 - 3; z += 7, i++) box(x1 + 0.02, x1 + 0.14, z, z + 2.4 + (i % 2), 0.4 + (i % 3) * 0.3, 2.3, "#3f7a4a");
+      for (const z of [z0 + 8, z0 + 19]) person(x1 - 0.6, 2.7, z, "#2f6b9a", true);
     }
     return { props: kit(k), glow: kit(glow) };
   }, [B, R]);
