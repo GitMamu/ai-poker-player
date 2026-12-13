@@ -61,21 +61,41 @@ export function Landmarks() {
         k.push({ geometry: G.box, color: "#151a30", position: [m.minX - 0.01, m.height + 4, tz], scale: [0.1, 3, 1.4] });
       }
       k.push({ geometry: G.box, color: "#2a1d24", position: [m.minX - 0.02, 2.5, cz], scale: [0.1, 5, 3] });
+      // The round choir at the east end, under its own conical roof.
+      k.push({ geometry: G.cyl, color: red, position: [m.maxX, m.height / 2, cz], scale: [d * 0.9, m.height, d * 0.9] });
+      k.push({ geometry: G.cone, color: "#4f7a5a", position: [m.maxX, m.height + 2.6, cz], scale: [d * 0.95, 5.2, d * 0.95] });
+      for (const a of [-0.9, -0.3, 0.3, 0.9]) k.push({ geometry: G.box, color: "#e8a64a", position: [m.maxX + Math.cos(a) * d * 0.46, 7.5, cz + Math.sin(a) * d * 0.46], rotation: [0, -a, 0], scale: [0.08, 4.6, 1.1] });
+      // Flying buttresses along the north side, over the Pfalz.
+      for (let x = m.minX + 9; x < m.maxX - 2; x += 5) k.push({ geometry: G.box, color: redDark, position: [x, m.height * 0.4, m.minZ - 0.8], scale: [1, m.height * 0.8, 1.6] });
       k.push({ geometry: G.cyl, color: WINDOW, position: [m.minX - 0.05, 8.5, cz], rotation: [0, 0, Math.PI / 2], scale: [2.6, 0.1, 2.6] });
       for (let x = m.minX + 9; x < m.maxX - 1; x += 3.6) k.push({ geometry: G.box, color: "#e8a64a", position: [x, 7.5, m.maxZ + 0.02], scale: [1.2, 4.6, 0.08] });
     }
 
-    // The Rathaus: bright red facade, three arches, gold trim and a slim tower with a gold spire.
+    // The Rathaus along the Marktplatz's east side, facing west: bright red, a gold band under the
+    // eaves, three arches into the courtyard, painted windows, and the slim tower with its gold
+    // spire at its north end; the roof's ridge runs along the square.
     {
-      const r = RATHAUS, cx = (r.minX + r.maxX) / 2, cz = (r.minZ + r.maxZ) / 2, w = r.maxX - r.minX, d = r.maxZ - r.minZ;
+      const r = RATHAUS, cx = (r.minX + r.maxX) / 2, cz = (r.minZ + r.maxZ) / 2, w = r.maxX - r.minX, d = r.maxZ - r.minZ, f = r.minX - 0.05;
       k.push({ geometry: G.box, color: "#d0392b", position: [cx, r.height / 2, cz], scale: [w, r.height, d] });
-      k.push({ geometry: gable, color: PALETTE.tile, position: [cx, r.height + 2, cz], scale: [w + 0.4, 4, d + 0.4] });
-      k.push({ geometry: G.box, color: "#e0b04f", position: [cx, r.height - 0.3, r.maxZ + 0.05], scale: [w, 0.5, 0.1] });
-      for (let i = -1; i <= 1; i++) k.push({ geometry: G.box, color: "#2a1d24", position: [cx + i * 5, 2.4, r.maxZ + 0.04], scale: [3.4, 4.6, 0.1] });
-      windows(k, r.minX, r.maxX, r.maxZ + 0.05, 8, [1.4, 2], 3.4);
-      windows(k, r.minX, r.maxX, r.maxZ + 0.05, 12, [1.4, 1.8], 3.4);
-      k.push({ geometry: G.box, color: "#c4352a", position: [r.maxX - 2.5, r.height + 6, r.maxZ - 3], scale: [3.4, 12, 3.4] });
-      k.push({ geometry: pyramid, color: "#e0b04f", position: [r.maxX - 2.5, r.height + 14.5, r.maxZ - 3], rotation: [0, Math.PI / 4, 0], scale: [3.6, 5, 3.6] });
+      k.push({ geometry: gable, color: PALETTE.tile, position: [cx, r.height + 2.2, cz], rotation: [0, Math.PI / 2, 0], scale: [d + 0.4, 4.4, w + 0.4] });
+      // Three little gabled dormers with gold edges on the square side.
+      for (const z of [cz - 7, cz, cz + 7]) k.push({ geometry: gable, color: "#e0b04f", position: [r.minX + 1.2, r.height + 0.6, z], scale: [3, 2.6, 2.4] });
+      k.push({ geometry: G.box, color: "#e0b04f", position: [f, r.height - 0.3, cz], scale: [0.1, 0.5, d] });
+      k.push({ geometry: G.box, color: "#e0b04f", position: [f, 5.2, cz], scale: [0.1, 0.3, d] });
+      for (let i = -1; i <= 1; i++) {
+        k.push({ geometry: G.box, color: "#2a1d24", position: [f - 0.01, 2.3, cz + 2 + i * 4.2], scale: [0.1, 4.4, 3.2] });
+        k.push({ geometry: G.cyl, color: "#2a1d24", position: [f - 0.01, 4.5, cz + 2 + i * 4.2], rotation: [0, 0, Math.PI / 2], scale: [3.2, 0.1, 3.2] });
+      }
+      windows(k, r.minZ + 1, r.maxZ - 1, f, 8, [1.4, 2.2], 3.2, true);
+      windows(k, r.minZ + 1, r.maxZ - 1, f, 11.8, [1.4, 1.8], 3.2, true);
+      windows(k, r.minX + 1, r.maxX - 1, r.maxZ + 0.05, 8, [1.4, 2], 3.4);
+      // Painted figures between the upper windows (a band of colour).
+      for (let z = r.minZ + 3; z < r.maxZ - 2; z += 3.2) k.push({ geometry: G.box, color: z % 2 < 1 ? "#3f7a4a" : "#e0b04f", position: [f - 0.02, 10, z], scale: [0.05, 1.2, 0.9] });
+      const tz = r.minZ + 2.4, tx = r.minX + 2.4;
+      k.push({ geometry: G.box, color: "#c4352a", position: [tx, (r.height + 13) / 2, tz], scale: [3.6, r.height + 13, 3.6] });
+      k.push({ geometry: G.box, color: "#e0b04f", position: [tx, r.height + 11, tz], scale: [3.8, 0.4, 3.8] });
+      k.push({ geometry: G.cyl, color: "#f5f2e8", position: [tx - 1.85, r.height + 9, tz], rotation: [0, 0, Math.PI / 2], scale: [1.8, 0.1, 1.8] });
+      k.push({ geometry: pyramid, color: "#e0b04f", position: [tx, r.height + 16, tz], rotation: [0, Math.PI / 4, 0], scale: [3.8, 6, 3.8] });
     }
 
     // The Barfüsserkirche on the Barfüsserplatz: a long, tall Gothic nave of red sandstone under a

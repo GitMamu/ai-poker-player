@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  BADISCHER, KLYBECK, BARFI, CENTRALBAHNPLATZ, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
+  BADISCHER, KLYBECK, BARFI, CENTRALBAHNPLATZ, STEINENBERG, CASINO, CROSS_STREETS, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, KASERNE, ROCHE, FHMM, FOUNTAIN, MAP, MARKTPLATZ, MUENSTER, MUENSTERPLATZ, PFALZ, PARK, RAILWAY, RHINE, ROUNDABOUT, ROUNDABOUTS, STATION, STREET, riverBank, riverZ
 } from "../layout.js";
 import { G, kit, type Part } from "../kit.js";
 import { asphalt, grass, paving, PALETTE } from "../textures.js";
@@ -162,7 +162,7 @@ export function Ground() {
 
       {/* Squares: the Marktplatz, the Münsterplatz, the station forecourt, FHMM's plaza (in the Dreispitz), the casino's forecourt (by Novartis). */}
       <Slab minX={MARKTPLATZ.minX} maxX={MARKTPLATZ.maxX} minZ={MARKTPLATZ.minZ} maxZ={MARKTPLATZ.maxZ} height={KERB} top={m.square} />
-      <Slab minX={MUENSTER.minX - 4} maxX={MUENSTER.maxX + 2} minZ={MUENSTER.maxZ} maxZ={edge} height={KERB} top={m.square} />
+      <Slab minX={MUENSTERPLATZ.minX} maxX={MUENSTER.maxX + 2} minZ={PFALZ.minZ} maxZ={edge} height={KERB} top={m.square} />
       <Slab minX={STATION.minX - 4} maxX={STATION.maxX + 4} minZ={STATION.minZ - 10} maxZ={STATION.minZ} height={KERB} top={m.forecourt} />
       <Slab minX={FHMM.plaza.minX} maxX={FHMM.plaza.maxX} minZ={FHMM.plaza.minZ} maxZ={FHMM.plaza.maxZ} height={KERB + 0.02} top={m.plaza} />
       <Slab minX={CASINO.forecourt.minX} maxX={CASINO.forecourt.maxX} minZ={CASINO.forecourt.minZ} maxZ={CASINO.forecourt.maxZ} height={KERB} top={m.forecourt} />

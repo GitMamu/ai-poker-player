@@ -24,8 +24,8 @@ describe("the Old Town", () => {
     for (const h of cityFill()) expect(h.maxX <= ALTSTADT.minX || h.minX >= ALTSTADT.maxX || h.maxZ <= ALTSTADT.minZ || h.minZ >= ALTSTADT.maxZ).toBe(true);
   });
 
-  it("has two squares, each with a fountain and café tables", () => {
-    expect(SQUARES.map((q) => q.fountain).sort()).toEqual(["basilisk", "spire"]);
+  it("has its squares, each with a fountain and café tables", () => {
+    expect(new Set(SQUARES.map((q) => q.fountain))).toEqual(new Set(["basilisk", "spire"]));
     const tables = cafeTables();
     for (const q of SQUARES) expect(tables.filter(([x, z]) => Math.hypot(x - q.x, z - q.z) < q.r).length).toBeGreaterThan(3);
   });

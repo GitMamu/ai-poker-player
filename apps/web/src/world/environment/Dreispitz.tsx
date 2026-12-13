@@ -33,6 +33,11 @@ export function Dreispitz() {
     lawn: raised(rect({ minX: FHMM.plaza.minX, maxX: FHMM.plaza.maxX, minZ: FHMM.low.maxZ, maxZ: D.platz.minZ }), 0.04),
     oslo: raised(rect({ minX: D.oslo.x - D.oslo.halfWidth, maxX: D.oslo.x + D.oslo.halfWidth, minZ: A.minZ, maxZ: A.maxZ }), 0.03),
     florenz: raised(rect({ minX: A.minX, maxX: A.maxX, minZ: D.florenz.z - D.florenz.halfWidth, maxZ: D.florenz.z + D.florenz.halfWidth }), 0.035),
+    link: raised(rect({ minX: D.link.minX, maxX: D.link.maxX, minZ: D.link.z - D.link.halfWidth, maxZ: D.link.z + D.link.halfWidth }), 0.03),
+    verges: [
+      raised(rect({ minX: D.link.minX, maxX: D.link.maxX, minZ: D.link.z + D.link.halfWidth + 0.6, maxZ: D.area.minZ }), 0.04),
+      raised(rect(D.verge), 0.045)
+    ],
     rail: raised(rect({ minX: D.rail.minX, maxX: D.rail.maxX, minZ: D.rail.tracks[0] - 3.5, maxZ: D.rail.tracks[1] + 3.5 }), 0.04)
   }), [A, D]);
 
@@ -180,11 +185,18 @@ export function Dreispitz() {
         glow.push({ geometry: G.box, color: "#ffe2a0", position: [x + 1.8, 4.4, W.minZ - 0.1], scale: [0.8, 0.15, 0.05] });
       }
     });
-    for (const [x, z] of [[220, 452], [276, 452], [340, 456]] as const) {
+    for (const [x, z] of [[220, 459], [276, 459], [340, 462]] as const) {
       box(x, x + 2.6, z - 1.3, z + 1.3, 0.4, 3.4, "#d0a230");
       box(x + 2.8, x + 13, z - 1.3, z + 1.3, 0.6, 4, "#e6e8ea");
       for (const wx of [x + 1.3, x + 5, x + 11]) for (const s of [-1, 1]) k.push({ geometry: G.cyl, color: "#1d1e24", position: [wx, 0.5, z + s * 1.2], rotation: [Math.PI / 2, 0, 0], scale: [1, 0.4, 1] });
     }
+
+    // The street between the stadium and the Dreispitz, trees along its verge; the green strip along Gundeli.
+    for (let x = D.link.minX + 6; x < D.link.maxX - 3; x += 11) {
+      tree(x, D.link.z + D.link.halfWidth + 3.6, 0.95);
+      if (x % 22 < 11) lamp(x + 5, D.link.z - D.link.halfWidth - 0.6);
+    }
+    for (let z = D.verge.minZ + 6; z < D.verge.maxZ - 2; z += 9) tree((D.verge.minX + D.verge.maxX) / 2, z, 0.9);
 
     // Trees round the edge of the quarter.
     for (let x = D.area.minX + 6; x < D.area.maxX; x += 16) if (Math.abs(x - D.oslo.x) > 8) tree(x, D.area.maxZ - 3, 0.8);
@@ -201,6 +213,8 @@ export function Dreispitz() {
       <mesh geometry={ground.oslo} material={m.road} receiveShadow />
       <mesh geometry={ground.florenz} material={m.roadX} receiveShadow />
       <mesh geometry={ground.rail} material={m.gravel} receiveShadow />
+      <mesh geometry={ground.link} material={m.roadX} receiveShadow />
+      {ground.verges.map((g, i) => <mesh key={i} geometry={g} material={m.lawn} receiveShadow />)}
       <Inked geometry={geo.props} material={kitToon} />
       <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
     </group>

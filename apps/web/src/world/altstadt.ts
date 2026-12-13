@@ -1,12 +1,13 @@
 /**
  * Basel's Old Town (Altstadt), south-west of the Marktplatz where Spalenberg and Heuberg climb from
- * the centre: narrow winding cobbled lanes, tall old houses crowding both sides of them, two small
+ * the centre and Spalenvorstadt runs out west to the Spalentor, Nadelberg coming down past the
+ * Peterskirche: narrow winding cobbled lanes, tall old houses crowding both sides of them, small
  * squares with cafés, and fountains. Pure data, built once from a seed; tested like the rest.
  *
  * Every house is an oriented rectangle, like the city fill's: (cx, cz) centre, w along the lane,
  * d across it, angle as in fill.ts (local x runs along (cos, sin)).
  */
-import { ALTSTADT, COLLIDERS, roadPath, type Box } from "./layout.js";
+import { ALTSTADT, BARFI, COLLIDERS, PETERSPLATZ, roadPath, type Box } from "./layout.js";
 import { corners, overlaps, type FillHouse } from "./fill.js";
 
 export { ALTSTADT };
@@ -16,13 +17,25 @@ export type Square = Readonly<{ name: string; x: number; z: number; r: number; f
 
 export const SQUARES: readonly Square[] = [
   { name: "Andreasplatz", x: -38, z: 37, r: 6, fountain: "basilisk" },
-  { name: "Gemsberg", x: -62, z: 62, r: 7.5, fountain: "spire" }
+  { name: "Gemsberg", x: -62, z: 62, r: 7.5, fountain: "spire" },
+  { name: "Holbeinbrunnen", x: -124, z: 64, r: 6.5, fountain: "spire" },
+  { name: "Lohnhof", x: -80, z: 88, r: 6, fountain: "basilisk" }
 ];
 
 /** Lanes up from the main street through the squares, and back down to the park. */
 export const LANES: readonly Lane[] = [
   { name: "Spalenberg", half: 2.4, points: [[-29, 10], [-31, 22], [-38, 37], [-46, 47], [-55, 55], [-62, 62]] },
-  { name: "Heuberg", half: 2.2, points: [[-62, 62], [-50, 66], [-36, 66], [-25, 58], [-20, 46], [-19, 34], [-15, 24]] }
+  { name: "Heuberg", half: 2.2, points: [[-62, 62], [-50, 66], [-36, 66], [-25, 58], [-20, 46], [-19, 34], [-15, 24]] },
+  { name: "Spalenvorstadt", half: 3, points: [[-73, 60.5], [-80, 60], [-100, 58], [-124, 57], [-142, 56], [-152, 55.5], [-166, 55]] },
+  { name: "Nadelberg", half: 2.4, points: [[-84, 10], [-86, 24], [-90, 38], [-98, 50], [-106, 57]] },
+  { name: "Leonhardsberg", half: 2.4, points: [[-60.5, 72], [-60, 75], [-66, 82], [-58, 90], [-42, 94]] },
+  { name: "Kohlenberg", half: 2.6, points: [[-104, 58], [-102, 70], [-96, 82], [-90, 95]] }
+];
+
+/** Open ground inside the old town that no house may take. */
+export const ALTSTADT_OPEN: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+  { minX: PETERSPLATZ.minX - 1, maxX: PETERSPLATZ.maxX + 1, minZ: PETERSPLATZ.minZ - 1, maxZ: PETERSPLATZ.maxZ + 1 },
+  { minX: BARFI.plaza.minX - 2, maxX: BARFI.plaza.maxX, minZ: BARFI.plaza.minZ - 2, maxZ: BARFI.plaza.maxZ + 10 }
 ];
 
 export const lanePath = (lane: Lane) => roadPath(lane.points, 1);
@@ -70,6 +83,7 @@ export function clearSpot(h: Pick<FillHouse, "cx" | "cz" | "w" | "d" | "angle">,
   }
   const xs = cs.map((p) => p[0]), zs = cs.map((p) => p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  for (const b of ALTSTADT_OPEN) if (minX < b.maxX && b.minX < maxX && minZ < b.maxZ && b.minZ < maxZ) return false;
   for (const b of solid) if (minX < b.maxX + 0.5 && b.minX - 0.5 < maxX && minZ < b.maxZ + 0.5 && b.minZ - 0.5 < maxZ) return false;
   return true;
 }
@@ -138,7 +152,9 @@ export function altstadt(seed = 1501): OldHouse[] {
         if (dd < best) { best = dd; angle = Math.atan2(p[k + 1]![1] - p[k]![1], p[k + 1]![0] - p[k]![0]); }
       }
     }
-    tryPlace(x + rand() * 1.5, z + rand() * 1.5, 5.5 + rand() * 3, 6 + rand() * 3, angle, 0, 8 + rand() * 5, false);
+    const px = x + rand() * 1.5, pz = z + rand() * 1.5, w = 5.5 + rand() * 3, d = 6 + rand() * 3, h = 8 + rand() * 5;
+    // Where a full house will not fit, a smaller one squeezed in, as in a real old town.
+    void (tryPlace(px, pz, w, d, angle, 0, h, false) || tryPlace(px, pz, w * 0.7, d * 0.75, angle, 0, h - 1.5, false));
   }
   if (seed === 1501) cache = houses;
   return houses;

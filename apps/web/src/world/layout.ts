@@ -119,22 +119,25 @@ const height = (list: readonly number[]) => list.reduce((sum, h) => sum + h, 0);
  * loading docks along the south edge.
  */
 export const DREISPITZ = {
-  area: { minX: 198, maxX: 414, minZ: 314, maxZ: 494 },
-  rail: { tracks: [326, 331], minX: 198, maxX: 414 },
+  area: { minX: 200, maxX: 414, minZ: 322, maxZ: 496 },
+  rail: { tracks: [334, 339], minX: 200, maxX: 414 },
   oslo: { x: 304, halfWidth: 4.5 },
-  florenz: { z: 414, halfWidth: 4.5 },
+  florenz: { z: 424, halfWidth: 4.5 },
   /** Freilager-Platz, south of the campus. */
-  platz: { minX: 226, maxX: 296, minZ: 384, maxZ: 406 },
-  schaulager: { minX: 318, maxX: 352, minZ: 346, maxZ: 382, height: 16 },
-  helsinki: { minX: 370, maxX: 382, minZ: 344, maxZ: 402, height: 30 },
-  transitlager: { minX: 214, maxX: 296, minZ: 426, maxZ: 444, height: 11, top: 9 },
-  kunsthaus: { minX: 318, maxX: 360, minZ: 426, maxZ: 450, height: 9, sheds: 3 },
+  platz: { minX: 226, maxX: 296, minZ: 394, maxZ: 416 },
+  schaulager: { minX: 318, maxX: 352, minZ: 354, maxZ: 390, height: 16 },
+  helsinki: { minX: 370, maxX: 382, minZ: 352, maxZ: 410, height: 30 },
+  transitlager: { minX: 214, maxX: 296, minZ: 434, maxZ: 450, height: 11, top: 9 },
+  kunsthaus: { minX: 318, maxX: 360, minZ: 434, maxZ: 456, height: 9, sheds: 3 },
   warehouses: [
-    { minX: 214, maxX: 254, minZ: 458, maxZ: 482, height: 8 },
-    { minX: 262, maxX: 296, minZ: 458, maxZ: 482, height: 9 },
-    { minX: 318, maxX: 358, minZ: 462, maxZ: 484, height: 8 },
-    { minX: 370, maxX: 404, minZ: 426, maxZ: 484, height: 10 }
-  ]
+    { minX: 214, maxX: 254, minZ: 466, maxZ: 490, height: 8 },
+    { minX: 262, maxX: 296, minZ: 466, maxZ: 490, height: 9 },
+    { minX: 318, maxX: 358, minZ: 468, maxZ: 490, height: 8 },
+    { minX: 370, maxX: 404, minZ: 434, maxZ: 490, height: 10 }
+  ],
+  /** Between the stadium and the Dreispitz: a street with trees and lawn verges; a green strip along Gundeli. */
+  link: { z: 313, halfWidth: 4.5, minX: 190, maxX: 414 },
+  verge: { minX: 190, maxX: 199, minZ: 318, maxZ: 496 }
 } as const;
 export const DREISPITZ_BUILDINGS: readonly Box[] = [
   { ...DREISPITZ.schaulager }, { ...DREISPITZ.helsinki },
@@ -148,7 +151,7 @@ export const DREISPITZ_BUILDINGS: readonly Box[] = [
  * It stands in the Dreispitz west of Oslo-Strasse, its plaza and door on the north side facing
  * the freight railway, the Freilager-Platz behind it.
  */
-const FX = 232, FZ = 342;
+const FX = 232, FZ = 350;
 export const FHMM = {
   minX: FX,
   maxX: FX + 60,
@@ -189,10 +192,41 @@ export const CASINO = {
   road: { x: CASINO_FRONT - 42, halfWidth: 5 }
 } as const;
 
+/**
+ * Round the casino in the west of St. Johann, so it sits in the city rather than in a gap: an
+ * avenue with trees between it and the Novartis Campus, two perimeter blocks of flats north of it,
+ * and Kannenfeldpark to the south with its paths, pond and old trees.
+ */
+export const ST_JOHANN = {
+  area: { minX: CASINO.road.x + CASINO.road.halfWidth, maxX: -293, minZ: -612, maxZ: -408 },
+  avenue: { x: -305, halfWidth: 4 },
+  street: { z: -541, halfWidth: 3.5 },
+  blocks: [
+    { minX: -388, maxX: -354, minZ: -606, maxZ: -548 },
+    { minX: -348, maxX: -312, minZ: -606, maxZ: -548 }
+  ],
+  park: { minX: -388, maxX: -312, minZ: -462, maxZ: -410, pond: { x: -340, z: -436, r: 7 } }
+} as const;
+
 /** Old-town landmarks, simplified: the Münster above the river, the red Rathaus by the Marktplatz, the station. */
-export const MUENSTER = { minX: 10, maxX: 38, minZ: -35, maxZ: -23, height: 13, towers: 30 } as const;
-export const MARKTPLATZ = { minX: -50, maxX: -28, minZ: -23, maxZ: NORTH_EDGE } as const;
-export const RATHAUS = { minX: -50, maxX: -30, minZ: -37, maxZ: -25, height: 15 } as const;
+/**
+ * The Münster on its hill above the Rhine: the nave east–west, the two west towers (Georg and
+ * Martin) facing the Münsterplatz, the round choir at the east end, the Pfalz terrace behind it
+ * over the river and the cloister on its south side.
+ */
+export const MUENSTER = { minX: 16, maxX: 50, minZ: -33, maxZ: -20, height: 14, towers: 32 } as const;
+/** The Münsterplatz west of the Münster: gravel under chestnut trees, the Pisoni fountain in its south-west corner. */
+export const MUENSTERPLATZ = { minX: -12, maxX: MUENSTER.minX, minZ: -30, maxZ: NORTH_EDGE, fountain: { x: -8, z: -13.5 } } as const;
+export const PFALZ = { minX: MUENSTER.minX, maxX: MUENSTER.maxX + 2, minZ: -36.5, maxZ: MUENSTER.minZ } as const;
+export const KREUZGANG = { minX: 30, maxX: 50, minZ: MUENSTER.maxZ + 1, maxZ: NORTH_EDGE - 1, height: 6 } as const;
+/**
+ * The Marktplatz down in the Birsig valley: a long square, the red Rathaus with its tower along
+ * its east side facing west, Globus on the west side, market stalls under awnings on the square,
+ * the trams crossing its south end; Eisengasse leaves past the Rathaus for the Mittlere Brücke.
+ */
+export const MARKTPLATZ = { minX: -78, maxX: -38, minZ: -40, maxZ: NORTH_EDGE } as const;
+export const RATHAUS = { minX: -38, maxX: -27.5, minZ: -38, maxZ: -12, height: 15 } as const;
+export const GLOBUS = { minX: -92, maxX: -79, minZ: -46, maxZ: -12, height: 17 } as const;
 export const STATION = { minX: -4, maxX: 66, minZ: 162, maxZ: 180, height: 15 } as const;
 /**
  * Between the Old Town and the station, as in Basel: the Barfüsserplatz at the foot of the Old
@@ -405,6 +439,32 @@ export function perimeterBlock(b: { minX: number; maxX: number; minZ: number; ma
     for (let z = b.minZ + depth; z < b.maxZ - depth - 2; i++) { const w = Math.min(widths[i % 9]!, b.maxZ - depth - z); out.push({ minX: x0, maxX: x1, minZ: z, maxZ: z + w, front, ...pick() }); z += w; }
   return out.filter((h) => h.maxX - h.minX > 3.5 && h.maxZ - h.minZ > 3.5);
 }
+/** The patrician houses along the Münsterplatz's north side, above the Rhine (Augustinergasse). */
+export const MUENSTER_ROW: readonly RowHouse[] = (() => {
+  const out: RowHouse[] = [], colors = ["#efe2c8", "#e8c77a", "#c9d6b0", "#d8a5a0", "#b8cbe0", "#f0d9a0"];
+  const widths = [6, 5, 7, 5.5, 6, 5.5];
+  let x = MUENSTERPLATZ.minX, i = 0;
+  while (x < MUENSTERPLATZ.maxX - 3) {
+    const w = Math.min(widths[i % 6]!, MUENSTERPLATZ.maxX - x);
+    out.push({ minX: x, maxX: x + w, minZ: -36.5, maxZ: MUENSTERPLATZ.minZ, height: 12 + (i % 3) * 1.5, color: colors[i % 6]!, roof: i % 2 ? "#8f3b2e" : "#7e3a30", alongX: true, front: "maxZ", shop: i % 3 === 1 ? AWNINGS[i % 6] : undefined });
+    x += w; i++;
+  }
+  return out;
+})();
+export const ST_JOHANN_ROWS: readonly RowHouse[] = ST_JOHANN.blocks.flatMap((b, i) => perimeterBlock(b, 10, 3 + i * 4));
+/** The houses along the far side of Flughafenstrasse, out towards the border, facing the road. */
+export const FLUGHAFEN_ROW: readonly RowHouse[] = (() => {
+  const out: RowHouse[] = [], colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"];
+  const widths = [10, 8, 12, 9, 11, 8, 10], heights = [15, 12, 18, 14, 16, 13, 17];
+  const x1 = CASINO.road.x - CASINO.road.halfWidth - 3;
+  let z = MAP.minZ + 6, i = 0;
+  while (z < -306) {
+    const w = Math.min(widths[i % 7]!, -306 - z);
+    if (w > 4) out.push({ minX: x1 - 12, maxX: x1, minZ: z, maxZ: z + w, height: heights[i % 7]!, color: colors[i % 7]!, roof: i % 2 ? "#7a3a2a" : "#4a4f5c", front: "maxX", shop: i % 4 === 1 ? AWNINGS[i % 6] : undefined });
+    z += w + (i % 5 === 4 ? 6 : 0); i++;
+  }
+  return out;
+})();
 /**
  * Along the promenade west of the Mittlere Brücke, in front of Claraplatz: a row of old narrow
  * houses with steep roofs, wall to wall, cafés and shops facing the river.
@@ -598,7 +658,16 @@ export const CLARA_ROWS: readonly Building[] = (() => {
 export const claraWorld = (b: Building): Box => box(CLARA.x + b.z, CLARA.from - b.x, b.d, b.w, b.h);
 
 /** The Old Town quarter south-west of the Marktplatz (see altstadt.ts): the city fill stays out of it. */
-export const ALTSTADT = { minX: -86, maxX: -6, minZ: 22, maxZ: 79 } as const;
+export const ALTSTADT = { minX: -164, maxX: -6, minZ: 14, maxZ: 98 } as const;
+/**
+ * The old town's west, where FHMM stood before it moved to the Dreispitz: Petersplatz, a big
+ * square of trees with the university's Kollegienhaus on its west side and the Peterskirche on
+ * its east, and Spalenvorstadt running out west to the Spalentor, the old city gate.
+ */
+export const PETERSPLATZ = { minX: -146, maxX: -118, minZ: 20, maxZ: 41 } as const;
+export const PETERSKIRCHE = { minX: -110, maxX: -98, minZ: 20, maxZ: 36, height: 12 } as const;
+export const KOLLEGIENHAUS = { minX: -162, maxX: -152, minZ: 18, maxZ: 48, height: 14 } as const;
+export const SPALENTOR = { minX: -156, maxX: -148, minZ: 51, maxZ: 60, height: 22 } as const;
 
 /**
  * The Badischer Bahnhof, north-east of Messeplatz as in the aerial photo: the long sandstone
@@ -821,12 +890,8 @@ export const STREET_ROWS: readonly Building[] = [
   north(-180, -160, 15, 2),
   north(-150, -130, 13, 0, "APOTHEKE"),
   north(-120, -100, 16, 1),
-  north(-90, -72, 12, 0, "BÄCKEREI"),
-  north(-70, -54, 13, 0, "CAFÉ RHY"),
-  // Marktplatz x −50 … −28; the street to the Mittlere Brücke x −26.2 … −13.8.
-  north(-12, 6, 13, 0, "BUCHHANDLUNG"),
-  // Münsterplatz x 6 … 40.
-  north(40, 52, 12, 0),
+  // Globus and the Marktplatz x −92 … −38, the Rathaus, the street to the Mittlere Brücke x −26.2 … −13.8,
+  // the Münsterplatz and the Münster x −12 … 50.
   // The street to the Wettsteinbrücke x 53.8 … 66.2.
   north(68, 88, 15, 1),
   north(90, 110, 12, 0, "BAR"),
@@ -871,9 +936,9 @@ export const TREES: readonly (readonly [number, number])[] = [
   // Along the Kleinbasel quay.
   [-56, -80], [-32, -77], [10, -76], [40, -74], [80, -79], [120, -80],
   // Squares and side yards.
-  [-48, -14], [-30, -14], [8, -14], [-96, -20], [-62, -40], [62, -30], [126, -30],
+  [-96, -20], [62, -30], [126, -30],
   // South of the street, between the blocks and by the station.
-  [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26], [-90, 64], [-120, 70], [-150, 66],
+  [-48, 30], [-14, 40], [10, 30], [30, 32], [46, 28], [64, 30], [100, 30], [124, 26],
   [-40, 66], [-10, 72], [80, 70], [110, 68], [130, 76], [170, 70],
   // Kleinbasel back streets and St. Johann.
   [-60, -140], [-14, -140], [62, -142], [-130, -138], [-180, -140], [-186, -40]
@@ -917,6 +982,11 @@ export const COLLIDERS: readonly Box[] = [
   box(CASINO.canopy.minX + 0.6, CASINO.canopy.maxZ - 0.6, 0.8, 0.8, CASINO.canopy.height),
   { ...MUENSTER },
   { ...RATHAUS },
+  { ...GLOBUS },
+  { ...KREUZGANG },
+  ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
+  { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
+  ...[...ST_JOHANN_ROWS, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...STATION },
   { ...BARFI.church },
   ...BUSES.map((b) => (b.alongZ ? box(b.x, b.z, 2.6, 12, 3.2) : box(b.x, b.z, 12, 2.6, 3.2))),

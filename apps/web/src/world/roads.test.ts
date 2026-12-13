@@ -217,9 +217,10 @@ describe("roundabouts and curving streets", () => {
 
   it("run from the river to the station in Basel's order: Marktplatz, Old Town, Barfüsserplatz, Steinenberg, the Centralbahnplatz, SBB, Gundeli", () => {
     expect(MARKTPLATZ.maxZ).toBeLessThan(ALTSTADT.minZ);
-    expect(ALTSTADT.maxZ).toBeLessThan(BARFI.plaza.minZ);
+    // The Old Town comes down beside the Barfüsserplatz (Leonhardsberg, Kohlenberg) to Steinenberg.
+    expect(ALTSTADT.maxZ).toBeLessThan(STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement);
     expect(BARFI.plaza.maxZ).toBeLessThanOrEqual(STEINENBERG.z - STEINENBERG.halfWidth);
-    expect(STATION.minZ - ALTSTADT.maxZ).toBeGreaterThan(70);
+    expect(STATION.minZ - ALTSTADT.maxZ).toBeGreaterThan(60);
     expect(GUNDELI.z[0]!).toBeGreaterThan(SBB_YARD.maxZ);
   });
 

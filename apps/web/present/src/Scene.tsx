@@ -13,6 +13,8 @@ import { Klybeck } from "../../src/world/environment/Klybeck.js";
 import { Landmarks } from "../../src/world/environment/Landmarks.js";
 import { Novartis } from "../../src/world/environment/Novartis.js";
 import { Dreispitz } from "../../src/world/environment/Dreispitz.js";
+import { Grossbasel } from "../../src/world/environment/Grossbasel.js";
+import { StJohann } from "../../src/world/environment/StJohann.js";
 import { Railway } from "../../src/world/environment/Railway.js";
 import { Rhine } from "../../src/world/environment/Rhine.js";
 import { Roads } from "../../src/world/environment/Roads.js";
@@ -122,6 +124,8 @@ export function Scene({ rig, pins }: { rig: Rig; pins: React.RefObject<Record<st
       <Claraplatz />
       <Novartis />
       <Dreispitz />
+      <Grossbasel />
+      <StJohann />
     </Canvas>
   );
 }
