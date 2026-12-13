@@ -1,0 +1,151 @@
+import { useMemo } from "react";
+import * as THREE from "three";
+import { AVENUES, FLUGHAFEN_ROW, POCKET_PARKS, avenueRect } from "../layout.js";
+import { G, kit, type Part } from "../kit.js";
+import { asphalt, grass, paving } from "../textures.js";
+import { kitToon, toon } from "../toon.js";
+import { Inked } from "./common.js";
+import { plate } from "./Ground.js";
+import { rowHouses } from "./Klybeck.js";
+import { WEST_BLOCKS, WEST_BLOCK_HOUSES } from "../fill.js";
+
+type R = { minX: number; maxX: number; minZ: number; maxZ: number };
+const rect = (r: R): [number, number][] => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
+const raised = (pts: [number, number][], top: number) => { const g = plate(pts, top); g.translate(0, top, 0); return g; };
+const GREENS = ["#3f7a4a", "#4f8a3c", "#2f6a44", "#5b9a4a", "#6a9a3c"];
+
+/**
+ * The neighbourhoods between the landmarks: tree-lined avenues cutting the big housing quarters
+ * into blocks, neighbourhood parks (lawns, paths, old trees, a pond or a fountain, a playground,
+ * benches, lamps), and the houses along the far side of Flughafenstrasse.
+ */
+export function Neighbourhood() {
+  const m = useMemo(() => ({
+    walk: toon({ map: paving([1 / 2.4, 1 / 2.4], "#c9c2b4") }),
+    roadX: toon({ map: asphalt([12, 1]) }),
+    roadZ: toon({ map: asphalt([1, 12]) }),
+    lawn: toon({ map: grass([1 / 4, 1 / 4]) }),
+    path: toon({ color: "#d8c89e" }),
+    water: toon({ color: "#4a8fd0" })
+  }), []);
+
+  const ground = useMemo(() => {
+    const walks: THREE.BufferGeometry[] = [], roadsX: THREE.BufferGeometry[] = [], roadsZ: THREE.BufferGeometry[] = [];
+    for (const a of AVENUES) {
+      const r = avenueRect(a);
+      walks.push(raised(rect(r), 0.02));
+      const road = a.dir === "x" ? { ...r, minZ: a.at - 4, maxZ: a.at + 4 } : { ...r, minX: a.at - 4, maxX: a.at + 4 };
+      (a.dir === "x" ? roadsX : roadsZ).push(raised(rect(road), 0.032));
+    }
+    const lawns = POCKET_PARKS.map((p) => raised(rect(p), 0.05));
+    const paths = POCKET_PARKS.flatMap((p) => {
+      const cx = (p.minX + p.maxX) / 2, cz = (p.minZ + p.maxZ) / 2;
+      return [
+        raised([[p.minX, p.minZ + 1.6], [p.minX + 1.6, p.minZ], [p.maxX, p.maxZ - 1.6], [p.maxX - 1.6, p.maxZ]], 0.07),
+        raised(rect({ minX: p.minX, maxX: p.maxX, minZ: cz - 1.1, maxZ: cz + 1.1 }), 0.07),
+        raised(rect({ minX: cx - 5, maxX: cx + 5, minZ: cz - 5, maxZ: cz + 5 }), 0.075)
+      ];
+    });
+    const ponds = POCKET_PARKS.filter((p) => p.water === "pond").map((p) => {
+      const g = new THREE.CircleGeometry(Math.min(p.maxX - p.minX, p.maxZ - p.minZ) * 0.16, 24);
+      g.rotateX(-Math.PI / 2); g.translate(p.minX + (p.maxX - p.minX) * 0.27, 0.1, p.minZ + (p.maxZ - p.minZ) * 0.72);
+      return g;
+    });
+    return { walks, roadsX, roadsZ, lawns, paths, ponds };
+  }, []);
+
+  const geo = useMemo(() => {
+    const k: Part[] = [], glow: Part[] = [];
+    const box = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, color: string, to = k) =>
+      to.push({ geometry: G.box, color, position: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], scale: [x1 - x0, y1 - y0, z1 - z0] });
+    const leafy = (x: number, z: number, s: number, g: number) => {
+      k.push({ geometry: G.cyl, color: "#6b4f38", position: [x, 1.25 * s, z], scale: [0.24 * s, 2.5 * s, 0.24 * s] });
+      k.push({ geometry: G.sphere, color: GREENS[g % 5]!, position: [x, 3.4 * s, z], scale: [2.7 * s, 2.5 * s, 2.7 * s] });
+      k.push({ geometry: G.sphere, color: GREENS[(g + 2) % 5]!, position: [x + 0.8 * s, 4.2 * s, z - 0.5 * s], scale: [1.7 * s, 1.6 * s, 1.7 * s] });
+    };
+    const lamp = (x: number, z: number) => {
+      k.push({ geometry: G.cyl, color: "#2b2c33", position: [x, 2.3, z], scale: [0.11, 4.6, 0.11] });
+      glow.push({ geometry: G.sphere, color: "#fff2c8", position: [x, 4.7, z], scale: [0.45, 0.45, 0.45] });
+    };
+    const bench = (x: number, z: number, alongX = true) => alongX ? box(x - 1.2, x + 1.2, z - 0.35, z + 0.35, 0.1, 0.55, "#8a6a4f") : box(x - 0.35, x + 0.35, z - 1.2, z + 1.2, 0.1, 0.55, "#8a6a4f");
+
+    // The avenues: a tree every 11 m on both pavements, lamps between them, a zebra crossing now and then.
+    AVENUES.forEach((a, ai) => {
+      for (let t = a.from + 5, j = 0; t < a.to - 3; t += 11, j++) {
+        for (const s of [-1, 1]) {
+          if (a.dir === "x") leafy(t, a.at + s * 5.6, 0.8 + ((j + ai) % 3) * 0.08, j + ai);
+          else leafy(a.at + s * 5.6, t, 0.8 + ((j + ai) % 3) * 0.08, j + ai);
+        }
+        if (j % 2) a.dir === "x" ? lamp(t + 5.5, a.at - 4.6) : lamp(a.at - 4.6, t + 5.5);
+        if (j % 9 === 4) for (let q = -3.2; q < 3.3; q += 1.1) a.dir === "x" ? box(t + 3, t + 6, a.at + q, a.at + q + 0.55, 0.033, 0.05, "#e8e6df") : box(a.at + q, a.at + q + 0.55, t + 3, t + 6, 0.033, 0.05, "#e8e6df");
+      }
+    });
+
+    // The parks.
+    POCKET_PARKS.forEach((p, pi) => {
+      const w = p.maxX - p.minX, d = p.maxZ - p.minZ, cx = (p.minX + p.maxX) / 2, cz = (p.minZ + p.maxZ) / 2;
+      // Old trees round the edge, a few clumps inside.
+      for (let x = p.minX + 3, j = 0; x < p.maxX - 2; x += 7.5, j++) { leafy(x, p.minZ + 2.5, 1 + (j % 3) * 0.12, j + pi); leafy(x + 3, p.maxZ - 2.5, 0.95 + (j % 2) * 0.15, j + pi + 1); }
+      for (let z = p.minZ + 9, j = 0; z < p.maxZ - 7; z += 8, j++) { leafy(p.minX + 2.5, z, 1.05, j + pi + 2); leafy(p.maxX - 2.5, z + 3, 0.9, j + pi + 3); }
+      for (const [u, v, s] of [[0.68, 0.25, 1.3], [0.78, 0.4, 1.1], [0.3, 0.3, 1.2]] as const) leafy(p.minX + w * u, p.minZ + d * v, s, pi + Math.round(u * 10));
+      // The fountain in the middle of the round, or the pond.
+      if (p.water === "fountain") {
+        k.push({ geometry: G.cyl, color: "#b9b2a4", position: [cx, 0.35, cz], scale: [6, 0.6, 6] });
+        k.push({ geometry: G.cyl, color: "#4a8fd0", position: [cx, 0.68, cz], scale: [5.2, 0.06, 5.2] });
+        k.push({ geometry: G.cyl, color: "#b9b2a4", position: [cx, 1.3, cz], scale: [0.6, 2, 0.6] });
+        glow.push({ geometry: G.cone, color: "#cfefff", position: [cx, 2.8, cz], scale: [1.4, 1.6, 1.4] });
+      } else {
+        const r = Math.min(w, d) * 0.16, px = p.minX + w * 0.27, pz = p.minZ + d * 0.72;
+        for (let a = 0; a < 10; a++) k.push({ geometry: G.sphere, color: "#9d9a92", position: [px + Math.cos(a * 0.63) * r, 0.15, pz + Math.sin(a * 0.63) * r], scale: [0.9, 0.4, 0.9] });
+        k.push({ geometry: G.box, color: "#efece4", position: [px + r * 0.3, 0.3, pz], scale: [0.9, 0.4, 0.5] });
+      }
+      for (const [dx, dz] of [[-7, -2], [7, 2], [2, 7], [-2, -7]] as const) bench(cx + dx, cz + dz, Math.abs(dx) < Math.abs(dz));
+      // A playground in the far corner: sand, a slide, swings, a climbing frame.
+      const gx = p.maxX - Math.min(10, w * 0.22), gz = p.minZ + Math.min(10, d * 0.25);
+      box(gx - 5, gx + 5, gz - 4, gz + 4, 0.05, 0.12, "#d6b98a");
+      box(gx - 3.6, gx - 3.4, gz - 1, gz + 1, 0.1, 2.8, "#d0243a");
+      box(gx - 1.6, gx - 1.4, gz - 1, gz + 1, 0.1, 2.8, "#d0243a");
+      box(gx - 3.7, gx - 1.3, gz - 1.1, gz + 1.1, 2.8, 3, "#d0243a");
+      k.push({ geometry: G.box, color: "#f2c94c", position: [gx + 2.4, 0.95, gz], rotation: [0, 0, 0.45], scale: [3.8, 0.15, 1.1] });
+      box(gx + 3.6, gx + 4.6, gz - 0.5, gz + 0.5, 0.1, 2.3, "#2f6b9a");
+      for (const t of [-2.5, 2.5]) box(gx + t - 0.06, gx + t + 0.06, gz + 2.6, gz + 2.72, 0.1, 2.6, "#3a3e48");
+      box(gx - 2.6, gx + 2.6, gz + 2.6, gz + 2.72, 2.6, 2.72, "#3a3e48");
+      for (const t of [-1.2, 1.2]) box(gx + t - 0.4, gx + t + 0.4, gz + 2.5, gz + 2.8, 0.6, 0.7, "#ff9a6a");
+      for (const [x, z] of [[p.minX + 1, cz + 1.8], [p.maxX - 1, cz - 1.8], [cx + 6, p.minZ + 1], [cx - 6, p.maxZ - 1]] as const) lamp(x, z);
+    });
+
+    return { props: kit(k), glow: kit(glow) };
+  }, []);
+
+  const houses = useMemo(() => {
+    const k: Part[] = [];
+    rowHouses(k, FLUGHAFEN_ROW);
+    rowHouses(k, WEST_BLOCK_HOUSES);
+    // A tree or two in every courtyard.
+    WEST_BLOCKS.forEach((b, i) => {
+      if (b.depth !== 10) return;
+      const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+      for (const dx of i % 2 ? [-3, 3] : [0]) {
+        k.push({ geometry: G.cyl, color: "#6b4f38", position: [cx + dx, 1.1, cz], scale: [0.2, 2.2, 0.2] });
+        k.push({ geometry: G.sphere, color: GREENS[(i + dx) % 5 < 0 ? 0 : (i + dx) % 5]!, position: [cx + dx, 3, cz], scale: [2.4, 2.2, 2.4] });
+      }
+    });
+    return kit(k);
+  }, []);
+  const courtyards = useMemo(() => WEST_BLOCKS.filter((b) => b.depth === 10).map((b) => raised(rect({ minX: b.minX + 10, maxX: b.maxX - 10, minZ: b.minZ + 10, maxZ: b.maxZ - 10 }), 0.05)), []);
+
+  return (
+    <group>
+      {ground.walks.map((g, i) => <mesh key={"w" + i} geometry={g} material={m.walk} receiveShadow />)}
+      {ground.roadsX.map((g, i) => <mesh key={"x" + i} geometry={g} material={m.roadX} receiveShadow />)}
+      {ground.roadsZ.map((g, i) => <mesh key={"z" + i} geometry={g} material={m.roadZ} receiveShadow />)}
+      {ground.lawns.map((g, i) => <mesh key={"l" + i} geometry={g} material={m.lawn} receiveShadow />)}
+      {ground.paths.map((g, i) => <mesh key={"p" + i} geometry={g} material={m.path} receiveShadow />)}
+      {ground.ponds.map((g, i) => <mesh key={"o" + i} geometry={g} material={m.water} receiveShadow />)}
+      <Inked geometry={geo.props} material={kitToon} />
+      <mesh geometry={geo.glow}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
+      {courtyards.map((g, i) => <mesh key={"c" + i} geometry={g} material={m.lawn} receiveShadow />)}
+      <Inked geometry={houses} material={kitToon} />
+    </group>
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DREISPITZ, DREISPITZ_ROW, JOHANNITER, INDUSTRY, INDUSTRY_HALLS, UNI, UNI_BUILDINGS, UNI_HOF, BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
+import { AVENUES, avenueRect, POCKET_PARKS, FLUGHAFEN_ROW, DREISPITZ, DREISPITZ_ROW, JOHANNITER, INDUSTRY, INDUSTRY_HALLS, UNI, UNI_BUILDINGS, UNI_HOF, BADISCHER, NOVARTIS, NOVARTIS_BUILDINGS, CLARA_RIVER_ROW, CLARA_STORES, claraWorld, KHAUS_ROW, KLYBECK_QUARTER, KLYBECK_ROWS, TRAM_TERMINUS, MESSE, KLYBECK, STUECKI, TECHPARK, WIESE, wieseDistance, TREES, ZOLLI_PLAZA_TREES, onZolliPlaza, ZOO_BOUNDS, ZOO_ENCLOSURES, ZOO_LENGTH, ZOO_TREES, zooFrame, zooPoint, BUSES, CENTRALBAHNPLATZ, RAIL_PATHS, RAIL_STREET_BRIDGE, TRAM_ISLANDS, roadHeight, BARFI, MARKTPLATZ, STEINENBERG, ALTSTADT, CLARA_ROWS, SBB_YARD, GUNDELI, GUNDELI_BLOCKS, GUNDELI_STREETS, ZOO, STATION, MAP, RAIL_NS, RAILWAY, TRAINS, TRAM_LINES, railHeight, riverZ, COLLIDERS, KASERNE, PROMENADE, RHINE, ROADS, ROUNDABOUT, ROUNDABOUTS, STADIUM, roadPath, type Box } from "./layout.js";
 import { cityFill, riverDistance } from "./fill.js";
 import { routeLength, tramPose } from "./trams.js";
 
@@ -364,6 +364,16 @@ describe("roundabouts and curving streets", () => {
       expect(b.maxZ).toBeLessThan(DREISPITZ.rail.tracks[0] - 3);
       expect(b.maxX <= DREISPITZ.oslo.x - DREISPITZ.oslo.halfWidth || b.minX >= DREISPITZ.oslo.x + DREISPITZ.oslo.halfWidth).toBe(true);
     }
+  });
+
+  it("lay avenues and neighbourhood parks through the housing quarters, clear of every building, the river and the zoo", () => {
+    const solid = COLLIDERS.filter((b) => !FLUGHAFEN_ROW.some((r) => r.minX === b.minX && r.minZ === b.minZ));
+    for (const r of [...AVENUES.map(avenueRect), ...POCKET_PARKS]) {
+      for (const b of solid) expect(b.maxX <= r.minX || b.minX >= r.maxX || b.maxZ <= r.minZ || b.minZ >= r.maxZ, JSON.stringify(r) + " " + JSON.stringify(b)).toBe(true);
+      for (let x = r.minX; x <= r.maxX; x += 4) for (let z = r.minZ; z <= r.maxZ; z += 4) expect(riverDistance(x, z)).toBeGreaterThan(RHINE.width / 2 + PROMENADE - 0.5);
+      expect(r.maxX <= ZOO_BOUNDS.minX || r.minX >= ZOO_BOUNDS.maxX || r.maxZ <= ZOO_BOUNDS.minZ || r.minZ >= ZOO_BOUNDS.maxZ).toBe(true);
+    }
+    expect(FLUGHAFEN_ROW.length).toBeGreaterThan(10);
   });
 
   it("fill the industrial zones with halls that keep apart, off the roads and the railways", () => {

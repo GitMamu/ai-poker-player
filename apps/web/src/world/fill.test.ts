@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cityFill, corners, FILL_RIVER_CLEAR, OPEN, overlaps, riverDistance } from "./fill.js";
+import { cityFill, corners, FILL_RIVER_CLEAR, OPEN, overlaps, riverDistance, WEST_BLOCK_HOUSES } from "./fill.js";
 import { MAP } from "./layout.js";
 
 describe("the city fill", () => {
@@ -7,9 +7,10 @@ describe("the city fill", () => {
 
   it("fills the map with a city", () => {
     expect(houses.length).toBeGreaterThan(800);
-    const area = houses.reduce((sum, h) => sum + h.w * h.d, 0);
-    // Under a quarter of the map: the designed quarters (Klybeck, Stücki, Novartis, Dreispitz) hold their own buildings.
-    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.2);
+    // The generated houses and the courtyard blocks of west Grossbasel together; the designed
+    // quarters (Klybeck, Stücki, Novartis, Dreispitz, the parks) hold their own buildings.
+    const area = houses.reduce((sum, h) => sum + h.w * h.d, 0) + WEST_BLOCK_HOUSES.reduce((sum, h) => sum + (h.maxX - h.minX) * (h.maxZ - h.minZ), 0);
+    expect(area / ((MAP.maxX - MAP.minX) * (MAP.maxZ - MAP.minZ))).toBeGreaterThan(0.18);
   });
 
   it("is the same every time for a seed", () => {

@@ -99,7 +99,7 @@ export const BRIDGE = { halfWidth: 7, arches: 5 } as const;
  * north–south stretch to Kleinbasel: a plain concrete deck on two piers, then a short approach
  * to the street along the east bank.
  */
-export const JOHANNITER = { z: -310, halfWidth: 6, minX: -126, maxX: -82, approachX: -64, eastStreet: { x: -70, halfWidth: 4, minZ: -360, maxZ: -262 } } as const;
+export const JOHANNITER = { z: -298, halfWidth: 6, minX: -126, maxX: -82, approachX: -64, eastStreet: { x: -70, halfWidth: 4, minZ: -348, maxZ: -250 } } as const;
 
 /** The main street, from the west edge past the old town. */
 export const STREET = { minX: MAP.minX, maxX: 112, halfWidth: 5, pavement: 4 } as const;
@@ -1044,20 +1044,20 @@ export const INDUSTRY_HALLS: readonly Hall[] = [
  * A strip of ordinary St. Johann housing separates it from the Novartis Campus to the north.
  */
 export const UNI = {
-  area: { minX: -270, maxX: -126, minZ: -350, maxZ: -222 },
-  street: { z: -310, halfWidth: 4.5 },
-  biozentrum: { minX: -196, maxX: -176, minZ: -348, maxZ: -330, height: 52 },
-  dbm: { minX: -266, maxX: -206, minZ: -348, maxZ: -336, height: 14 },
-  pharma: { minX: -170, maxX: -152, minZ: -348, maxZ: -330, height: 18 },
-  square: { minX: -266, maxX: -152, minZ: -328, maxZ: -316 },
+  area: { minX: -270, maxX: -126, minZ: -338, maxZ: -210 },
+  street: { z: -298, halfWidth: 4.5 },
+  biozentrum: { minX: -196, maxX: -176, minZ: -336, maxZ: -318, height: 52 },
+  dbm: { minX: -266, maxX: -206, minZ: -336, maxZ: -324, height: 14 },
+  pharma: { minX: -170, maxX: -152, minZ: -336, maxZ: -318, height: 18 },
+  square: { minX: -266, maxX: -152, minZ: -316, maxZ: -304 },
   /** Klinikum 1: four wings round the Hof. */
-  klinikum: { minX: -266, maxX: -200, minZ: -302, maxZ: -264, wing: 10, height: 20 },
-  klinikum2: { minX: -190, maxX: -154, minZ: -302, maxZ: -278, height: 26 },
+  klinikum: { minX: -266, maxX: -200, minZ: -290, maxZ: -252, wing: 10, height: 20 },
+  klinikum2: { minX: -190, maxX: -154, minZ: -290, maxZ: -266, height: 26 },
   /** St. Johanns-Park along the Rhine, either side of the Johanniterbrücke's approach. */
-  rheinpark: { minX: -148, maxX: -126, minZ: -350, maxZ: -226 },
+  rheinpark: { minX: -148, maxX: -126, minZ: -338, maxZ: -214 },
   /** The Botanischer Garten with its glasshouses, and the park on the old Spitalgarten south of the hospital. */
-  botanic: { minX: -268, maxX: -206, minZ: -256, maxZ: -226 },
-  park: { minX: -200, maxX: -152, minZ: -256, maxZ: -226 }
+  botanic: { minX: -268, maxX: -206, minZ: -244, maxZ: -214 },
+  park: { minX: -200, maxX: -152, minZ: -244, maxZ: -214 }
 } as const;
 export const UNI_HOF = { minX: UNI.klinikum.minX + UNI.klinikum.wing, maxX: UNI.klinikum.maxX - UNI.klinikum.wing, minZ: UNI.klinikum.minZ + UNI.klinikum.wing, maxZ: UNI.klinikum.maxZ - UNI.klinikum.wing } as const;
 export const UNI_BUILDINGS: readonly Box[] = (() => {
@@ -1069,6 +1069,46 @@ export const UNI_BUILDINGS: readonly Box[] = (() => {
     { minX: K.minX, maxX: K.minX + w, minZ: K.minZ + w, maxZ: K.maxZ - w, height: K.height },
     { minX: K.maxX - w, maxX: K.maxX, minZ: K.minZ + w, maxZ: K.maxZ - w, height: K.height }
   ];
+})();
+
+/**
+ * Tree-lined avenues through the big housing quarters, so they break into blocks the way Basel's
+ * do: road, pavements, a row of trees on each side. Each strip is the full width, pavements included.
+ */
+export type Avenue = { name: string; dir: "x" | "z"; at: number; from: number; to: number; halfWidth: number };
+export const AVENUES: readonly Avenue[] = [
+  { name: "Spalenring", dir: "z", at: -330, from: -404, to: -14, halfWidth: 7 },
+  { name: "St. Johanns-Ring", dir: "x", at: -186, from: MAP.minX + 2, to: -126, halfWidth: 7 },
+  { name: "Horburgstrasse", dir: "x", at: -300, from: 298, to: MAP.maxX - 2, halfWidth: 7 },
+  { name: "Erlenstrasse", dir: "x", at: -520, from: 298, to: MAP.maxX - 2, halfWidth: 7 },
+  { name: "St. Alban-Anlage", dir: "x", at: 122, from: 140, to: MAP.maxX - 2, halfWidth: 7 }
+];
+export const avenueRect = (a: Avenue) => a.dir === "x"
+  ? { minX: a.from, maxX: a.to, minZ: a.at - a.halfWidth, maxZ: a.at + a.halfWidth }
+  : { minX: a.at - a.halfWidth, maxX: a.at + a.halfWidth, minZ: a.from, maxZ: a.to };
+
+/** Neighbourhood parks in the housing quarters: lawns, paths, old trees, a pond or a fountain, a playground. */
+export type PocketPark = { name: string; minX: number; maxX: number; minZ: number; maxZ: number; water: "pond" | "fountain" };
+export const POCKET_PARKS: readonly PocketPark[] = [
+  { name: "Schützenmattpark", minX: -306, maxX: -264, minZ: -98, maxZ: -62, water: "pond" },
+  { name: "Lindenpark", minX: -386, maxX: -346, minZ: -296, maxZ: -250, water: "fountain" },
+  { name: "Horburgpark", minX: 306, maxX: 360, minZ: -436, maxZ: -380, water: "pond" },
+  { name: "Gellertpark", minX: 330, maxX: 390, minZ: 50, maxZ: 104, water: "fountain" },
+  { name: "Tellplatz", minX: 86, maxX: 126, minZ: 448, maxZ: 494, water: "fountain" }
+];
+
+/** Houses along the far side of Flughafenstrasse, south of the industrial halls, facing the road. */
+export const FLUGHAFEN_ROW: readonly RowHouse[] = (() => {
+  const out: RowHouse[] = [], colors = ["#c98f6a", "#e0c89a", "#a8b8a0", "#d6a07a", "#b9a6c4", "#e8dcc4", "#9fb4c8"];
+  const widths = [10, 8, 12, 9, 11, 8, 10], heights = [15, 12, 18, 14, 16, 13, 17];
+  const x1 = CASINO.road.x - CASINO.road.halfWidth - 3;
+  let z = INDUSTRY.flughafen.maxZ + 6, i = 0;
+  while (z < -308) {
+    const w = Math.min(widths[i % 7]!, -308 - z);
+    if (w > 4) out.push({ minX: x1 - 12, maxX: x1, minZ: z, maxZ: z + w, height: heights[i % 7]!, color: colors[i % 7]!, roof: i % 2 ? "#7a3a2a" : "#4a4f5c", front: "maxX", shop: i % 4 === 1 ? AWNINGS[i % 6] : undefined });
+    z += w + (i % 5 === 4 ? 6 : 0); i++;
+  }
+  return out;
 })();
 
 /** Everything you cannot walk through. */
@@ -1084,7 +1124,7 @@ export const COLLIDERS: readonly Box[] = [
   { ...KREUZGANG },
   ...MUENSTER_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   { ...PETERSKIRCHE }, { ...KOLLEGIENHAUS }, { ...SPALENTOR },
-  ...[...INDUSTRY_HALLS, ...OFFICES].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
+  ...[...INDUSTRY_HALLS, ...OFFICES, ...FLUGHAFEN_ROW].map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height })),
   ...UNI_BUILDINGS,
   { ...STATION },
   { ...BARFI.church },
