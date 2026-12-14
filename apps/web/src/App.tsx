@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SimulationBenchmark } from "@ai-poker/agents";
 import { defaultHeuristicGenome, type Agent } from "@ai-poker/agents";
 import type { EvolvedGenome } from "@ai-poker/evolution";
@@ -24,6 +24,9 @@ import { ADAPTIVE_ID, BUILT_IN_BOTS, READER_ID, adaptiveBot, evolvedBot, readerB
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { loadNetworkBot, NETWORK_ID, NETWORK_LISTING } from "./networkBot.js";
 import { handHistory, llmMessages, moveFromAnswer } from "./llm/llmMove.js";
+import { chatReply, coachAnswer, naturalExplanation } from "./llm/llmText.js";
+import { explainFacts, type LastHand } from "./llm/tasks.js";
+import { moveWords } from "./speedTest/prompt.js";
 import { llmSupported, loadLlmPlayer, type LlmPlayer } from "./llm/llmPlayer.js";
 import { GAME_MODEL } from "./speedTest/models.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
@@ -130,6 +133,14 @@ export function App() {
   const [llmProgress, setLlmProgress] = useState("");
   const [llmThinking, setLlmThinking] = useState(false);
   const [explanationByLlm, setExplanationByLlm] = useState(false);
+  // Roadmap 5.4: with the model loaded, it may retell the bots' moves in plain words, from their recorded numbers.
+  const [naturalWording, setNaturalWording] = useState(false);
+  const explainTicket = useRef(0);
+  // Roadmap 5.3: chat with the language model between hands. It knows only how the last hand went for it.
+  const [chatLog, setChatLog] = useState<readonly { who: "you" | "model"; text: string }[]>([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatWaiting, setChatWaiting] = useState(false);
+  const llmLastHand = useRef<LastHand>({ none: true });
   useEffect(() => {
     let live = true;
     llmSupported().then((supported) => { if (live) setLlmStatus((status) => (status === "checking" ? (supported ? "idle" : "unsupported") : status)); });
@@ -448,7 +459,11 @@ export function App() {
           }));
         }
         setGame((current) => applyAction(current, move.action));
-        setHistory((entries) => [...entries, event("action", { playerId, actor: "bot", action: move.action }, entries[0]!.eventSchemaVersion)]);
+        // Its reason and table talk are saved with the move, so the table and the Replay tab show them later
+        // without the model (roadmap 5.3).
+        setHistory((entries) => [...entries, event("action", {
+          playerId, actor: "bot", action: move.action, ...(move.legal ? { llm: { reason: move.reason, talk: move.talk } } : {})
+        }, entries[0]!.eventSchemaVersion)]);
       };
       player.ask(llmMessages(game, playerIndex, handHistory(seed, seatCount, historyRef.current))).then(play, () => {
         // A lost GPU or a crashed worker: the hand still ends, with check or fold, and the model must be loaded again.
@@ -462,13 +477,27 @@ export function App() {
     const agent = agentAtDeal.current.id === opponent.id ? agentAtDeal.current.agent : opponent.agent;
     const decision = agent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
+      const toCall = Math.max(0, game.currentBet - game.players[playerIndex].streetCommitted);
+      setExplanationByLlm(false);
       setLatestExplanation(explainDecision({
         playerId: game.players[playerIndex].id,
         street: game.street,
         pot: game.pot,
-        toCall: Math.max(0, game.currentBet - game.players[playerIndex].streetCommitted),
+        toCall,
         decision: { action: decision.action.type }
       }));
+      const ticket = (explainTicket.current += 1);
+      const model = llmPlayer.current;
+      if (naturalWording && model) {
+        // The template stays unless the model's wording arrives for this same move and keeps to its numbers.
+        naturalExplanation(model.ask, explainFacts(opponent.label, game.street, moveWords(decision.action, game), game.pot, toCall, decision.reason))
+          .then((text) => {
+            if (text && ticket === explainTicket.current) {
+              setLatestExplanation(text);
+              setExplanationByLlm(true);
+            }
+          }, () => undefined);
+      }
     }
     setGame((current) => applyAction(current, decision.action));
     setBotRngState(decision.rngState);
@@ -479,7 +508,24 @@ export function App() {
       // Why it moved, saved with the hand so the Replay tab can explain it later (roadmap 2.3).
       ...(decision.reason ? { reason: decision.reason } : {})
     }, entries[0]!.eventSchemaVersion)]);
-  }, [botEnabled, botRngState, explanationsEnabled, game, opponent, replayMode, seatCount, seed, settlement, t, viewingReplay]);
+  }, [botEnabled, botRngState, explanationsEnabled, game, naturalWording, opponent, replayMode, seatCount, seed, settlement, t, viewingReplay]);
+  // How the last finished hand went for the language model's seat, for the chat between hands.
+  useEffect(() => {
+    if (!settlement || replayMode || opponent.id !== LLM_ID || game.players.length !== 2) return;
+    llmLastHand.current = { chips: (settlement.payouts[1] ?? 0) - game.players[1]!.committed };
+  }, [game.players, opponent.id, replayMode, settlement]);
+  const sendChat = () => {
+    const model = llmPlayer.current;
+    const message = chatDraft.trim();
+    if (!model || !message || chatWaiting) return;
+    setChatDraft("");
+    setChatWaiting(true);
+    setChatLog((log) => [...log.slice(-9), { who: "you", text: message }]);
+    chatReply(model.ask, llmLastHand.current, message).then(
+      (reply) => setChatLog((log) => [...log, { who: "model", text: reply ?? t.llm.chatNoReply }]),
+      () => setChatLog((log) => [...log, { who: "model", text: t.llm.chatNoReply }])
+    ).finally(() => setChatWaiting(false));
+  };
 
   useEffect(() => {
     if (replayMode || settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
@@ -618,6 +664,12 @@ export function App() {
     const saved = archive.find((hand) => hand.id === lastArchivedId);
     return saved ? coachedHand(saved) : null;
   }, [archive, coachMode, lastArchivedId]);
+  // Ask the coach (roadmap 5.4): the model answers from this hand's record; null means the game's own text is shown.
+  const askCoach = useCallback((question: string) => {
+    const model = llmPlayer.current;
+    if (!model || !coached) return Promise.resolve(null);
+    return coachAnswer(model.ask, coached, question);
+  }, [coached]);
 
   // Replay tab: a read-only view rebuilt from the first `replayPosition` events of the live hand,
   // or of a saved hand opened from the Stats tab.
@@ -891,7 +943,8 @@ export function App() {
                   <button type="button" className="secondary" onClick={() => { setSharedError(null); clearShareHash(); }}>{t.share.dismiss}</button>
                 </section>
               )}
-              {coachMode && settlement && !tutorialRun && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode} />}
+              {coachMode && settlement && !tutorialRun && <CoachPanel coached={coached} available={handMeta.current.eligible && !replayMode}
+                ask={llmStatus === "ready" ? askCoach : undefined} />}
               <TutorialSection progress={lessonProgress} run={tutorialRun} facts={lessonFactsNow}
                 equity={lessonOdds ? Math.min(1, lessonOdds.win + lessonOdds.tie) : null}
                 decisions={history.filter((entry) => entry.type === "action" && (entry.payload as { actor?: string }).actor !== "bot").length}
@@ -929,6 +982,34 @@ export function App() {
                     {llmStatus === "failed" && <p className="note" role="alert">{t.llm.failed}</p>}
                     {llmStatus === "ready" && <p className="note" role="status">{seatCount === 2 ? t.llm.ready : t.llm.headsUp}</p>}
                     {llmThinking && <p className="note" role="status">{t.llm.thinking}</p>}
+                    {llmStatus === "ready" && (
+                      <label className="checkbox">
+                        <input type="checkbox" checked={naturalWording} disabled={!explanationsEnabled}
+                          onChange={(change) => setNaturalWording(change.target.checked)} />
+                        {t.llm.naturalWording}
+                      </label>
+                    )}
+                    {llmStatus === "ready" && opponent.id === LLM_ID && (
+                      <div className="llm-chat" aria-label={t.llm.chatTitle}>
+                        <span>{t.llm.chatTitle}</span>
+                        {chatLog.length > 0 && (
+                          <ol className="chat-log" aria-live="polite">
+                            {chatLog.map((line, index) => (
+                              <li key={index} className={`chat-${line.who}`}>
+                                <strong>{line.who === "you" ? t.llm.chatYou : t.llm.chatModel}:</strong> {line.text}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                        <form className="action-row" onSubmit={(submit) => { submit.preventDefault(); sendChat(); }}>
+                          <input type="text" value={chatDraft} maxLength={200} aria-label={t.llm.chatInput}
+                            placeholder={t.llm.chatPlaceholder} disabled={!settlement || chatWaiting}
+                            onChange={(change) => setChatDraft(change.target.value)} />
+                          <button type="submit" className="secondary" disabled={!settlement || chatWaiting || !chatDraft.trim()}>{t.llm.chatSend}</button>
+                        </form>
+                        <p className="note">{settlement ? t.llm.chatNote : t.llm.chatBetweenHands}</p>
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="field-grid">

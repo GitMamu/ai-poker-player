@@ -2,11 +2,15 @@ import { findModel, GAME_MODEL } from "../speedTest/models";
 import type { Message } from "./onnxModel";
 import type { LlmPlayerMessage, LlmPlayerRequest } from "./llmPlayer.worker";
 
-/** The loaded language-model opponent: ask it a chat, get its answer. */
-export type LlmPlayer = Readonly<{ ask(messages: readonly Message[]): Promise<string>; dispose(): void }>;
+/**
+ * The loaded language model: ask it a chat, get its answer. The game asks it for moves, table talk, chat replies,
+ * explanations and coach answers; `maxNewTokens` caps each answer (a move by default).
+ */
+export type LlmPlayer = Readonly<{ ask(messages: readonly Message[], maxNewTokens?: number): Promise<string>; dispose(): void }>;
 
-/** Room for the move and its one-sentence reason (about 30 tokens in the training data). */
-const ANSWER_TOKENS = 64;
+/** Room for the move, its one-sentence reason and a line of table talk (about 45 tokens in the training data). */
+export const ANSWER_TOKENS = 96;
+
 
 /**
  * Which model the game loads: the fine-tuned one from Hugging Face, or, on a page served from this computer with
@@ -48,11 +52,11 @@ export function loadLlmPlayer(onProgress: (loaded: number, total: number) => voi
       if (message.type === "progress") onProgress(message.loaded, message.total);
       else if (message.type === "loaded") {
         resolve({
-          ask(messages) {
+          ask(messages, maxNewTokens = ANSWER_TOKENS) {
             const id = (next += 1);
             return new Promise<string>((done, failed) => {
               pending.set(id, { resolve: done, reject: failed });
-              worker.postMessage({ type: "ask", id, messages: [...messages], maxNewTokens: ANSWER_TOKENS } satisfies LlmPlayerRequest);
+              worker.postMessage({ type: "ask", id, messages: [...messages], maxNewTokens } satisfies LlmPlayerRequest);
             });
           },
           dispose() { worker.terminate(); loading = null; }

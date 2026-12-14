@@ -553,3 +553,15 @@ button.joker.on { left: min(360px, 100vw - 64px); z-index: 75; border-left: 3px 
 .hand-chart { border-collapse: collapse; font-family: var(--font-term); font-size: .95rem; }
 .hand-chart th { color: var(--yellow); padding: 2px 4px; text-align: center; }
 .hand-chart td { color: var(--ink); text-align: center; padding: 4px 2px; min-width: 2.6em; border: 1px solid var(--ink); }
+
+/* The language model's table talk (roadmap 5.3): a speech line under its seat. */
+.seat .seat-talk {
+  display: block; max-width: calc(var(--u) * 34); white-space: normal; font-size: max(13px, calc(var(--u) * 2.2)); line-height: 1.15;
+  padding: calc(var(--u) * .6) calc(var(--u) * .9); background: var(--cream); color: var(--ink); box-shadow: 3px 3px 0 rgba(0, 0, 0, .45);
+}
+/* Chat between hands and Ask the coach. */
+.llm-chat, .coach-ask { display: grid; gap: .5rem; margin-top: .5rem; }
+.chat-log { list-style: none; margin: 0; padding: .5rem; display: grid; gap: .25rem; background: var(--ink); max-height: 12rem; overflow-y: auto; }
+.chat-log .chat-model strong { color: var(--cyan); }
+.chat-log .chat-you strong { color: var(--yellow); }
+.llm-chat input[type="text"], .coach-ask input[type="text"] { flex: 1 1 12rem; min-width: 0; }
