@@ -1,0 +1,107 @@
+# Language-model self-play loop: log
+
+The goal: make the poker language model (LFM3-1.7B, v2) stronger by letting it play, label its own
+decisions with computed move values, train on the better moves, and keep a new model only if it is
+measurably better (`ml/llm/loop.py`, method in `docs/llm-handbook.md`). Everything that was tried is
+written down here, including what did not work.
+
+Machine: Windows PC with an RTX 4070 Ti (12 GB), 24 CPU cores, under WSL. Start model: v2
+(`HugMamu/ai-poker-player-lfm3-v2`, private). All chip numbers are chips per hand; ranges are 95%
+unless marked 90%.
+
+## How a candidate is judged
+
+The candidate plays the champion on duplicate deals (each deal from both seats), and both play
+league-v2, the Champion rule bot and the Calculator on the same deals. It is promoted only if:
+
+- at least 99% of its answers are legal moves,
+- it beats the champion head-to-head on average,
+- the pooled gain (head-to-head plus the three reference differences, deal by deal) has its 90%
+  range above zero,
+- it is not clearly worse than the champion against any reference (the 95% range of the
+  difference reaches zero or above).
+
+## 2026-12-14, before the loop
+
+- **Prompt check:** the Python version of the move prompt matches the game's TypeScript word for
+  word on 135 positions (`ml/tests/test_llm_prompt.py`).
+- **Batching check:** answering 48 positions at once gives the same moves as one at a time
+  (32/32, and 16/16 at the start of every cycle).
+- **Speed:** plain `transformers` answers about 50 moves a second at batch 64; Unsloth's inference
+  path managed 19 (it compiles again for each new length). The loop uses plain `transformers`.
+- **Training speed bug:** the first test cycle trained at about 30 s a step with the GPU mostly
+  idle, because Unsloth recompiled for every padded length. Padding batches to a multiple of 64
+  tokens fixed it.
+- **Merge check:** a LoRA merged without training gives back v2 bit for bit (all 286 weights equal,
+  400/400 same answers), so saving the trained model loses nothing.
+- **Browser gate repeated on v2** (seed 195,000,000, 100 deals per bot, both seats): passed again,
+  2,189 decisions, 100% legal, the same chips as the first time. This time every question and
+  4-bit answer was saved, for the 4-bit vs 16-bit comparison.
+
+## Run 1 (2026-12-14 21:52): labels against league-v2 only, with GRPO
+
+Cycle settings: 2,500 hands, 64 play-outs per move value, 400 arena deals, 60 GRPO steps.
+
+- Play: 9,495 decisions, all legal, 3 minutes.
+- Labels: 1,717 of 9,495 moves (18%) changed to a better move. Values came from play-outs where
+  the other player continued like league-v2.
+- Training: loss 1.80 to 0.10 (969 steps); GRPO reward 0.109 to 0.073 (it went down).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | -0.01 (-0.32 to +0.31) |
+| Against league-v2 | +0.09 (-0.24 to +0.41) |
+| Against the Champion bot | **-0.72 (-1.12 to -0.32)** |
+| Against the Calculator | **-0.88 (-1.33 to -0.44)** |
+| Pooled (90%) | -0.38 (-0.54 to -0.22) |
+
+**Not promoted.** The labels taught moves that are good when the other player plays like
+league-v2, and the simple rule bots punished them. The loop then crashed while deleting the
+rejected model (a file handle reused the candidate's variable name); fixed.
+
+## Run 2 (2026-12-14 22:42): labels against two styles, with GRPO
+
+A move was changed only if it was clearly better both when the other player continued like
+league-v2 and like the Champion bot.
+
+- Labels: 876 of 9,495 moves (9%) changed.
+- Training: loss 1.73 to 0.09; GRPO reward 0.147 to 0.122 (down again).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | +0.06 |
+| Against league-v2 | +0.15 (-0.12 to +0.41) |
+| Against the Champion bot | **-0.40 (-0.76 to -0.03)** |
+| Against the Calculator | **-0.69 (-1.10 to -0.28)** |
+| Pooled (90%) | -0.22 (-0.36 to -0.08) |
+
+**Not promoted.** Better than run 1, still worse against the rule bots. The loop was stopped to
+find the cause.
+
+## Test: what makes it worse? (2026-12-14 23:35)
+
+Two models trained from v2 on run 2's labels **without GRPO**, each against v2 on 200 arena deals:
+
+| Variant | Head-to-head | league-v2 | Champion bot | Calculator | Pooled (90%) |
+|---|---|---|---|---|---|
+| Own moves only (no changed labels) | -0.08 | -0.12 | +0.02 | +0.02 | -0.04 (-0.12 to +0.04) |
+| With the changed moves | **+0.26** (-0.03 to +0.55) | +0.11 | -0.25 | -0.49 | -0.09 (-0.27 to +0.09) |
+| With the changed moves and GRPO (run 2) | +0.06 | +0.15 | -0.40 | -0.69 | -0.22 |
+
+Findings:
+
+1. **Retraining is harmless:** on its own moves, the model plays like v2.
+2. **The changed moves help against strong players** (+0.26 against v2 head-to-head) **but cost
+   chips against the rule bots.** Most changes were postflop: check to raise 266, call to fold 159,
+   raise to call 152, raise to fold 113. 14 were check to fold, which is never right (checking is
+   free); they came from play-out noise.
+3. **GRPO made it worse.** Its reward fell during training in both runs, and with it the losses to
+   the rule bots grew and the head-to-head gain disappeared. It is off by default now; the option
+   stays for later experiments.
+
+## Run 3 (2026-12-15 00:31): labels against three styles, no GRPO
+
+A change must hold when the other player continues like league-v2, the Champion bot **and** the
+Calculator; folding when a check is free is never a target. GRPO off. Four cycles.
+
+Results follow below as each cycle finishes.
