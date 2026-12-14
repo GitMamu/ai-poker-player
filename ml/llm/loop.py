@@ -300,9 +300,10 @@ def per_deal(records: list[dict], hero: str) -> np.ndarray:
     return np.asarray([np.mean(values) for _, values in sorted(totals.items())])
 
 
-def interval(values: np.ndarray) -> list[float]:
+def interval(values: np.ndarray, z: float = 1.96) -> list[float]:
+    """Mean with a normal-approximation range: 95% by default, 90% with z=1.645."""
     mean = float(values.mean())
-    half = float(1.96 * values.std(ddof=1) / np.sqrt(len(values))) if len(values) > 1 else 0.0
+    half = float(z * values.std(ddof=1) / np.sqrt(len(values))) if len(values) > 1 else 0.0
     return [round(mean, 4), round(mean - half, 4), round(mean + half, 4)]
 
 
@@ -319,6 +320,7 @@ def arena(candidate: str, champion: str, deals: int, agents: dict, llms: dict, c
     report["headToHead"] = interval(per_deal(head, candidate))
     legal, total = legal_share(head, candidate)
     report["references"] = {}
+    gains = [per_deal(head, candidate)]
     for reference in REFERENCES:
         mine = play(duplicate(candidate, reference, deals, ARENA_SEED), agents, llms)
         key = f"{champion}:{reference}:{deals}"
@@ -326,14 +328,20 @@ def arena(candidate: str, champion: str, deals: int, agents: dict, llms: dict, c
             cache[key] = per_deal(play(duplicate(champion, reference, deals, ARENA_SEED), agents, llms), champion).tolist()
         theirs = np.asarray(cache[key])
         ours = per_deal(mine, candidate)
+        gains.append(ours - theirs)
         good, count = legal_share(mine, candidate)
         legal, total = legal + good, total + count
         report["references"][reference] = {"candidate": interval(ours), "champion": interval(theirs),
                                            "difference": interval(ours - theirs)}
     report["legal"] = [legal, total]
+    # One number for "better": the head-to-head result and the three differences against the references, deal by
+    # deal, side by side. Its 90% range must lie above zero, so twenty lucky deals no longer promote a model.
+    report["pooledGain"] = pooled = interval(np.concatenate(gains), z=1.645)
     checks = [{"rule": f"at least {LEGAL_SHARE:.0%} legal answers ({legal}/{total})", "passed": total > 0 and legal / total >= LEGAL_SHARE},
               {"rule": f"beats the champion head-to-head on average ({report['headToHead'][0]:+.3f} chips per hand)",
-               "passed": report["headToHead"][0] > 0}]
+               "passed": report["headToHead"][0] > 0},
+              {"rule": f"better overall: head-to-head and against the references together {pooled[0]:+.3f}, 90% range {pooled[1]:+.3f} to {pooled[2]:+.3f}, above zero",
+               "passed": pooled[1] > 0}]
     for reference, result in report["references"].items():
         low, high = result["difference"][1], result["difference"][2]
         checks.append({"rule": f"not clearly worse than the champion against {reference} ({result['difference'][0]:+.3f}, 95% range {low:+.3f} to {high:+.3f})",
@@ -386,6 +394,8 @@ def main():
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     parser.add_argument("--grpo-steps", type=int, default=0)
     parser.add_argument("--replay-examples", type=int, default=6000)
+    parser.add_argument("--label-window", type=int, default=3,
+                        help="train on the labels of this many latest cycles, so a cycle that was not promoted still counts")
     args = parser.parse_args()
     work = args.work.expanduser()
     (work / "models").mkdir(parents=True, exist_ok=True)
@@ -420,8 +430,14 @@ def main():
         clock = time.time()
         name = f"lfm3-loop-{cycle:02d}"
         out = work / "models" / name
+        # The labels of the latest cycles together: their best moves do not depend on which model played the hand.
+        window = sorted(p for p in (work / "cycles").glob("*/labels.jsonl"))[-args.label_window:]
+        with (folder / "train-labels.jsonl").open("w") as out:
+            for path in window:
+                out.write(path.read_text())
+        log["trainLabels"] = [path.parent.name for path in window]
         command = [sys.executable, str(ML / "llm" / "train_cycle.py"), "--base", champion["path"],
-                   "--labels", str(folder / "labels.jsonl"), "--replay", str(args.replay),
+                   "--labels", str(folder / "train-labels.jsonl"), "--replay", str(args.replay),
                    "--replay-examples", str(args.replay_examples), "--out", str(out),
                    "--record", str(folder / "train.json"), "--grpo-steps", str(args.grpo_steps)]
         subprocess.run(command, check=True)

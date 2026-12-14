@@ -100,7 +100,8 @@ class LoopTest(unittest.TestCase):
         llms = {"a": FakeLlm("raise"), "b": FakeLlm("call")}
         report = arena("a", "b", 6, self.agents, llms, {})
         self.assertEqual(len(report["references"]), 3)
-        self.assertEqual(len(report["checks"]), 5)
+        self.assertEqual(len(report["checks"]), 6)
+        self.assertEqual(len(report["pooledGain"]), 3)
         self.assertIsInstance(report["promoted"], bool)
         self.assertEqual(len(duplicate("a", "b", 3, 10)), 6)
         values = per_deal([{"seed": 1, "agents": ["a", "b"], "net": [4, -4]}, {"seed": 1, "agents": ["b", "a"], "net": [2, -2]}], "a")

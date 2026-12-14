@@ -118,8 +118,11 @@ def main():
         gradient_accumulation_steps=8, num_train_epochs=args.epochs, learning_rate=args.learning_rate, warmup_steps=20,
         lr_scheduler_type="linear", weight_decay=0.01, optim="adamw_8bit", logging_steps=10, save_strategy="no",
         seed=args.seed, bf16=bf16, fp16=not bf16, report_to="none")
+    # Padded to a multiple of 64 tokens: the compiled blocks build again for every new length, which made a short
+    # cycle spend most of its time compiling (35 s a step instead of about 1).
     trainer = Trainer(model=model, args=sft_args, train_dataset=[encode(row) for row in rows],
-                      data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100))
+                      data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100,
+                                                                         pad_to_multiple_of=64))
     result = trainer.train()
     losses = [h["loss"] for h in trainer.state.log_history if "loss" in h]
     record["supervised"] = {"steps": result.global_step, "firstLoss": losses[0] if losses else None,
