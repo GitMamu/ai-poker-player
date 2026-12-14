@@ -236,14 +236,20 @@ def label_hand(job: dict) -> list[dict]:
         hand_range = opponent_range(state, seat, other_moves, net)
         win = equity(state, seat, hand_range, 300, np.random.default_rng(pick))
         folds = fold_equity(state, seat, hand_range, net)
+        # Two views of how the hand goes on: the other player continues like league-v2, or like the Champion rule
+        # bot. Cycle 0 labelled with league-v2 alone, and its model lost clearly to the rule bots: the better move
+        # must now be clearly better in both views, and the values the reward uses are their average.
         values = move_values(state, seat, hand_range, net, samples, pick)
+        versus_bot = move_values(state, seat, hand_range, net, samples, pick, opponent=BOTS["champion"])
+        mean = {kind: (values.mean[kind] + versus_bot.mean[kind]) / 2 for kind in values.mean}
         legal = engine.legal_actions(state, seat)
         own = move["action"]["type"] if move.get("legal", True) else None
-        best = values.best()
+        best = max(mean, key=mean.get)
         target, gain, error = best, 0.0, 0.0
         if own is not None and own != best:
-            gain, error = values.gain(best, own)
-            if not (gain > max(2 * error, MIN_GAIN)):
+            gains = [view.gain(best, own) for view in (values, versus_bot)]
+            gain, error = min(g for g, _ in gains), max(e for _, e in gains)
+            if not all(g > max(2 * e, MIN_GAIN) for g, e in gains):
                 target = own
         elif own == best:
             target = own
@@ -257,11 +263,11 @@ def label_hand(job: dict) -> list[dict]:
             "messages": [{"role": "system", "content": SYSTEM_PROMPT},
                          {"role": "user", "content": describe_seat(state, seat, history)},
                          {"role": "assistant", "content": answer}],
-            "values": {kind: round(value, 4) for kind, value in values.mean.items()},
+            "values": {kind: round(value, 4) for kind, value in mean.items()},
             "own": own, "target": target, "changed": own is not None and target != own,
             "gain": round(gain, 4), "error": round(error, 4), "equity": round(win, 4),
             "folds": None if folds is None else round(folds, 4),
-            "regret": round(values.mean[best] - values.mean.get(own, min(values.mean.values())), 4),
+            "regret": round(mean[best] - mean.get(own, min(mean.values())), 4),
         })
     return examples
 
@@ -432,9 +438,9 @@ def main():
         out = work / "models" / name
         # The labels of the latest cycles together: their best moves do not depend on which model played the hand.
         window = sorted(p for p in (work / "cycles").glob("*/labels.jsonl"))[-args.label_window:]
-        with (folder / "train-labels.jsonl").open("w") as out:
+        with (folder / "train-labels.jsonl").open("w") as joined:
             for path in window:
-                out.write(path.read_text())
+                joined.write(path.read_text())
         log["trainLabels"] = [path.parent.name for path in window]
         command = [sys.executable, str(ML / "llm" / "train_cycle.py"), "--base", champion["path"],
                    "--labels", str(folder / "train-labels.jsonl"), "--replay", str(args.replay),

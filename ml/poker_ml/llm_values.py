@@ -153,10 +153,14 @@ def fold_equity(state: dict, seat: int, hand_range: Range, net: Net) -> float | 
     return float((folds * hand_range.weights).sum())
 
 
-def _play_out(state: dict, net: Net, rng: np.random.Generator) -> dict:
-    """Both players continue as the network would (sampling its move shares) until the hand is over."""
+def _play_out(state: dict, net: Net, rng: np.random.Generator, opponent=None, me: int | None = None) -> dict:
+    """Both players continue as the network would (sampling its move shares) until the hand is over; with
+    `opponent` (a rule bot from poker_ml.bots), the other player continues as that bot instead."""
     while state["street"] != "showdown":
         seat = state["currentPlayer"]
+        if opponent is not None and seat != me:
+            state = apply_and_deal(state, opponent(state, seat, float(rng.random())))
+            continue
         mask = legal_action_mask(state, seat)
         shares = net.probabilities(np.asarray([encode_observation(state, seat)]), np.asarray([mask]))[0]
         index = int(min(np.searchsorted(np.cumsum(shares), rng.random(), side="right"), 2))
@@ -184,7 +188,7 @@ class MoveValues:
         return float(difference.mean()), float(difference.std(ddof=1) / np.sqrt(len(difference)))
 
 
-def move_values(state: dict, seat: int, hand_range: Range, net: Net, samples: int, seed: int) -> MoveValues:
+def move_values(state: dict, seat: int, hand_range: Range, net: Net, samples: int, seed: int, opponent=None) -> MoveValues:
     start_stack = state["players"][seat]["stack"] + state["players"][seat]["committed"]
     rng = np.random.default_rng(seed)
     picks = rng.choice(len(hand_range.combos), size=samples, p=hand_range.weights)
@@ -195,7 +199,7 @@ def move_values(state: dict, seat: int, hand_range: Range, net: Net, samples: in
         for action in legal:
             draw_rng = np.random.default_rng(int(draw_seed))  # the same deck and the same later choices for every move
             dealt = _with_hands(state, seat, hand_range.combos[pick], draw_rng)
-            final = _play_out(apply_and_deal(dealt, action), net, draw_rng)
+            final = _play_out(apply_and_deal(dealt, action), net, draw_rng, opponent, seat)
             draws[action["type"]].append(_settled_net(final, seat, start_stack))
     return MoveValues({kind: float(np.mean(values)) for kind, values in draws.items()}, draws, samples)
 
