@@ -239,15 +239,19 @@ def label_hand(job: dict) -> list[dict]:
         # Two views of how the hand goes on: the other player continues like league-v2, or like the Champion rule
         # bot. Cycle 0 labelled with league-v2 alone, and its model lost clearly to the rule bots: the better move
         # must now be clearly better in both views, and the values the reward uses are their average.
-        values = move_values(state, seat, hand_range, net, samples, pick)
-        versus_bot = move_values(state, seat, hand_range, net, samples, pick, opponent=BOTS["champion"])
-        mean = {kind: (values.mean[kind] + versus_bot.mean[kind]) / 2 for kind in values.mean}
+        # The second run added the Calculator as a third view: with two, the model still lost chips to the rule bots
+        # (it folded and bet more against them), so a change must now hold against all three styles. Folding when
+        # checking is free is never a target: it only appeared from play-out noise.
+        views = [move_values(state, seat, hand_range, net, samples, pick, opponent=bot)
+                 for bot in (None, BOTS["champion"], BOTS["probability"])]
         legal = engine.legal_actions(state, seat)
+        kinds = [k for k in views[0].mean if not (k == "fold" and any(a["type"] == "check" for a in legal))]
+        mean = {kind: sum(view.mean[kind] for view in views) / len(views) for kind in views[0].mean}
         own = move["action"]["type"] if move.get("legal", True) else None
-        best = max(mean, key=mean.get)
+        best = max(kinds, key=mean.get)
         target, gain, error = best, 0.0, 0.0
         if own is not None and own != best:
-            gains = [view.gain(best, own) for view in (values, versus_bot)]
+            gains = [view.gain(best, own) for view in views]
             gain, error = min(g for g, _ in gains), max(e for _, e in gains)
             if not all(g > max(2 * e, MIN_GAIN) for g, e in gains):
                 target = own
@@ -398,7 +402,8 @@ def main():
     parser.add_argument("--samples", type=int, default=96, help="play-outs per move value")
     parser.add_argument("--deals", type=int, default=600, help="arena deals per pairing, each played from both seats")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
-    parser.add_argument("--grpo-steps", type=int, default=0)
+    parser.add_argument("--grpo-steps", type=int, default=0,
+                        help="reward-training steps after the supervised step; off by default, it made the rule-bot results worse")
     parser.add_argument("--replay-examples", type=int, default=6000)
     parser.add_argument("--label-window", type=int, default=3,
                         help="train on the labels of this many latest cycles, so a cycle that was not promoted still counts")
