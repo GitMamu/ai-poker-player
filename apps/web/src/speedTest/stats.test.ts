@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPEED_TEST_MODELS, findModel } from "./models";
+import { GAME_MODEL, SPEED_TEST_MODELS, findModel } from "./models";
 import { median, summarise, TARGET_MS, type MoveTiming } from "./stats";
 
 const move = (totalMs: number, tokens = 20, legal = true): MoveTiming =>
@@ -40,5 +40,6 @@ describe("speed test models", () => {
     expect(findModel("smollm3-3b")?.repo).toBe("HuggingFaceTB/SmolLM3-3B-ONNX");
     expect(findModel("nope")).toBeUndefined();
     expect(findModel("ai-poker-player-lfm3-v1")?.repo).toBe("HugMamu/ai-poker-player-lfm3-v1");
+    expect(GAME_MODEL.repo).toBe("HugMamu/ai-poker-player-lfm3-v2");
   });
 });

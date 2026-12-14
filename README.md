@@ -191,12 +191,13 @@ static host can serve.
   create mutated heuristic bots; the champion is judged on held-out deals.
 - **Explanations:** an optional, provider-neutral explanation layer displays
   structured decision information. No external LLM provider is connected.
-- **Language model (in progress):** a small model, Liquid AI's LFM3-1.7B, is
+- **Language model (beta):** a small model, Liquid AI's LFM3-1.7B, is
   fine-tuned on the best bots' play in private Kaggle notebooks. Players then
   play against it in their own browser: the game downloads the finished model
   once from Hugging Face and runs it on the player's device with WebGPU, as a
   talking opponent and coach, with no server in between. The speed test page
-  (`/speed-test.html`) shows it answers a move in about 1 second. See Phase 5
+  (`/speed-test.html`) shows it answers a move in about 1 second; the fine-tuned model (v2) plays,
+  talks at the table, chats between hands and answers questions about a hand. See Phase 5
   of the [roadmap](docs/roadmap.md).
 
 The engine resets stacks each hand, uses fixed blinds and a three-raise cap.
@@ -286,7 +287,7 @@ current browser; no install needed. ← / → step through the slides, F toggles
 The code is MIT, see [LICENSE](LICENSE).
 
 The language model the game can load,
-[HugMamu/ai-poker-player-lfm3-v1](https://huggingface.co/HugMamu/ai-poker-player-lfm3-v1), is not
+[HugMamu/ai-poker-player-lfm3-v2](https://huggingface.co/HugMamu/ai-poker-player-lfm3-v2), is not
 covered by the MIT licence: it is a fine-tuned derivative of Liquid AI's LFM3-1.7B and is
 distributed under Liquid AI's LFM Open License v1.0, included in that repository.
 

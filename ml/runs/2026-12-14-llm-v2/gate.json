@@ -1,0 +1,108 @@
+{
+ "date": "2026-12-14T19:14:35.918Z",
+ "model": "poker-lfm3-v2, ONNX q4f16, our loop on WebGPU (llm-gate.html, Local export)",
+ "teacher": "league-v2 (the shipped network.json)",
+ "deals": 100,
+ "seed": 195000000,
+ "opponents": [
+  "search",
+  "champion",
+  "probability"
+ ],
+ "reports": [
+  {
+   "opponent": "search",
+   "deals": 100,
+   "hands": 200,
+   "decisions": 779,
+   "illegal": 0,
+   "sameAsTeacher": 628,
+   "model": [
+    0.32,
+    -0.37359712464306755,
+    1.0135971246430675
+   ],
+   "teacher": [
+    0.565,
+    -0.11062015836107064,
+    1.2406201583610705
+   ],
+   "gain": [
+    -0.245,
+    -0.7940076627310165,
+    0.30400766273101654
+   ],
+   "badAnswers": []
+  },
+  {
+   "opponent": "champion",
+   "deals": 100,
+   "hands": 200,
+   "decisions": 667,
+   "illegal": 0,
+   "sameAsTeacher": 556,
+   "model": [
+    1.09,
+    0.3063242589752395,
+    1.8736757410247606
+   ],
+   "teacher": [
+    1.055,
+    0.363451429139944,
+    1.7465485708600559
+   ],
+   "gain": [
+    0.035,
+    -0.6520957914779179,
+    0.7220957914779179
+   ],
+   "badAnswers": []
+  },
+  {
+   "opponent": "probability",
+   "deals": 100,
+   "hands": 200,
+   "decisions": 743,
+   "illegal": 0,
+   "sameAsTeacher": 586,
+   "model": [
+    0.245,
+    -0.47844213648949463,
+    0.9684421364894946
+   ],
+   "teacher": [
+    0.275,
+    -0.341412453744498,
+    0.8914124537444981
+   ],
+   "gain": [
+    -0.03,
+    -0.6395192886466541,
+    0.579519288646654
+   ],
+   "badAnswers": []
+  }
+ ],
+ "checks": [
+  {
+   "rule": "at least 99% legal answers (100.0%)",
+   "passed": true
+  },
+  {
+   "rule": "not clearly worse than its teacher against search (gain -0.245, 95% range -0.794 to 0.304)",
+   "passed": true
+  },
+  {
+   "rule": "not clearly worse than its teacher against champion (gain 0.035, 95% range -0.652 to 0.722)",
+   "passed": true
+  },
+  {
+   "rule": "not clearly worse than its teacher against probability (gain -0.030, 95% range -0.640 to 0.580)",
+   "passed": true
+  }
+ ],
+ "passed": true,
+ "loadSeconds": 3.4,
+ "minutes": 16.212283333333332,
+ "secondsPerDecision": 0.44
+}

@@ -86,7 +86,7 @@ confidence interval.
 | 2 | Smarter agents and analysis | No | Done |
 | 3 | A learned policy network (Python) | No (offline training) | Done |
 | 4 | League, hall of fame, autonomous training (Python) | No (offline) | Done |
-| 5 | Language model (LFM3-1.7B) | No (static model file) | In progress (model chosen and speed-tested) |
+| 5 | Language model (LFM3-1.7B) | No (static model file) | Done 2026-12-14 (model v2 in the game; the model is still private on Hugging Face) |
 | 6 | Online play and shared data | **Yes** | Planned |
 
 ```mermaid
@@ -94,8 +94,7 @@ flowchart LR
     p0["Setup"] --> p1["Game features"] --> p2["Smarter bots"] --> p3["Neural network"] --> p4["AI improves itself"]
     p2 --> p5["Talking AI"]
     p4 --> p6["Online play"]
-    class p0,p1,p2,p3,p4 done
-    class p5 now
+    class p0,p1,p2,p3,p4,p5 done
     class p6 later
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
@@ -271,8 +270,7 @@ records a full cycle that did not promote, and why. With 4.5 built, Phase 4 is c
 flowchart LR
     a["Teach a small<br/>language model"] --> b["It runs in<br/>your browser"] --> c["Opponent that talks"]
     b --> d["Coach you can ask"]
-    class a now
-    class b,c,d later
+    class a,b,c,d done
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
@@ -301,9 +299,8 @@ order is chosen so the riskiest step is tested first.
 flowchart LR
     s["1. Speed test<br/>in the browser"] --> p["2. Pipeline test<br/>on Kaggle"] --> d["3. Training data<br/>from our bots"] --> t["4. Fine-tune<br/>on Kaggle"] --> g["5. LLM gate<br/>in our engine"] --> h["6. Upload to<br/>Hugging Face"] --> w["7. In the game"]
     w -. later .-> r["8. Reward training<br/>(GRPO), optional"]
-    class s done
-    class p now
-    class d,t,g,h,w,r later
+    class s,p,d,t,g,h,w done
+    class r later
     classDef done fill:#1f883d,stroke:#116329,color:#ffffff
     classDef now fill:#bf8700,stroke:#7d4e00,color:#ffffff
     classDef later fill:#eaeef2,stroke:#6e7781,color:#24292f,stroke-dasharray:4 3
@@ -313,11 +310,11 @@ flowchart LR
 |---|---|---|
 | 1. Speed test (done) | LFM3-1.7B answers a poker move in the browser in 0.94 s | Proves the model is fast enough before any training |
 | 2. **Pipeline test** (done 2026-12-14) | **Part 1, the browser side (done 2026-12-13):** see below. **Part 2 (done 2026-12-14), see below:** one Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it with Liquid AI's exporter (LiquidONNX) as **ONNX** at 4 bits and with Unsloth as **GGUF** (the backup), and uploads both to Hugging Face; the speed-test page then loads the ONNX file. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
-| 3. Training data (v1 done 2026-12-14) | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. v1 has moves with reasons only; table talk and explanations come later. 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
-| 4. Fine-tune (v1 done 2026-12-14) | LoRA in 16 bits on Kaggle (or an own NVIDIA GPU) with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
-| 5. **LLM gate** (v1 passed 2026-12-14) | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
-| 6. Upload (uploaded private 2026-12-14, `HugMamu/ai-poker-player-lfm3-v1`; public later) | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file to every player's browser; the licence must stay with any model made from LFM3. |
-| 7. In the game (built 2026-12-14) | 5.3 and 5.4 below. In Settings, "Language model (beta)" loads the model on request (1.4 GB, only where WebGPU with 16-bit shaders works) and adds it to the opponents, heads-up only. Its first line is the move, checked against the legal moves (a non-answer checks or folds); with explanations on, its own sentence is shown, marked as written by the model. | The game loads the Hugging Face repository, which players can reach once it is public; until then `?llm=local-export` on a page served from this computer loads a local export. |
+| 3. Training data (v1 and v2 done 2026-12-14) | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. v1 has moves with reasons only. **v2** (`LLM_DATA_VERSION = 2`) adds a line of table talk to every move ("Says: ...") and three more jobs: natural wording of a bot's explanation, coach answers about a hand record, and chat replies between hands: 17,112 training and 4,426 held-out examples. Every answer may use only numbers that are in its question, and no talk or chat names a card; the script throws if one does. 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
+| 4. Fine-tune (v1 and v2 done 2026-12-14) | LoRA in 16 bits on Kaggle (or an own NVIDIA GPU) with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
+| 5. **LLM gate** (v1 and v2 passed 2026-12-14) | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
+| 6. Upload (uploaded private 2026-12-14, `HugMamu/ai-poker-player-lfm3-v1` and `-v2`; public later) | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file to every player's browser; the licence must stay with any model made from LFM3. |
+| 7. In the game (built 2026-12-14, v2 the same day) | 5.3 and 5.4 below. In Settings, "Language model (beta)" loads the model on request (1.4 GB, only where WebGPU with 16-bit shaders works) and adds it to the opponents, heads-up only. Its first line is the move, checked against the legal moves (a non-answer checks or folds); with explanations on, its own sentence is shown, marked as written by the model. With v2 it also talks at the table (shown at its seat and in Replay), chats between hands, can word the bots' explanations, and answers "Ask the coach" questions; an explanation or coach answer with a number its question does not contain is not shown, and talk that names a card is dropped. A full answer takes 1.5 s (90% under 2.8 s) on an Apple M-series GPU. | The game loads the Hugging Face repository, which players can reach once it is public; until then `?llm=local-export` on a page served from this computer loads a local export. |
 | 8. Reward training (optional) | GRPO from the fine-tuned model, on Kaggle, with several small checkable rewards: a legal move, the right answer format, the same numbers as the engine, agreement with the teacher. | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
 
 **Two separate halves.** Training is private and happens once per model; playing
@@ -482,13 +479,22 @@ reasons and table talk in better sentences for the training data. It only writes
 words: the move and every number still come from our engine and are checked by
 code.
 
+**v2 (2026-12-14):** data version 2 adds table talk to every move and three more jobs
+(explanations, coach answers, chat). Trained on the RTX 4070 Ti in 20 minutes (1,070 steps), it
+chose the teacher's move on 90 of 100 held-out positions, as v1 did, and kept to the question's
+numbers in all 60 checked answers of the new jobs. In the gate it gave 100% legal answers in 2,189
+decisions and was not clearly worse than its teacher against any opponent (+0.32, +1.09 and +0.25
+chips per hand against +0.57, +1.06 and +0.28 for the teacher). On the same deals v1 averaged
++0.78 and v2 +0.55 chips per hand, inside the 95% ranges, so v2 replaced v1 as the game's model.
+Records: `ml/runs/2026-12-14-llm-v2`. Step 8 (GRPO) stays optional.
+
 **Open problems, most urgent first:**
 
 | # | Problem | Handled by |
 |---|---|---|
 | 1 | Reasons use equity against a random hand, so folds and bluffs fall back to a plain reason (18% of v1) | A later data version: equity against the hands the opponent's moves suggest |
 | 2 | What shrinking to 4 bits costs is not measured on the same positions (16 bits: 90 of 100 held-out moves as the teacher; 4 bits in play: 82%, on other positions) | Answer the gate's positions in 16 bits on the GPU machine |
-| 3 | The gate reads only the move (6 tokens); a full answer with its reason is longer and slower | Step 7 measures the full answer in the game |
+| 3 | ~~The gate reads only the move (6 tokens); a full answer with its reason is longer and slower~~ | Measured 2026-12-14 with v2: a full answer with reason and talk takes 1.5 s (median), 2.8 s (90%), under the 3-second target |
 | 4 | The coach's mistake rule compares equity against a random hand (see 4.5) | Later; the reasons in step 3 do not rely on it |
 
 | Model | Role | Full file | In the browser (4 bits) |

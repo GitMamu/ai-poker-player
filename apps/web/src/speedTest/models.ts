@@ -36,16 +36,28 @@ const onThisComputer = ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.l
 
 /**
  * The fine-tuned poker model the game plays with (roadmap 5, steps 4 to 7): LFM3-1.7B, LoRA-tuned on league-v2's
- * moves, exported by Liquid AI's exporter. It passed the language-model gate (ml/runs/2026-12-14-llm-v1).
+ * moves with table talk, and on explanations, coach answers and chat (data version 2), exported by Liquid AI's
+ * exporter. It passed the language-model gate (ml/runs/2026-12-14-llm-v2).
  */
 export const GAME_MODEL: SpeedTestModel = {
-  id: "ai-poker-player-lfm3-v1",
-  label: "ai-poker-player-lfm3-v1 (fine-tuned for poker, our loop)",
-  repo: "HugMamu/ai-poker-player-lfm3-v1",
+  id: "ai-poker-player-lfm3-v2",
+  label: "ai-poker-player-lfm3-v2 (fine-tuned for poker, talks and coaches, our loop)",
+  repo: "HugMamu/ai-poker-player-lfm3-v2",
   dtype: "q4f16",
   runtime: "onnxruntime",
   sizeGb: 1.38,
   role: "The model the game plays with"
+};
+
+/** The first fine-tuned model: moves and reasons only (data version 1, ml/runs/2026-12-14-llm-v1). Kept to compare. */
+const MODEL_V1: SpeedTestModel = {
+  id: "ai-poker-player-lfm3-v1",
+  label: "ai-poker-player-lfm3-v1 (fine-tuned for poker, moves only, our loop)",
+  repo: "HugMamu/ai-poker-player-lfm3-v1",
+  dtype: "q4f16",
+  runtime: "onnxruntime",
+  sizeGb: 1.38,
+  role: "The first fine-tuned model, before table talk and coaching"
 };
 
 export const SPEED_TEST_MODELS: readonly SpeedTestModel[] = [
@@ -68,6 +80,7 @@ export const SPEED_TEST_MODELS: readonly SpeedTestModel[] = [
     role: "The untuned base model, in the format of our fine-tuned one (Liquid AI's exporter)"
   },
   GAME_MODEL,
+  MODEL_V1,
   {
     id: "lfm2.5-1.2b",
     label: "LFM2.5-1.2B-Instruct (Liquid AI)",

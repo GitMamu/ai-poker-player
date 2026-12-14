@@ -132,7 +132,7 @@ export function App() {
   const [llmStatus, setLlmStatus] = useState<"checking" | "unsupported" | "idle" | "loading" | "ready" | "failed">("checking");
   const [llmProgress, setLlmProgress] = useState("");
   const [llmThinking, setLlmThinking] = useState(false);
-  const [explanationByLlm, setExplanationByLlm] = useState(false);
+  const [explanationByLlm, setExplanationByLlm] = useState<false | "move" | "wording">(false);
   // Roadmap 5.4: with the model loaded, it may retell the bots' moves in plain words, from their recorded numbers.
   const [naturalWording, setNaturalWording] = useState(false);
   const explainTicket = useRef(0);
@@ -420,6 +420,9 @@ export function App() {
       }, Math.min(1, lessonOdds.win + lessonOdds.tie)));
     }
     if (explanationsEnabled) {
+      // Your own move: the game's template, never the model's words, and any model wording still on its way is dropped.
+      explainTicket.current += 1;
+      setExplanationByLlm(false);
       setLatestExplanation(explainDecision({
         playerId: game.players[game.currentPlayer].id,
         street: game.street,
@@ -452,7 +455,8 @@ export function App() {
         setLlmThinking(false);
         const move = moveFromAnswer(answer, legal);
         if (explanationsEnabled) {
-          setExplanationByLlm(move.legal && move.reason !== "");
+          explainTicket.current += 1;
+          setExplanationByLlm(move.legal && move.reason !== "" ? "move" : false);
           setLatestExplanation(!move.legal ? t.llm.noMove : move.reason || explainDecision({
             playerId, street: game.street, pot: game.pot,
             toCall: Math.max(0, game.currentBet - game.players[playerIndex].streetCommitted), decision: { action: move.action.type }
@@ -494,7 +498,7 @@ export function App() {
           .then((text) => {
             if (text && ticket === explainTicket.current) {
               setLatestExplanation(text);
-              setExplanationByLlm(true);
+              setExplanationByLlm("wording");
             }
           }, () => undefined);
       }
@@ -914,7 +918,7 @@ export function App() {
           <section className="history" aria-label="Decision explanation">
             <h2>{t.decisionExplanation}</h2>
             <p>{latestExplanation}</p>
-            <p className="note">{explanationByLlm ? t.llm.ownWords : t.templateNote}</p>
+            <p className="note">{explanationByLlm === "move" ? t.llm.ownWords : explanationByLlm === "wording" ? t.llm.wordedNote : t.templateNote}</p>
           </section>
         )}
       </div>
