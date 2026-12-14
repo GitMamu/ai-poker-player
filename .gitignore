@@ -23,3 +23,6 @@ ml/llm/data/
 # A local model export for the speed test: 1.4 GB of weights, never committed or deployed
 apps/web/public/local-models/
 apps/web/dist/local-models/
+
+# Exported models (ONNX, GGUF): gigabytes of weights, uploaded to Hugging Face, never committed
+ml/llm/exports/
