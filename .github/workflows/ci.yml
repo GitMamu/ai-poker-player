@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# The checks only read the code; a pull request from a fork must not get a token that can write.
+permissions:
+  contents: read
+
 jobs:
   check:
     defaults:
