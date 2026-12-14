@@ -35,12 +35,12 @@ import { currentChampion, loadHall, loadModelAgent, memberAgent, sha256 } from "
  *   npm run llm:data -- --hands 4000 --out ml/llm/data/v1
  */
 export const LLM_DATA_SEED = 190_000_000; // apart from training (30M to 160M), the gate (80M to 90M) and the critique (180M)
-export const LLM_DATA_VERSION = 2;
+export const LLM_DATA_VERSION = 3;
 /**
  * How much of each other job version 2 adds (roadmap 5.3 and 5.4): hands for explanations (two decisions each),
  * hands for coach questions (two questions each) and chat lines. Each job has its own seeds, apart from the moves'.
  */
-export const LLM_TASK_DATA = { explainHands: 1_800, coachHands: 2_000, chatLines: 2_500 } as const;
+export const LLM_TASK_DATA = { explainHands: 1_800, coachHands: 2_000, chatLines: 4_000 } as const;
 const TASK_SEEDS = { explain: 1_000_000, coach: 2_000_000, chat: 3_000_000 } as const;
 /** Opponents, in turn by hand: itself, the Thinker, the evolved rule bot, the Calculator, and two simple styles. */
 export const LLM_DATA_OPPONENTS = ["self", "search", "champion", "probability", "aggressive", "conservative"] as const;

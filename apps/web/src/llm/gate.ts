@@ -39,6 +39,11 @@ export type GateOpponentReport = Readonly<{
   gain: readonly [number, number, number];
   /** Up to five answers that were not a legal move, for the record. */
   badAnswers: readonly string[];
+  /**
+   * Every question the model was asked and its answer. ml/llm/compare_precision.py asks the full 16-bit model the
+   * same questions, which measures what shrinking to 4 bits costs on exactly the same positions (open problem 2).
+   */
+  asked: readonly Readonly<{ prompt: string; answer: string }>[];
 }>;
 
 /** Mean and 95% range (normal approximation), as the network gate computes them. */
@@ -68,10 +73,12 @@ async function playHand(ask: Ask, teacher: Agent, opponent: Agent, seed: number,
     const legal = legalActions(state);
     let action: Action;
     if (seat === modelSeat) {
+      const prompt = describeSeat({ state, seat, history });
       const answer = await ask([
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: describeSeat({ state, seat, history }) }
+        { role: "user", content: prompt }
       ]);
+      tally.asked.push({ prompt, answer });
       const parsed = parseMove(answer, legal);
       if (!parsed) {
         tally.illegal += 1;
@@ -100,7 +107,7 @@ async function playHand(ask: Ask, teacher: Agent, opponent: Agent, seed: number,
   return state.players[modelSeat]!.stack + payouts[modelSeat]! - DEFAULT_STACK;
 }
 
-type Tally = { decisions: number; illegal: number; same: number; badAnswers: string[] };
+type Tally = { decisions: number; illegal: number; same: number; badAnswers: string[]; asked: { prompt: string; answer: string }[] };
 
 export async function gateAgainst(
   ask: Ask,
@@ -110,7 +117,7 @@ export async function gateAgainst(
   deals: number,
   onHand: (done: number) => void = () => undefined
 ): Promise<GateOpponentReport> {
-  const tally: Tally = { decisions: 0, illegal: 0, same: 0, badAnswers: [] };
+  const tally: Tally = { decisions: 0, illegal: 0, same: 0, badAnswers: [], asked: [] };
   const perDeal: number[] = [];
   for (let offset = 0; offset < deals; offset += 1) {
     let chips = 0;
@@ -137,7 +144,8 @@ export async function gateAgainst(
     model: meanWithRange(perDeal),
     teacher: meanWithRange(teacherPerDeal),
     gain: meanWithRange(perDeal.map((value, index) => value - teacherPerDeal[index]!)),
-    badAnswers: tally.badAnswers
+    badAnswers: tally.badAnswers,
+    asked: tally.asked
   };
 }
 

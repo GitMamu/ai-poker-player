@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveBot } from "../apps/web/src/bots.js";
 import { buildExamples, equityReason, LLM_DATA_OPPONENTS, LLM_DATA_SEED } from "./llm-data.js";
 import type { CoachedDecision } from "../apps/web/src/coach.js";
-import { answerKeepsToNumbers, cleanTalk, splitAnswer, TALK_LINES, TALK_PREFIX } from "../apps/web/src/llm/tasks.js";
+import { answerKeepsToNumbers, cleanChatReply, cleanTalk, splitAnswer, TALK_LINES, TALK_PREFIX } from "../apps/web/src/llm/tasks.js";
 import { buildChatExamples, buildCoachExamples, buildExplainExamples, decisionAnswer, explainAnswer } from "./llm-tasks-data.js";
 import { currentChampion, loadHall, memberAgent } from "./promotion.js";
 
@@ -99,5 +99,16 @@ describe("llm-data version 2", () => {
     expect(decisionAnswer({ ...base, verdict: "mistake", chipsLost: 0.8 })).toBe(
       "Your turn call was a mistake: you win only 15% of the time, but the call needed 25%. Folding would have saved about 0.8 chips on average.");
     expect(explainAnswer({ bot: "Thinker", street: "preflop", move: "fold", pot: 6, toCall: 2, equity: 0.2 }, 1)).toContain("less than the 25%");
+  });
+
+  it("data version 3: chat covers many intents and languages, and every reply passes the game's filter as written", () => {
+    const chat = buildChatExamples(4_000, LLM_DATA_SEED + 3_000_000);
+    const all = [...chat.train, ...chat.heldOut];
+    const replies = new Set(all.map((example) => example.messages[2]!.content));
+    for (const reply of replies) expect(cleanChatReply(reply)).toBe(reply);
+    const said = all.map((example) => example.messages[1]!.content);
+    expect(said.some((text) => /zeig deine karten/i.test(text))).toBe(true);
+    expect(said.some((text) => /tell me a joke/i.test(text))).toBe(true);
+    expect(new Set(said).size).toBeGreaterThan(150);
   });
 });

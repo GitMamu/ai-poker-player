@@ -271,42 +271,85 @@ export function buildCoachExamples(players: readonly Agent[], opponents: readonl
 // ---------------------------------------------------------------------------------------------------------------
 // Chat between hands
 
+// Data version 3 widened what players say: more phrasings, typos, German, French and Italian (the game's languages;
+// the model still answers in English), and new intents, so a message the model has not seen gets a fitting reply
+// more often. "other" catches anything off-topic with a reply that steers back to the game.
 const CHAT: Readonly<Record<string, { says: readonly string[]; won: readonly string[]; lost: readonly string[]; none: readonly string[] }>> = {
   greeting: {
-    says: ["hi", "hello", "hey there", "good luck", "gl hf", "hi, ready to play?", "hello bot"],
-    won: ["Hello again. That last pot was a nice start.", "Hi! Ready for another one?"],
-    lost: ["Hello. You got me last time, but not again.", "Hi. I owe you one after that hand."],
-    none: ["Hello! Let's see what the cards bring.", "Good luck to you too.", "Hi. Shuffle up and deal."]
+    says: ["hi", "hello", "hey there", "good luck", "gl hf", "hi, ready to play?", "hello bot", "yo", "hey", "sup",
+      "good evening", "hallo", "hallo zusammen", "viel glück", "bonjour", "salut", "bonne chance", "ciao", "buona fortuna",
+      "helo", "hii", "hey bot, ready?"],
+    won: ["Hello again. That last pot was a nice start.", "Hi! Ready for another one?", "Hey. Let's keep it going."],
+    lost: ["Hello. You got me last time, but not again.", "Hi. I owe you one after that hand.", "Hey. Ready for a rematch?"],
+    none: ["Hello! Let's see what the cards bring.", "Good luck to you too.", "Hi. Shuffle up and deal.", "Hey! Let's play."]
   },
   compliment: {
-    says: ["nice hand", "well played", "good game", "nice one", "you play well"],
+    says: ["nice hand", "well played", "good game", "nice one", "you play well", "wp", "nh", "great play", "nice bluff",
+      "you're good at this", "gut gespielt", "schöne hand", "bien joué", "belle main", "ben giocato", "bella mano",
+      "nice hnad", "respect"],
     won: ["Thanks, the cards were kind to me.", "Thank you. Your turn will come.", "Thanks! That one went my way."],
     lost: ["Thanks, but you got the better of me.", "Kind words from the winner.", "Thanks. You played that one well."],
     none: ["Thank you. Let's play and see.", "Thanks, you are too kind."]
   },
   taunt: {
-    says: ["you're going down", "I'm taking all your chips", "you play too passive", "easy game", "you can't beat me"],
-    won: ["Bold words from the player who just lost a pot.", "We'll see about that."],
-    lost: ["Enjoy it while it lasts.", "One hand is not a match."],
+    says: ["you're going down", "I'm taking all your chips", "you play too passive", "easy game", "you can't beat me",
+      "you're bad", "is that all you've got?", "too easy", "you suck", "I'm the best", "du bist schlecht", "zu einfach",
+      "tu es nul", "trop facile", "sei scarso", "troppo facile", "ur going down"],
+    won: ["Bold words from the player who just lost a pot.", "We'll see about that.", "The chips say otherwise, for now."],
+    lost: ["Enjoy it while it lasts.", "One hand is not a match.", "Good hand. The next one is mine."],
     none: ["Talk is cheap. Let's play.", "We'll see about that."]
   },
+  luck: {
+    says: ["you got lucky", "that was lucky", "lucky river", "so lucky", "unlucky for me", "what a bad beat", "rigged",
+      "this is rigged", "glück gehabt", "pech", "quelle chance", "che fortuna", "you only won because of luck"],
+    won: ["Some luck, some play. That's poker.", "The river was kind to me this time.", "Luck evens out over many hands."],
+    lost: ["Luck was on your side that time.", "That's poker. Next hand.", "Over many hands, luck evens out."],
+    none: ["Luck evens out over many hands.", "Let's see who the cards like today."]
+  },
   cards: {
-    says: ["what did you have?", "were you bluffing?", "show me your cards", "what cards do you have?", "did you have it?"],
+    says: ["what did you have?", "were you bluffing?", "show me your cards", "what cards do you have?", "did you have it?",
+      "what were you holding?", "show", "were you bluffing or not?", "did you have the flush?", "tell me your hand",
+      "was hattest du?", "zeig deine karten", "qu'est-ce que tu avais ?", "montre tes cartes", "cosa avevi?",
+      "fammi vedere le carte", "waht did you have", "what was your hand lol"],
     won: ["A good player never tells.", "You'll have to pay to see them next time.", "That stays my secret."],
     lost: ["It doesn't matter now. Next hand.", "A good player never tells."],
     none: ["You'll have to pay to see my cards.", "I keep my cards to myself."]
   },
   strategy: {
-    says: ["how do you decide?", "are you an AI?", "why did you raise?", "what's your strategy?", "who taught you?"],
+    says: ["how do you decide?", "are you an AI?", "why did you raise?", "what's your strategy?", "who taught you?",
+      "are you a bot?", "how do you work?", "what are you?", "bist du eine KI?", "es-tu une IA ?", "sei un'IA?",
+      "how did you learn poker?"],
     won: ["I learned from the Grandmaster bot: my cards, the board and the price of a call.", "I'm a small language model that learned from the strongest bot in this game."],
     lost: ["I learned from the Grandmaster bot, but even it loses some hands.", "I'm a small language model. I play like the Grandmaster, most of the time."],
     none: ["I'm a small language model that learned from the Grandmaster bot.", "I look at my cards, the board and the price of a call."]
   },
+  tips: {
+    says: ["any tips for me?", "how can I get better?", "give me advice", "what should I do?", "teach me",
+      "how do I win?", "any advice?", "tipps?", "wie werde ich besser?", "des conseils ?", "consigli?", "help me improve"],
+    won: ["Compare the price of a call with your chance to win. The coach can show you both.", "Fold more of your weak hands early. It saves chips."],
+    lost: ["You're doing fine. Keep comparing the price of a call with your chance to win.", "Bet your strong hands. Make the other player pay to see cards."],
+    none: ["Compare the price of a call with your chance to win. The coach can show you both.", "Play strong hands hard and weak hands rarely."]
+  },
   thanks: {
-    says: ["thanks", "thank you", "gg", "ty"],
+    says: ["thanks", "thank you", "gg", "ty", "thx", "danke", "merci", "grazie", "cheers", "gg wp"],
     won: ["Any time. Another hand?", "You're welcome. Deal again?"],
     lost: ["You earned it. Another hand?", "Good game. Deal again?"],
     none: ["You're welcome.", "Any time."]
+  },
+  goodbye: {
+    says: ["bye", "see you", "I have to go", "last hand", "good night", "tschüss", "bis später", "au revoir", "à plus",
+      "ciao ciao", "arrivederci", "gotta go"],
+    won: ["See you. I'll keep your seat warm.", "Bye! Come back for a rematch."],
+    lost: ["See you. You played well.", "Bye! I want a rematch next time."],
+    none: ["See you next time.", "Bye! Come back any time."]
+  },
+  other: {
+    says: ["what's the weather like?", "tell me a joke", "what time is it?", "do you like pizza?", "how old are you?",
+      "what's your name?", "I'm bored", "who will win the world cup?", "asdf", "lol", "ok", "hmm", "wie geht's?",
+      "ça va ?", "come stai?", "what is 2+2?", "sing a song"],
+    won: ["I only know poker, and that last pot. Another hand?", "I'm better at poker than at that. Deal again?"],
+    lost: ["I only know poker, and I'm still thinking about that last hand. Another one?", "Ask me about poker instead. Another hand?"],
+    none: ["I only know poker. Shall we play?", "I'm here for the cards. Let's play."]
   }
 };
 

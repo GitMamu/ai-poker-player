@@ -1,0 +1,2203 @@
+{
+ "systemPrompt": "You are a poker player. You only answer with one legal move and a short reason.",
+ "talkPrefix": "Says: ",
+ "talkLines": {
+  "bet": [
+   "Let's make this interesting.",
+   "I'll put some chips in.",
+   "Your move.",
+   "Let's see if you like this.",
+   "I think I'll lead here.",
+   "Chips in the middle.",
+   "This one feels right.",
+   "Time to build a pot.",
+   "I'm not giving you a free card.",
+   "Bet. Keep up if you can."
+  ],
+  "raise": [
+   "I'll raise, that bet doesn't scare me.",
+   "Make it more.",
+   "Raise. Are you sure about your hand?",
+   "Not so fast.",
+   "I'll take the lead from here.",
+   "You're going to have to pay for that.",
+   "I like my chances.",
+   "Raising. Your turn to think.",
+   "That's not enough, let's go bigger.",
+   "Bold bet. Bolder raise."
+  ],
+  "call": [
+   "I'll call.",
+   "I'll see what you've got.",
+   "Fine, I'm in.",
+   "Let's see the next card.",
+   "I'm not going anywhere.",
+   "Call. I'm curious.",
+   "You won't push me off this one.",
+   "I'll pay to find out.",
+   "Sure, I'll come along.",
+   "Calling. Let's keep it going."
+  ],
+  "check": [
+   "Check.",
+   "I'll check to you.",
+   "Nothing from me.",
+   "Your turn.",
+   "Let's slow down.",
+   "Check. Do what you like.",
+   "I'll wait and see.",
+   "No bet from me.",
+   "Free card for both of us?",
+   "Checking. I'm patient."
+  ],
+  "fold": [
+   "Take it.",
+   "Not this time.",
+   "It's yours.",
+   "I'll let this one go.",
+   "Good bet, I'm out.",
+   "I fold. Enjoy the pot.",
+   "You win this one.",
+   "Too rich for me.",
+   "I'll save my chips for later.",
+   "Fine, I'm out."
+  ]
+ },
+ "positions": [
+  {
+   "seed": 1,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD JS.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 1,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H AH.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 1,
+   "moves": [
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD JS.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 1,
+   "moves": [
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H AH.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 2,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: KS 6S.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 2,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10H 4C.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 2,
+   "moves": [
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: KS 6S.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8D KD.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8D KD.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: none yet (preflop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: 8S KS 8C (flop).\nPot: 16. Your stack: 192. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8D KD.\nBoard: 8S KS 8C (flop).\nPot: 18. Your stack: 192. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: 8S KS 8C (flop).\nPot: 22. Your stack: 190. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8D KD.\nBoard: 8S KS 8C (flop).\nPot: 26. Your stack: 188. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: 8S KS 8C 10C (turn).\nPot: 28. Your stack: 186. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8D KD.\nBoard: 8S KS 8C 10C (turn).\nPot: 30. Your stack: 186. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: 8S KS 8C 10C (turn).\nPot: 34. Your stack: 184. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: 8S KS 8C 10C AS (river).\nPot: 36. Your stack: 182. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8D KD.\nBoard: 8S KS 8C 10C AS (river).\nPot: 38. Your stack: 182. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2; river: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 3,
+   "moves": [
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH AC.\nBoard: 8S KS 8C 10C AS (river).\nPot: 42. Your stack: 180. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2; river: player 2 bet 2; river: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD 2S.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D 9D.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D 9D.\nBoard: 6S 5H 3D (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD 2S.\nBoard: 6S 5H 3D (flop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D 9D.\nBoard: 6S 5H 3D (flop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D 9D.\nBoard: 6S 5H 3D 7C (turn).\nPot: 16. Your stack: 192. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD 2S.\nBoard: 6S 5H 3D 7C (turn).\nPot: 18. Your stack: 192. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D 9D.\nBoard: 6S 5H 3D 7C KC (river).\nPot: 20. Your stack: 190. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "call",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD 2S.\nBoard: 6S 5H 3D 7C KC (river).\nPot: 20. Your stack: 190. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 call 2; river: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 4,
+   "moves": [
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D 9D.\nBoard: 6S 5H 3D 7C KC (river).\nPot: 22. Your stack: 190. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 call 2; river: player 2 check; river: player 1 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 5,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4D QC.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 5,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4S 9S.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 5,
+   "moves": [
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4D QC.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 5,
+   "moves": [
+    "call",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4S 9S.\nBoard: 9H AS 3H (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 5,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4D QC.\nBoard: 9H AS 3H (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 5,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4S 9S.\nBoard: 9H AS 3H (flop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 check; flop: player 1 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 6,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C 3D.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 6,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH QC.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 6,
+   "moves": [
+    "call",
+    "check"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH QC.\nBoard: 7S 5D KS (flop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 6,
+   "moves": [
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C 3D.\nBoard: 7S 5D KS (flop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 6,
+   "moves": [
+    "call",
+    "check",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH QC.\nBoard: 7S 5D KS KC (turn).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2; flop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 7,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8S 10C.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 8,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: AD 7D.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 8,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 5S JC.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 8,
+   "moves": [
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: AD 7D.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 9,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH 8C.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 9,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: AC 9C.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D AH.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D AH.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: 3D AS 3C (flop).\nPot: 12. Your stack: 194. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D AH.\nBoard: 3D AS 3C (flop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: 3D AS 3C (flop).\nPot: 18. Your stack: 192. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: 3D AS 3C 4S (turn).\nPot: 20. Your stack: 190. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D AH.\nBoard: 3D AS 3C 4S (turn).\nPot: 22. Your stack: 190. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: 3D AS 3C 4S (turn).\nPot: 26. Your stack: 188. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: 3D AS 3C 4S 10H (river).\nPot: 28. Your stack: 186. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D AH.\nBoard: 3D AS 3C 4S 10H (river).\nPot: 30. Your stack: 186. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2; river: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JS QD.\nBoard: 3D AS 3C 4S 10H (river).\nPot: 34. Your stack: 184. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2; river: player 2 bet 2; river: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 10,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D AH.\nBoard: 3D AS 3C 4S 10H (river).\nPot: 38. Your stack: 182. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 call 2; river: player 2 bet 2; river: player 1 raise 4; river: player 2 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 11,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD 5D.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 11,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 9H.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 11,
+   "moves": [
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QD 5D.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 12,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H 4C.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 12,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 5S 9D.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QC 4S.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: KD 3S.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [
+    "call",
+    "check"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: KD 3S.\nBoard: 10S 7H 9D (flop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QC 4S.\nBoard: 10S 7H 9D (flop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [
+    "call",
+    "check",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: KD 3S.\nBoard: 10S 7H 9D 3H (turn).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2; flop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [
+    "call",
+    "check",
+    "raise",
+    "call",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QC 4S.\nBoard: 10S 7H 9D 3H (turn).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2; flop: player 1 call 2; turn: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 13,
+   "moves": [
+    "call",
+    "check",
+    "raise",
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: KD 3S.\nBoard: 10S 7H 9D 3H (turn).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2; flop: player 1 call 2; turn: player 2 check; turn: player 1 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 14,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8H 7C.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 14,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H 8S.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 14,
+   "moves": [
+    "call",
+    "check"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H 8S.\nBoard: 7H 4D AC (flop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 14,
+   "moves": [
+    "call",
+    "check",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8H 7C.\nBoard: 7H 4D AC (flop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 14,
+   "moves": [
+    "call",
+    "check",
+    "check",
+    "check"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H 8S.\nBoard: 7H 4D AC 5S (turn).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 check; flop: player 1 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 14,
+   "moves": [
+    "call",
+    "check",
+    "check",
+    "check",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8H 7C.\nBoard: 7H 4D AC 5S (turn).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 check; flop: player 1 check; turn: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 9S QC.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 9C.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 9C.\nBoard: 2H 9H KH (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise",
+    "call",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 9S QC.\nBoard: 2H 9H KH (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise",
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 9C.\nBoard: 2H 9H KH (flop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check; flop: player 1 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise",
+    "call",
+    "check",
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 9S QC.\nBoard: 2H 9H KH (flop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check; flop: player 1 bet 2; flop: player 2 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise",
+    "call",
+    "check",
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 9C.\nBoard: 2H 9H KH (flop).\nPot: 18. Your stack: 192. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check; flop: player 1 bet 2; flop: player 2 raise 4; flop: player 1 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 15,
+   "moves": [
+    "raise",
+    "call",
+    "check",
+    "raise",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 9C.\nBoard: 2H 9H KH 10H (turn).\nPot: 20. Your stack: 190. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check; flop: player 1 bet 2; flop: player 2 raise 4; flop: player 1 raise 4; flop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 6H.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 6H.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: 2S 10S JC (flop).\nPot: 12. Your stack: 194. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 6H.\nBoard: 2S 10S JC (flop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: 2S 10S JC (flop).\nPot: 18. Your stack: 192. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 6H.\nBoard: 2S 10S JC (flop).\nPot: 22. Your stack: 190. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: 2S 10S JC QD (turn).\nPot: 24. Your stack: 188. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 6H.\nBoard: 2S 10S JC QD (turn).\nPot: 26. Your stack: 188. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: 2S 10S JC QD (turn).\nPot: 30. Your stack: 186. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 6H.\nBoard: 2S 10S JC QD (turn).\nPot: 34. Your stack: 184. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 16,
+   "moves": [
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8C JH.\nBoard: 2S 10S JC QD KS (river).\nPot: 36. Your stack: 182. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 raise 4; preflop: player 2 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 raise 4; flop: player 1 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 raise 4; turn: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 2C KH.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D 10C.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 2C KH.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D 10C.\nBoard: 8H 4H 9H (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 2C KH.\nBoard: 8H 4H 9H (flop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D 10C.\nBoard: 8H 4H 9H (flop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D 10C.\nBoard: 8H 4H 9H 6S (turn).\nPot: 16. Your stack: 192. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 2C KH.\nBoard: 8H 4H 9H 6S (turn).\nPot: 18. Your stack: 192. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D 10C.\nBoard: 8H 4H 9H 6S (turn).\nPot: 22. Your stack: 190. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 2C KH.\nBoard: 8H 4H 9H 6S (turn).\nPot: 26. Your stack: 188. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 raise 4.\nLegal moves: fold, call 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10D 10C.\nBoard: 8H 4H 9H 6S 10S (river).\nPot: 28. Your stack: 186. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 raise 4; turn: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 17,
+   "moves": [
+    "call",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "call",
+    "raise",
+    "raise",
+    "raise",
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 2C KH.\nBoard: 8H 4H 9H 6S 10S (river).\nPot: 30. Your stack: 186. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2; preflop: player 1 call 2; flop: player 2 bet 2; flop: player 1 raise 4; flop: player 2 call 2; turn: player 2 bet 2; turn: player 1 raise 4; turn: player 2 raise 4; turn: player 1 call 2; river: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 18,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JD 3H.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 18,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3S KS.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 18,
+   "moves": [
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3S KS.\nBoard: 7S 8H 10C (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 18,
+   "moves": [
+    "raise",
+    "call",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: JD 3H.\nBoard: 7S 8H 10C (flop).\nPot: 8. Your stack: 196. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 18,
+   "moves": [
+    "raise",
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3S KS.\nBoard: 7S 8H 10C (flop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 call 2; flop: player 2 check; flop: player 1 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 19,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6S 10S.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 20,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 8S 4D.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 21,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H 2C.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 21,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 7S 9H.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 21,
+   "moves": [
+    "call",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 3H 2C.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 raise 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 22,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6H 10H.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 22,
+   "moves": [
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D JS.\nBoard: none yet (preflop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1.\nLegal moves: fold, check, raise 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "raise 2"
+   ]
+  },
+  {
+   "seed": 22,
+   "moves": [
+    "call",
+    "check"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6D JS.\nBoard: JH JD 2S (flop).\nPot: 4. Your stack: 198. Cost to call: 0.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 22,
+   "moves": [
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 6H 10H.\nBoard: JH JD 2S (flop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 call 1; preflop: player 2 check; flop: player 2 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 23,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4D 9S.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 23,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10S 8C.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 23,
+   "moves": [
+    "raise",
+    "raise"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4D 9S.\nBoard: none yet (preflop).\nPot: 10. Your stack: 196. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 23,
+   "moves": [
+    "raise",
+    "raise",
+    "call"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10S 8C.\nBoard: 2C AH 10H (flop).\nPot: 12. Your stack: 194. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 call 2.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 23,
+   "moves": [
+    "raise",
+    "raise",
+    "call",
+    "check"
+   ],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4D 9S.\nBoard: 2C AH 10H (flop).\nPot: 12. Your stack: 194. Cost to call: 0.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 call 2; flop: player 2 check.\nLegal moves: fold, check, bet 2.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "check",
+    "bet 2"
+   ]
+  },
+  {
+   "seed": 23,
+   "moves": [
+    "raise",
+    "raise",
+    "call",
+    "check",
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 10S 8C.\nBoard: 2C AH 10H (flop).\nPot: 14. Your stack: 194. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3; preflop: player 2 raise 4; preflop: player 1 call 2; flop: player 2 check; flop: player 1 bet 2.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  },
+  {
+   "seed": 24,
+   "moves": [],
+   "seat": 0,
+   "prompt": "You are player 1 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: QH JD.\nBoard: none yet (preflop).\nPot: 3. Your stack: 199. Cost to call: 1.\nMoves so far: none.\nLegal moves: fold, call 1, raise 3.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 1",
+    "raise 3"
+   ]
+  },
+  {
+   "seed": 24,
+   "moves": [
+    "raise"
+   ],
+   "seat": 1,
+   "prompt": "You are player 2 in a fixed-limit Texas Hold'em hand with 2 players.\nYour cards: 4S AS.\nBoard: none yet (preflop).\nPot: 6. Your stack: 198. Cost to call: 2.\nMoves so far: preflop: player 1 raise 3.\nLegal moves: fold, call 2, raise 4.\nAnswer with one legal move on the first line, then one short sentence saying why.",
+   "legal": [
+    "fold",
+    "call 2",
+    "raise 4"
+   ]
+  }
+ ],
+ "parseMove": [
+  {
+   "answer": "Call 2\nCheap.",
+   "move": "call"
+  },
+  {
+   "answer": "Raising here",
+   "move": "raise"
+  },
+  {
+   "answer": "I'll bet",
+   "move": "raise"
+  },
+  {
+   "answer": "checks",
+   "move": null
+  },
+  {
+   "answer": "<think>",
+   "move": null
+  },
+  {
+   "answer": "FOLD\nno",
+   "move": "fold"
+  },
+  {
+   "answer": "  calls  ",
+   "move": "call"
+  },
+  {
+   "answer": "no idea",
+   "move": null
+  }
+ ]
+}
