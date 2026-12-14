@@ -8,6 +8,18 @@ Play hands in your browser, replay decisions, and run repeatable experiments.
 learning environments are intentionally simplified, and it is not intended for
 real-money play.
 
+## Presentation (17.12.2026)
+
+The project presentation is a small 3D city of Basel: each landmark (FHNW Dreispitz, the AI
+Casino, Roche Towers, Stücki Park, kHaus Klybeck, the Novartis Campus, Universität Basel) is
+one chapter. Click a building, or press → to walk through it.
+
+[![The presentation: a 3D city of Basel with seven landmarks](presentation/preview.jpg)](presentation/ai-poker-player.html)
+
+**Open it:** download [`presentation/ai-poker-player.html`](presentation/ai-poker-player.html)
+(on that page: "Download raw file") and double-click it. It is one file and runs offline in any
+current browser; no install needed. ← / → step through the slides, F toggles fullscreen.
+
 ## What I'm building, and why
 
 Game AIs can make decisions in very different ways: fixed rules, evolution, looking ahead, or learning from
