@@ -231,4 +231,5 @@ rather than to repeat positions.
 
 | Date | Model | Data | Steps | Loss (first to last) | Held-out legal / same move, before to after | Export | Browser |
 |---|---|---|---|---|---|---|---|
+| 2026-12-14 | LFM3-1.7B | v1, 3,000 hands (9,595 train, 2,552 held out) | 600, one pass (13 min on an RTX 4070 Ti) | 2.96 to 0.11 (held out 0.157 at step 100 to 0.114) | 100/100 legal both times, 19 to 90 same move | ONNX q4f16 1.38 GB, GGUF q4_k_m | Gate passed: 2,204 decisions, 100% legal, 81 to 83% same as teacher, 0.46 s a decision |
 | 2026-12-14 | LFM3-1.7B | v0, 60 hands (274 train, 87 held out) | 30 (97 s on an RTX 4070 Ti) | 3.13 to 0.11 (held out 0.11) | 8/8 legal, 2/8 same move, to 8/8 legal, 5/8 same move | ONNX q4f16 1.4 GB, GGUF q4_k_m | WebGPU: 1.70 s a move, 27.7 tokens/s, 3 of 3 legal, in the trained format |

@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-14T02:52:58.452Z",
+  "model": "poker-lfm3-v1, ONNX q4f16, our loop on WebGPU (llm-gate.html, Local export)",
+  "teacher": "league-v2 (the shipped network.json)",
+  "deals": 100,
+  "seed": 195000000,
+  "opponents": ["search", "champion", "probability"],
+  "reports": [
+    {"opponent": "search", "deals": 100, "hands": 200, "decisions": 770, "illegal": 0, "sameAsTeacher": 638,
+     "model": [0.755, 0.1052, 1.4048], "teacher": [0.565, -0.1106, 1.2406], "gain": [0.19, -0.3234, 0.7034], "badAnswers": []},
+    {"opponent": "champion", "deals": 100, "hands": 200, "decisions": 695, "illegal": 0, "sameAsTeacher": 578,
+     "model": [0.895, 0.1295, 1.6605], "teacher": [1.055, 0.3635, 1.7465], "gain": [-0.16, -0.7971, 0.4771], "badAnswers": []},
+    {"opponent": "probability", "deals": 100, "hands": 200, "decisions": 739, "illegal": 0, "sameAsTeacher": 598,
+     "model": [0.675, -0.0687, 1.4187], "teacher": [0.275, -0.3414, 0.8914], "gain": [0.4, -0.2564, 1.0564], "badAnswers": []}
+  ],
+  "checks": [
+    {"rule": "at least 99% legal answers (100.0%)", "passed": true},
+    {"rule": "not clearly worse than its teacher against search (gain 0.190, 95% range -0.323 to 0.703)", "passed": true},
+    {"rule": "not clearly worse than its teacher against champion (gain -0.160, 95% range -0.797 to 0.477)", "passed": true},
+    {"rule": "not clearly worse than its teacher against probability (gain 0.400, 95% range -0.256 to 1.056)", "passed": true}
+  ],
+  "passed": true,
+  "loadSeconds": 33.7,
+  "minutes": 18.3,
+  "secondsPerDecision": 0.46
+}

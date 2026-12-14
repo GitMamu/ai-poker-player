@@ -1,0 +1,127 @@
+{
+  "model": "LiquidAI/LFM3-1.7B",
+  "run": "poker-lfm3-v1",
+  "started": "2026-12-14T02:19:21Z",
+  "platform": "local",
+  "steps": {
+    "install": {
+      "seconds": 0.6
+    },
+    "data": {
+      "seconds": 0.1,
+      "folder": "data/v1",
+      "train": 9595,
+      "heldOut": 2552,
+      "sha256": {
+        "train.jsonl": "2c8d90271a4188ff065beeaf5e4f27acd8d9deaaef17ec550da7948b05fae543",
+        "heldout.jsonl": "df65f9d60a75076ba47cab8e12f8580b8e839744b566134d887d418b4a9e4b79"
+      }
+    },
+    "load": {
+      "seconds": 19.8,
+      "targetModules": [
+        "gate_proj",
+        "in_proj",
+        "k_proj",
+        "o_proj",
+        "out_proj",
+        "q_proj",
+        "v_proj",
+        "w1",
+        "w2",
+        "w3"
+      ],
+      "endOfTurn": "<|im_end|>",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti"
+    },
+    "before": {
+      "seconds": 342.8,
+      "examples": 100,
+      "legal": 100,
+      "sameMoveAsTeacher": 19,
+      "answers": [
+        "call  \nPreflop with QD and 8D is a weak hand against no board, so folding or raising would be too aggressive; calling preserves the pot for later when the board might improve.",
+        "call\nPreflop with two identical low cards gives you no equity advantage; calling $1 from a $3 pot is the only sensible play given your $199 stack.",
+        "call 2\nBecause you have 9D 6C vs board 8H 6D 5C 5S, which gives you a gutshot straight draw and low pair potential but still vulnerable to higher hands like 8-8 or A-K, and calling $2 is cheap relative to your"
+      ]
+    },
+    "train": {
+      "seconds": 765.6,
+      "steps": 600,
+      "firstLoss": 2.956310510635376,
+      "lastLoss": 0.11477869004011154,
+      "evalLoss": 0.11397048830986023
+    },
+    "after": {
+      "seconds": 224.3,
+      "examples": 100,
+      "legal": 100,
+      "sameMoveAsTeacher": 90,
+      "answers": [
+        "Raise 3\nI have no pair yet and win about 55% against a random hand, strong enough to put more chips in.",
+        "Call 1\nI have a pair and win about 50% against a random hand, more than the 25% a call needs.",
+        "Raise 4\nI have two pair and win about 66% against a random hand, strong enough to put more chips in."
+      ]
+    },
+    "merge": {
+      "seconds": 10.7,
+      "modelType": "lfm3"
+    },
+    "gguf": {
+      "seconds": 35.5,
+      "done": true,
+      "files": [
+        "LFM3-1.7B.Q4_K_M.gguf"
+      ]
+    },
+    "onnx": {
+      "seconds": 470.9,
+      "done": true,
+      "family": "lfm3",
+      "precision": "q4f16",
+      "megabytes": 1383
+    }
+  },
+  "settings": {
+    "MODEL_ID": "LiquidAI/LFM3-1.7B",
+    "MODEL_REVISION": "40ebe0aa6662c9d40389c2f5d565b6a2c6aebacd",
+    "TRUST_REMOTE_CODE": true,
+    "RUN_NAME": "poker-lfm3-v1",
+    "DATA_DIR": "data/v1",
+    "MAX_STEPS": 0,
+    "UNSLOTH_VERSION": "2026.12.8",
+    "WARMUP_STEPS": 20,
+    "EPOCHS": 1,
+    "LORA_R": 16,
+    "LORA_ALPHA": 16,
+    "LORA_DROPOUT": 0.0,
+    "LEARNING_RATE": 0.0002,
+    "BATCH_SIZE": 2,
+    "GRAD_ACCUM": 8,
+    "MAX_SEQ_LEN": 1024,
+    "SEED": 3407,
+    "TEMPLATE_KWARGS": {
+      "enable_thinking": false
+    },
+    "EXPORT_ONNX": "auto",
+    "ONNX_PRECISION": "q4f16",
+    "EXPORT_GGUF": true,
+    "GGUF_QUANT": "q4_k_m",
+    "UPLOAD_TO_HF": true,
+    "HF_PRIVATE": true,
+    "EVAL_EXAMPLES": 100,
+    "EVAL_LOSS_EXAMPLES": 400,
+    "EVAL_EVERY": 100,
+    "LIQUIDONNX_COMMIT": "26857c2e4d12381c6c630e7f7daf00bb3589f721",
+    "ON_KAGGLE": false,
+    "ON_COLAB": false
+  },
+  "versions": {
+    "unsloth": "2026.12.8",
+    "torch": "2.14.1",
+    "transformers": "5.18.0",
+    "peft": "0.22.0",
+    "python": "3.12.16"
+  },
+  "finished": "2026-12-14T02:50:35Z"
+}

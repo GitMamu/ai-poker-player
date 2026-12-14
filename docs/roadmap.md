@@ -314,8 +314,8 @@ flowchart LR
 | 1. Speed test (done) | LFM3-1.7B answers a poker move in the browser in 0.94 s | Proves the model is fast enough before any training |
 | 2. **Pipeline test** (done 2026-12-14) | **Part 1, the browser side (done 2026-12-13):** see below. **Part 2 (done 2026-12-14), see below:** one Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it with Liquid AI's exporter (LiquidONNX) as **ONNX** at 4 bits and with Unsloth as **GGUF** (the backup), and uploads both to Hugging Face; the speed-test page then loads the ONNX file. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
 | 3. Training data (v1 done 2026-12-14) | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. v1 has moves with reasons only; table talk and explanations come later. 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
-| 4. Fine-tune | LoRA in 16 bits on Kaggle with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
-| 5. **LLM gate** | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
+| 4. Fine-tune (v1 done 2026-12-14) | LoRA in 16 bits on Kaggle (or an own NVIDIA GPU) with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
+| 5. **LLM gate** (v1 passed 2026-12-14) | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
 | 6. Upload | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file to every player's browser; the licence must stay with any model made from LFM3. |
 | 7. In the game | 5.3 and 5.4 below. | |
 | 8. Reward training (optional) | GRPO from the fine-tuned model, on Kaggle, with several small checkable rewards: a legal move, the right answer format, the same numbers as the engine, agreement with the teacher. | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
@@ -385,6 +385,26 @@ so a fold is never explained by equity against a random hand; the bets are bluff
 semi-bluffs, which that yardstick cannot explain either. A later version should estimate
 equity against the hands the opponent's moves suggest.
 
+**Fine-tune v1 and the gate (2026-12-14): passed.** The notebook trained one pass over the
+v1 data (600 steps, 13 minutes on an RTX 4070 Ti; record in `ml/runs/2026-12-14-llm-v1/`),
+then the 4-bit ONNX model played the gate in the browser on WebGPU (`/llm-gate.html`,
+seed 195,000,000, 100 deals per opponent, each from both seats; 18 minutes, 0.46 s a
+decision). league-v2, its teacher, played the same deals.
+
+| Against | Decisions | Legal | Same move as teacher | Model, chips per hand (95% range) | Teacher | Model minus teacher |
+|---|---|---|---|---|---|---|
+| Thinker | 770 | 100% | 83% | +0.76 (+0.11 to +1.40) | +0.57 | +0.19 (-0.32 to +0.70) |
+| Evolved rule bot | 695 | 100% | 83% | +0.90 (+0.13 to +1.66) | +1.06 | -0.16 (-0.80 to +0.48) |
+| Calculator | 739 | 100% | 81% | +0.68 (-0.07 to +1.42) | +0.28 | +0.40 (-0.26 to +1.06) |
+
+Training lifted agreement with the teacher on 100 held-out positions from 19 to 90 (16
+bits); held-out loss fell from 0.157 at step 100 to 0.114. In play the 4-bit model never
+gave an illegal answer in 2,204 decisions, won chips against all three bots and was never
+clearly worse than its teacher, so it passes. Its own wins are clear against the Thinker
+and the evolved rule bot; against the Calculator the range still touches zero. The
+differences from the teacher are all within the ranges: the model plays as well as
+league-v2, as far as 100 deals can tell, not better.
+
 **Pipeline test, part 2: a fine-tuned model runs in the browser (2026-12-14).**
 The notebook trained a LoRA for 30 steps on 274 examples, merged it, and exported it with
 Liquid AI's exporter (ONNX, 4 bits) and Unsloth (GGUF). The run used an RTX 4070 Ti, since
@@ -453,14 +473,10 @@ code.
 
 | # | Problem | Handled by |
 |---|---|---|
-| 1 | The ONNX export of a fine-tuned LFM3 is untested (the browser side now works: part 1) | Step 2, part 2, with plan B |
-| 2 | No training data yet | Step 3 |
-| 3 | Reasons from the Thinker can contradict league-v2's moves | Step 3 checks and drops them |
-| 4 | No gate for the language model yet | Step 5 |
-| 5 | How much shrinking to 4 bits costs is unknown | Step 5 compares 16 and 4 bits |
-| 6 | The right LFM3 settings (chat template, layer names) are not in the Unsloth docs | Step 2 |
-| 7 | The speed test cut answers at 48 tokens, too short for a full reason | Raise the limit; the speed leaves room |
-| 8 | The coach's mistake rule compares equity against a random hand (see 4.5) | Later; reasons in step 3 do not rely on it |
+| 1 | Reasons use equity against a random hand, so folds and bluffs fall back to a plain reason (18% of v1) | A later data version: equity against the hands the opponent's moves suggest |
+| 2 | What shrinking to 4 bits costs is not measured on the same positions (16 bits: 90 of 100 held-out moves as the teacher; 4 bits in play: 82%, on other positions) | Answer the gate's positions in 16 bits on the GPU machine |
+| 3 | The gate reads only the move (6 tokens); a full answer with its reason is longer and slower | Step 7 measures the full answer in the game |
+| 4 | The coach's mistake rule compares equity against a random hand (see 4.5) | Later; the reasons in step 3 do not rely on it |
 
 | Model | Role | Full file | In the browser (4 bits) |
 |---|---|---|---|
