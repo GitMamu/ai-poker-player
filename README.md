@@ -283,4 +283,15 @@ current browser; no install needed. ← / → step through the slides, F toggles
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+The code is MIT, see [LICENSE](LICENSE).
+
+The language model the game can load,
+[HugMamu/ai-poker-player-lfm3-v1](https://huggingface.co/HugMamu/ai-poker-player-lfm3-v1), is not
+covered by the MIT licence: it is a fine-tuned derivative of Liquid AI's LFM3-1.7B and is
+distributed under Liquid AI's LFM Open License v1.0, included in that repository.
+
+## Privacy
+
+The app has no accounts, no analytics and no server of its own. Hands, settings and the bots you
+build stay in your browser's local storage. Loading the language model downloads it from Hugging
+Face, which then sees your IP address like any download; the site itself is hosted on Vercel.
