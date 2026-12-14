@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "model": "ml/models/league-v2.json",
+  "modelSha256": "4bc948509e17ee1bb4601630cd63f104a488ada685bd08e759837986db7a635b",
+  "opponents": [
+    "self",
+    "search",
+    "champion",
+    "probability",
+    "aggressive",
+    "conservative"
+  ],
+  "iterations": 1000,
+  "hands": 3000,
+  "seed": 190000000,
+  "train": 17112,
+  "heldOut": 4426,
+  "tasks": {
+    "move": {
+      "train": 9595,
+      "heldOut": 2552
+    },
+    "explain": {
+      "train": 2629,
+      "heldOut": 658
+    },
+    "coach": {
+      "train": 2888,
+      "heldOut": 716
+    },
+    "chat": {
+      "train": 2000,
+      "heldOut": 500
+    }
+  },
+  "reasons": {
+    "equity": 9929,
+    "fallback": 2218
+  },
+  "moves": {
+    "call": 3431,
+    "check": 1962,
+    "bet": 3261,
+    "fold": 932,
+    "raise": 2561
+  },
+  "sha256": {
+    "train": "86ff4b6edd78d8d81fa475d10b4fb40aa95e870bcb1f49defd71c584e5c35a32",
+    "heldOut": "47d9cb4275a6cc1860c6790979f635ce58e0afaffffa858938e14ef299dfc692"
+  }
+}

@@ -138,6 +138,23 @@ the game checks it; the rest is shown as the model's reason. The numbers in that
 the model's own estimates, learned in training, not computed: in a test hand it said 93%
 where the table's odds showed 82% against the real cards.
 
+From v2 (data version 2) the model has four jobs, each with its own system prompt in
+`src/llm/tasks.ts`, which the data script (`scripts/llm-tasks-data.ts`) uses too, so training and
+game ask in the same words:
+
+- **Moves with table talk:** a third line "Says: ..." is shown at its seat and saved with the move
+  (`llm` in the action event), so Replay shows it without the model. Talk that names a card or a
+  made hand, or has a digit, is dropped (`cleanTalk`).
+- **Explanations** (Settings, with the model loaded): a bot's move is retold from the numbers the
+  bot recorded (`explainFacts`). The template is shown first and replaced only by an answer whose
+  numbers are all in the question (`answerKeepsToNumbers`).
+- **Ask the coach** (in the coach panel): the hand record (`coachLine`) and the question go to the
+  model, with the same number check; a failed answer is not shown.
+- **Chat between hands:** the model knows only whether it won or lost the last hand and by how
+  much, never anyone's cards; replies are one line and pass the same card filter.
+
+`src/llm/llmText.ts` asks through any `ask` function, so the tests use a fake model.
+
 To try a fresh export before it is on Hugging Face: build, copy the export's folder to
 `apps/web/dist/local-models/latest/`, run `npx vite preview` and open
 `http://localhost:4173/?llm=local-export`.

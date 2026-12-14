@@ -179,10 +179,15 @@ def first_word(text):
     return match.group(1).lower() if match else ""
 
 
+def is_move(row):
+    """A move example: its question lists the legal moves. Data version 2 also has chat, explanation and coach examples."""
+    return "Legal moves:" in row["messages"][-2]["content"]
+
+
 def answer_all(rows):
     FastLanguageModel.for_inference(model)
     results = []
-    for row in spread(rows, EVAL_EXAMPLES):
+    for row in spread([row for row in rows if is_move(row)], EVAL_EXAMPLES):
         ids = tok(prompt_text(row["messages"]), add_special_tokens=False, return_tensors="pt").to(model.device)
         out = model.generate(**ids, max_new_tokens=64, do_sample=False)
         text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
@@ -236,6 +241,39 @@ clock["after"] = time.time()
 after = answer_all(heldout_rows) if heldout_rows else None
 finished("after", **(after or {}))
 print("After training:", json.dumps(after, indent=1))
+
+# %% The other jobs (data version 2): does each answer use only numbers its question has?
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+TASKS = {"chatting": "chat", "explain": "explain", "coach": "coach"}  # a word of each job's system prompt
+
+
+def answer_tasks(rows, per_task=20):
+    FastLanguageModel.for_inference(model)
+    groups = {}
+    for row in rows:
+        if is_move(row):
+            continue
+        name = next((task for word, task in TASKS.items() if word in row["messages"][0]["content"]), "other")
+        groups.setdefault(name, []).append(row)
+    report = {}
+    for name, group in groups.items():
+        kept, answers = 0, []
+        for row in spread(group, per_task):
+            ids = tok(prompt_text(row["messages"]), add_special_tokens=False, return_tensors="pt").to(model.device)
+            out = model.generate(**ids, max_new_tokens=160, do_sample=False)
+            text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+            allowed = {float(x) for x in NUMBER.findall("\n".join(m["content"] for m in row["messages"][:-1]))}
+            kept += all(float(x) in allowed for x in NUMBER.findall(text))
+            answers.append(text)
+        report[name] = {"examples": len(answers), "keepsToNumbers": kept, "answers": answers[:3]}
+    FastLanguageModel.for_training(model)
+    return report
+
+
+clock["tasks"] = time.time()
+tasks = answer_tasks(heldout_rows) if heldout_rows else {}
+finished("tasks", **tasks)
+print("Other jobs:", json.dumps(tasks, indent=1))
 
 # %% Save the LoRA alone, and the full model with the LoRA merged in (16 bits)
 clock["merge"] = time.time()

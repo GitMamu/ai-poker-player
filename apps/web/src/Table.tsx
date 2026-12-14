@@ -1,5 +1,6 @@
 import { cardLabel, type Card, type GameEvent, type GameState } from "@ai-poker/poker-engine";
 import { useI18n } from "./i18n.js";
+import { readLlmWords } from "./llm/llmMove.js";
 
 /** 9x9 pixel bitmaps for the suits, drawn as crisp SVG squares. */
 const SUIT_PIXELS: Record<Card["suit"], readonly string[]> = {
@@ -91,6 +92,18 @@ export function lastActions(history: readonly GameEvent[]): ReadonlyMap<string, 
   return actions;
 }
 
+/** The language model's latest table talk for each player id in the visible history (roadmap 5.3). */
+export function lastTalk(history: readonly GameEvent[]): ReadonlyMap<string, string> {
+  const talk = new Map<string, string>();
+  for (const entry of history) {
+    if (entry.type !== "action") continue;
+    const playerId = (entry.payload as { playerId?: unknown } | null)?.playerId;
+    const words = readLlmWords(entry.payload);
+    if (typeof playerId === "string" && words?.talk) talk.set(playerId, words.talk);
+  }
+  return talk;
+}
+
 /** Seats sit on an ellipse, starting at the bottom (you) and going clockwise. */
 function seatPosition(index: number, count: number) {
   const angle = Math.PI / 2 + (index * 2 * Math.PI) / count;
@@ -133,6 +146,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, winChances
 }>) {
   const t = useI18n();
   const actions = lastActions(history);
+  const talk = lastTalk(history);
   const handOver = game.street === "showdown";
   return (
     <section className="table-area" aria-label={t.pokerTable}>
@@ -156,6 +170,7 @@ export function Table({ game, history, seatNames, cardsVisible, mode, winChances
               <span className="seat-stack">{t.num(player.stack)} · in {player.committed}</span>
               <span className="seat-bar" aria-hidden="true" />
               <span className={`seat-status tone-${statusTone(status)}`}>{status}</span>
+              {talk.get(player.id) && <span className="seat-talk" aria-label={`${seatNames[index]}: ${talk.get(player.id)}`}>“{talk.get(player.id)}”</span>}
               {winChances && !player.folded && (
                 <span className="seat-win" aria-label={`${t.num(winChances[index]! * 100, 0)}% ${t.seatWin}`}>
                   {t.num(winChances[index]! * 100, 0)}%

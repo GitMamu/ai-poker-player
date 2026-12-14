@@ -15,6 +15,8 @@ import {
 import { resolveBot } from "../apps/web/src/bots.js";
 import { helperOdds, potOddsNeeded } from "../apps/web/src/odds.js";
 import { describeSeat, moveWords, SYSTEM_PROMPT } from "../apps/web/src/speedTest/prompt.js";
+import { talkLine, TALK_PREFIX, type TalkMove } from "../apps/web/src/llm/tasks.js";
+import { buildChatExamples, buildCoachExamples, buildExplainExamples } from "./llm-tasks-data.js";
 import { currentChampion, loadHall, loadModelAgent, memberAgent, sha256 } from "./promotion.js";
 
 /**
@@ -33,7 +35,13 @@ import { currentChampion, loadHall, loadModelAgent, memberAgent, sha256 } from "
  *   npm run llm:data -- --hands 4000 --out ml/llm/data/v1
  */
 export const LLM_DATA_SEED = 190_000_000; // apart from training (30M to 160M), the gate (80M to 90M) and the critique (180M)
-export const LLM_DATA_VERSION = 1;
+export const LLM_DATA_VERSION = 2;
+/**
+ * How much of each other job version 2 adds (roadmap 5.3 and 5.4): hands for explanations (two decisions each),
+ * hands for coach questions (two questions each) and chat lines. Each job has its own seeds, apart from the moves'.
+ */
+export const LLM_TASK_DATA = { explainHands: 1_800, coachHands: 2_000, chatLines: 2_500 } as const;
+const TASK_SEEDS = { explain: 1_000_000, coach: 2_000_000, chat: 3_000_000 } as const;
 /** Opponents, in turn by hand: itself, the Thinker, the evolved rule bot, the Calculator, and two simple styles. */
 export const LLM_DATA_OPPONENTS = ["self", "search", "champion", "probability", "aggressive", "conservative"] as const;
 /** Run-outs per equity estimate: the share is then within about 3 points, enough for a rounded percentage. */
@@ -75,7 +83,11 @@ export function equityReason(action: Action, made: HandCategory, equity: number,
 
 export type BuildResult = { train: ChatExample[]; heldOut: ChatExample[]; reasons: Record<ReasonKind, number>; moves: Record<string, number> };
 
-export function buildExamples(champion: Agent, opponents: readonly (Agent | "self")[], hands: number, seed: number): BuildResult {
+/**
+ * The move examples. With `talk` (data version 2) each answer ends with a line of table talk, "Says: ...", picked
+ * from TALK_LINES by the move; version 1 had the move and the reason only.
+ */
+export function buildExamples(champion: Agent, opponents: readonly (Agent | "self")[], hands: number, seed: number, talk = false): BuildResult {
   const result: BuildResult = { train: [], heldOut: [], reasons: { equity: 0, fallback: 0 }, moves: {} };
   let rngState = seed;
   for (let hand = 0; hand < hands; hand += 1) {
@@ -111,7 +123,11 @@ export function buildExamples(champion: Agent, opponents: readonly (Agent | "sel
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: describeSeat({ state, seat, history }) },
-            { role: "assistant", content: `${move[0]!.toUpperCase()}${move.slice(1)}\n${reason}` }
+            {
+              role: "assistant",
+              content: `${move[0]!.toUpperCase()}${move.slice(1)}\n${reason}` +
+                (talk ? `\n${TALK_PREFIX}${talkLine(word as TalkMove, seed + hand * 64 + decision)}` : "")
+            }
           ]
         });
       }
@@ -124,7 +140,7 @@ export function buildExamples(champion: Agent, opponents: readonly (Agent | "sel
   return result;
 }
 
-const jsonLines = (examples: ChatExample[]) => examples.map((example) => JSON.stringify(example)).join("\n") + "\n";
+const jsonLines = (examples: readonly { messages: readonly { role: string; content: string }[] }[]) => examples.map((example) => JSON.stringify(example)).join("\n") + "\n";
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const option = (name: string, fallback: string) => {
@@ -142,14 +158,35 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // The champion is checked against its hall-of-fame hash, so the data always comes from the promoted network.
   const agent = custom ? loadModelAgent(modelPath) : memberAgent(champion);
   const opponents = LLM_DATA_OPPONENTS.map((id) => (id === "self" ? "self" : resolveBot({ id }).agent));
-  const { train, heldOut, reasons, moves } = buildExamples(agent, opponents, hands, seed);
+  const moveData = buildExamples(agent, opponents, hands, seed, LLM_DATA_VERSION >= 2);
+  const { reasons, moves } = moveData;
+  // Version 2: the other jobs, built from the same bots, with the champion network as the Grandmaster.
+  const named = ["search", "probability", "champion", "aggressive", "conservative", "check-call", "random"]
+    .map((id) => ({ label: resolveBot({ id }).label, agent: resolveBot({ id }).agent }));
+  const grandmaster = { label: "Grandmaster", agent };
+  const scale = hands / 3_000; // a small --hands run makes a small sample of every job
+  const count = (full: number) => Math.max(5, Math.round(full * scale));
+  const explain = buildExplainExamples([...named, grandmaster], count(LLM_TASK_DATA.explainHands), seed + TASK_SEEDS.explain);
+  const coach = buildCoachExamples(
+    ["random", "check-call", "aggressive", "conservative", "probability", "search"].map((id) => resolveBot({ id }).agent).concat(agent),
+    ["search", "probability", "champion", "aggressive", "conservative"].map((id) => resolveBot({ id }).agent).concat(agent),
+    count(LLM_TASK_DATA.coachHands), seed + TASK_SEEDS.coach);
+  const chat = buildChatExamples(count(LLM_TASK_DATA.chatLines), seed + TASK_SEEDS.chat);
+  const train = [...moveData.train, ...explain.train, ...coach.train, ...chat.train];
+  const heldOut = [...moveData.heldOut, ...explain.heldOut, ...coach.heldOut, ...chat.heldOut];
+  const tasks = {
+    move: { train: moveData.train.length, heldOut: moveData.heldOut.length },
+    explain: { train: explain.train.length, heldOut: explain.heldOut.length },
+    coach: { train: coach.train.length, heldOut: coach.heldOut.length },
+    chat: { train: chat.train.length, heldOut: chat.heldOut.length }
+  };
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "train.jsonl"), jsonLines(train));
   writeFileSync(join(out, "heldout.jsonl"), jsonLines(heldOut));
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   const info = {
     version: LLM_DATA_VERSION, model: modelPath, modelSha256: sha256(modelPath), opponents: LLM_DATA_OPPONENTS,
-    iterations: LLM_DATA_ITERATIONS, hands, seed, train: train.length, heldOut: heldOut.length, reasons, moves,
+    iterations: LLM_DATA_ITERATIONS, hands, seed, train: train.length, heldOut: heldOut.length, tasks, reasons, moves,
     sha256: { train: hash(jsonLines(train)), heldOut: hash(jsonLines(heldOut)) }
   };
   writeFileSync(join(out, "info.json"), JSON.stringify(info, null, 2) + "\n");

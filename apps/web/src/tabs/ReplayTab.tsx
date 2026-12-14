@@ -79,7 +79,13 @@ export function ReplayTab({ history, position, playing, speed, decisions, curren
             {current.actor === "bot" && (
               <div className="review-why" aria-label={t.review.why.title}>
                 <h3>{t.review.why.title}</h3>
-                {current.reason ? (
+                {current.llm ? (
+                  <>
+                    {current.llm.reason && <p>{current.llm.reason}</p>}
+                    {current.llm.talk && <p>{t.llm.said(current.llm.talk)}</p>}
+                    <p className="note">{t.llm.ownWords}</p>
+                  </>
+                ) : current.reason ? (
                   <>
                     <p>{explainReason(reasonText(current.reason, current.action.type, t.num), t.review.why).join(" ")}</p>
                     {current.reason.strength !== undefined && <p className="note">{t.review.why.scoreNote}</p>}

@@ -1,6 +1,7 @@
 import { legalActions, type Action, type Card, type GameEvent, type GameState, type Street } from "@ai-poker/poker-engine";
 import type { BotReason } from "@ai-poker/agents";
 import { readReason } from "./botReason.js";
+import { readLlmWords, type LlmWords } from "./llm/llmMove.js";
 import { potOddsNeeded } from "./odds.js";
 import { replayEvents } from "./replay.js";
 
@@ -34,6 +35,8 @@ export type DecisionRecord = Readonly<{
   opponents: number;
   /** Why a bot chose this move, as it recorded it (see botReason.ts). Missing for people and for hands saved without reasons. */
   reason?: BotReason;
+  /** What the language model said with this move: its reason and table talk (roadmap 5.3). */
+  llm?: LlmWords;
 }>;
 
 /**
@@ -77,6 +80,7 @@ export function reviewHand(events: readonly GameEvent[]): DecisionRecord[] {
     const call = legal.find((action) => action.type === "call");
     const toCall = call?.amount ?? 0;
     const reason = payload.actor === "bot" ? readReason(payload) : undefined;
+    const llm = payload.actor === "bot" ? readLlmWords(payload) : undefined;
     records.push({
       eventIndex,
       playerIndex,
@@ -91,7 +95,8 @@ export function reviewHand(events: readonly GameEvent[]): DecisionRecord[] {
       holeCards: player.holeCards,
       board: before.board,
       opponents: before.players.filter((other, index) => index !== playerIndex && !other.folded).length,
-      ...(reason ? { reason } : {})
+      ...(reason ? { reason } : {}),
+      ...(llm ? { llm } : {})
     });
   }
   return records;
