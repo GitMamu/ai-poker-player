@@ -16,3 +16,10 @@ ml/runs/*/auto-v*.json
 !ml/runs/*/auto-v*.gate.json
 # The critique data a run trained on can be rebuilt with npm run critique:data from the seed in its log
 ml/runs/*/critique.jsonl
+
+# Language-model training data is rebuilt with npm run llm:data from the seed in its info.json
+ml/llm/data/
+
+# A local model export for the speed test: 1.4 GB of weights, never committed or deployed
+apps/web/public/local-models/
+apps/web/dist/local-models/

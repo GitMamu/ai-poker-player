@@ -10,9 +10,29 @@ export type SpeedTestModel = Readonly<{
    * (src/llm/onnxDecoder.ts) for graphs whose inputs Transformers.js does not send.
    */
   runtime: "transformers" | "onnxruntime";
+  /** Where the files are when not on Hugging Face: a folder served with the page, for testing a fresh export. */
+  localPath?: string;
   sizeGb: number;
   role: string;
 }>;
+
+
+/**
+ * A fresh export from the training notebook, copied into the built site's `local-models/latest/` folder (never
+ * committed, never deployed: see .gitignore). Listed only when the page is served from this computer.
+ */
+const LOCAL_EXPORT: SpeedTestModel = {
+  id: "local-export",
+  label: "Local export (a fine-tuned model in /local-models/latest/, our loop)",
+  repo: "local-models/latest",
+  dtype: "q4f16",
+  runtime: "onnxruntime",
+  localPath: "/",
+  sizeGb: 1.4,
+  role: "For testing a model fresh from the training notebook before it is uploaded"
+};
+
+const onThisComputer = ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname ?? "");
 
 export const SPEED_TEST_MODELS: readonly SpeedTestModel[] = [
   {
@@ -50,7 +70,8 @@ export const SPEED_TEST_MODELS: readonly SpeedTestModel[] = [
     runtime: "transformers",
     sizeGb: 2.12,
     role: "Backup if LFM3 will not load"
-  }
+  },
+  ...(onThisComputer ? [LOCAL_EXPORT] : [])
 ];
 
 export function findModel(id: string): SpeedTestModel | undefined {

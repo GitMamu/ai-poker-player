@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { AutoTokenizer, env, pipeline, TextStreamer, type TextGenerationPipeline } from "@huggingface/transformers";
+import { AutoTokenizer, env, pipeline, PreTrainedTokenizer, TextStreamer, type TextGenerationPipeline } from "@huggingface/transformers";
 import * as ort from "onnxruntime-web/webgpu";
 import { legalActions } from "@ai-poker/poker-engine";
 import { generateGreedy, type SessionLike, type TensorConstructor } from "../llm/onnxDecoder";
@@ -62,16 +62,34 @@ const ONNX_CACHE = "ai-poker-onnx-models";
 
 /**
  * Downloads a file with progress, kept in the browser's cache so the next load reads no network. The file is
- * written straight into one buffer of its announced size, so a 1.4 GB file is held once, not twice.
+ * written straight into one buffer of its announced size, so a 1.4 GB file is held once, not twice. A file whose
+ * size is not announced is gathered in pieces instead.
  */
-async function cachedBytes(url: string, onBytes: (bytes: number, total: number) => void): Promise<Uint8Array> {
-  const cache = typeof caches === "undefined" ? null : await caches.open(ONNX_CACHE);
+async function cachedBytes(url: string, onBytes: (bytes: number, total: number) => void, useCache = true): Promise<Uint8Array> {
+  // A local export is replaced by the next one at the same address, so it is never cached.
+  const cache = !useCache || typeof caches === "undefined" ? null : await caches.open(ONNX_CACHE);
   const hit = await cache?.match(url);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
   const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error(`${url} answered ${response.status}`);
   const total = Number(response.headers.get("content-length"));
-  if (!Number.isFinite(total) || total <= 0) throw new Error(`${url} did not announce its size`);
+  if (!Number.isFinite(total) || total <= 0) {
+    // No size (a local server compressing on the fly): gather the pieces, then join them, briefly holding twice.
+    const parts: Uint8Array[] = [];
+    let received = 0;
+    const pieces = response.body.getReader();
+    for (;;) {
+      const { done, value } = await pieces.read();
+      if (done) break;
+      parts.push(value);
+      received += value.length;
+      onBytes(value.length, Number.NaN); // NaN: the total is not known
+    }
+    const whole = new Uint8Array(received);
+    parts.reduce((at, part) => (whole.set(part, at), at + part.length), 0);
+    await cache?.put(url, new Response(whole)).catch(() => undefined);
+    return whole;
+  }
   const bytes = new Uint8Array(total);
   const reader = response.body.getReader();
   let offset = 0;
@@ -88,11 +106,25 @@ async function cachedBytes(url: string, onBytes: (bytes: number, total: number) 
   return bytes;
 }
 
+/**
+ * A tokenizer built from the two files of a local export (Transformers.js's own local loading did not find them).
+ * LFM3 names `TokenizersBackend`, which Transformers.js defines as this same base class, so both paths match.
+ */
+async function localTokenizer(base: string): Promise<PreTrainedTokenizer> {
+  const json = async (file: string) => {
+    const response = await fetch(`${base}/${file}`);
+    if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+    return response.json();
+  };
+  const [tokenizerJson, tokenizerConfig] = await Promise.all([json("tokenizer.json"), json("tokenizer_config.json")]);
+  return new PreTrainedTokenizer(tokenizerJson, tokenizerConfig);
+}
+
 /** Liquid AI's own ONNX graph, run with our loop on ONNX Runtime and WebGPU (see src/llm/onnxDecoder.ts). */
 async function onnxRuntimeAnswerer(model: SpeedTestModel): Promise<Answerer> {
-  const base = `https://huggingface.co/${model.repo}/resolve/main`;
+  const base = baseUrl(model);
   const graph = `onnx/model_${model.dtype}.onnx`;
-  const tokenizer = await AutoTokenizer.from_pretrained(model.repo);
+  const tokenizer = model.localPath ? await localTokenizer(base) : await AutoTokenizer.from_pretrained(model.repo);
   const config = await fetch(`${base}/generation_config.json`);
   const generation = (config.ok ? await config.json().catch(() => ({})) : {}) as { eos_token_id?: number | number[] };
   const imEnd = tokenizer.encode("<|im_end|>", { add_special_tokens: false } as never) as number[];
@@ -108,8 +140,8 @@ async function onnxRuntimeAnswerer(model: SpeedTestModel): Promise<Answerer> {
     post({ type: "progress", loaded, total: [...totals.values()].reduce((sum, size) => sum + size, 0) });
   };
   const [graphBytes, dataBytes] = await Promise.all([
-    cachedBytes(`${base}/${graph}`, progressFor("graph")),
-    cachedBytes(`${base}/${graph}_data`, progressFor("data"))
+    cachedBytes(`${base}/${graph}`, progressFor("graph"), !model.localPath),
+    cachedBytes(`${base}/${graph}_data`, progressFor("data"), !model.localPath)
   ]);
   const session = await ort.InferenceSession.create(graphBytes, {
     executionProviders: ["webgpu"],
@@ -128,10 +160,13 @@ async function onnxRuntimeAnswerer(model: SpeedTestModel): Promise<Answerer> {
   };
 }
 
+const baseUrl = (model: SpeedTestModel) =>
+  model.localPath ? new URL(`${model.localPath}${model.repo}`, self.location.origin).href : `https://huggingface.co/${model.repo}/resolve/main`;
+
 /** Whether the ONNX Runtime path already holds the model's weights in its cache. */
 async function onnxCached(model: SpeedTestModel): Promise<boolean> {
   if (typeof caches === "undefined") return false;
-  const url = `https://huggingface.co/${model.repo}/resolve/main/onnx/model_${model.dtype}.onnx_data`;
+  const url = `${baseUrl(model)}/onnx/model_${model.dtype}.onnx_data`;
   return Boolean(await (await caches.open(ONNX_CACHE)).match(url));
 }
 

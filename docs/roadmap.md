@@ -312,7 +312,7 @@ flowchart LR
 | Step | What happens | Why |
 |---|---|---|
 | 1. Speed test (done) | LFM3-1.7B answers a poker move in the browser in 0.94 s | Proves the model is fast enough before any training |
-| 2. **Pipeline test** (in progress) | **Part 1, the browser side (done 2026-12-13):** see below. **Part 2:** one Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it with Liquid AI's exporter (LiquidONNX) as **ONNX** at 4 bits and with Unsloth as **GGUF** (the backup), and uploads both to Hugging Face; the speed-test page then loads the ONNX file. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
+| 2. **Pipeline test** (done 2026-12-14) | **Part 1, the browser side (done 2026-12-13):** see below. **Part 2 (done 2026-12-14), see below:** one Kaggle notebook trains a tiny LoRA (about 50 examples), merges it into the full model, exports it with Liquid AI's exporter (LiquidONNX) as **ONNX** at 4 bits and with Unsloth as **GGUF** (the backup), and uploads both to Hugging Face; the speed-test page then loads the ONNX file. | Unsloth exports LoRA, merged 16-bit and GGUF, **not ONNX**, so the ONNX step needs another tool and has never been tried on a fine-tuned LFM3. If it fails, nothing after it matters, so it is tested first, with almost no data. It also checks LFM3's chat template and layer names, which the Unsloth docs only give for LFM2.5. |
 | 3. Training data | A script plays hands in our engine and writes examples: the position as text, league-v2's move, and a reason built from the Thinker's numbers. Moves, table talk and explanations are mixed; 20% is held back for testing. | Our engine knows the cards, legal moves and numbers, so every example can be checked by code. A reason that contradicts the move (the lesson of 4.5) is dropped. |
 | 4. Fine-tune | LoRA in 16 bits on Kaggle with Unsloth, from the full `LiquidAI/LFM3-1.7B` weights. Start settings: rank 16, alpha 16 to 32, learning rate 2e-4, 1 to 3 epochs, effective batch 16, seed 3407, loss on the answers only ("train on completions"), thinking mode off. | These are the Unsloth docs' recommended starting points. Training only on answers stops the model from learning to repeat the position. |
 | 5. **LLM gate** | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
@@ -367,6 +367,23 @@ flowchart LR
 
 The keys this needs (a Kaggle API key and a Hugging Face write token) are kept in
 the platforms' secret stores, never in the repository.
+
+**Pipeline test, part 2: a fine-tuned model runs in the browser (2026-12-14).**
+The notebook trained a LoRA for 30 steps on 274 examples, merged it, and exported it with
+Liquid AI's exporter (ONNX, 4 bits) and Unsloth (GGUF). The run used an RTX 4070 Ti, since
+Kaggle's queue was long that day; the notebook is the same file on both. The speed-test page
+loaded the exported folder through the "Local export" entry.
+
+| Fine-tuned LFM3-1.7B, ONNX q4f16 (1.4 GB), our loop, WebGPU | Result |
+|---|---|
+| Training | 97 s; loss 3.13 to 0.11, held-out loss 0.11 |
+| Same move as the teacher, 8 held-out positions | 2 before, **5 after** (all 8 legal both times) |
+| Median move (target 3 s) | **1.70 s**, passes |
+| Answer | `Call 2` and a one-line reason, the trained format |
+
+So every link holds: data, training, merge, ONNX export, browser. The numbers say only that
+the chain works; 30 steps on 60 hands teach the format, not the game. Next is step 3, real
+training data.
 
 **Pipeline test, part 1: the browser can run the exporter's format (2026-12-13).**
 The community ONNX files that passed the speed test were made with a tool that is not

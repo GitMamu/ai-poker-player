@@ -112,9 +112,15 @@ $("start").addEventListener("click", () => {
   worker.onmessage = (event: MessageEvent<SpeedTestMessage>) => {
     const message = event.data;
     if (message.type === "progress") {
-      bar.max = message.total || 1;
-      bar.value = message.loaded;
-      $("status").textContent = `Downloading: ${(message.loaded / 1e9).toFixed(2)} of ${(message.total / 1e9).toFixed(2)} GB`;
+      // A NaN total means a file arrived without its size: show the bytes so far, with a moving bar.
+      const known = Number.isFinite(message.total) && message.total > 0;
+      if (known) {
+        bar.max = message.total;
+        bar.value = message.loaded;
+      } else bar.removeAttribute("value");
+      $("status").textContent = known
+        ? `Downloading: ${(message.loaded / 1e9).toFixed(2)} of ${(message.total / 1e9).toFixed(2)} GB`
+        : `Downloading: ${(message.loaded / 1e9).toFixed(2)} GB`;
     } else if (message.type === "loaded") {
       report.loadMs = message.loadMs;
       report.downloaded = message.downloaded;
