@@ -139,8 +139,6 @@ export const DREISPITZ = {
   helsinki: { minX: 370, maxX: 382, minZ: 352, maxZ: 410, height: 30 },
   transitlager: { minX: 214, maxX: 296, minZ: 434, maxZ: 450, height: 11, top: 9 },
   kunsthaus: { minX: 318, maxX: 360, minZ: 434, maxZ: 456, height: 9, sheds: 3 },
-  /** A slim new residential tower west of the campus, timber and glass, balconies all round. */
-  tower: { minX: 204, maxX: 220, minZ: 356, maxZ: 374, height: 46 },
   /** Container bar between the Schaulager and Florenz-Strasse; an urban garden and a court east of Helsinki. */
   bar: { minX: 320, maxX: 356, minZ: 396, maxZ: 414 },
   garden: { minX: 388, maxX: 410, minZ: 352, maxZ: 380 },
@@ -180,7 +178,7 @@ export const DREISPITZ_ROW: readonly DreispitzRow[] = (() => {
 export const DREISPITZ_BUILDINGS: readonly Box[] = [
   { ...DREISPITZ.schaulager }, { ...DREISPITZ.helsinki },
   { ...DREISPITZ.transitlager, height: DREISPITZ.transitlager.height + DREISPITZ.transitlager.top },
-  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses, { ...DREISPITZ.tower },
+  { ...DREISPITZ.kunsthaus }, ...DREISPITZ.warehouses,
   ...DREISPITZ_ROW.map(({ minX, maxX, minZ, maxZ, height }) => ({ minX, maxX, minZ, maxZ, height }))
 ];
 

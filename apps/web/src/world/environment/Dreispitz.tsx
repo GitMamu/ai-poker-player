@@ -335,21 +335,6 @@ export function Dreispitz() {
       }
     });
 
-    // The residential tower: timber-clad, a glass band every floor, deep balconies with plants.
-    {
-      const T = D.tower;
-      box(T.minX, T.maxX, T.minZ, T.maxZ, 0, T.height, "#b98a5e");
-      for (let y = 3.2; y < T.height - 1; y += 3.2) {
-        box(T.minX - 0.9, T.maxX + 0.9, T.minZ - 0.9, T.maxZ + 0.9, y, y + 0.25, "#efece4");
-        box(T.minX - 0.04, T.maxX + 0.04, T.minZ - 0.04, T.maxZ + 0.04, y + 0.6, y + 2.6, "#3c5068");
-        for (let x = T.minX + 0.8; x < T.maxX - 1; x += 2.6) if (Math.floor(x * 5 + y) % 3) box(x, x + 1.8, T.maxZ + 0.06, T.maxZ + 0.1, y + 0.7, y + 2.5, WINDOW, glow);
-        for (let z = T.minZ + 0.8; z < T.maxZ - 1; z += 2.6) if (Math.floor(z * 5 + y) % 3) box(T.minX - 0.1, T.minX - 0.06, z, z + 1.8, y + 0.7, y + 2.5, WINDOW, glow);
-        if (Math.floor(y) % 2) for (const [x, z] of [[T.minX - 0.4, T.maxZ + 0.4], [T.maxX + 0.4, T.maxZ + 0.4]] as const) k.push({ geometry: G.sphere, color: "#4f8a3c", position: [x, y + 0.7, z], scale: [0.9, 0.8, 0.9] });
-      }
-      box(T.minX - 0.5, T.maxX + 0.5, T.minZ - 0.5, T.maxZ + 0.5, T.height, T.height + 0.5, "#efece4");
-      for (const [x, z, sc] of [[T.minX - 4, T.maxZ + 4, 1.1], [T.maxX + 3, T.maxZ + 5, 0.9], [T.minX - 3, T.minZ + 2, 1]] as const) leafy(x, z, sc, Math.round(x));
-    }
-
     // The container bar: stacked shipping containers in bright colours, a terrace with string
     // lights, tables and umbrellas.
     {
@@ -401,7 +386,7 @@ export function Dreispitz() {
       leafy(D.oslo.x - D.oslo.halfWidth - 1.8, z, 0.85, z);
       leafy(D.oslo.x + D.oslo.halfWidth + 1.8, z + 5, 0.85, z + 1);
     }
-    for (let x = D.area.minX + 10; x < D.area.maxX - 4; x += 14) if (Math.abs(x - D.oslo.x) > 9 && x > D.tower.maxX + 6) leafy(x, D.florenz.z + D.florenz.halfWidth + 1.8, 0.85, x);
+    for (let x = D.area.minX + 10; x < D.area.maxX - 4; x += 14) if (Math.abs(x - D.oslo.x) > 9 && x > 226) leafy(x, D.florenz.z + D.florenz.halfWidth + 1.8, 0.85, x);
     const cars = ["#d0243a", "#e8e6df", "#2f6b9a", "#2b2c33", "#9aa0aa", "#f2c94c"];
     for (let z = D.florenz.z + 10, j = 0; z < D.area.maxZ - 6; z += 5.2, j++) {
       const x = D.oslo.x + D.oslo.halfWidth - 1.9;
