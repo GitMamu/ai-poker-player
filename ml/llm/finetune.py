@@ -45,7 +45,9 @@ EXPORT_GGUF = True
 GGUF_QUANT = "q4_k_m"
 UPLOAD_TO_HF = True     # only when an HF_TOKEN secret is attached
 HF_PRIVATE = True
-EVAL_EXAMPLES = 8       # held-out positions answered before and after training
+EVAL_EXAMPLES = 8       # held-out positions answered before and after training, spread over the whole file
+EVAL_LOSS_EXAMPLES = 400  # held-out examples the loss is measured on during training (all of them is slow)
+EVAL_EVERY = 10         # steps between those measurements
 LIQUIDONNX_COMMIT = "26857c2e4d12381c6c630e7f7daf00bb3589f721"  # Liquid4All/onnx-export, pinned
 
 # %% Platform, folders and secrets
@@ -163,7 +165,8 @@ def encode(row):
 
 
 train_set = [encode(row) for row in train_rows]
-eval_set = [encode(row) for row in heldout_rows]
+spread = lambda rows, count: rows[::max(1, len(rows) // count)][:count]  # evenly over the file, not its first hands
+eval_set = [encode(row) for row in spread(heldout_rows, EVAL_LOSS_EXAMPLES)]
 print("Longest example:", max(len(row["input_ids"]) for row in train_set), "tokens")
 print("First prompt as the model sees it:\n" + prompt_text(train_rows[0]["messages"]))
 
@@ -179,14 +182,13 @@ def first_word(text):
 def answer_all(rows):
     FastLanguageModel.for_inference(model)
     results = []
-    for row in rows[:EVAL_EXAMPLES]:
+    for row in spread(rows, EVAL_EXAMPLES):
         ids = tok(prompt_text(row["messages"]), add_special_tokens=False, return_tensors="pt").to(model.device)
         out = model.generate(**ids, max_new_tokens=64, do_sample=False)
         text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
         legal_line = LEGAL.search(row["messages"][-2]["content"])
         legal = {first_word(move) for move in legal_line.group(1).split(",")} if legal_line else set()
-        word = {"bet": "raise"}.get(first_word(text), first_word(text))
-        expected = {"bet": "raise"}.get(first_word(row["messages"][-1]["content"]), first_word(row["messages"][-1]["content"]))
+        word, expected = first_word(text), first_word(row["messages"][-1]["content"])  # the legal line says bet or raise
         results.append({"answer": text, "legal": word in legal, "sameMove": word == expected})
     FastLanguageModel.for_training(model)
     return {"examples": len(results), "legal": sum(r["legal"] for r in results),
@@ -207,7 +209,7 @@ args = TrainingArguments(
     output_dir=str(SCRATCH / "checkpoints"), per_device_train_batch_size=BATCH_SIZE,
     gradient_accumulation_steps=GRAD_ACCUM, max_steps=MAX_STEPS if MAX_STEPS else -1, num_train_epochs=EPOCHS,
     learning_rate=LEARNING_RATE, warmup_steps=WARMUP_STEPS, lr_scheduler_type="linear", weight_decay=0.01,
-    optim="adamw_8bit", logging_steps=1, eval_strategy="steps" if eval_set else "no", eval_steps=10,
+    optim="adamw_8bit", logging_steps=1, eval_strategy="steps" if eval_set else "no", eval_steps=EVAL_EVERY,
     per_device_eval_batch_size=BATCH_SIZE, save_strategy="no", seed=SEED, bf16=bf16, fp16=not bf16, report_to="none")
 trainer = Trainer(model=model, args=args, train_dataset=train_set, eval_dataset=eval_set or None,
                   data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100))

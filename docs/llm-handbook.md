@@ -154,7 +154,7 @@ JSON Lines, one chat per line, in the shape most fine-tuning tools read:
 {"messages": [
   {"role": "system", "content": "You are a poker player. ..."},
   {"role": "user", "content": "You are player 2 ... Legal moves: fold, call 2, raise 4. ..."},
-  {"role": "assistant", "content": "Call 2\nCalling costs 2 into a pot of 9, so a call must win 18% of the time, ..."}
+  {"role": "assistant", "content": "Call 1\nI have no pair yet and win about 42% against a random hand, more than the 25% a call needs."}
 ]}
 ```
 
@@ -162,12 +162,21 @@ JSON Lines, one chat per line, in the shape most fine-tuning tools read:
   `apps/web/src/speedTest/prompt.ts`): only what that seat may see, never another
   player's cards.
 - The **answer starts with the move** on its own line, the way the game reads it.
-- **The reason must agree with the move.** Version 0 of the data states only facts the
-  engine knows (the price of a call) and the network's own preference for its move.
-  Reasons built from another bot's numbers can contradict the move, which teaches
-  nonsense (see roadmap 4.5).
+- **Moves use players' words:** an opening bet is "bet", a bet into a bet is "raise", in
+  the legal-move list, the history and the answer alike.
+- **The reason must agree with the move.** Version 1 reasons with the Thinker's numbers:
+  the hand made so far, its simulated chance to win against one random hand and the pot
+  odds a call needs. When those numbers point to another move (a fold that could call, a
+  call that should fold, a value bet with a weak hand, a check with a strong one), the
+  example keeps its move but gets version 0's sentence instead: the price of a call and
+  the network's own preference, which cannot contradict. A reason that argues against
+  its own move teaches nonsense (see roadmap 4.5).
+- **Opponents rotate** by hand (itself, the Thinker, the evolved rule bot, the Calculator
+  and two simple styles), and the champion sits in both seats against each, so the data
+  covers many kinds of positions. Only the champion's decisions become examples.
 - **Whole hands go to one file:** every fifth hand is held out, so no position is in both.
-- `info.json` records the model, seed, counts and sha256 of both files.
+- `info.json` records the model and its sha256, the seed, the opponents, the counts of
+  moves and of each kind of reason, and the sha256 of both files.
 
 ### Settings
 
