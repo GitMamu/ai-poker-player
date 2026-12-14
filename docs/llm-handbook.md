@@ -87,6 +87,23 @@ The notebook does, in order:
 9. uploads to Hugging Face, private by default, with the base model's licence,
 10. writes `run.json`: every setting, the data's sha256, package versions, timings, losses and answers.
 
+### Uploading by hand
+
+When the notebook ran without a Hugging Face key (as on an own GPU), upload the exported
+folder from any machine with the `hf` CLI. Create the repository **private first**: `hf
+upload` on a missing repository creates a **public** one.
+
+```bash
+hf auth login
+hf repos create <user>/ai-poker-player-lfm3-v1 --private
+hf upload <user>/ai-poker-player-lfm3-v1 <exported onnx folder> .
+```
+
+Before uploading, add the base model's `LICENSE` and a model card that says the model was
+changed (the LFM Open License asks for both), and check `export_info.json`: it records the
+local path of the merged model, which may contain a user name. Make the repository public
+only when the game should load it.
+
 ### Why the export uses Liquid AI's exporter
 
 Unsloth saves a LoRA, a merged 16-bit model or GGUF; it does not write ONNX. The

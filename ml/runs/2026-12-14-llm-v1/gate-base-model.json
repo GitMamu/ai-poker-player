@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-14",
+  "model": "LiquidAI/LFM3-1.7B-ONNX q4f16, the untuned base model, our loop on WebGPU (llm-gate.html)",
+  "purpose": "The same gate as gate.json (same seed, deals and opponents), to measure what fine-tuning changed",
+  "teacher": "league-v2 (the shipped network.json)",
+  "deals": 100,
+  "seed": 195000000,
+  "opponents": ["search", "champion", "probability"],
+  "reports": [
+    {"opponent": "search", "deals": 100, "hands": 200, "decisions": 568, "illegal": 29, "sameAsTeacher": 151,
+     "model": [-3.435, -3.8933, -2.9767], "teacher": [0.565, -0.1106, 1.2406], "gain": [-4.0, -4.9711, -3.0289],
+     "badAnswers": ["Call 2 to see the", "Call 2.\n\nBoard shows", "Call 2.\n\nBoard shows"]},
+    {"opponent": "champion", "deals": 100, "hands": 200, "decisions": 576, "illegal": 25, "sameAsTeacher": 186,
+     "model": [-1.33, -1.9798, -0.6802], "teacher": [1.055, 0.3635, 1.7465], "gain": [-2.385, -3.1836, -1.5864],
+     "badAnswers": ["<think>We need to analyze the", "<think>We need to analyze the", "Call 2 to see the"]},
+    {"opponent": "probability", "deals": 100, "hands": 200, "decisions": 631, "illegal": 32, "sameAsTeacher": 225,
+     "model": [-1.465, -2.2389, -0.6911], "teacher": [0.275, -0.3414, 0.8914], "gain": [-1.74, -2.639, -0.841],
+     "badAnswers": ["<think>We need to analyze the", "<think>We need to analyze the", "<think>We need to analyze the"]}
+  ],
+  "passed": false,
+  "minutes": 14.3
+}

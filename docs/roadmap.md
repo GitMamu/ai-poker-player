@@ -405,6 +405,19 @@ and the evolved rule bot; against the Calculator the range still touches zero. T
 differences from the teacher are all within the ranges: the model plays as well as
 league-v2, as far as 100 deals can tell, not better.
 
+What the fine-tuning did shows when the untuned base model plays the same gate
+(`ml/runs/2026-12-14-llm-v1/gate-base-model.json`): it fails every check.
+
+| Against | Legal, base to tuned | Same move as teacher | Chips per hand, base to tuned |
+|---|---|---|---|
+| Thinker | 94.9% to 100% | 27% to 83% | -3.44 (-3.89 to -2.98) to +0.76 |
+| Evolved rule bot | 95.7% to 100% | 32% to 83% | -1.33 (-1.98 to -0.68) to +0.90 |
+| Calculator | 94.9% to 100% | 36% to 81% | -1.47 (-2.24 to -0.69) to +0.68 |
+
+The base model's illegal answers are moves that were not allowed ("Call 2" when nothing was
+bet) and answers that start thinking aloud (`<think>`) although thinking is switched off.
+Against every opponent the ranges of base and tuned model do not overlap.
+
 **Pipeline test, part 2: a fine-tuned model runs in the browser (2026-12-14).**
 The notebook trained a LoRA for 30 steps on 274 examples, merged it, and exported it with
 Liquid AI's exporter (ONNX, 4 bits) and Unsloth (GGUF). The run used an RTX 4070 Ti, since
