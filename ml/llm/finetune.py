@@ -165,7 +165,7 @@ def encode(row):
 
 
 train_set = [encode(row) for row in train_rows]
-spread = lambda rows, count: rows[::max(1, len(rows) // count)][:count]  # evenly over the file, not its first hands
+spread = lambda rows, count: rows[::max(1, len(rows) // count)][:count] if count > 0 else []  # evenly over the file
 eval_set = [encode(row) for row in spread(heldout_rows, EVAL_LOSS_EXAMPLES)]
 print("Longest example:", max(len(row["input_ids"]) for row in train_set), "tokens")
 print("First prompt as the model sees it:\n" + prompt_text(train_rows[0]["messages"]))
@@ -187,8 +187,10 @@ def answer_all(rows):
         out = model.generate(**ids, max_new_tokens=64, do_sample=False)
         text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
         legal_line = LEGAL.search(row["messages"][-2]["content"])
-        legal = {first_word(move) for move in legal_line.group(1).split(",")} if legal_line else set()
-        word, expected = first_word(text), first_word(row["messages"][-1]["content"])  # the legal line says bet or raise
+        # Bet and raise are one move (the engine's raise), read the way the game's parseMove reads them.
+        move = lambda word: "raise" if word == "bet" else word
+        legal = {move(first_word(item)) for item in legal_line.group(1).split(",")} if legal_line else set()
+        word, expected = move(first_word(text)), move(first_word(row["messages"][-1]["content"]))
         results.append({"answer": text, "legal": word in legal, "sameMove": word == expected})
     FastLanguageModel.for_training(model)
     return {"examples": len(results), "legal": sum(r["legal"] for r in results),
