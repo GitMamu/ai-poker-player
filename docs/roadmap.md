@@ -377,9 +377,13 @@ the platforms' secret stores, never in the repository.
 | Moves | call 3,431, bet 3,261, raise 2,561, check 1,962, fold 932 |
 | Reasons | 9,929 from the Thinker's numbers, 2,218 fell back to the price and preference because the numbers pointed to another move |
 
-The fallback share (18%) is itself a finding: in about one decision in five the network
-does something a pure equity count would not, mostly bets and raises with less than even
-odds against a random hand (bluffs and semi-bluffs) and checks with strong hands.
+The fallback share (18%) is itself a finding. It is mostly bets (994) and folds (882), then
+checks (179), raises (152) and calls (11). Almost every fold (882 of 932) falls back: the
+network folds hands that win often enough against a *random* hand, because a player who
+bets holds a better hand than a random one. That is the yardstick problem of 4.5 again,
+so a fold is never explained by equity against a random hand; the bets are bluffs and
+semi-bluffs, which that yardstick cannot explain either. A later version should estimate
+equity against the hands the opponent's moves suggest.
 
 **Pipeline test, part 2: a fine-tuned model runs in the browser (2026-12-14).**
 The notebook trained a LoRA for 30 steps on 274 examples, merged it, and exported it with
