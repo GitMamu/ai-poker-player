@@ -271,11 +271,11 @@ AI-assisted changes.
 
 ## Presentation (17.12.2026)
 
-The project presentation is a small 3D city of Basel: each landmark (FHNW Dreispitz, the AI
-Casino, Roche Towers, Stücki Park, kHaus Klybeck, the Novartis Campus, Universität Basel) is
-one chapter. Click a building, or press → to walk through it.
+This project was part of a module at FHNW. The slides below (a single HTML file) outline my
+presentation, set in a small 3D recreation of the city of Basel. Each stop in the city is one
+chapter of the project: click a building, or press → to walk through it.
 
-[![The presentation: a 3D city of Basel with seven landmarks](presentation/preview.jpg)](presentation/ai-poker-player.html)
+[![The presentation: a small 3D recreation of Basel](presentation/preview.jpg)](presentation/ai-poker-player.html)
 
 **Open it:** download [`presentation/ai-poker-player.html`](presentation/ai-poker-player.html)
 (on that page: "Download raw file") and double-click it. It is one file and runs offline in any
