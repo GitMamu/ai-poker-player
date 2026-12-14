@@ -132,7 +132,7 @@ Every lab run is deterministic from an explicit seed, validated against browser-
 | Hosting | Done: `main` deploys automatically to [ai-poker-player.vercel.app](https://ai-poker-player.vercel.app) as static files |
 | Web polish | Done: 8-bit arcade restyle, fit-to-screen layout, English/German/French/Italian |
 | Onboarding | Done: coin-machine intro (`apps/web/src/Intro.tsx`) that scales to any screen, accepts a click or a mouse/touch drag into the slot, honours reduced motion, can be skipped, shows once per session, and has its own tests |
-| Roadmap | Phases 0 to 4 done (Phase 4: hall of fame, evolved networks, league, training loop and critique feedback; Grandmaster is `league-v2`); Phase 5 in progress (LFM3-1.7B chosen and speed-tested; fine-tuned model v1 passed the language-model gate in the browser (100% legal moves, plays as well as league-v2); next: upload to Hugging Face and add it to the game, see docs/roadmap.md); Phase 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
+| Roadmap | Phases 0 to 4 done (Phase 4: hall of fame, evolved networks, league, training loop and critique feedback; Grandmaster is `league-v2`); Phase 5 in progress (LFM3-1.7B chosen and speed-tested; fine-tuned model v1 passed the language-model gate in the browser (100% legal moves, plays as well as league-v2); uploaded to Hugging Face (private) and playable in the game as "Language model (beta)"; next: make the model public, see docs/roadmap.md); Phase 6 planned; see [docs/roadmap.md](docs/roadmap.md) |
 | Odds | Done: per-seat win chance on the table (only when every live seat is face up) and the Joker helper (own cards only), both seeded Monte Carlo in a Web Worker (`apps/web/src/odds.ts`) |
 
 ```mermaid

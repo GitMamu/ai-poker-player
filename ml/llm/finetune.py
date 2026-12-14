@@ -284,7 +284,8 @@ if EXPORT_ONNX is True or (EXPORT_ONNX == "auto" and family in EXPORTERS):
     source, target = folders[-1], WORK / "onnx"
     (target / "onnx").mkdir(parents=True, exist_ok=True)
     for path in source.iterdir():  # the configs and tokenizer, but only the chosen precision's graph
-        if path.is_file():
+        # export_info.json records this machine's paths (a user name, say), so it stays out of what is uploaded.
+        if path.is_file() and path.name != "export_info.json":
             shutil.copy(path, target)
     for path in (source / "onnx").glob(f"model_{ONNX_PRECISION}.onnx*"):
         shutil.copy(path, target / "onnx")

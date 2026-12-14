@@ -34,6 +34,20 @@ const LOCAL_EXPORT: SpeedTestModel = {
 
 const onThisComputer = ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname ?? "");
 
+/**
+ * The fine-tuned poker model the game plays with (roadmap 5, steps 4 to 7): LFM3-1.7B, LoRA-tuned on league-v2's
+ * moves, exported by Liquid AI's exporter. It passed the language-model gate (ml/runs/2026-12-14-llm-v1).
+ */
+export const GAME_MODEL: SpeedTestModel = {
+  id: "ai-poker-player-lfm3-v1",
+  label: "ai-poker-player-lfm3-v1 (fine-tuned for poker, our loop)",
+  repo: "HugMamu/ai-poker-player-lfm3-v1",
+  dtype: "q4f16",
+  runtime: "onnxruntime",
+  sizeGb: 1.38,
+  role: "The model the game plays with"
+};
+
 export const SPEED_TEST_MODELS: readonly SpeedTestModel[] = [
   {
     id: "lfm3-1.7b",
@@ -51,8 +65,9 @@ export const SPEED_TEST_MODELS: readonly SpeedTestModel[] = [
     dtype: "q4f16",
     runtime: "onnxruntime",
     sizeGb: 1.38,
-    role: "The format our fine-tuned model will have (Liquid AI's exporter)"
+    role: "The untuned base model, in the format of our fine-tuned one (Liquid AI's exporter)"
   },
+  GAME_MODEL,
   {
     id: "lfm2.5-1.2b",
     label: "LFM2.5-1.2B-Instruct (Liquid AI)",

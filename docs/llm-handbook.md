@@ -90,18 +90,18 @@ The notebook does, in order:
 ### Uploading by hand
 
 When the notebook ran without a Hugging Face key (as on an own GPU), upload the exported
-folder from any machine with the `hf` CLI. Create the repository **private first**: `hf
-upload` on a missing repository creates a **public** one.
+folder from any machine with the `hf` CLI. Always pass `--private`: `hf upload` on a
+missing repository creates it, and **public** unless told otherwise.
 
 ```bash
 hf auth login
-hf repos create <user>/ai-poker-player-lfm3-v1 --private
-hf upload <user>/ai-poker-player-lfm3-v1 <exported onnx folder> .
+hf upload <user>/ai-poker-player-lfm3-v1 <exported onnx folder> . --private
 ```
 
 Before uploading, add the base model's `LICENSE` and a model card that says the model was
 changed (the LFM Open License asks for both), and check `export_info.json`: it records the
-local path of the merged model, which may contain a user name. Make the repository public
+local path of the merged model, which may contain a user name (the notebook leaves that
+file out; an older export may still have it). Make the repository public
 only when the game should load it.
 
 ### Why the export uses Liquid AI's exporter
@@ -128,6 +128,19 @@ package versions that differ from Unsloth's.
 - Decode greedily: the same model and position then give the same move on the same device.
 - Stop on the end-of-turn token (`<|im_end|>` for LFM models).
 - Keep thinking off (`enable_thinking: false` in the chat template), as in training.
+
+### In the game
+
+The game (`App.tsx`, `src/llm/llmPlayer.ts` and `src/llm/llmMove.ts`) asks the model in a
+worker, so the table never freezes. The question is the training prompt: `describeSeat`
+with the hand's moves rebuilt from its events. Only the first line counts as the move, and
+the game checks it; the rest is shown as the model's reason. The numbers in that reason are
+the model's own estimates, learned in training, not computed: in a test hand it said 93%
+where the table's odds showed 82% against the real cards.
+
+To try a fresh export before it is on Hugging Face: build, copy the export's folder to
+`apps/web/dist/local-models/latest/`, run `npx vite preview` and open
+`http://localhost:4173/?llm=local-export`.
 
 ---
 

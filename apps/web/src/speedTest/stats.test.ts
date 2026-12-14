@@ -39,5 +39,6 @@ describe("speed test models", () => {
     expect(new Set(SPEED_TEST_MODELS.map((model) => model.id)).size).toBe(SPEED_TEST_MODELS.length);
     expect(findModel("smollm3-3b")?.repo).toBe("HuggingFaceTB/SmolLM3-3B-ONNX");
     expect(findModel("nope")).toBeUndefined();
+    expect(findModel("ai-poker-player-lfm3-v1")?.repo).toBe("HugMamu/ai-poker-player-lfm3-v1");
   });
 });

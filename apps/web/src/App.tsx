@@ -23,6 +23,9 @@ import {
 import { ADAPTIVE_ID, BUILT_IN_BOTS, READER_ID, adaptiveBot, evolvedBot, readerBot, type BotInfo, type BotRef } from "./bots.js";
 import { DIFFICULTY_LEVELS, levelForBot } from "./difficulty.js";
 import { loadNetworkBot, NETWORK_ID, NETWORK_LISTING } from "./networkBot.js";
+import { handHistory, llmMessages, moveFromAnswer } from "./llm/llmMove.js";
+import { llmSupported, loadLlmPlayer, type LlmPlayer } from "./llm/llmPlayer.js";
+import { GAME_MODEL } from "./speedTest/models.js";
 import { I18nProvider, LANG_NAMES, LANGS, initialLang, makeI18n, saveLang, type Lang } from "./i18n.js";
 import { randomSeed } from "./randomSeed.js";
 import { replayEvents, type ReplayResult } from "./replay.js";
@@ -60,6 +63,15 @@ import "./styles.css";
 const TABS = ["play", "bots", "learn", "evolve", "replay", "stats", "dev"] as const;
 type TabId = (typeof TABS)[number];
 
+
+/** The language-model opponent's entry in the opponent list; its moves come from the worker, not from an agent. */
+const LLM_ID = "llm";
+const LLM_LISTING: BotInfo = {
+  id: LLM_ID,
+  label: "Language model",
+  description: "A small language model fine-tuned on the Grandmaster's moves, running in the browser.",
+  agent: () => { throw new Error("The language model answers through its worker, not as an agent"); }
+};
 export function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [archive, setArchive] = useState<readonly ArchivedHand[]>(loadArchive);
@@ -111,6 +123,27 @@ export function App() {
       setOpponentId(bot.id);
     }, () => setNetworkStatus("failed"));
   };
+  // The language-model opponent (roadmap 5, step 7): 1.4 GB, so it is loaded only when you ask for it, and only
+  // offered where WebGPU can run it. It answers in a worker; the game reads its move and checks it.
+  const llmPlayer = useRef<LlmPlayer | null>(null);
+  const [llmStatus, setLlmStatus] = useState<"checking" | "unsupported" | "idle" | "loading" | "ready" | "failed">("checking");
+  const [llmProgress, setLlmProgress] = useState("");
+  const [llmThinking, setLlmThinking] = useState(false);
+  const [explanationByLlm, setExplanationByLlm] = useState(false);
+  useEffect(() => {
+    let live = true;
+    llmSupported().then((supported) => { if (live) setLlmStatus((status) => (status === "checking" ? (supported ? "idle" : "unsupported") : status)); });
+    return () => { live = false; };
+  }, []);
+  const loadLlm = () => {
+    setLlmStatus("loading");
+    setLlmProgress("");
+    loadLlmPlayer((loaded) => setLlmProgress(`${(loaded / 1e9).toFixed(2)} GB`)).then((player) => {
+      llmPlayer.current = player;
+      setLlmStatus("ready");
+      if (seatCount === 2) setOpponentId(LLM_ID);
+    }, () => setLlmStatus("failed"));
+  };
   const [evolvedBots, setEvolvedBots] = useState<readonly BotInfo[]>([]);
   const [evolvedGenomes, setEvolvedGenomes] = useState<ReadonlyMap<string, EvolvedGenome>>(new Map());
   const [replayMode, setReplayMode] = useState(false);
@@ -123,6 +156,9 @@ export function App() {
     event("hand-started", { seed, seatCount })
   ]);
   const [eventJson, setEventJson] = useState("");
+  // The language model's question is built from the hand's moves, read here so the bot effect needs no new trigger.
+  const historyRef = useRef(history);
+  historyRef.current = history;
   const [replayError, setReplayError] = useState<string | null>(null);
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [benchmark, setBenchmark] = useState<SimulationBenchmark | null>(null);
@@ -190,8 +226,10 @@ export function App() {
   const readerSettingsText = JSON.stringify(readerSettings(profile));
   const reader = useMemo(() => readerBot(JSON.parse(readerSettingsText)), [readerSettingsText]);
   const customInfos = useMemo(() => customBots.map(customBotInfo), [customBots]);
-  const bots = useMemo(() => [...BUILT_IN_BOTS, ...(networkBot ? [networkBot] : []), adaptive, reader, ...customInfos, ...evolvedBots],
-    [networkBot, adaptive, reader, customInfos, evolvedBots]);
+  // The language model is listed once loaded, and only heads-up, the only game it was trained on.
+  const llmListed = llmStatus === "ready" && seatCount === 2;
+  const bots = useMemo(() => [...BUILT_IN_BOTS, ...(networkBot ? [networkBot] : []), ...(llmListed ? [LLM_LISTING] : []), adaptive, reader,
+    ...customInfos, ...evolvedBots], [networkBot, llmListed, adaptive, reader, customInfos, evolvedBots]);
   // The Bots tab's tools run in a worker that rebuilds bots from their ids and downloads the neural net itself
   // when a run needs it, so the tab lists it even before this page has loaded it.
   const labBots = useMemo(() => (networkBot ? bots
@@ -390,6 +428,37 @@ export function App() {
     if (replayMode || viewingReplay || !botEnabled || game.currentPlayer === 0 || game.street === "showdown" ||
       settlement || isBettingRoundComplete(game)) return;
     const playerIndex = game.currentPlayer;
+    if (opponent.id === LLM_ID) {
+      const player = llmPlayer.current;
+      if (!player) return;
+      // The answer arrives later; if the hand moved on meanwhile (a new deal, a reset), it is dropped.
+      let stale = false;
+      setLlmThinking(true);
+      const playerId = game.players[playerIndex].id;
+      const legal = legalActions(game, playerIndex);
+      const play = (answer: string) => {
+        if (stale) return;
+        setLlmThinking(false);
+        const move = moveFromAnswer(answer, legal);
+        if (explanationsEnabled) {
+          setExplanationByLlm(move.legal && move.reason !== "");
+          setLatestExplanation(!move.legal ? t.llm.noMove : move.reason || explainDecision({
+            playerId, street: game.street, pot: game.pot,
+            toCall: Math.max(0, game.currentBet - game.players[playerIndex].streetCommitted), decision: { action: move.action.type }
+          }));
+        }
+        setGame((current) => applyAction(current, move.action));
+        setHistory((entries) => [...entries, event("action", { playerId, actor: "bot", action: move.action }, entries[0]!.eventSchemaVersion)]);
+      };
+      player.ask(llmMessages(game, playerIndex, handHistory(seed, seatCount, historyRef.current))).then(play, () => {
+        // A lost GPU or a crashed worker: the hand still ends, with check or fold, and the model must be loaded again.
+        if (stale) return;
+        llmPlayer.current = null;
+        setLlmStatus("failed");
+        play("");
+      });
+      return () => { stale = true; setLlmThinking(false); };
+    }
     const agent = agentAtDeal.current.id === opponent.id ? agentAtDeal.current.agent : opponent.agent;
     const decision = agent({ state: game, playerIndex, rngState: botRngState });
     if (explanationsEnabled) {
@@ -410,7 +479,7 @@ export function App() {
       // Why it moved, saved with the hand so the Replay tab can explain it later (roadmap 2.3).
       ...(decision.reason ? { reason: decision.reason } : {})
     }, entries[0]!.eventSchemaVersion)]);
-  }, [botEnabled, botRngState, explanationsEnabled, game, opponent, replayMode, settlement, viewingReplay]);
+  }, [botEnabled, botRngState, explanationsEnabled, game, opponent, replayMode, seatCount, seed, settlement, t, viewingReplay]);
 
   useEffect(() => {
     if (replayMode || settlement || game.street === "showdown" || !isBettingRoundComplete(game)) return;
@@ -793,7 +862,7 @@ export function App() {
           <section className="history" aria-label="Decision explanation">
             <h2>{t.decisionExplanation}</h2>
             <p>{latestExplanation}</p>
-            <p className="note">{t.templateNote}</p>
+            <p className="note">{explanationByLlm ? t.llm.ownWords : t.templateNote}</p>
           </section>
         )}
       </div>
@@ -845,8 +914,23 @@ export function App() {
                   </div>
                   {networkStatus === "loading" && <p className="note" role="status">{t.networkLoading}</p>}
                   {networkStatus === "failed" && <p className="note" role="alert">{t.networkFailed}</p>}
-                  {botEnabled && levelForBot(opponent.id) === null && opponent.id !== ADAPTIVE_ID && opponent.id !== READER_ID && <p className="note">{t.customOpponent}</p>}
+                  {botEnabled && levelForBot(opponent.id) === null && opponent.id !== ADAPTIVE_ID && opponent.id !== READER_ID && opponent.id !== LLM_ID && <p className="note">{t.customOpponent}</p>}
                 </div>
+                {llmStatus !== "checking" && (
+                  <div className="field">
+                    <span>{t.llm.title}</span>
+                    {llmStatus === "unsupported" ? <p className="note">{t.llm.unsupported}</p> : <p className="note">{t.llm.intro(GAME_MODEL.sizeGb.toFixed(1))}</p>}
+                    {(llmStatus === "idle" || llmStatus === "failed") && (
+                      <div className="action-row">
+                        <button type="button" className="secondary" disabled={!botEnabled} onClick={loadLlm}>{t.llm.load}</button>
+                      </div>
+                    )}
+                    {llmStatus === "loading" && <p className="note" role="status">{t.llm.loading(llmProgress)}</p>}
+                    {llmStatus === "failed" && <p className="note" role="alert">{t.llm.failed}</p>}
+                    {llmStatus === "ready" && <p className="note" role="status">{seatCount === 2 ? t.llm.ready : t.llm.headsUp}</p>}
+                    {llmThinking && <p className="note" role="status">{t.llm.thinking}</p>}
+                  </div>
+                )}
                 <div className="field-grid">
                   <label className="field">
                     <span>{t.players}</span>
