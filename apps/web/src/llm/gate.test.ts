@@ -27,6 +27,8 @@ describe("language-model gate", () => {
     expect(report.illegal).toBe(report.decisions);
     expect(report.badAnswers.length).toBeGreaterThan(0);
     expect(report.badAnswers.length).toBeLessThanOrEqual(5);
+    expect(report.asked.length).toBe(report.decisions);
+    expect(report.asked[0]!.prompt).toContain("Legal moves:");
   });
 
   it("gives a 95% range around the mean", () => {
@@ -40,7 +42,7 @@ describe("language-model gate", () => {
 describe("language-model gate checks", () => {
   const report = (illegal: number, gain: readonly [number, number, number]) => ({
     opponent: "search", deals: 10, hands: 20, decisions: 100, illegal, sameAsTeacher: 50,
-    model: [0, 0, 0] as const, teacher: [0, 0, 0] as const, gain, badAnswers: []
+    model: [0, 0, 0] as const, teacher: [0, 0, 0] as const, gain, badAnswers: [], asked: []
   });
   it("passes a model that is legal 99% of the time and not clearly worse than its teacher", () => {
     expect(llmGateChecks([report(1, [-0.1, -0.5, 0.3])]).every((check) => check.passed)).toBe(true);

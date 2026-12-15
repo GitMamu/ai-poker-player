@@ -315,7 +315,7 @@ flowchart LR
 | 5. **LLM gate** (v1 and v2 passed 2026-12-14) | The 4-bit model plays in the TypeScript engine against the bots, on recorded seeds. It must answer with a legal move almost always and earn its difficulty level in chips. The 16-bit model is measured on the same positions. | Training loss alone does not show playing strength: in 4.5 a model looked better on its own measure and lost. Comparing 16 and 4 bits shows what shrinking costs. |
 | 6. Upload (uploaded private 2026-12-14, `HugMamu/ai-poker-player-lfm3-v1` and `-v2`; public later) | The model, its settings, data version, seed and Liquid AI's licence go to Hugging Face. | Hugging Face serves the file to every player's browser; the licence must stay with any model made from LFM3. |
 | 7. In the game (built 2026-12-14, v2 the same day) | 5.3 and 5.4 below. In Settings, "Language model (beta)" loads the model on request (1.4 GB, only where WebGPU with 16-bit shaders works) and adds it to the opponents, heads-up only. Its first line is the move, checked against the legal moves (a non-answer checks or folds); with explanations on, its own sentence is shown, marked as written by the model. With v2 it also talks at the table (shown at its seat and in Replay), chats between hands, can word the bots' explanations, and answers "Ask the coach" questions; an explanation or coach answer with a number its question does not contain is not shown, and talk that names a card is dropped. A full answer takes 1.5 s (90% under 2.8 s) on an Apple M-series GPU. | The game loads the Hugging Face repository, which players can reach once it is public; until then `?llm=local-export` on a page served from this computer loads a local export. |
-| 8. Reward training (optional) | GRPO from the fine-tuned model, on Kaggle, with several small checkable rewards: a legal move, the right answer format, the same numbers as the engine, agreement with the teacher. | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
+| 8. Reward training (optional; tried 2026-12-14, made it worse) | GRPO from the fine-tuned model with small checkable rewards: a legal move, the right answer format, the computed value of the move. Tried inside the self-play loop on the RTX 4070 Ti: in both runs the reward fell and the model lost more to the rule bots, so it is off. The loop without GRPO found no model clearly better than v2 either (see below). | The Unsloth docs advise small verifiable rewards over one big one; chips won in a single hand is too noisy to learn from. |
 
 **Two separate halves.** Training is private and happens once per model; playing
 happens in each player's own browser and never touches the training side.
@@ -486,16 +486,27 @@ numbers in all 60 checked answers of the new jobs. In the gate it gave 100% lega
 decisions and was not clearly worse than its teacher against any opponent (+0.32, +1.09 and +0.25
 chips per hand against +0.57, +1.06 and +0.28 for the teacher). On the same deals v1 averaged
 +0.78 and v2 +0.55 chips per hand, inside the 95% ranges, so v2 replaced v1 as the game's model.
-Records: `ml/runs/2026-12-14-llm-v2`. Step 8 (GRPO) stays optional.
+Records: `ml/runs/2026-12-14-llm-v2`.
+
+**Self-play loop (2026-12-14 to 15):** the model played 2,500 hands a cycle against itself,
+league-v2 and the rule bots; every decision was valued by playing each move out against the
+opponent's likely hands, the better moves were trained on, and each candidate played the champion
+on duplicate deals (`ml/llm/loop.py`, handbook "The self-play loop"). Four runs, 15 cycles. GRPO
+made it worse; labels from league-v2 alone made it lose to the rule bots; reading each
+opponent's range with its own style fixed that. One candidate passed on 400 deals but not on
+1,200 fresh deals (+0.02 chips a hand, 90% range -0.01 to +0.05), so **v2 stays the game's
+model**. Full log, failures included: `ml/runs/2026-12-14-llm-loop/log.md`; charts in [`analysis.md`](../ml/runs/2026-12-14-llm-loop/analysis.md).
 
 **Open problems, most urgent first:**
 
 | # | Problem | Handled by |
 |---|---|---|
-| 1 | Reasons use equity against a random hand, so folds and bluffs fall back to a plain reason (18% of v1) | A later data version: equity against the hands the opponent's moves suggest |
-| 2 | What shrinking to 4 bits costs is not measured on the same positions (16 bits: 90 of 100 held-out moves as the teacher; 4 bits in play: 82%, on other positions) | Answer the gate's positions in 16 bits on the GPU machine |
+| 1 | Reasons use equity against a random hand, so folds and bluffs fall back to a plain reason (18% of v1) | Built 2026-12-14 (`llm_values.reason`: equity against the hands the opponent's moves suggest, fold equity for bets), used for the loop's labels. The game's model (v2) was trained before it, so it reaches players only with the next model that is promoted |
+| 2 | ~~What shrinking to 4 bits costs is not measured on the same positions~~ | Measured 2026-12-15 on the gate's 2,189 positions: 16 and 4 bits pick the same move 95.7% of the time, both 100% legal |
 | 3 | ~~The gate reads only the move (6 tokens); a full answer with its reason is longer and slower~~ | Measured 2026-12-14 with v2: a full answer with reason and talk takes 1.5 s (median), 2.8 s (90%), under the 3-second target |
 | 4 | The coach's mistake rule compares equity against a random hand (see 4.5) | Later; the reasons in step 3 do not rely on it |
+| 5 | Chat replies to phrasings the model was not trained on can miss | Data version 3 (2026-12-14) adds many more ways to ask each question; it was used in the loop's training, so it reaches players with the next promoted model |
+| 6 | Self-play found no model clearly better than v2 (gains about 0.02 chips a hand) | Later: more hands and deals a cycle, a stronger teacher for the labels, or a larger model |
 
 | Model | Role | Full file | In the browser (4 bits) |
 |---|---|---|---|

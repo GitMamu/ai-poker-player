@@ -40,7 +40,8 @@
     "network:league": "ml/.venv/bin/python ml/train_league.py",
     "network:loop": "ml/.venv/bin/python ml/autonomous_loop.py",
     "critique:data": "tsx scripts/critique-data.ts",
-    "llm:data": "tsx scripts/llm-data.ts"
+    "llm:data": "tsx scripts/llm-data.ts",
+    "llm:py-fixtures": "tsx scripts/llm-py-fixtures.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

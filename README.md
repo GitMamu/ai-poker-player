@@ -109,6 +109,19 @@ flowchart LR
 Every champion so far is kept in a hall of fame, and a new one must also hold its own against all of them, so
 the AI cannot quietly get worse.
 
+### The language model's bot arena
+
+The language model (v2) was also put through a self-play loop: it played thousands of hands against itself,
+league-v2 and the rule bots, every move was checked by playing out the alternatives, it trained on the better
+moves, and each new version had to beat the old one on the same deals. Four runs and 15 cycles later, one
+version passed on 400 deals but not on 1,200 fresh ones, so **v2 is still the model the game uses**. Reward
+training (GRPO) made it worse and was turned off.
+
+![Pooled gain of every self-play candidate against its champion, with 90% ranges](ml/runs/2026-12-14-llm-loop/charts/pooled-gain.svg)
+
+All charts with their numbers: [analysis](ml/runs/2026-12-14-llm-loop/analysis.md); every run, failures included:
+[log](ml/runs/2026-12-14-llm-loop/log.md).
+
 ## Run it yourself (for development)
 
 You only need this to change the code; to play, use the link above.

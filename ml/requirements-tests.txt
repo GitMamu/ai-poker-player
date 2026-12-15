@@ -1,0 +1,2 @@
+# Packages the tests in ml/tests need (python -m unittest discover -s ml/tests -t ml).
+numpy==2.5.5
