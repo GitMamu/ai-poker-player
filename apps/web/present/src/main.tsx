@@ -206,7 +206,7 @@ function Presentation() {
             </button>
           ))}
         </div>
-        <span className="hint">{DECK.hint[lang]} · {DECK.fullscreen[lang]}</span>
+        <span className="hint">{DECK.hint[lang]}, {DECK.fullscreen[lang]}</span>
       </footer>
       <div className="lang" role="group" aria-label="Sprache / Language">
         {(["de", "en"] as const).map((l) => (

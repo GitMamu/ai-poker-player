@@ -17,7 +17,7 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
   if (isTitle) {
     return (
       <div className="slide title">
-        <div className="kicker">{n} · {station.label}</div>
+        <div className="kicker"><span className="num">{n}</span>{station.label}</div>
         <h1>{slide.title?.[lang]}</h1>
         {slide.subtitle && <p className="subtitle">{slide.subtitle[lang]}</p>}
       </div>
@@ -27,7 +27,7 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
   if (slide.chart || slide.diagram) {
     return (
       <div className="slide content wide">
-        <div className="kicker">{n} · {station.label}</div>
+        <div className="kicker"><span className="num">{n}</span>{station.label}</div>
         {slide.title && <h2>{slide.title[lang]}</h2>}
         <div className="wide-row">
           <div className="figure">
@@ -41,7 +41,7 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
   return (
     <div className={`slide content${slide.image ? " split" : ""}`}>
       <div className="col">
-        <div className="kicker">{n} · {station.label}</div>
+        <div className="kicker"><span className="num">{n}</span>{station.label}</div>
         {slide.title && <h2>{slide.title[lang]}</h2>}
         {slide.subtitle && <p className="subtitle">{slide.subtitle[lang]}</p>}
         {body}

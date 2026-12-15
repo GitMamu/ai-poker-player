@@ -27,7 +27,7 @@ export const DECK = {
   subtitle: "17.12.2026",
   hint: t("Gebäude anklicken oder → drücken", "Click a building, or press → to start"),
   back: t("Zurück zur Karte", "Back to map"),
-  fullscreen: t("F Vollbild · L Sprache", "F fullscreen · L language")
+  fullscreen: t("F für Vollbild, L für Sprache", "F for fullscreen, L for language")
 };
 
 export type Slide = {
@@ -67,7 +67,7 @@ export const STATIONS: Station[] = [
       // No names here: we introduce ourselves out loud.
       {
         title: t("Wie entscheidet eine KI, wenn sie nicht alles sieht?", "How does an AI decide when it can't see everything?"),
-        subtitle: t("AI Poker Player · 17.12.2026", "AI Poker Player · 17.12.2026")
+        subtitle: t("AI Poker Player, 17.12.2026", "AI Poker Player, 17.12.2026")
       },
       {
         title: t("Wer hat schon einmal Poker gespielt?", "Who here has played poker?"),
@@ -80,8 +80,8 @@ export const STATIONS: Station[] = [
       {
         title: t("Inhalt", "Contents"),
         bullets: [
-          t("1 · Einleitung   2 · Die Idee   3 · Recherche   4 · Entwicklung", "1 · Introduction   2 · The idea   3 · Research   4 · Development"),
-          t("5 · Resultate   6 · Business Case   7 · Ausblick   8 · Lessons Learned", "5 · Results   6 · Business case   7 · Outlook   8 · Lessons learned")
+          t("1 Einleitung, 2 Die Idee, 3 Recherche, 4 Entwicklung", "1 Introduction, 2 The idea, 3 Research, 4 Development"),
+          t("5 Resultate, 6 Business Case, 7 Ausblick, 8 Lessons Learned", "5 Results, 6 Business case, 7 Outlook, 8 Lessons learned")
         ]
       }
     ]
@@ -152,10 +152,10 @@ export const STATIONS: Station[] = [
       {
         title: t("So haben wir das Netz trainiert", "How we trained the network"),
         bullets: [
-          t("1 · Nachahmen: Es kopiert die Züge des Denkers", "1 · Imitation: it copies the Thinker's moves"),
-          t("2 · Selbstspiel: Es spielt gegen sich selbst und lernt aus Sieg und Niederlage", "2 · Self-play: it plays itself and learns from winning and losing"),
-          t("3 · Evolution: sechs Kopien im Turnier, nur die beste überlebt", "3 · Evolution: six copies in a tournament, only the best survives"),
-          t("4 · Liga: Gegner, deren einzige Aufgabe es ist, seine Schwächen zu finden", "4 · League: opponents whose only job is to find its weaknesses")
+          t("Nachahmen: Es kopiert die Züge des Denkers", "Imitation: it copies the Thinker's moves"),
+          t("Selbstspiel: Es spielt gegen sich selbst und lernt aus Sieg und Niederlage", "Self-play: it plays itself and learns from winning and losing"),
+          t("Evolution: sechs Kopien im Turnier, nur die beste überlebt", "Evolution: six copies in a tournament, only the best survives"),
+          t("Liga: Gegner, deren einzige Aufgabe es ist, seine Schwächen zu finden", "League: opponents whose only job is to find its weaknesses")
         ]
       },
       {
