@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "composite": false, "noEmit": true, "rootDir": "..", "outDir": null },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "../src/world/assets.d.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/charts/charts.d.ts", "../src/world/assets.d.ts"],
   "references": []
 }

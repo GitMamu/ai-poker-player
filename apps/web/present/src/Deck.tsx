@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { LoraDiagram } from "./LoraDiagram.js";
 import { DECK, type Lang, type Slide, type Station } from "./stations.js";
 
 /** One slide, laid out by what it holds. */
@@ -6,7 +7,7 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
   if (slide.image && slide.full) {
     return <div className="slide full"><img src={slide.image} alt={slide.title?.[lang] ?? ""} /></div>;
   }
-  const isTitle = !slide.bullets && !slide.text && !slide.image;
+  const isTitle = !slide.bullets && !slide.text && !slide.image && !slide.chart && !slide.diagram;
   const body = (
     <>
       {slide.text && <p className="text">{slide.text[lang]}</p>}
@@ -19,6 +20,21 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
         <div className="kicker">{n} · {station.label}</div>
         <h1>{slide.title?.[lang]}</h1>
         {slide.subtitle && <p className="subtitle">{slide.subtitle[lang]}</p>}
+      </div>
+    );
+  }
+  // A chart or a diagram: the picture large, the explanation beside it.
+  if (slide.chart || slide.diagram) {
+    return (
+      <div className="slide content wide">
+        <div className="kicker">{n} · {station.label}</div>
+        {slide.title && <h2>{slide.title[lang]}</h2>}
+        <div className="wide-row">
+          <div className="figure">
+            {slide.chart ? <img src={slide.chart} alt={slide.title?.[lang] ?? ""} /> : <LoraDiagram lang={lang} />}
+          </div>
+          <div className="aside">{body}</div>
+        </div>
       </div>
     );
   }
