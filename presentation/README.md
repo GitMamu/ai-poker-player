@@ -1,9 +1,9 @@
 # ai-poker-player — presentation (17.12.2026)
 
-`ai-poker-player.html` is the whole presentation in one file: the 3D Basel city and its slides.
+`ai-poker-player-slides.html` is the whole presentation in one file: the 3D Basel city and its slides.
 No server, no internet, nothing to install.
 
-**To open it:** download `ai-poker-player.html` (on GitHub: open the file, then the download
+**To open it:** download `ai-poker-player-slides.html` (on GitHub: open the file, then the download
 button "Download raw file"), and double-click it. It opens in any current browser (Chrome, Edge,
 Firefox, Safari).
 

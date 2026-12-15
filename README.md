@@ -289,9 +289,9 @@ This project was part of a module at FHNW. The slides below (a single HTML file)
 presentation, set in a small 3D recreation of the city of Basel. Each stop in the city is one
 chapter of the project: click a building, or press → to walk through it.
 
-[![The presentation: a small 3D recreation of Basel](presentation/preview.jpg)](presentation/ai-poker-player.html)
+[![The presentation: a small 3D recreation of Basel](presentation/preview.jpg)](presentation/ai-poker-player-slides.html)
 
-**Open it:** download [`presentation/ai-poker-player.html`](presentation/ai-poker-player.html)
+**Open it:** download [`presentation/ai-poker-player-slides.html`](presentation/ai-poker-player-slides.html)
 (on that page: "Download raw file") and double-click it. It is one file and runs offline in any
 current browser; no install needed. ← / → step through the slides, F toggles fullscreen.
 
