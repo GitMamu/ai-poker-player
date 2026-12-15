@@ -19,7 +19,7 @@ import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI
  */
 
 export const DECK = {
-  title: "ai-poker-player",
+  title: "ai-poker-player-slides",
   subtitle: "17.12.2026",
   hint: "Click a building, or press → to start"
 };
