@@ -71,6 +71,6 @@ fixtures, Python tests). GitHub CI runs the same on Ubuntu, macOS and Windows wh
    site cannot download it for players; the dataset (`HugMamu/ai-poker-player-llm-data`) too, if others should
    train on it. The owner does this.
 2. **A stronger language model needs a stronger teacher.** It copies league-v2 and reaches close to its level;
-   more data and self-play did not pass it ([why](../ml/analysis/llm-learning-curve.md#why-it-looks-like-this)).
+   more data and self-play did not pass it ([why](../ml/analysis/llm-learning-curve.md#why-it-looks-like-this)); the plan to get past it: [stronger than the Grandmaster](plan-stronger-than-grandmaster.md).
 3. **GitHub Actions** are blocked by billing; `npm run check` covers it meanwhile.
 4. Phase 6 (online play) has not started. Full list: [roadmap](roadmap.md).

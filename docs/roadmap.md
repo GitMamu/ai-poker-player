@@ -506,7 +506,7 @@ model**. Full log, failures included: `ml/runs/2026-12-14-llm-loop/log.md`; char
 | 3 | ~~The gate reads only the move (6 tokens); a full answer with its reason is longer and slower~~ | Measured 2026-12-14 with v2: a full answer with reason and talk takes 1.5 s (median), 2.8 s (90%), under the 3-second target |
 | 4 | The coach's mistake rule compares equity against a random hand (see 4.5) | Later; the reasons in step 3 do not rely on it |
 | 5 | Chat replies to phrasings the model was not trained on can miss | Data version 3 (2026-12-14) adds many more ways to ask each question; it was used in the loop's training, so it reaches players with the next promoted model |
-| 6 | Self-play found no model clearly better than v2 (gains about 0.02 chips a hand) | Later: more hands and deals a cycle, a stronger teacher for the labels, or a larger model |
+| 6 | Self-play found no model clearly better than v2 (gains about 0.02 chips a hand); a copy cannot pass its teacher | Planned: [a stronger offline teacher and expert iteration](plan-stronger-than-grandmaster.md), first tested on the small network |
 
 | Model | Role | Full file | In the browser (4 bits) |
 |---|---|---|---|
