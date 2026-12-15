@@ -5,6 +5,8 @@ decisions with computed move values, train on the better moves, and keep a new m
 measurably better (`ml/llm/loop.py`, method in `docs/llm-handbook.md`). Everything that was tried is
 written down here, including what did not work.
 
+Charts of the results, each with its numbers in a table: [analysis.md](analysis.md).
+
 Machine: Windows PC with an RTX 4070 Ti (12 GB), 24 CPU cores, under WSL. Start model: v2
 (`HugMamu/ai-poker-player-lfm3-v2`, private). All chip numbers are chips per hand; ranges are 95%
 unless marked 90%.

@@ -296,7 +296,7 @@ deals (`ml/llm/confirm.py --seed 410000000 --deals 1200`) before it replaces the
 
 **Result (2026-12-15):** four runs, 15 cycles. One candidate, `lfm3-loop-02`, passed on 400 deals
 (+0.08 pooled) but not on 1,200 fresh ones (+0.02, 90% range -0.01 to +0.05), so v2 stays. Every
-run, including what failed, is in `ml/runs/2026-12-14-llm-loop/log.md`.
+run, including what failed, is in `ml/runs/2026-12-14-llm-loop/log.md`; charts in [`analysis.md`](../ml/runs/2026-12-14-llm-loop/analysis.md).
 
 **4 bits against 16.** The browser gate records every question and the 4-bit answer
 (`asked` in each opponent's report). `ml/llm/compare_precision.py --gate gate.json

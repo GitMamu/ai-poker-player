@@ -495,7 +495,7 @@ on duplicate deals (`ml/llm/loop.py`, handbook "The self-play loop"). Four runs,
 made it worse; labels from league-v2 alone made it lose to the rule bots; reading each
 opponent's range with its own style fixed that. One candidate passed on 400 deals but not on
 1,200 fresh deals (+0.02 chips a hand, 90% range -0.01 to +0.05), so **v2 stays the game's
-model**. Full log, failures included: `ml/runs/2026-12-14-llm-loop/log.md`.
+model**. Full log, failures included: `ml/runs/2026-12-14-llm-loop/log.md`; charts in [`analysis.md`](../ml/runs/2026-12-14-llm-loop/analysis.md).
 
 **Open problems, most urgent first:**
 
