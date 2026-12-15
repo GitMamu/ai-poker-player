@@ -3,7 +3,11 @@
 The loop judges every candidate on the same 400 arena deals. When a candidate keeps landing just short (small gains,
 ranges that touch zero), this trains one candidate on the labels of several cycles and judges it **once** on fresh
 deals that no earlier decision looked at (seed 410,000,000 by default), with the loop's rules. Deciding on fresh deals
-keeps the test honest: retrying on the same deals until one passes would promote luck.
+keeps the test honest: retrying on the same deals until one passes would promote luck. With --name of an existing
+model (a promoted one) it is judged as it is, without training:
+
+    python ml/llm/confirm.py --work ~/poker-llm/loop --champion ~/poker-llm/scratch/poker-lfm3-v2 \
+        --replay ml/llm/data/v3 --name lfm3-loop-02 --deals 1200
 
     python ml/llm/confirm.py --work ~/poker-llm/loop --champion ~/poker-llm/scratch/poker-lfm3-v2 \
         --replay ml/llm/data/v3 --cycles 00 01 02 03 --deals 1200 --name lfm3-loop-confirm
@@ -33,7 +37,7 @@ def main():
     parser.add_argument("--champion", type=Path, required=True)
     parser.add_argument("--champion-name", default="lfm3-v2")
     parser.add_argument("--replay", type=Path, required=True)
-    parser.add_argument("--cycles", nargs="+", required=True, help="cycle folders whose labels are trained on")
+    parser.add_argument("--cycles", nargs="*", default=[], help="cycle folders whose labels are trained on (not needed for an existing model)")
     parser.add_argument("--deals", type=int, default=1200)
     parser.add_argument("--seed", type=int, default=CONFIRM_SEED)
     parser.add_argument("--name", default="lfm3-loop-confirm")
@@ -43,15 +47,16 @@ def main():
     record = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cycles": args.cycles,
               "deals": args.deals, "seed": args.seed}
     labels = folder / "labels.jsonl"
-    with labels.open("w") as joined:
-        for cycle in args.cycles:
-            joined.write((args.work / "cycles" / cycle / "labels.jsonl").read_text())
     out = args.work / "models" / args.name
     if not out.exists():
+        with labels.open("w") as joined:
+            for cycle in args.cycles:
+                joined.write((args.work / "cycles" / cycle / "labels.jsonl").read_text())
         subprocess.run([sys.executable, str(ML / "llm" / "train_cycle.py"), "--base", str(args.champion),
                         "--labels", str(labels), "--replay", str(args.replay), "--replay-examples", "6000",
                         "--out", str(out), "--record", str(folder / "train.json")], check=True)
-    record["train"] = json.loads((folder / "train.json").read_text())
+    if (folder / "train.json").exists():  # absent when an existing model (a promoted one) is confirmed as it is
+        record["train"] = json.loads((folder / "train.json").read_text())
     llms = {args.champion_name: LlmAgent(args.champion), args.name: LlmAgent(out)}
     report = arena(args.name, args.champion_name, args.deals, rule_agents(Net(NETWORK)), llms, {}, seed=args.seed)
     for model in llms.values():

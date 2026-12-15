@@ -223,3 +223,21 @@ Rerunning the same 400 deals until one passes would promote luck. So, decided be
 result: after run 4, if no cycle is promoted, **one** candidate is trained on the labels of all four
 run-4 cycles and judged **once** on 1,200 fresh deals (seed 410,000,000, never used before), with
 the same rules (`ml/llm/confirm.py`). If it fails, v2 stays and that is the result.
+
+### Run 4, cycle 2 (finished about 06:30): **promoted, `lfm3-loop-02`**
+
+- Labels: 166 of 9,404 changed; trained on three cycles' labels (28,497), loss 2.18 to 0.12
+  (2,157 steps).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | +0.10 (-0.03 to +0.24) |
+| Against league-v2 | +0.06 (-0.07 to +0.18) |
+| Against the Champion bot | +0.06 (-0.00 to +0.13) |
+| Against the Calculator | +0.10 (+0.00 to +0.20) |
+| Pooled (90%) | **+0.08 (+0.04 to +0.13)** |
+
+All rules passed, so the loop promoted it and the last cycle starts from it. **Caveat:** it passed
+on the third try on the same 400 deals, which makes luck more likely than one try would. So the
+confirmation planned above is run on this model as it is (no retraining): one test on 1,200 fresh
+deals against v2. If it fails there, v2 stays the model the game uses, and this is recorded.
