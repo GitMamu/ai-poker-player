@@ -124,3 +124,23 @@ Results follow below as each cycle finishes.
 **Not promoted**, but no longer clearly worse against anyone: the losses to the rule bots shrank
 from -0.72/-0.88 (run 1) and -0.40/-0.69 (run 2) to -0.07/-0.25, within noise. Level with v2
 overall. The next cycle trains on this cycle's labels and its own.
+
+### Run 3, cycle 1 (finished 02:03)
+
+- Labels: 755 of 9,598 changed; trained on both cycles' labels (19,093) plus 6,000 other examples,
+  loss 2.23 to 0.12 (1,569 steps).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | **+0.21 (+0.02 to +0.40)**, the first result clearly above zero |
+| Against league-v2 | +0.09 (-0.12 to +0.30) |
+| Against the Champion bot | -0.16 (-0.44 to +0.12) |
+| Against the Calculator | -0.32 (-0.66 to +0.01) |
+| Pooled (90%) | -0.05 (-0.15 to +0.06) |
+
+**Not promoted.** It beats v2 directly, but still gives chips back to the Calculator. A likely
+reason: in the "other player continues like the Calculator" view, the other player's range was
+still read from their moves as league-v2 would have made them, while the Calculator raises only
+strong hands. Prepared for the next run: each view reads the range as that style would have
+played (`opponent_range(..., bot=...)`, tested: after a Calculator raise most of the range is
+strong hands).

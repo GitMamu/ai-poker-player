@@ -88,14 +88,32 @@ class Range:
     weights: np.ndarray  # sums to 1
 
 
-def opponent_range(state: dict, seat: int, opponent_moves: list[tuple[dict, dict]], net: Net) -> Range:
+BOT_ROLLS = np.linspace(0.0125, 0.9875, 40)
+
+
+def _bot_likelihood(before: dict, other: int, combos: list, action: dict, bot) -> np.ndarray:
+    """For each combo: the share of the bot's random rolls with which it makes `action` holding that combo."""
+    players = [dict(p) for p in before["players"]]
+    out = np.empty(len(combos))
+    for i, combo in enumerate(combos):
+        players[other] = {**before["players"][other], "holeCards": list(combo)}
+        state = {**before, "players": players}
+        out[i] = np.mean([bot(state, other, float(roll))["type"] == action["type"] for roll in BOT_ROLLS])
+    return out
+
+
+def opponent_range(state: dict, seat: int, opponent_moves: list[tuple[dict, dict]], net: Net, bot=None) -> Range:
     """The other player's range at `state`. `opponent_moves` holds (state before the move, action) for each move
-    the other player made this hand; only public parts of those states and the move itself are read."""
+    the other player made this hand; only public parts of those states and the move itself are read. The moves are
+    read as league-v2 would have made them, or, with `bot` (a rule bot from poker_ml.bots), as that bot would."""
     me = state["players"][seat]
     combos = unseen_combos([*me["holeCards"], *state["board"]])
     weights = np.ones(len(combos), dtype=np.float64)
     other = 1 - seat
     for before, action in opponent_moves:
+        if bot is not None:
+            weights *= np.maximum(_bot_likelihood(before, other, combos, action, bot), MIN_MOVE_PROBABILITY)
+            continue
         # Hands that share a card with the board as it was then are still impossible; the combos already exclude
         # every card on the board now, which includes it.
         observation = encode_observation(before, other)

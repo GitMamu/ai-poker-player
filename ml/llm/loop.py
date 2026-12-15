@@ -242,7 +242,11 @@ def label_hand(job: dict) -> list[dict]:
         # The second run added the Calculator as a third view: with two, the model still lost chips to the rule bots
         # (it folded and bet more against them), so a change must now hold against all three styles. Folding when
         # checking is free is never a target: it only appeared from play-out noise.
-        views = [move_values(state, seat, hand_range, net, samples, pick, opponent=bot)
+        # Run 4: in each view the other player's range is also read from their moves as that style would have made
+        # them (run 3 read every opponent's moves like league-v2, and still lost to the Calculator, which raises
+        # only strong hands).
+        views = [move_values(state, seat, hand_range if bot is None else opponent_range(state, seat, other_moves, net, bot),
+                             net, samples, pick, opponent=bot)
                  for bot in (None, BOTS["champion"], BOTS["probability"])]
         legal = engine.legal_actions(state, seat)
         kinds = [k for k in views[0].mean if not (k == "fold" and any(a["type"] == "check" for a in legal))]

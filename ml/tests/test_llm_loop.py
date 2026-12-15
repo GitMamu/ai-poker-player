@@ -120,6 +120,26 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(shape_reward("Call 2\nI win about 40% here.\nSays: I have two kings."), 0.0)
 
 
+class RangeTest(unittest.TestCase):
+    def test_a_raise_by_the_calculator_means_a_strong_hand(self):
+        from poker_ml.bots import BOTS, hand_strength
+        from poker_ml.llm_values import Net, opponent_range
+        net = Net(NETWORK)
+        state = engine.create_multiway_game(7, 2)
+        seat = state["currentPlayer"]
+        raise_ = next(a for a in engine.legal_actions(state, seat) if a["type"] == "raise")
+        after = engine.apply_action(state, raise_)
+        me = 1 - seat
+        both = opponent_range(after, me, [(state, raise_)], net)
+        calc = opponent_range(after, me, [(state, raise_)], net, BOTS["probability"])
+
+        def strong_share(r):
+            strong = [hand_strength({"players": [{"holeCards": list(c)}]}, 0) >= 0.62 for c in r.combos]
+            return float(r.weights[np.asarray(strong)].sum())
+        self.assertGreater(strong_share(calc), 0.5)
+        self.assertGreater(strong_share(calc), strong_share(both))
+
+
 class PrecisionTest(unittest.TestCase):
     def test_compare_counts_agreement_and_legality(self):
         from llm.compare_precision import compare
