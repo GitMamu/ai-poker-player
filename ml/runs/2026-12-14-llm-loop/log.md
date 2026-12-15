@@ -241,3 +241,20 @@ All rules passed, so the loop promoted it and the last cycle starts from it. **C
 on the third try on the same 400 deals, which makes luck more likely than one try would. So the
 confirmation planned above is run on this model as it is (no retraining): one test on 1,200 fresh
 deals against v2. If it fails there, v2 stays the model the game uses, and this is recorded.
+
+### Run 4, cycle 3 (finished 07:34): candidate from `lfm3-loop-02`
+
+- Labels: 208 of 9,332 changed; trained from the new champion on 28,334 labels. Its loss started at
+  0.12 instead of about 2: the champion already knew the answer format and most of these moves, so
+  there was little new to learn.
+
+| Arena (400 deals) | Candidate minus `lfm3-loop-02` |
+|---|---|
+| Head-to-head | -0.03 (-0.14 to +0.09) |
+| Against league-v2 | +0.00 (-0.11 to +0.11) |
+| Against the Champion bot | +0.01 (-0.08 to +0.10) |
+| Against the Calculator | +0.02 (-0.07 to +0.11) |
+| Pooled (90%) | 0.00 (-0.04 to +0.04) |
+
+**Not promoted.** Run 4 ends with `lfm3-loop-02` as the loop's champion. Hall of fame: v2,
+`lfm3-loop-02`.
