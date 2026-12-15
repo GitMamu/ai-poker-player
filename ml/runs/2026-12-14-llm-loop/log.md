@@ -215,3 +215,11 @@ opponent, and the losses to the rule bots are gone; the pooled 90% range still t
 
 **Not promoted, just short again.** Level with v2 against the references, ahead head-to-head.
 The gain is small enough that 400 deals cannot show it clearly.
+
+### Plan written before the result: one confirmation test (2026-12-15 05:40)
+
+Run 4's candidates keep landing just short (pooled +0.05 and +0.03, ranges just touching zero).
+Rerunning the same 400 deals until one passes would promote luck. So, decided before seeing any
+result: after run 4, if no cycle is promoted, **one** candidate is trained on the labels of all four
+run-4 cycles and judged **once** on 1,200 fresh deals (seed 410,000,000, never used before), with
+the same rules (`ml/llm/confirm.py`). If it fails, v2 stays and that is the result.

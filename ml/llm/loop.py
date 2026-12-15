@@ -326,20 +326,20 @@ def legal_share(records: list[dict], name: str) -> tuple[int, int]:
     return sum(m["legal"] for m in moves), len(moves)
 
 
-def arena(candidate: str, champion: str, deals: int, agents: dict, llms: dict, cache: dict) -> dict:
+def arena(candidate: str, champion: str, deals: int, agents: dict, llms: dict, cache: dict, seed: int = ARENA_SEED) -> dict:
     """Candidate against champion, and both against each reference, on the same deals. `cache` holds the
     champion's results against the references from earlier cycles (the same deals, played the same way)."""
-    report = {"deals": deals, "seed": ARENA_SEED}
-    head = play(duplicate(candidate, champion, deals, ARENA_SEED), agents, llms)
+    report = {"deals": deals, "seed": seed}
+    head = play(duplicate(candidate, champion, deals, seed), agents, llms)
     report["headToHead"] = interval(per_deal(head, candidate))
     legal, total = legal_share(head, candidate)
     report["references"] = {}
     gains = [per_deal(head, candidate)]
     for reference in REFERENCES:
-        mine = play(duplicate(candidate, reference, deals, ARENA_SEED), agents, llms)
-        key = f"{champion}:{reference}:{deals}"
+        mine = play(duplicate(candidate, reference, deals, seed), agents, llms)
+        key = f"{champion}:{reference}:{deals}" + ("" if seed == ARENA_SEED else f":{seed}")
         if key not in cache:
-            cache[key] = per_deal(play(duplicate(champion, reference, deals, ARENA_SEED), agents, llms), champion).tolist()
+            cache[key] = per_deal(play(duplicate(champion, reference, deals, seed), agents, llms), champion).tolist()
         theirs = np.asarray(cache[key])
         ours = per_deal(mine, candidate)
         gains.append(ours - theirs)
