@@ -181,3 +181,21 @@ bots (-0.07 to -0.32), so overall it is level with v2, not clearly better.
 
 As run 3, but in the Champion-bot and Calculator views the other player's range is read from their
 moves as that bot would have made them. Four cycles.
+
+### Run 4, cycle 0 (finished 04:33)
+
+- Labels: only 231 of 9,495 moves changed (2.4%; run 3 changed about 7%): raise to check 69,
+  call to raise 44, check to raise 42, raise to call 36, fold to raise 14, fold to call 12, call
+  to fold 12, raise to fold 2. Labelling took 24 minutes (15 in run 3).
+- Training: loss 1.76 to 0.09 (969 steps).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | +0.04 (-0.10 to +0.19) |
+| Against league-v2 | +0.04 (-0.11 to +0.18) |
+| Against the Champion bot | +0.10 (-0.03 to +0.23) |
+| Against the Calculator | +0.02 (-0.13 to +0.17) |
+| Pooled (90%) | +0.05 (-0.01 to +0.11) |
+
+**Not promoted, just short:** for the first time the candidate is ahead of v2 against every
+opponent, and the losses to the rule bots are gone; the pooled 90% range still touches zero.
