@@ -9,6 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 DATA = json.loads((HERE / "results.json").read_text())
+CURVE = json.loads((HERE / "curve.json").read_text())
 OUT = HERE / "charts"
 
 STYLE = """<style>
@@ -93,6 +94,49 @@ def bars_chart(name, title, subtitle, rows, top_value, fmt, axis_label, ticks):
     (OUT / name).write_text(svg(width, height, body, title))
 
 
+def line_chart(name, title, subtitle, series, xs, ylo, yhi, yticks, yfmt, y_label, x_label, reference=None):
+    """Lines over the number of training examples (log scale, 0 drawn at the left edge).
+    series: (label, cls, [(x, y, low, high)]); reference: (label, y) drawn dashed."""
+    import math
+    width, height, left, right, top, bottom = 820, 470, 84, 150, 84, 70
+    plot_w, plot_h = width - left - right, height - top - bottom
+    positive = [x for x in xs if x > 0]
+    lo_log, hi_log = math.log10(min(positive)), math.log10(max(positive))
+    gap = 56
+
+    def x(v):
+        if v <= 0:
+            return left
+        return left + gap + (math.log10(v) - lo_log) / (hi_log - lo_log) * (plot_w - gap)
+
+    y = lambda v: top + (yhi - v) / (yhi - ylo) * plot_h
+    body = header(title, subtitle)
+    for t in yticks:
+        body += f'<line x1="{left}" x2="{left + plot_w}" y1="{y(t):.1f}" y2="{y(t):.1f}" class="{'axis' if t == ylo or t == 0 else 'grid'}" stroke-width="1"/>'
+        body += text(left - 10, y(t) + 4, yfmt(t), "sub", 12, "end")
+    for v in xs:
+        body += text(x(v), top + plot_h + 20, f"{v:,}", "sub", 12, "middle")
+    body += text(left + plot_w / 2, top + plot_h + 46, x_label, "sub", 12, "middle")
+    body += f'<text x="20" y="{top + plot_h / 2:.1f}" class="sub" font-size="12" text-anchor="middle" transform="rotate(-90 20 {top + plot_h / 2:.1f})">{escape(y_label)}</text>'
+    if reference:
+        label, value = reference
+        body += f'<line x1="{left}" x2="{left + plot_w}" y1="{y(value):.1f}" y2="{y(value):.1f}" class="s2" stroke-width="2" stroke-dasharray="6 5"/>'
+        body += text(left + plot_w + 8, y(value) + 4, label, "ink", 12)
+    for label, cls, points in series:
+        points = sorted(points)
+        if all(p[2] is not None for p in points):
+            band = [(x(p[0]), y(p[3])) for p in points] + [(x(p[0]), y(p[2])) for p in reversed(points)]
+            body += '<path d="M' + " L".join(f"{a:.1f},{b:.1f}" for a, b in band) + f' Z" class="{cls}" style="fill-opacity:0.15;stroke:none"/>'
+        body += '<path d="M' + " L".join(f"{x(p[0]):.1f},{y(p[1]):.1f}" for p in points) + f'" class="{cls}" style="fill:none" stroke-width="2"/>'
+        for px, py, plo, phi in points:
+            tip = f"{label}, {px:,} examples: {yfmt(py)}" + (f" (range {yfmt(plo)} to {yfmt(phi)})" if plo is not None else "")
+            body += f'<g><title>{escape(tip)}</title><circle cx="{x(px):.1f}" cy="{y(py):.1f}" r="10" fill="transparent"/>'
+            body += f'<circle cx="{x(px):.1f}" cy="{y(py):.1f}" r="4.5" class="{cls} ring" stroke-width="2"/></g>'
+        last = points[-1]
+        body += text(x(last[0]) + 10, y(last[1]) + 18, label, "ink", 12)
+    (OUT / name).write_text(svg(width, height, body, title))
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     runs, confirm, precision = DATA["runs"], DATA["confirm"], DATA["precision"]
@@ -157,6 +201,34 @@ def main():
         "precision.svg", f"4 bits and 16 bits pick the same move {same / total:.1%} of the time",
         f"The {total - same} of {total:,} gate positions where they differ, by change (16 bits to 4 bits); both 100% legal",
         rows, 30, lambda v: f"{v:.0f}", "positions", [0, 10, 20, 30])
+
+    # 6. Learning curve: strength against the number of training examples, from the untrained base model.
+    points = CURVE["points"]
+    xs = [p["examples"] for p in points]
+    line_chart(
+        "learning-curve-chips.svg", "More teacher examples, more strength, up to the teacher",
+        f"Chips per hand against league-v2, the Champion bot and the Calculator (average, 95% range), {CURVE['deals']} fresh deals",
+        [("trained model", "s1", [(p["examples"], *p["bots"]["average"]) for p in points])],
+        xs, -2.5, 1.0, [-2.5, -2.0, -1.5, -1.0, -0.5, 0, 0.5, 1.0], lambda v: f"{v:+.1f}" if v else "0",
+        "chips per hand", "training examples (moves of the teacher), log scale",
+        reference=(f"teacher {CURVE['teacher']['average'][0]:+.2f}", CURVE["teacher"]["average"][0]))
+    line_chart(
+        "learning-curve-moves.svg", "Same move as the teacher: a jump, then a slow climb",
+        "Share of 600 held-out positions where the model picks the teacher's move; every answer was legal",
+        [("same move", "s1", [(p["examples"], 100 * p["heldout"]["sameMove"] / p["heldout"]["positions"], None, None) for p in points])],
+        xs, 0, 100, [0, 20, 40, 60, 80, 100], lambda v: f"{v:.0f}%",
+        "same move as the teacher", "training examples (moves of the teacher), log scale")
+
+    # 7. Self-play: more of the loop's own labels on top of v2 did not make it clearly better.
+    series = []
+    for run, cls in (("Run 3", "s1"), ("Run 4", "s2")):
+        cycles = [c for r in runs if r["name"] == run for c in r["cycles"] if c["cycle"] < 3]
+        series.append((run, cls, [(c["trainedLabels"], *c["pooled"]) for c in cycles]))
+    line_chart(
+        "self-play-data.svg", "More self-play data on top of v2: no clear gain",
+        "Pooled gain over v2 (90% range) against the self-play labels a candidate trained on; 0 is v2's level",
+        series, [9495, 19093, 28497], -0.2, 0.2, [-0.2, -0.1, 0, 0.1, 0.2], lambda v: f"{v:+.2f}" if v else "0",
+        "chips per hand over v2", "self-play labels trained on, log scale")
 
 
 if __name__ == "__main__":
