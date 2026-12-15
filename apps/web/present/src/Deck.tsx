@@ -50,7 +50,7 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
   // A chart or a diagram: the picture large, the explanation beside it.
   if (slide.chart || slide.diagram) {
     return (
-      <div className={`slide content wide${slide.diagram ? ` with-${slide.diagram}` : ""}`}>
+      <div className={`slide content wide${slide.diagram ? ` with-${slide.diagram}` : ""}${slide.textWide ? " text-wide" : ""}`}>
         <div className="kicker"><span className="num">{n}</span>{station.label}</div>
         {slide.title && <h2>{slide.title[lang]}</h2>}
         <div className="wide-row">

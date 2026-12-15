@@ -41,6 +41,8 @@ export type Slide = {
   full?: boolean;
   /** An analysis chart (from charts/index.ts), shown large with the bullets beside it. */
   chart?: string;
+  /** For a chart slide with more text: the text column wider than the picture. */
+  textWide?: boolean;
   /** A drawn diagram, shown like a chart. */
   diagram?: "lora" | "chessPoker" | "idea" | "fourWays";
 };
@@ -190,10 +192,12 @@ export const STATIONS: Station[] = [
       {
         title: t("Was nicht funktioniert hat", "What didn't work"),
         chart: CHARTS.grpo,
+        textWide: true,
         bullets: [
-          t("Belohnungstraining (GRPO): Das Modell bekommt Punkte für gute Züge", "Reward training (GRPO): the model gets points for good moves"),
-          t("Die Belohnung hätte steigen sollen, sie fiel in beiden Läufen", "The reward should have risen; it fell in both runs"),
-          t("Darum abgeschaltet: Mehr Training ist nicht automatisch besser", "So we switched it off: more training is not automatically better")
+          t("Die Idee: Belohnungstraining (GRPO). Das Modell probiert mehrere Züge aus, gute Züge geben Punkte und werden verstärkt", "The idea: reward training (GRPO). The model tries several moves, good moves earn points and get reinforced"),
+          t("Das Resultat: Die Punkte hätten steigen sollen, sie fielen in beiden Versuchen, und das Modell verlor öfter", "The result: the points should have risen; they fell in both tries, and the model lost more often"),
+          t("Warum: Im Poker ist der Unterschied zwischen gutem und schlechtem Zug oft kleiner als der Zufall. Das Modell lernte vom Glück statt vom Können", "Why: in poker the gap between a good and a bad move is often smaller than chance. The model learned from luck instead of skill"),
+          t("Heute: abgeschaltet, wir verfolgen es im Moment nicht weiter", "Today: switched off, we are not pursuing it for now")
         ]
       }
     ]

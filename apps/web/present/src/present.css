@@ -132,6 +132,11 @@ kbd { padding: 2px 6px; border-radius: 5px; background: rgba(255, 255, 255, .12)
 .aside li { font-size: 1.8cqw; padding-left: 2.4cqw; }
 .aside li::before { top: .7cqw; width: .9cqw; height: .9cqw; }
 .aside .text { font-size: 1.8cqw; }
+/* A wide, flat chart: a strip across the top, the points in two columns underneath. */
+.text-wide .wide-row { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 2cqw; align-items: stretch; }
+.text-wide .figure { position: relative; padding: 0; }
+.text-wide .figure img { position: absolute; inset: .6cqw 2cqw; width: calc(100% - 4cqw); height: calc(100% - 1.2cqw); object-fit: contain; }
+.text-wide .aside ul { grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1.4cqw; }
 /* The adapter slide: a smaller picture, larger text. */
 .with-lora .wide-row { grid-template-columns: 1.25fr 1fr; }
 .with-lora .aside ul { gap: 1.6cqw; }
