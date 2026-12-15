@@ -55,6 +55,9 @@ body {
   background-attachment: fixed;
 }
 
+/* The 3D city preview draws its own look: no CRT over it. */
+body.city-preview::before, body.city-preview::after { display: none; }
+
 /* CRT: scanlines + slight RGB fringe + curved-glass vignette, above everything, ignoring clicks. */
 body::before,
 body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
