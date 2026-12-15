@@ -1,4 +1,5 @@
 import { CHARTS } from "./charts/index.js";
+import botDuel from "./images/bot-duel.jpg";
 import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, RATHAUS, ROCHE, STUECKI, UNI } from "../../src/world/layout.js";
 
 /**
@@ -123,10 +124,12 @@ export const STATIONS: Station[] = [
     slides: [
       {
         title: t("Was wir gebaut haben", "What we built"),
+        image: botDuel,
         bullets: [
           t("Texas Hold'em für 2 bis 8 Spieler, ganz im Browser, ohne Server", "Texas Hold'em for 2 to 8 players, entirely in the browser, no server"),
-          t("Acht Stufen: Anfänger bis Experte (Regeln), Champion (Evolution), Master (Vorausdenken), Grandmaster (trainiertes Netz)", "Eight levels: Beginner to Expert (rules), Champion (evolution), Master (thinking ahead), Grandmaster (trained network)"),
-          t("Bot-Arena, Live-Evolution, Coach und Hände nachspielen", "Bot arena, live evolution, a coach and hand replays")
+          t("Bot-Arena: Die Bots spielen auf denselben Karten mit getauschten Plätzen gegeneinander", "Bot arena: the bots play each other on the same cards with the seats swapped"),
+          t("Live-Evolution, Coach und Hände nachspielen", "Live evolution, a coach and hand replays"),
+          t("Jeder Bot erklärt seine Züge in Worten", "Every bot explains its moves in words")
         ]
       },
       {
