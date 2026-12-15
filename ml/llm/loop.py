@@ -75,6 +75,26 @@ def code_version() -> dict:
     return {"commit": git("rev-parse", "HEAD"), "uncommittedChanges": bool(status) if status is not None else None}
 
 
+def checked_code_version(allow_uncommitted: bool) -> dict:
+    """The code version for a run's record. An official run must come from a git checkout with nothing left
+    uncommitted, so its commit describes its code exactly; --allow-uncommitted lets an experiment run anyway and
+    says so in the record."""
+    version = code_version()
+    problem = ("not a git checkout, so the code version cannot be recorded" if version["commit"] is None else
+               "files are changed but not committed, so the commit does not describe the code"
+               if version["uncommittedChanges"] else None)
+    if problem and not allow_uncommitted:
+        raise SystemExit(f"Refusing to start: {problem}. Commit (or check out a clean copy) first, "
+                         "or pass --allow-uncommitted for an experiment.")
+    version["allowedUncommitted"] = bool(problem)
+    return version
+
+
+def add_code_option(parser):
+    parser.add_argument("--allow-uncommitted", action="store_true",
+                        help="run although the code is not a clean git checkout (recorded in the run's files)")
+
+
 # --- Agents --------------------------------------------------------------------------------------------------
 
 
@@ -421,7 +441,9 @@ def main():
     parser.add_argument("--replay-examples", type=int, default=6000)
     parser.add_argument("--label-window", type=int, default=3,
                         help="train on the labels of this many latest cycles, so a cycle that was not promoted still counts")
+    add_code_option(parser)
     args = parser.parse_args()
+    code = checked_code_version(args.allow_uncommitted)
     work = args.work.expanduser()
     (work / "models").mkdir(parents=True, exist_ok=True)
     hall = load_hall(work, args.start.expanduser())
@@ -432,7 +454,7 @@ def main():
         champion = hall["members"][-1]
         folder = work / "cycles" / f"{cycle:02d}"
         folder.mkdir(parents=True, exist_ok=True)
-        log = {"cycle": cycle, "champion": champion["name"], "code": code_version(), "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        log = {"cycle": cycle, "champion": champion["name"], "code": code, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "settings": {k: v for k, v in vars(args).items() if k not in ("work", "start", "replay")}}
         clock = time.time()
         # 1. Play

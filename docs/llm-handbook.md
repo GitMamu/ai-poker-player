@@ -298,6 +298,20 @@ deals (`ml/llm/confirm.py --seed 410000000 --deals 1200`) before it replaces the
 (+0.08 pooled) but not on 1,200 fresh ones (+0.02, 90% range -0.01 to +0.05), so v2 stays. Every
 run, including what failed, is in `ml/runs/2026-12-14-llm-loop/log.md`; charts in [`ml/analysis/`](../ml/analysis/README.md).
 
+**Running on the GPU machine from git.** Official runs must come from a clean git checkout, so their records can
+name the exact code (`code` in every record; the scripts refuse otherwise unless `--allow-uncommitted`). The GPU
+machine needs no GitHub login: send it the repository as one bundle file.
+
+```bash
+git bundle create repo.bundle main                     # on your computer, after committing
+# copy repo.bundle to the GPU machine, then there:
+git clone repo.bundle repo                             # the first time
+git -C repo pull ../repo.bundle main                   # every later time
+```
+
+The training data (`ml/llm/data/`) is not in git: download it from the Hugging Face dataset
+`HugMamu/ai-poker-player-llm-data`, or build it with `npm run llm:data`, and check its hashes against `info.json`.
+
 **Learning curve (`ml/llm/learning_curve.py`).** Trains fresh models from the base model on more and more
 of the teacher's move examples and measures each against the bots on fresh deals. Result (2026-12-15): the
 first 250 examples lift it from -2.30 to -0.47 chips a hand, then it climbs slowly, and all 9,595 bring it

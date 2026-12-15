@@ -10,8 +10,9 @@ Last reviewed: 2026-12-15.
 
 - **The game, the engine, the rule bots and the networks:** yes. Code and models are in git, every measurement
   has its seed, and `npm run check` checks the whole thing on any computer.
-- **The language model's training data:** yes, byte for byte. It is not uploaded anywhere, because anyone can
-  build it again from a seed in minutes; this was tested (below).
+- **The language model's training data:** yes, byte for byte, and ready to use: v1, v2 and v3 are in the Hugging
+  Face dataset `HugMamu/ai-poker-player-llm-data` (private until the owner publishes it), with their hashes. Anyone
+  can also build them again from a seed in minutes; this was tested (below).
 - **The language model's training:** yes, to the same quality, but not to the identical bit: GPU training is
   not exactly deterministic. The recipe, settings, versions and base model commit are all recorded.
 - **The self-play loop's own hands and labels:** only on the GPU PC. They can be made again by running the loop
@@ -82,7 +83,7 @@ Nothing in the method is tied to LFM3:
 | GPU training is not bit-for-bit deterministic | A retrained model plays almost, not exactly, the same | Accept, and compare on the gate instead of by weights (done) |
 | The loop's hands and labels, `lfm3-loop-02` and the learning-curve models exist only on the GPU PC | If that PC is lost, they are gone; others cannot inspect them | Upload them to a private Hugging Face dataset and model repo |
 | `auto-v1` ran with uncommitted changes (its log says so) | Its exact code is not in git | The network loop records this in every log; it could refuse to start instead |
-| The language-model loop's cycle records (`cycle.json`) do not store the git commit | The code version must be taken from the date and the git history | **Closed 2026-12-15:** `loop.py`, `confirm.py` and `learning_curve.py` now record the commit and any uncommitted changes (`code` in each record); the runs above predate it |
+| The language-model runs before 2026-12-15 afternoon did not record their code version (the GPU machine ran copied files, not a git checkout) | Their code had to be reconstructed | **Closed:** the confirmation, 4-bit comparison and learning curve are proven exact by comparing files with git; runs 1 to 4 are reconstructed by time ([loop log](../ml/runs/2026-12-14-llm-loop/log.md#code-versions-of-these-runs-reconstructed-2026-12-15)). Runs now record the commit, refuse uncommitted code unless `--allow-uncommitted`, and the GPU machine runs from a git checkout |
 | The Kaggle pipeline test (Phase 5, step 2) has no `ml/runs` folder | Its record is only the roadmap text | Low impact: it was a test of the pipeline, not a model in use |
 | Exact package versions of the GPU machine were not pinned in a lock file before 2026-12-15 | A later install may differ | Versions recorded above; a pinned `requirements` file for the GPU side would close it |
 | The GitHub CI could not run on the last two merges (Actions billing) | Those merges were checked locally only | `npm run check` gives the same checks locally; re-run CI when Actions work |

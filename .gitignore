@@ -29,3 +29,6 @@ ml/llm/exports/
 
 # Python packages for npm run check (scripts/check-all.sh)
 .check-venv/
+
+# Unsloth writes compiled kernels next to the code it runs
+unsloth_compiled_cache/

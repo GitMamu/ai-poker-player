@@ -56,7 +56,7 @@ network must hold its own against all of them.
 |---|---|---|
 | Code, docs, network models, run records, analysis | GitHub `GitMamu/ai-poker-player` (private) | Small text files, versioned |
 | Language-model weights (ONNX q4f16) | Hugging Face, private | Gigabytes; the browser downloads them from there |
-| Language-model training data (v1, v2, v3) | **Not stored anywhere public**: rebuilt from a seed with `npm run llm:data`; a copy of v3 is in `ml/llm/data/v3` on the Mac and the PC | Rebuilds byte for byte ([reproducibility](reproducibility.md)) |
+| Language-model training data (v1, v2, v3) | Hugging Face dataset `HugMamu/ai-poker-player-llm-data`, **private** (with a dataset card and hashes); also rebuildable from a seed with `npm run llm:data` | Others can train on it with `load_dataset(...)`; rebuilds byte for byte ([reproducibility](reproducibility.md)) |
 | Merged 16-bit models, loop hands and labels, learning-curve models | GPU PC (`~/poker-llm/` in WSL) | Large; not needed by the game |
 | The fine-tuning recipe | `ml/llm/finetune.py` (also as a Kaggle notebook), settings recorded in each `run.json` | [LLM handbook](llm-handbook.md) |
 
@@ -68,7 +68,8 @@ fixtures, Python tests). GitHub CI runs the same on Ubuntu, macOS and Windows wh
 ## Open
 
 1. **Make the game's language model public** on Hugging Face (`HugMamu/ai-poker-player-lfm3-v2`), or the live
-   site cannot download it for players. The owner does this.
+   site cannot download it for players; the dataset (`HugMamu/ai-poker-player-llm-data`) too, if others should
+   train on it. The owner does this.
 2. **A stronger language model needs a stronger teacher.** It copies league-v2 and reaches close to its level;
    more data and self-play did not pass it ([why](../ml/analysis/llm-learning-curve.md#why-it-looks-like-this)).
 3. **GitHub Actions** are blocked by billing; `npm run check` covers it meanwhile.

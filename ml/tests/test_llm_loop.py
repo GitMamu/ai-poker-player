@@ -168,3 +168,15 @@ class CodeVersionTest(unittest.TestCase):
         version = code_version()
         self.assertEqual(set(version), {"commit", "uncommittedChanges"})
         self.assertTrue(version["commit"] is None or len(version["commit"]) == 40)
+
+    def test_refuses_without_a_clean_checkout_unless_allowed(self):
+        from unittest import mock
+        import llm.loop as loop
+        with mock.patch.object(loop, "code_version", return_value={"commit": None, "uncommittedChanges": None}):
+            with self.assertRaises(SystemExit):
+                loop.checked_code_version(False)
+            self.assertTrue(loop.checked_code_version(True)["allowedUncommitted"])
+        clean = {"commit": "a" * 40, "uncommittedChanges": False}
+        with mock.patch.object(loop, "code_version", return_value=dict(clean)):
+            self.assertFalse(loop.checked_code_version(False)["allowedUncommitted"])
+
