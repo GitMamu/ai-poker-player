@@ -118,8 +118,10 @@ version passed on 400 deals but not on 1,200 fresh ones, so **v2 is still the mo
 training (GRPO) made it worse and was turned off.
 
 How much data the model needs: trained from scratch on more and more of the teacher's moves, it jumps with the
-first 250 examples, climbs slowly, and with all 9,595 gets close to the teacher. More self-play data after that
-did not help.
+first 250 examples (they teach the common, simple spots), climbs slowly (the rest are rarer, harder spots), and
+with all 9,595 gets close to the teacher, which is its ceiling because it learns by copying the teacher. More
+self-play data after that did not help: it changed only about 2% of the moves, by too little to show. The
+analysis explains each result.
 
 ![Chips per hand against the bots by number of training examples, with the teacher's level](ml/runs/2026-12-14-llm-loop/charts/learning-curve-chips.svg)
 

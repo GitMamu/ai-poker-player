@@ -46,6 +46,29 @@ What the curves show:
 | 9,595 | 600 | 83% | -0.30 (-0.54 to -0.07) | +0.75 (+0.44 to +1.06) | +0.77 (+0.42 to +1.13) | **+0.41 (+0.17 to +0.64)** |
 | teacher (league-v2) | | 100% | 0 | +0.79 (+0.49 to +1.09) | +0.90 (+0.56 to +1.23) | **+0.56 (+0.37 to +0.76)** |
 
+### Why it looks like this
+
+- **Why the first 250 examples matter most.** The base model already knows what poker is and answers in the
+  right shape, but it has no sense of this game's prices and how often to bet. The first examples teach the
+  common, simple patterns (raise good starting hands, fold weak ones to a raise, bet when ahead), and those
+  cover most decisions. That is why 16 training steps take it from 17% to 60% of the teacher's moves.
+- **Why it then climbs slowly.** What is left are the rarer and harder spots (thin calls on the river,
+  bluffs, facing re-raises). Each one appears only a few times in a few hundred examples, so it takes many
+  more examples to learn each new kind of spot: every doubling of the data adds only a few points.
+- **Why 500 looks worse than 250.** Their ranges overlap, so most of it is chance in the 500 test deals.
+  Small sets are also uneven: with 16 or 32 steps the model learns whichever moves happen to be in its first
+  examples, and one bad habit (for example calling too often) costs chips against every bot.
+- **Why it stops at the teacher.** The model learns to copy league-v2; it never sees a move better than the
+  teacher's. A perfect copy would play exactly like league-v2, which means 0 chips against league-v2 and
+  the teacher's +0.56 on average. It still loses to league-v2 itself (-0.30) because the 17% of moves where
+  it differs are mistakes, and the teacher is the opponent best placed to punish its own copy's mistakes.
+- **Why more self-play data did not help.** Self-play labels only change the model's move where a computed
+  value says another move is clearly better; in run 4 that was about 2% of decisions, so the other 98% just
+  repeat what v2 already did. Those 2% gain a fraction of a chip each, which averages to about +0.02 a hand:
+  smaller than the noise of a 1,200-deal test. The values are also estimates (sampled run-outs against a
+  guessed range of hands), so some "better" moves are not really better. Getting further needs a stronger
+  source of labels (a better teacher or a much more exact calculation), not more of the same.
+
 ## 1. Every candidate against its champion
 
 ![Pooled gain of every candidate, with 90% ranges](charts/pooled-gain.svg)
@@ -55,6 +78,12 @@ lost clearly; three views (run 3) brought them level; reading each opponent's ra
 style (run 4) put them slightly ahead. One candidate, run 4 cycle 2, cleared the bar on 400 deals,
 on its third try on those deals. Judged once on 1,200 fresh deals it was +0.02 with a range that
 includes zero, so it was not confirmed and v2 stays the game's model.
+
+**Why.** Run 1 judged every move only by how league-v2 would play the rest of the hand, but the arena also
+plays the rule bots, which play differently; moves that are right against league-v2 lost chips to them. Run
+3 asked a move to be better against all three styles, and run 4 also read each opponent's likely hands from
+how that opponent bets, so the labels fit the opponents the model really meets. Each fix removed losses,
+but the gains left are small.
 
 | Candidate | Labels changed | Head-to-head (95%) | Pooled (90%) | Promoted |
 |---|---|---|---|---|
@@ -77,6 +106,11 @@ includes zero, so it was not confirmed and v2 stays the game's model.
 Every mean is slightly above zero and every range includes zero: a little better, possibly, but
 not clearly better anywhere.
 
+**Why the 400-deal result did not hold.** The loop tried several candidates on the same 400 deals and
+kept the one that passed. When you pick the best of several noisy results, you also pick the one with the
+luckiest noise (the "winner's curse"). Fresh deals remove that luck, and what is left (+0.02) is the real
+size of the gain, or close to it. This is why the confirmation was planned before seeing the result.
+
 | `lfm3-loop-02` minus v2, 1,200 fresh deals | Mean (range) |
 |---|---|
 | Head-to-head vs v2 (95%) | +0.009 (-0.069 to +0.086) |
@@ -94,12 +128,24 @@ rule bots. Each later run asked for more agreement before changing a move, and r
 also reads every opponent's range in its own style, changes only about 2%: fewer changes, but
 ones that hold against every opponent. (Numbers in the table in section 1.)
 
+**Why fewer is better here.** A label replaces the model's own move only if the computed gain is larger
+than the noise of the calculation. With one view (run 1) many changes were really noise or fitted only
+league-v2. Requiring every view to agree keeps only moves that are better whoever the opponent is, so the
+model unlearns less of what it already did well.
+
 ## 4. GRPO made it worse
 
 ![GRPO reward at the first and last steps of both runs that used it](charts/grpo-reward.svg)
 
 Reward training should raise its reward. In both runs it fell, and the candidates lost more to the
 rule bots, so GRPO is off by default (`--grpo-steps 0`).
+
+**Why, most likely.** GRPO lets the model try several answers to a position and pushes it toward those
+that score better. Here the score of a move is a sampled estimate, and the gap between good and bad moves is
+often smaller than that estimate's noise, so the model was pushed by noise as much as by real differences.
+The answers were sampled at a high temperature, which also produced odd moves the model then had to unlearn,
+and 60 steps on a few thousand positions is little to learn from. Supervised training on the clearly better
+moves gave the same information with less noise, so GRPO was turned off.
 
 | Run | Mean reward, first steps | Mean reward, last steps |
 |---|---|---|
@@ -113,6 +159,12 @@ rule bots, so GRPO is off by default (`--grpo-steps 0`).
 On the 2,189 positions the 4-bit v2 met in the browser gate, the 16-bit v2 picks the same move
 95.7% of the time and both are always legal. The differences go both ways (more raises and more
 folds), so 4 bits is neither more timid nor more aggressive. Changes, 16 bits to 4 bits: check to raise 24, raise to call 19, call to fold 15, raise to check 12, call to raise 12, fold to call 10, raise to fold 2.
+
+**Why.** Shrinking to 4 bits rounds every weight, which shifts the model's scores for each move a little.
+Where one move is clearly best, a small shift changes nothing; where two moves score almost the same (a
+close call or a borderline raise), the rounding can tip it the other way. That is why the changes are
+spread over many kinds of moves and go both ways. Legal answers never break because the answer format is
+learned very strongly.
 
 | Gate opponent | Positions | Same move | 4-bit legal | 16-bit legal |
 |---|---|---|---|---|
