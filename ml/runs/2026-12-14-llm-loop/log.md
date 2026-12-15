@@ -144,3 +144,19 @@ still read from their moves as league-v2 would have made them, while the Calcula
 strong hands. Prepared for the next run: each view reads the range as that style would have
 played (`opponent_range(..., bot=...)`, tested: after a Calculator raise most of the range is
 strong hands).
+
+### Run 3, cycle 2 (finished 02:51)
+
+- Labels: 611 of 9,404 changed; trained on three cycles' labels (28,497), loss 2.16 to 0.12
+  (2,157 steps).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | +0.17 (-0.03 to +0.37) |
+| Against league-v2 | +0.16 (-0.03 to +0.35) |
+| Against the Champion bot | -0.09 (-0.34 to +0.16) |
+| Against the Calculator | -0.18 (-0.50 to +0.13) |
+| Pooled (90%) | **+0.01 (-0.09 to +0.12)**, positive for the first time |
+
+**Not promoted** (the pooled range still reaches below zero). The trend over run 3 with more
+labels: pooled -0.05, -0.05, +0.01; Calculator -0.25, -0.32, -0.18.
