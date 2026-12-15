@@ -260,16 +260,18 @@ The model gets better by playing, on the GPU machine, in cycles:
 1. **Play.** The champion plays 2,500 heads-up hands in the Python engine against itself,
    league-v2 and the rule bots (both seats). Many tables are asked at once on the GPU (about
    50 moves a second on an RTX 4070 Ti). Every hand is saved (`cycles/NN/hands.jsonl`).
-2. **Label.** For each of the champion's decisions, the other player's range is estimated
-   from their moves (every unseen hand, weighted by how likely league-v2 would have played
-   it that way), then each legal move is played out many times with shared cards
-   (`ml/poker_ml/llm_values.py`). A clearly better move (gain above twice its noise and
-   0.25 chips) replaces the champion's own. The reason is written from the computed numbers:
+2. **Label.** Each of the champion's decisions is valued from three views: the rest of the
+   hand played by league-v2, by the Champion bot and by the Calculator. In each view the other
+   player's range is estimated from their moves (every unseen hand, weighted by how likely
+   that player would have played it that way), then each legal move is played out many times
+   with shared cards (`ml/poker_ml/llm_values.py`). A move replaces the champion's own only if
+   it is clearly better in every view (gain above twice its noise and 0.25 chips); a fold is
+   never the label when checking is free. The reason is written from the computed numbers:
    the chance to win against that range, the price, and for a bet how often the other
    player folds, so folds and bluffs get a real reason instead of a plain fallback.
 3. **Train.** A new LoRA on the champion learns the labels of the latest three cycles plus
    6,000 explain, coach and chat examples, so the other jobs are kept; then optional reward
-   training (GRPO), whose reward is the computed value of the chosen move (0 for the best,
+   training (GRPO, off by default: it made the model worse in both runs that used it), whose reward is the computed value of the chosen move (0 for the best,
    down to -1, -1 for no legal move) plus a small bonus for the answer shape
    (`ml/llm/train_cycle.py`).
 4. **Arena.** The candidate plays the champion on 400 duplicate deals (each from both
@@ -286,13 +288,21 @@ model sees in the loop exactly what it sees in the browser.
 
 ```bash
 python ml/llm/loop.py --work ~/poker-llm/loop --start ~/poker-llm/scratch/poker-lfm3-v2 \
-  --replay ml/llm/data/v3 --cycles 4 --hands 2500 --samples 64 --deals 400 --grpo-steps 60
+  --replay ml/llm/data/v3 --cycles 4 --hands 2500 --samples 64 --deals 400
 ```
+
+A candidate that passes only after several tries on the same deals is checked once on fresh
+deals (`ml/llm/confirm.py --seed 410000000 --deals 1200`) before it replaces the game's model.
+
+**Result (2026-12-15):** four runs, 15 cycles. One candidate, `lfm3-loop-02`, passed on 400 deals
+(+0.08 pooled) but not on 1,200 fresh ones (+0.02, 90% range -0.01 to +0.05), so v2 stays. Every
+run, including what failed, is in `ml/runs/2026-12-14-llm-loop/log.md`.
 
 **4 bits against 16.** The browser gate records every question and the 4-bit answer
 (`asked` in each opponent's report). `ml/llm/compare_precision.py --gate gate.json
 --model <merged 16-bit folder>` asks the 16-bit model the same questions and counts how
-often both pick the same move and how often each is legal.
+often both pick the same move and how often each is legal. For v2 on the gate's 2,189
+positions: the same move 95.7% of the time, both 100% legal.
 
 ---
 

@@ -258,3 +258,70 @@ deals against v2. If it fails there, v2 stays the model the game uses, and this 
 
 **Not promoted.** Run 4 ends with `lfm3-loop-02` as the loop's champion. Hall of fame: v2,
 `lfm3-loop-02`.
+
+### Confirmation of `lfm3-loop-02` on fresh deals (finished 2026-12-15, morning): **failed, v2 stays**
+
+One test, as planned at 05:32: `lfm3-loop-02` as it is against v2 on 1,200 deals never used
+before (seed 410,000,000, each deal from both seats), same rules (`ml/llm/confirm.py`, record in
+`~/poker-llm/loop/confirm/lfm3-loop-02/confirm.json` on the PC).
+
+| Arena (1,200 fresh deals) | `lfm3-loop-02` minus v2 |
+|---|---|
+| Legal answers | 30,670 of 30,670 (100%) |
+| Head-to-head | +0.01 (-0.07 to +0.09) |
+| Against league-v2 | +0.04 (-0.04 to +0.12) |
+| Against the Champion bot | +0.02 (-0.05 to +0.08) |
+| Against the Calculator | +0.02 (-0.06 to +0.10) |
+| Pooled (90%) | +0.02 (**-0.01** to +0.05) |
+
+**Not confirmed.** On fresh deals the gain shrank from +0.08 to +0.02 and its range includes
+zero, so most of cycle 2's result was luck on the 400 deals it was tried on three times. It is not
+worse than v2 anywhere (every number is slightly positive), but "maybe 0.02 chips a hand better"
+is not enough to replace a model that passed the browser gate. **v2 stays the game's model.**
+`lfm3-loop-02` is kept on the PC (`~/poker-llm/loop/models/lfm3-loop-02`, ONNX export in
+`~/poker-llm/scratch/onnx-export/exports/lfm3-loop-02-ONNX`) but is not uploaded or used.
+
+### 4 bits against 16 bits, same positions (v2)
+
+The 16-bit v2 answered the 2,189 questions the 4-bit v2 was asked in the browser gate
+(`ml/llm/compare_precision.py`, record `~/poker-llm/compare-v2.json` on the PC).
+
+| Opponent in the gate | Positions | Same move | 4-bit legal | 16-bit legal |
+|---|---|---|---|---|
+| league-v2 (search) | 779 | 741 (95.1%) | 100% | 100% |
+| Champion bot | 667 | 649 (97.3%) | 100% | 100% |
+| Calculator | 743 | 705 (94.9%) | 100% | 100% |
+| **All** | 2,189 | **2,095 (95.7%)** | 100% | 100% |
+
+Shrinking to 4 bits changes about 1 move in 23 and never makes an answer illegal. The changes go
+both ways (16 bits to 4: check to raise 24, raise to call 19, call to fold 15, raise to check 12,
+call to raise 12, fold to call 10, raise to fold 2), so 4 bits is not simply more timid or more
+aggressive. This answers open problem 2 of Phase 5.
+
+## Summary of the whole loop (2026-12-14 to 2026-12-15)
+
+What was built and works: the loop plays, saves every hand, labels moves by playing them out,
+trains, judges candidates on duplicate deals and keeps a hall of fame, all unattended on the PC
+(about 1 hour a cycle). What it gave: **no model clearly better than v2.**
+
+| Try | What changed | Best pooled result | Verdict |
+|---|---|---|---|
+| Run 1 | Labels from league-v2's view only, GRPO 60 steps | -0.38 | Worse: lost to the rule bots |
+| Run 2 | Two views, GRPO | -0.22 | Worse; GRPO reward fell, turned off |
+| Ablation | Own moves only vs changed moves | -0.04 / -0.09 | Changed moves helped head-to-head, hurt vs bots |
+| Run 3 | Three views, no GRPO | +0.01 | Level |
+| Run 4 | Opponent ranges read per bot style | +0.08 on 400 deals (third try) | Promoted, then **failed** on 1,200 fresh deals (+0.02, -0.01 to +0.05) |
+
+Lessons:
+
+- **GRPO made the model worse** in both runs where it was used (reward fell 0.109 to 0.073 and
+  0.147 to 0.122; losses to the rule bots grew). It is off by default (`--grpo-steps 0`).
+- Labels must be computed against the opponents the model meets; labelling only against league-v2
+  taught moves that lose to the rule bots (run 1).
+- Reading the opponent's range with that opponent's own style (run 4) removed the losses to the
+  rule bots, but the gains left are about 0.02 chips a hand, too small to show in 400 deals.
+- Retrying on the same deals finds luck: the confirmation on fresh deals was decided before the
+  result and is what counts.
+
+Ideas not tried: many more hands a cycle (gains of 0.02 need more data and more deals to show),
+a stronger teacher than league-v2 for the labels, and a larger model.
