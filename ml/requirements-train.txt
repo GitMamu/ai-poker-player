@@ -1,3 +1,3 @@
-# Training dependencies (roadmap 3.3). The tests in ml/tests need none of these.
+# Training dependencies (roadmap 3.3). The tests in ml/tests need only ml/requirements-tests.txt.
 torch==2.15.0
 numpy==2.5.5
