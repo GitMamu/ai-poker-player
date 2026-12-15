@@ -105,3 +105,22 @@ A change must hold when the other player continues like league-v2, the Champion 
 Calculator; folding when a check is free is never a target. GRPO off. Four cycles.
 
 Results follow below as each cycle finishes.
+
+### Run 3, cycle 0 (finished 01:18)
+
+- Labels: 656 of 9,495 moves (7%) changed: call to fold 156, raise to call 146, raise to check
+  134, check to raise 72, raise to fold 65, call to raise 47, fold to raise 25, fold to call 11.
+  No check-to-fold changes any more.
+- Training: loss 1.75 to 0.09 (969 steps), no GRPO.
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | -0.03 (-0.27 to +0.21) |
+| Against league-v2 | +0.15 (-0.07 to +0.36) |
+| Against the Champion bot | -0.07 (-0.33 to +0.20) |
+| Against the Calculator | -0.25 (-0.58 to +0.08) |
+| Pooled (90%) | -0.05 (-0.16 to +0.06) |
+
+**Not promoted**, but no longer clearly worse against anyone: the losses to the rule bots shrank
+from -0.72/-0.88 (run 1) and -0.40/-0.69 (run 2) to -0.07/-0.25, within noise. Level with v2
+overall. The next cycle trains on this cycle's labels and its own.
