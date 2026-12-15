@@ -8,3 +8,6 @@ project are kept together:
 
 This folder keeps the run's own records: [log.md](log.md) (every step, failures included),
 [results.json](results.json) and [curve.json](curve.json).
+
+The raw records of every run (hands, labels, arena results, logs) are in the private Hugging Face dataset
+`HugMamu/ai-poker-player-loop-records`.

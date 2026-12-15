@@ -42,10 +42,10 @@ Each level beats the one below it on measured deals ([README](../README.md#the-o
 | league-v2 | Network (JSON weights) | **Grandmaster**, teacher of the language model | GitHub `ml/models/league-v2.json` | [gate](../ml/models/league-v2.gate.json) |
 | imitation-v1, selfplay-v1, evolved-v1, league-v1 | Networks | Past candidates; selfplay-v1 and evolved-v1 are in the hall of fame | GitHub `ml/models/` | [networks analysis](../ml/analysis/networks.md) |
 | auto-v1, auto-v2 | Networks | Rejected by the autonomous loop | Not committed (weights ignored by git); retrainable from the seed and command in the run log | `ml/runs/2026-12-12-auto-v*` |
-| **lfm3-v2** | Language model, LoRA on LFM3-1.7B, 1.4 GB at 4 bits | **The game's language model** | Hugging Face `HugMamu/ai-poker-player-lfm3-v2`, **private** | `ml/runs/2026-12-14-llm-v2` |
+| **lfm3-v2** | Language model, LoRA on LFM3-1.7B, 1.4 GB at 4 bits | **The game's language model** | Hugging Face `HugMamu/ai-poker-player-lfm3-v2` (browser, 4-bit) and `HugMamu/ai-poker-player-lfm3-v2-16bit` (full 16-bit weights and the LoRA adapter), both **private** | `ml/runs/2026-12-14-llm-v2` |
 | lfm3-v1 | Language model | First version, moves only; kept to compare | Hugging Face `HugMamu/ai-poker-player-lfm3-v1`, **private** | `ml/runs/2026-12-14-llm-v1` |
-| lfm3-loop-02 | Language model from the self-play loop | Not confirmed (+0.02, could be luck); not used | GPU PC only (16-bit and ONNX) | [loop log](../ml/runs/2026-12-14-llm-loop/log.md) |
-| Learning-curve models (6) | Language models from the base, 250 to 9,595 examples | Measurement only | GPU PC only (`~/poker-llm/curve`, 20 GB) | [learning curve](../ml/analysis/llm-learning-curve.md) |
+| lfm3-loop-02 | Language model from the self-play loop | Not confirmed (+0.02, could be luck); not used | Deleted 2026-12-15 (its hands, labels and results are in the loop-records dataset) | [loop log](../ml/runs/2026-12-14-llm-loop/log.md) |
+| Learning-curve models (6) | Language models from the base, 250 to 9,595 examples | Measurement only | Deleted 2026-12-15; results in the loop-records dataset and the repo | [learning curve](../ml/analysis/llm-learning-curve.md) |
 
 The hall of fame (`ml/models/hall-of-fame.json`): thinker, selfplay-v1, evolved-v1, league-v2. Every new
 network must hold its own against all of them.
@@ -57,7 +57,8 @@ network must hold its own against all of them.
 | Code, docs, network models, run records, analysis | GitHub `GitMamu/ai-poker-player` (private) | Small text files, versioned |
 | Language-model weights (ONNX q4f16) | Hugging Face, private | Gigabytes; the browser downloads them from there |
 | Language-model training data (v1, v2, v3) | Hugging Face dataset `HugMamu/ai-poker-player-llm-data`, **private** (with a dataset card and hashes); also rebuildable from a seed with `npm run llm:data` | Others can train on it with `load_dataset(...)`; rebuilds byte for byte ([reproducibility](reproducibility.md)) |
-| Merged 16-bit models, loop hands and labels, learning-curve models | GPU PC (`~/poker-llm/` in WSL) | Large; not needed by the game |
+| Self-play loop and learning-curve records (hands, labels, arena results, logs) | Hugging Face dataset `HugMamu/ai-poker-player-loop-records`, **private** (personal paths removed) | The raw evidence behind the loop log and the charts |
+| 16-bit originals of v1 and v2, LoRA adapters, GGUF backups | GPU PC (`~/poker-llm/`); v2's 16-bit weights and adapter also on Hugging Face | Large; not needed by the game |
 | The fine-tuning recipe | `ml/llm/finetune.py` (also as a Kaggle notebook), settings recorded in each `run.json` | [LLM handbook](llm-handbook.md) |
 
 ## Checks
