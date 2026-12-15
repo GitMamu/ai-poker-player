@@ -1,4 +1,4 @@
-# ai-poker-player — presentation (17.12.2026)
+# ai-poker-player-slides — presentation (17.12.2026)
 
 `ai-poker-player-slides.html` is the whole presentation in one file: the 3D Basel city and its slides.
 No server, no internet, nothing to install.
