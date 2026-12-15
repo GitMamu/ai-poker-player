@@ -41,7 +41,7 @@ export type Slide = {
   /** An analysis chart (from charts/index.ts), shown large with the bullets beside it. */
   chart?: string;
   /** A drawn diagram, shown like a chart. */
-  diagram?: "lora";
+  diagram?: "lora" | "chessPoker" | "idea";
 };
 
 /** A ground rectangle and its tallest height: what the camera frames, and where a click counts. */
@@ -56,7 +56,7 @@ export type Station = {
   slides: Slide[];
 };
 
-/** About 22 slides for a 10-minute talk: roughly half a minute each. */
+/** About 18 slides for a 10-minute talk: roughly half a minute each. */
 export const STATIONS: Station[] = [
   {
     id: "fhmm",
@@ -71,18 +71,8 @@ export const STATIONS: Station[] = [
       },
       {
         title: t("Wer hat schon einmal Poker gespielt?", "Who here has played poker?"),
-        bullets: [
-          t("Im Schach sieht der Computer das ganze Brett.", "In chess, the computer sees the whole board."),
-          t("Im Poker sieht er deine Karten nicht, Glück spielt mit, und Bluffen funktioniert.", "In poker it can't see your cards, luck plays a part, and bluffing works."),
-          t("Die richtige Antwort lässt sich nicht ausrechnen: Die KI muss mit Unsicherheit umgehen.", "It can't just calculate the answer: the AI has to deal with not knowing.")
-        ]
-      },
-      {
-        title: t("Inhalt", "Contents"),
-        bullets: [
-          t("1 Einleitung, 2 Die Idee, 3 Recherche, 4 Entwicklung", "1 Introduction, 2 The idea, 3 Research, 4 Development"),
-          t("5 Resultate, 6 Business Case, 7 Ausblick, 8 Lessons Learned", "5 Results, 6 Business case, 7 Outlook, 8 Lessons learned")
-        ]
+        diagram: "chessPoker",
+        text: t("Die richtige Antwort lässt sich nicht einfach ausrechnen: Die KI muss mit Unsicherheit umgehen.", "It can't just calculate the right answer: the AI has to deal with not knowing.")
       }
     ]
   },
@@ -94,12 +84,7 @@ export const STATIONS: Station[] = [
     slides: [
       {
         title: t("Die Idee", "The idea"),
-        bullets: [
-          t("Ein Pokerspiel im Browser gegen acht KI-Gegner", "A poker game in the browser against eight AI opponents"),
-          t("Jede Stufe ist eine andere Art, wie eine KI entscheidet", "Each level is a different way for an AI to decide"),
-          t("Alle spielen fair gegeneinander: Nur was nachweislich besser ist, wird übernommen", "They all play each other fairly: only what is proven better is kept"),
-          t("Jeder Bot erklärt seine Züge", "Every bot explains its moves")
-        ]
+        diagram: "idea"
       },
       {
         title: t("Der Business Case", "The business case"),
