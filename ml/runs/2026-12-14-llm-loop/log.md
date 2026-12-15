@@ -199,3 +199,19 @@ moves as that bot would have made them. Four cycles.
 
 **Not promoted, just short:** for the first time the candidate is ahead of v2 against every
 opponent, and the losses to the rule bots are gone; the pooled 90% range still touches zero.
+
+### Run 4, cycle 1 (finished 05:27)
+
+- Labels: 220 of 9,598 changed; trained on both cycles' labels (19,093), loss 2.25 to 0.12
+  (1,569 steps).
+
+| Arena (400 deals) | Candidate minus v2 |
+|---|---|
+| Head-to-head | +0.11 (-0.02 to +0.25) |
+| Against league-v2 | -0.01 (-0.11 to +0.08) |
+| Against the Champion bot | +0.01 (-0.07 to +0.08) |
+| Against the Calculator | +0.02 (-0.08 to +0.13) |
+| Pooled (90%) | +0.03 (-0.01 to +0.08) |
+
+**Not promoted, just short again.** Level with v2 against the references, ahead head-to-head.
+The gain is small enough that 400 deals cannot show it clearly.
