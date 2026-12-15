@@ -14,7 +14,9 @@ import { STADIUM } from "../../src/world/layout.js";
  * last slide, closes them and flies back out.
  *
  *   map:    → Space PageDown  next station   ← PageUp  back into the last one   1–9  a station
- *   slides: → Space PageDown  next slide     ← PageUp  previous                 Esc  back to map
+ *   slides: → Space PageDown  next slide, past the last one on to the next station
+ *           ← PageUp          previous slide, before the first one back to the previous station
+ *           Esc               back to map
  *   F fullscreen · drag to move the map · scroll to zoom
  */
 
@@ -110,13 +112,38 @@ function Presentation() {
     }, 600);
   }, [phase, rig]);
 
+  /** From one station's slides straight to another's: the slides close, the camera flies over, the next open. */
+  const travel = useCallback((to: number, atSlide: number, d: 1 | -1) => {
+    if (phase !== "deck") return;
+    setPhase("closing");
+    setTimeout(() => {
+      cursor.current = to;
+      setCurrent(to);
+      setSlide(atSlide);
+      setDir(d);
+      setPhase("flying");
+      rig.flyTo(stationView(to), () => {
+        const pin = pins.current[STATIONS[to]!.id]?.getBoundingClientRect();
+        setOrigin(pin ? { x: pin.left + pin.width / 2, y: pin.bottom } : { x: innerWidth / 2, y: innerHeight / 2 });
+        setPhase("deck");
+      });
+    }, 600);
+  }, [phase, rig]);
+
+  // → past a station's last slide goes on to the next station, ← before its first back to the
+  // previous station's last slide; only the very start and the very end return to the map.
   const step = useCallback((d: 1 | -1) => {
     if (current === null) return;
     const next = slide + d;
-    if (next < 0 || next >= STATIONS[current]!.slides.length) return close();
+    if (next >= STATIONS[current]!.slides.length) {
+      return current + 1 < STATIONS.length ? travel(current + 1, 0, 1) : close();
+    }
+    if (next < 0) {
+      return current > 0 ? travel(current - 1, STATIONS[current - 1]!.slides.length - 1, -1) : close();
+    }
     setDir(d);
     setSlide(next);
-  }, [current, slide, close]);
+  }, [current, slide, close, travel]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
