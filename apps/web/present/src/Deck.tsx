@@ -1,24 +1,24 @@
 import type { CSSProperties } from "react";
-import type { Slide, Station } from "./stations.js";
+import { DECK, type Lang, type Slide, type Station } from "./stations.js";
 
 /** One slide, laid out by what it holds. */
-function SlideView({ slide, station, n }: { slide: Slide; station: Station; n: number }) {
+function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station; n: number; lang: Lang }) {
   if (slide.image && slide.full) {
-    return <div className="slide full"><img src={slide.image} alt={slide.title ?? ""} /></div>;
+    return <div className="slide full"><img src={slide.image} alt={slide.title?.[lang] ?? ""} /></div>;
   }
   const isTitle = !slide.bullets && !slide.text && !slide.image;
   const body = (
     <>
-      {slide.text && <p className="text">{slide.text}</p>}
-      {slide.bullets && <ul>{slide.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+      {slide.text && <p className="text">{slide.text[lang]}</p>}
+      {slide.bullets && <ul>{slide.bullets.map((b, i) => <li key={i}>{b[lang]}</li>)}</ul>}
     </>
   );
   if (isTitle) {
     return (
       <div className="slide title">
         <div className="kicker">{n} · {station.label}</div>
-        <h1>{slide.title}</h1>
-        {slide.subtitle && <p className="subtitle">{slide.subtitle}</p>}
+        <h1>{slide.title?.[lang]}</h1>
+        {slide.subtitle && <p className="subtitle">{slide.subtitle[lang]}</p>}
       </div>
     );
   }
@@ -26,8 +26,8 @@ function SlideView({ slide, station, n }: { slide: Slide; station: Station; n: n
     <div className={`slide content${slide.image ? " split" : ""}`}>
       <div className="col">
         <div className="kicker">{n} · {station.label}</div>
-        {slide.title && <h2>{slide.title}</h2>}
-        {slide.subtitle && <p className="subtitle">{slide.subtitle}</p>}
+        {slide.title && <h2>{slide.title[lang]}</h2>}
+        {slide.subtitle && <p className="subtitle">{slide.subtitle[lang]}</p>}
         {body}
       </div>
       {slide.image && <div className="pic"><img src={slide.image} alt="" /></div>}
@@ -39,8 +39,8 @@ function SlideView({ slide, station, n }: { slide: Slide; station: Station; n: n
  * The slides of one station. They open out of the building's pin as a growing circle and close
  * back into it; the city stays behind them, blurred, swaying slowly.
  */
-export function Deck({ station, n, index, dir, origin, closing, onNext, onBack }: {
-  station: Station; n: number; index: number; dir: 1 | -1; origin: { x: number; y: number }; closing: boolean;
+export function Deck({ station, n, index, dir, origin, closing, onNext, onBack, lang }: {
+  lang: Lang; station: Station; n: number; index: number; dir: 1 | -1; origin: { x: number; y: number }; closing: boolean;
   onNext: () => void; onBack: () => void;
 }) {
   // The circle grows until it reaches the screen corner farthest from the pin.
@@ -51,11 +51,11 @@ export function Deck({ station, n, index, dir, origin, closing, onNext, onBack }
     <div className={`deck${closing ? " closing" : ""}`} style={style} role="dialog" aria-label={station.label}>
       <div className="deck-top">
         <span className="chip"><b>{n}</b>{station.label}</span>
-        <button className="back" onClick={onBack}>Back to map <kbd>Esc</kbd></button>
+        <button className="back" onClick={onBack}>{DECK.back[lang]} <kbd>Esc</kbd></button>
       </div>
       <div className="stage" onClick={onNext}>
         <div key={index} className={`card ${dir > 0 ? "from-right" : "from-left"}`}>
-          <SlideView slide={slide} station={station} n={n} />
+          <SlideView slide={slide} station={station} n={n} lang={lang} />
         </div>
       </div>
       <div className="deck-bottom">

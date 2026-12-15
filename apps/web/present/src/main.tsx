@@ -5,7 +5,7 @@ import "./present.css";
 import { Deck } from "./Deck.js";
 import { AZIMUTH, fit, Rig } from "./rig.js";
 import { Scene } from "./Scene.js";
-import { DECK, type Frame, STATIONS } from "./stations.js";
+import { DECK, type Frame, type Lang, STATIONS } from "./stations.js";
 import { STADIUM } from "../../src/world/layout.js";
 
 /**
@@ -64,6 +64,9 @@ function Presentation() {
   const [dir, setDir] = useState<1 | -1>(1);
   const [origin, setOrigin] = useState({ x: innerWidth / 2, y: innerHeight / 2 });
   const [hover, setHover] = useState<number | null>(null);
+  // German by default; the choice is remembered on this computer.
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("present-lang") === "en" ? "en" : "de"));
+  useEffect(() => { localStorage.setItem("present-lang", lang); document.documentElement.lang = lang; }, [lang]);
   /** The station last opened, for → and ← on the map. */
   const cursor = useRef(-1);
   const minZoom = useRef(0);
@@ -118,6 +121,7 @@ function Presentation() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const k = e.key;
+      if (k === "l" || k === "L") { setLang((l) => (l === "de" ? "en" : "de")); return; }
       if (k === "f" || k === "F") {
         if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen();
         return;
@@ -202,11 +206,16 @@ function Presentation() {
             </button>
           ))}
         </div>
-        <span className="hint">{DECK.hint} · F fullscreen</span>
+        <span className="hint">{DECK.hint[lang]} · {DECK.fullscreen[lang]}</span>
       </footer>
+      <div className="lang" role="group" aria-label="Sprache / Language">
+        {(["de", "en"] as const).map((l) => (
+          <button key={l} className={lang === l ? "on" : ""} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+        ))}
+      </div>
       {station && current !== null && (phase === "deck" || phase === "closing") && (
         <Deck station={station} n={current + 1} index={slide} dir={dir} origin={origin} closing={phase === "closing"}
-          onNext={() => step(1)} onBack={close} />
+          onNext={() => step(1)} onBack={close} lang={lang} />
       )}
     </div>
   );

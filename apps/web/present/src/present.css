@@ -127,6 +127,19 @@ kbd { padding: 2px 6px; border-radius: 5px; background: rgba(255, 255, 255, .12)
 .dots span.on { width: 24px; border-radius: 4px; background: var(--accent); }
 .count { font-size: 13px; color: #aab3d4; font-variant-numeric: tabular-nums; }
 
+/* ── Language switch (DE / EN), always on top ─────────────── */
+
+.lang {
+  position: fixed; right: 22px; bottom: 18px; z-index: 10; display: flex; padding: 3px; gap: 2px; border-radius: 999px;
+  background: rgba(16, 21, 40, .88); border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+}
+.lang button {
+  padding: 5px 12px; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: #aab3d4;
+  font-size: 13px; font-weight: 700; letter-spacing: .06em; transition: background .15s, color .15s;
+}
+.lang button:hover { color: #fff; }
+.lang button.on { background: #e3e8f7; color: #12162a; }
+
 @media (prefers-reduced-motion: reduce) {
   .deck, .deck.closing, .card { animation-duration: .01s; }
 }
