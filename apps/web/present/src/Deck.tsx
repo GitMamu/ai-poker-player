@@ -19,10 +19,11 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
   );
   if (isTitle) {
     return (
-      <div className="slide title">
+      <div className={`slide title${slide.qr ? " with-qr" : ""}`}>
         <div className="kicker"><span className="num">{n}</span>{station.label}</div>
         <h1>{slide.title?.[lang]}</h1>
         {slide.subtitle && <p className="subtitle">{slide.subtitle[lang]}</p>}
+        {slide.qr && <img className="qr" src={slide.qr} alt="QR: ai-poker-player.vercel.app" />}
       </div>
     );
   }

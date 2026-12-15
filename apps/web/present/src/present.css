@@ -112,6 +112,9 @@ kbd { padding: 2px 6px; border-radius: 5px; background: rgba(255, 255, 255, .12)
   content: ""; position: absolute; right: -6cqw; bottom: -10cqw; width: 34cqw; height: 34cqw; border-radius: 50%;
   background: var(--accent); opacity: .22;
 }
+.slide.with-qr::after { display: none; }
+.slide.with-qr h1, .slide.with-qr .subtitle { max-width: 55%; }
+.qr { position: absolute; right: 7cqw; top: 50%; transform: translateY(-50%); width: 26cqw; height: 26cqw; padding: 1cqw; background: #fff; border-radius: 1.4cqw; box-shadow: 0 0 0 .4cqw var(--accent), 0 1.5cqw 4cqw rgba(0, 0, 0, .15); }
 .text { margin: 0; font-size: 2.4cqw; line-height: 1.5; color: #2b3048; max-width: 62ch; }
 .slide ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.6cqw; }
 .slide li { position: relative; padding-left: 3cqw; font-size: 2.6cqw; line-height: 1.35; color: #2b3048; }

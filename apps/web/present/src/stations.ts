@@ -1,4 +1,4 @@
-import { CHARTS } from "./charts/index.js";
+import { CHARTS, QR_APP } from "./charts/index.js";
 import botDuel from "./images/bot-duel.jpg";
 import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI, UNI } from "../../src/world/layout.js";
 
@@ -41,6 +41,8 @@ export type Slide = {
   full?: boolean;
   /** An analysis chart (from charts/index.ts), shown large with the bullets beside it. */
   chart?: string;
+  /** A QR code on a title slide, shown large on the right. */
+  qr?: string;
   /** For a chart slide with more text: the text column wider than the picture. */
   textWide?: boolean;
   /** A drawn diagram, shown like a chart. */
@@ -59,7 +61,7 @@ export type Station = {
   slides: Slide[];
 };
 
-/** About 15 slides for a 10-minute talk: roughly half a minute each. */
+/** About 16 slides for a 10-minute talk: roughly half a minute each. */
 export const STATIONS: Station[] = [
   {
     id: "fhmm",
@@ -235,7 +237,8 @@ export const STATIONS: Station[] = [
       },
       {
         title: t("Danke! Fragen?", "Thank you! Questions?"),
-        subtitle: t("Selbst spielen: ai-poker-player.vercel.app", "Play it yourself: ai-poker-player.vercel.app")
+        subtitle: t("Selbst spielen: ai-poker-player.vercel.app", "Play it yourself: ai-poker-player.vercel.app"),
+        qr: QR_APP
       }
     ]
   }
