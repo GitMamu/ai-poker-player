@@ -41,7 +41,7 @@ export type Slide = {
   /** An analysis chart (from charts/index.ts), shown large with the bullets beside it. */
   chart?: string;
   /** A drawn diagram, shown like a chart. */
-  diagram?: "lora" | "chessPoker" | "idea";
+  diagram?: "lora" | "chessPoker" | "idea" | "fourWays";
 };
 
 /** A ground rectangle and its tallest height: what the camera frames, and where a click counts. */
@@ -104,12 +104,7 @@ export const STATIONS: Station[] = [
     slides: [
       {
         title: t("Vier Arten, wie eine KI entscheidet", "Four ways an AI can decide"),
-        bullets: [
-          t("Feste Regeln: von Menschen geschrieben, z. B. «spiele nur gute Karten»", "Fixed rules: written by people, e.g. \"only play good cards\""),
-          t("Evolution: viele Bots spielen gegeneinander, die besten werden weitergezüchtet", "Evolution: many bots play each other, the best are bred further"),
-          t("Vorausdenken: die Hand vor jedem Zug rund 200-mal im Kopf durchspielen", "Thinking ahead: play the hand out about 200 times before each move"),
-          t("Lernen aus Erfahrung: neuronale Netze und ein Sprachmodell, das seine Züge erklärt", "Learning from experience: neural networks and a language model that explains its moves")
-        ]
+        diagram: "fourWays"
       },
       {
         title: t("Das Problem: Glück", "The problem: luck"),

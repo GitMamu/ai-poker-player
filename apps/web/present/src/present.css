@@ -152,6 +152,13 @@ kbd { padding: 2px 6px; border-radius: 5px; background: rgba(255, 255, 255, .12)
 .trio-pic { width: 100%; height: 100%; }
 .trio figcaption { margin-top: 1.2cqw; font-size: 1.8cqw; line-height: 1.35; font-weight: 600; color: #2b3048; }
 
+.four { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6cqw; align-items: stretch; padding-bottom: 1cqw; }
+.four-card { display: flex; flex-direction: column; background: #fff; border-radius: 1.2cqw; border-top: 1cqw solid; padding: 2cqw 1.8cqw 1.8cqw; box-shadow: 0 0 0 1px #e6e4dc; }
+.four-num { display: grid; place-items: center; width: 3.6cqw; height: 3.6cqw; border-radius: 50%; font-size: 1.9cqw; font-weight: 800; color: #12162a; }
+.four-card h3 { margin: 1.6cqw 0 1.2cqw; font-size: 2.5cqw; line-height: 1.15; font-weight: 800; }
+.four-card p { margin: 0; font-size: 2.05cqw; line-height: 1.45; color: #2b3048; flex: 1; }
+.four-levels { margin-top: 1.4cqw; padding-top: 1.2cqw; border-top: 1px solid #e6e4dc; font-size: 1.5cqw; font-weight: 700; color: #6b7290; }
+
 .deck-bottom { justify-content: center; gap: 18px; }
 .dots { display: flex; gap: 7px; }
 .dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .28); transition: width .25s, background .25s; }

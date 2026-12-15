@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ChessPoker } from "./ChessPoker.js";
+import { FourWays } from "./FourWays.js";
 import { IdeaTrio } from "./IdeaTrio.js";
 import { LoraDiagram } from "./LoraDiagram.js";
 import { DECK, type Lang, type Slide, type Station } from "./stations.js";
@@ -36,13 +37,13 @@ function SlideView({ slide, station, n, lang }: { slide: Slide; station: Station
       </div>
     );
   }
-  // The idea in three pictures, each with its caption.
-  if (slide.diagram === "idea") {
+  // Pictures that fill the slide under the title.
+  if (slide.diagram === "idea" || slide.diagram === "fourWays") {
     return (
       <div className="slide content compare">
         <div className="kicker"><span className="num">{n}</span>{station.label}</div>
         {slide.title && <h2>{slide.title[lang]}</h2>}
-        <IdeaTrio lang={lang} />
+        {slide.diagram === "idea" ? <IdeaTrio lang={lang} /> : <FourWays lang={lang} />}
       </div>
     );
   }
