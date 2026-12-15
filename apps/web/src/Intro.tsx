@@ -22,6 +22,8 @@ export function shouldShowIntro(): boolean {
     if (new URLSearchParams(window.location.search).has("intro")) return true;
     // Someone who opens a link to a hand wants the hand, not the coin machine.
     if (window.location.hash.startsWith(SHARE_PREFIX)) return false;
+    // Someone who walks in from the city chose a building: take them straight there.
+    if (new URLSearchParams(window.location.search).has("tab")) return false;
     return window.sessionStorage.getItem(SESSION_KEY) !== "1";
   } catch {
     return true;

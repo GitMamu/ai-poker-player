@@ -10,7 +10,7 @@ Firefox, Safari).
 **Controls:** click a building, or press → to start. ← / → step through the slides,
 F toggles fullscreen.
 
-**Rebuilding it:** the city and the deck live on the `city-3d` branch. There, from `apps/web`:
+**Rebuilding it** after changes to the city or the slides (from `apps/web`):
 
 ```sh
 npm run present:export

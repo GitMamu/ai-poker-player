@@ -1,4 +1,4 @@
-import { StrictMode, useState } from "react";
+import { lazy, StrictMode, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/press-start-2p/400.css";
 import "@fontsource/vt323/400.css";
@@ -15,6 +15,11 @@ function Root() {
   );
 }
 
+/** ?city opens the 3D street on its own while the world is being built. */
+const CityPreview = lazy(() => import("./world/CityScene.js"));
+const preview = new URLSearchParams(location.search).has("city");
+if (preview) document.body.classList.add("city-preview");
+
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><Root /></StrictMode>
+  <StrictMode>{preview ? <Suspense fallback={null}><CityPreview /></Suspense> : <Root />}</StrictMode>
 );
