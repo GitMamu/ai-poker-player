@@ -181,9 +181,10 @@ export const STATIONS: Station[] = [
         title: t("Glück täuscht: der Beweis", "Luck lies: the proof"),
         chart: CHARTS.pooledGain,
         bullets: [
-          t("Das Sprachmodell trainierte im Selbstspiel weiter, jede Version gegen den Champion", "The language model kept training by self-play, each version against the champion"),
-          t("Eine Version bestand auf 400 Händen …", "One version passed on 400 hands …"),
-          t("… aber nicht auf 1'200 neuen. Es war Glück, darum bleibt die bisherige Version im Spiel", "… but not on 1,200 fresh ones. It was luck, so the previous version stays in the game")
+          t("Jede Zeile: eine neue Version des Sprachmodells gegen die bisher beste. Rechts von der 0 heisst besser", "Each row: a new version of the language model against the best one so far. Right of 0 means better"),
+          t("Eine Version lag nach 400 Händen vorne und wurde befördert", "One version was ahead after 400 hands and was promoted"),
+          t("Zur Kontrolle spielte sie 1'200 neue Hände: Der Vorsprung war weg (unterste Zeile)", "As a check it played 1,200 fresh hands: the lead was gone (bottom row)"),
+          t("Es war also Glück, nicht Können. Ohne den zweiten Test hätten wir eine nur scheinbar bessere KI übernommen", "So it was luck, not skill. Without the second test we would have kept an AI that only looked better")
         ]
       },
       {
