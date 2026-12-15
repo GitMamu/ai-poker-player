@@ -30,7 +30,7 @@ import numpy as np
 ML = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ML))
 
-from llm.loop import NETWORK, REFERENCES, LlmAgent, duplicate, interval, legal_share, per_deal, play, rule_agents  # noqa: E402
+from llm.loop import NETWORK, REFERENCES, LlmAgent, add_code_option, checked_code_version, duplicate, interval, legal_share, per_deal, play, rule_agents  # noqa: E402
 from llm.train_cycle import answer_move  # noqa: E402
 from poker_ml.llm_values import Net  # noqa: E402
 
@@ -80,7 +80,9 @@ def main():
     parser.add_argument("--heldout", type=int, default=600)
     parser.add_argument("--deals", type=int, default=500)
     parser.add_argument("--seed", type=int, default=CURVE_SEED)
+    add_code_option(parser)
     args = parser.parse_args()
+    code = checked_code_version(args.allow_uncommitted)
     args.work.mkdir(parents=True, exist_ok=True)
     rng = random.Random(3407)
     train = move_rows(args.data / "train.jsonl")
@@ -106,7 +108,7 @@ def main():
             continue
         folder = args.work / f"{size:05d}"
         folder.mkdir(exist_ok=True)
-        point = {"examples": size, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        point = {"examples": size, "code": code, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         model = args.base
         if size:
             labels = folder / "labels.jsonl"

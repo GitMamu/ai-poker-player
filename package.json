@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "check": "bash scripts/check-all.sh",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "engine:simulate": "tsx packages/poker-engine/src/cli.ts",

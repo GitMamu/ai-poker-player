@@ -5,7 +5,7 @@ decisions with computed move values, train on the better moves, and keep a new m
 measurably better (`ml/llm/loop.py`, method in `docs/llm-handbook.md`). Everything that was tried is
 written down here, including what did not work.
 
-Charts of the results, each with its numbers in a table: [analysis.md](analysis.md).
+Charts of the results, each with its numbers in a table: [`ml/analysis/`](../../analysis/README.md).
 
 Machine: Windows PC with an RTX 4070 Ti (12 GB), 24 CPU cores, under WSL. Start model: v2
 (`HugMamu/ai-poker-player-lfm3-v2`, private). All chip numbers are chips per hand; ranges are 95%
@@ -346,4 +346,38 @@ Asked for: a curve of strength against training data. Fresh models from the untr
 
 Strength jumps with the first 250 examples, climbs slowly to 4,000, and with all 9,595 gets close to the
 teacher. 500 scored below 250, inside the noise. Beyond the teacher's data the self-play labels did not
-help (see the loop above). Charts: [analysis.md](analysis.md).
+help (see the loop above). Charts: [`ml/analysis/`](../../analysis/README.md).
+
+## Code versions of these runs (reconstructed 2026-12-15)
+
+These runs did not record their code version: the code was copied to the GPU machine file by file, not run from
+a git checkout. The versions below are reconstructed afterwards, and how sure each one is, is said plainly.
+
+**Checked (exact):** the files left on the GPU machine after the last runs were compared with git, blob by blob.
+Every one is identical to a committed version:
+
+| File on the GPU machine | Identical to the version committed in |
+|---|---|
+| `ml/llm/loop.py` | `f8c7da3` |
+| `ml/llm/confirm.py` | `56a9f22` |
+| `ml/llm/train_cycle.py`, `ml/llm/learning_curve.py` | `4e98776` |
+| `ml/poker_ml/llm_values.py` | `aff7c66` |
+| `ml/llm/compare_precision.py`, `ml/poker_ml/llm_prompt.py` | `7e48a72` |
+
+So the **confirmation**, the **4-bit comparison** and the **learning curve** ran exactly the code of those
+commits (they were the last runs and nothing was copied after them).
+
+**Most likely (by time):** each earlier run started right after the commit that describes its change, as the log
+headings show. The copies could have held edits not yet committed, so these are the most likely versions, not
+proven ones:
+
+| Run | Started | Most likely code |
+|---|---|---|
+| Run 1 | 2026-12-14 21:52 | `566d44b` |
+| Run 2 | 2026-12-14 22:42 | `a76762f` |
+| Run 3 | 2026-12-15 00:31 | `2d3cc07` |
+| Run 4 | 2026-12-15 03:41 | `aff7c66` |
+
+**From now on** the loop, the confirmation and the learning curve record the commit in every record (`code`)
+and refuse to start from a copy that is not a clean git checkout unless `--allow-uncommitted` is given, which is
+then recorded too. The GPU machine now runs from a git checkout (see the LLM handbook).

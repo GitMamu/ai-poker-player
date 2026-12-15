@@ -26,3 +26,9 @@ apps/web/dist/local-models/
 
 # Exported models (ONNX, GGUF): gigabytes of weights, uploaded to Hugging Face, never committed
 ml/llm/exports/
+
+# Python packages for npm run check (scripts/check-all.sh)
+.check-venv/
+
+# Unsloth writes compiled kernels next to the code it runs
+unsloth_compiled_cache/

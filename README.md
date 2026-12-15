@@ -123,11 +123,11 @@ with all 9,595 gets close to the teacher, which is its ceiling because it learns
 self-play data after that did not help: it changed only about 2% of the moves, by too little to show. The
 analysis explains each result.
 
-![Chips per hand against the bots by number of training examples, with the teacher's level](ml/runs/2026-12-14-llm-loop/charts/learning-curve-chips.svg)
+![Chips per hand against the bots by number of training examples, with the teacher's level](ml/analysis/charts/learning-curve-chips.svg)
 
-![Pooled gain of every self-play candidate against its champion, with 90% ranges](ml/runs/2026-12-14-llm-loop/charts/pooled-gain.svg)
+![Pooled gain of every self-play candidate against its champion, with 90% ranges](ml/analysis/charts/pooled-gain.svg)
 
-All charts with their numbers: [analysis](ml/runs/2026-12-14-llm-loop/analysis.md); every run, failures included:
+All charts with their numbers: [analysis](ml/analysis/README.md); every run, failures included:
 [log](ml/runs/2026-12-14-llm-loop/log.md).
 
 ## Run it yourself (for development)
@@ -145,6 +145,12 @@ the app; press `Ctrl+C` to stop it. The first startup builds the poker engine
 automatically. No account or external service is needed.
 For prerequisites and platform-specific commands, see
 [Windows, macOS, and Linux setup](docs/setup.md).
+
+Before pushing, `npm run check` runs every check the GitHub CI runs (tests, type check, build, engine fixtures,
+Python tests) on your own computer, so nothing depends on GitHub Actions.
+
+Where the project stands, model by model: [project status](docs/status.md). How to repeat any result, with what
+was checked by doing it again and the known gaps: [reproducibility](docs/reproducibility.md).
 
 Start with [Your first poker experiment](docs/getting-started.md) for a guided
 hand, a poker glossary, and examples of working with an AI coding agent.

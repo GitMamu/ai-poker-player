@@ -25,7 +25,7 @@ from pathlib import Path
 ML = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ML))
 
-from llm.loop import NETWORK, LlmAgent, arena, rule_agents  # noqa: E402
+from llm.loop import NETWORK, LlmAgent, arena, add_code_option, checked_code_version, rule_agents  # noqa: E402
 from poker_ml.llm_values import Net  # noqa: E402
 
 CONFIRM_SEED = 410_000_000
@@ -41,10 +41,12 @@ def main():
     parser.add_argument("--deals", type=int, default=1200)
     parser.add_argument("--seed", type=int, default=CONFIRM_SEED)
     parser.add_argument("--name", default="lfm3-loop-confirm")
+    add_code_option(parser)
     args = parser.parse_args()
+    code = checked_code_version(args.allow_uncommitted)
     folder = args.work / "confirm" / args.name
     folder.mkdir(parents=True, exist_ok=True)
-    record = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cycles": args.cycles,
+    record = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "code": code, "cycles": args.cycles,
               "deals": args.deals, "seed": args.seed}
     labels = folder / "labels.jsonl"
     out = args.work / "models" / args.name
