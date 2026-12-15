@@ -1,6 +1,6 @@
 import { CHARTS } from "./charts/index.js";
 import botDuel from "./images/bot-duel.jpg";
-import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, RATHAUS, ROCHE, STUECKI, UNI } from "../../src/world/layout.js";
+import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI, UNI } from "../../src/world/layout.js";
 
 /**
  * THE PRESENTATION'S CONTENT, in German and English. The DE / EN switch (or the L key) picks which
@@ -59,7 +59,7 @@ export type Station = {
   slides: Slide[];
 };
 
-/** About 18 slides for a 10-minute talk: roughly half a minute each. */
+/** About 16 slides for a 10-minute talk: roughly half a minute each. */
 export const STATIONS: Station[] = [
   {
     id: "fhmm",
@@ -94,7 +94,7 @@ export const STATIONS: Station[] = [
         bullets: [
           t("Viele echte Entscheidungen sind wie Poker: unvollständige Information, Risiko, ein Gegenüber", "Many real decisions are like poker: incomplete information, risk, a counterpart"),
           t("Wir bauen nicht nur einen Pokerbot, sondern eine Methode: trainieren, fair testen, nur Besseres übernehmen, erklären", "We are not just building a poker bot but a method: train, test fairly, keep only what is better, explain"),
-          t("Poker ist unser sicheres Testlabor; die Methode passt auch auf andere Bereiche (Kapitel 6)", "Poker is our safe test lab; the method fits other domains too (chapter 6)")
+          t("Poker ist unser sicheres Testlabor; die Methode passt auch auf andere Bereiche", "Poker is our safe test lab; the method fits other domains too")
         ]
       }
     ]
@@ -198,32 +198,6 @@ export const STATIONS: Station[] = [
           t("Das Resultat: Die Punkte hätten steigen sollen, sie fielen in beiden Versuchen, und das Modell verlor öfter", "The result: the points should have risen; they fell in both tries, and the model lost more often"),
           t("Warum: Im Poker ist der Unterschied zwischen gutem und schlechtem Zug oft kleiner als der Zufall. Das Modell lernte vom Glück statt vom Können", "Why: in poker the gap between a good and a bad move is often smaller than chance. The model learned from luck instead of skill"),
           t("Heute: abgeschaltet, wir verfolgen es im Moment nicht weiter", "Today: switched off, we are not pursuing it for now")
-        ]
-      }
-    ]
-  },
-  {
-    id: "rathaus",
-    label: "Rathaus",
-    color: "#ff5f57",
-    frame: { minX: RATHAUS.minX - 6, maxX: RATHAUS.maxX, minZ: RATHAUS.minZ, maxZ: RATHAUS.maxZ, height: RATHAUS.height + 12 },
-    slides: [
-      {
-        title: t("Business Case: wo die Methode passt", "Business case: where the method fits"),
-        bullets: [
-          t("Verhandlungs- und Verkaufstraining: ein KI-Gegenüber mit Schwierigkeitsstufen", "Negotiation and sales training: an AI counterpart with difficulty levels"),
-          t("Cybersecurity: Angreifer-KI gegen Verteidiger-KI, wie unsere Schwächen-Finder", "Cybersecurity: attacker AI against defender AI, like our weakness finders"),
-          t("Einkauf und Finanzen: Gebote und Auktionen unter Unsicherheit", "Procurement and finance: bids and auctions under uncertainty"),
-          t("Games und E-Learning: Gegner und Coaches, die sich anpassen und erklären", "Games and e-learning: opponents and coaches that adapt and explain")
-        ]
-      },
-      {
-        title: t("Warum das wertvoll ist", "Why it is valuable"),
-        bullets: [
-          t("Ein neuer Bereich braucht nur einen neuen Adapter, nicht ein neues Modell", "A new domain needs only a new adapter, not a new model"),
-          t("Läuft auf dem Gerät: keine Serverkosten, Daten bleiben privat", "Runs on the device: no server costs, data stays private"),
-          t("Erklärbare Entscheidungen schaffen Vertrauen", "Explainable decisions build trust"),
-          t("Messbar besser statt gefühlt besser", "Measurably better, not just feeling better")
         ]
       }
     ]
