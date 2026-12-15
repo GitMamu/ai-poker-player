@@ -174,7 +174,7 @@ export const STATIONS: Station[] = [
         bullets: [
           t("Die ersten 250 Beispiele bringen den grössten Sprung: die häufigen, einfachen Situationen", "The first 250 examples bring the biggest jump: the common, simple spots"),
           t("Danach geht es langsam: seltene, schwierige Situationen", "Then it climbs slowly: rare, hard spots"),
-          t("Mit allen 9'595 nahe am Lehrer, aber nicht darüber: Eine Kopie schlägt das Original nicht", "With all 9,595 close to the teacher, not past it: a copy doesn't beat the original")
+          t("Mit allen 9'595 Beispielen spielt es fast so gut wie der Grandmaster, von dem es lernt, aber nie besser: Wer nur abschreibt, wird nicht besser als die Vorlage", "With all 9,595 examples it plays almost as well as the Grandmaster it learns from, but never better: whoever only copies can't beat the original")
         ]
       },
       {
