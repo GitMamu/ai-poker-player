@@ -150,5 +150,13 @@ class PrecisionTest(unittest.TestCase):
         self.assertEqual(result["changes16to4"], {"call -> raise": 1, "fold -> None": 1})
 
 
+class CurveTest(unittest.TestCase):
+    def test_agreement_counts_legal_and_same_moves(self):
+        from llm.learning_curve import agreement
+        prompt = "Legal moves: fold, call 2, raise 4."
+        result = agreement([prompt] * 3, ["Call 2\nwhy", "Raise 4\nwhy", "Fold\nwhy"], ["Call 2\nx", "Check\nx", "Raise 4\nx"])
+        self.assertEqual(result, {"positions": 3, "legal": 2, "sameMove": 1})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -327,3 +327,23 @@ Lessons:
 
 Ideas not tried: many more hands a cycle (gains of 0.02 need more data and more deals to show),
 a stronger teacher than league-v2 for the labels, and a larger model.
+
+## 2026-12-15 afternoon: learning curve
+
+Asked for: a curve of strength against training data. Fresh models from the untrained base model on 0 to
+9,595 teacher move examples (`ml/llm/learning_curve.py`, 500 fresh deals, seed 420,000,000).
+
+| Training examples | Same move as teacher | Chips per hand vs the bots (average, 95%) |
+|---|---|---|
+| 0 | 17% | -2.30 (-2.51 to -2.10) |
+| 250 | 60% | -0.47 (-0.76 to -0.18) |
+| 500 | 59% | -0.71 (-0.99 to -0.44) |
+| 1,000 | 63% | -0.50 (-0.82 to -0.19) |
+| 2,000 | 69% | -0.41 (-0.68 to -0.14) |
+| 4,000 | 79% | -0.22 (-0.48 to +0.03) |
+| 9,595 | 83% | +0.41 (+0.17 to +0.64) |
+| teacher | 100% | +0.56 (+0.37 to +0.76) |
+
+Strength jumps with the first 250 examples, climbs slowly to 4,000, and with all 9,595 gets close to the
+teacher. 500 scored below 250, inside the noise. Beyond the teacher's data the self-play labels did not
+help (see the loop above). Charts: [analysis.md](analysis.md).

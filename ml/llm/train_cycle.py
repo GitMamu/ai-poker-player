@@ -78,6 +78,7 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=1e-4)
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--grpo-steps", type=int, default=0)
+    parser.add_argument("--warmup-steps", type=int, default=20)
     parser.add_argument("--seed", type=int, default=3407)
     args = parser.parse_args()
     record = {"base": args.base, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -115,7 +116,7 @@ def main():
     bf16 = torch.cuda.is_bf16_supported()
     sft_args = TrainingArguments(
         output_dir=str(args.out.parent / f"{args.out.name}-checkpoints"), per_device_train_batch_size=2,
-        gradient_accumulation_steps=8, num_train_epochs=args.epochs, learning_rate=args.learning_rate, warmup_steps=20,
+        gradient_accumulation_steps=8, num_train_epochs=args.epochs, learning_rate=args.learning_rate, warmup_steps=args.warmup_steps,
         lr_scheduler_type="linear", weight_decay=0.01, optim="adamw_8bit", logging_steps=10, save_strategy="no",
         seed=args.seed, bf16=bf16, fp16=not bf16, report_to="none")
     # Padded to a multiple of 64 tokens: the compiled blocks build again for every new length, which made a short
