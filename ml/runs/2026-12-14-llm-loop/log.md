@@ -161,7 +161,7 @@ strong hands).
 **Not promoted** (the pooled range still reaches below zero). The trend over run 3 with more
 labels: pooled -0.05, -0.05, +0.01; Calculator -0.25, -0.32, -0.18.
 
-### Run 3, cycle 3 (finished about 03:55)
+### Run 3, cycle 3 (finished about 03:40)
 
 - Labels: 734 of 9,429 changed; trained on 28,431 labels, loss 2.29 to 0.12 (2,152 steps).
 
@@ -177,7 +177,7 @@ labels: pooled -0.05, -0.05, +0.01; Calculator -0.25, -0.32, -0.18.
 v2 head-to-head (+0.17 to +0.21) and league-v2 (+0.09 to +0.17), and lost a little to the two rule
 bots (-0.07 to -0.32), so overall it is level with v2, not clearly better.
 
-## Run 4 (2026-12-15 about 04:00): each view reads the opponent's range in its own style
+## Run 4 (2026-12-15 03:41): each view reads the opponent's range in its own style
 
 As run 3, but in the Champion-bot and Calculator views the other player's range is read from their
 moves as that bot would have made them. Four cycles.
