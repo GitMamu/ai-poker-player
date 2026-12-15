@@ -30,7 +30,7 @@ import numpy as np
 ML = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ML))
 
-from llm.loop import NETWORK, REFERENCES, LlmAgent, duplicate, interval, legal_share, per_deal, play, rule_agents  # noqa: E402
+from llm.loop import NETWORK, REFERENCES, LlmAgent, code_version, duplicate, interval, legal_share, per_deal, play, rule_agents  # noqa: E402
 from llm.train_cycle import answer_move  # noqa: E402
 from poker_ml.llm_values import Net  # noqa: E402
 
@@ -106,7 +106,7 @@ def main():
             continue
         folder = args.work / f"{size:05d}"
         folder.mkdir(exist_ok=True)
-        point = {"examples": size, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        point = {"examples": size, "code": code_version(), "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         model = args.base
         if size:
             labels = folder / "labels.jsonl"

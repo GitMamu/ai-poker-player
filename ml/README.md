@@ -23,6 +23,8 @@ uv pip install --python ml/.venv/bin/python -r ml/requirements-train.txt
 | `autonomous_loop.py` | The autonomous training loop (4.4): train, measure in TypeScript, promote only if better, log it |
 | `poker_ml/loop.py` | The loop's bookkeeping: candidate names, seeds, the decision and the readable log |
 | `runs/` | One folder per loop run: `run.json`, `log.md` and each step's output |
+| `analysis/` | Every analysis with charts and why each result came out as it did ([index](analysis/README.md)) |
+| `llm/` | The language model: fine-tuning recipe (`finetune.py`), self-play loop, learning curve ([handbook](../docs/llm-handbook.md)) |
 | `../scripts/critique-data.ts` | The champion's flagged mistakes as training data (4.5), in TypeScript like the critique itself |
 | `models/` | Trained models, each with its seeds, data summary and results |
 

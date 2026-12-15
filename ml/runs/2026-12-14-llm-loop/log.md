@@ -5,7 +5,7 @@ decisions with computed move values, train on the better moves, and keep a new m
 measurably better (`ml/llm/loop.py`, method in `docs/llm-handbook.md`). Everything that was tried is
 written down here, including what did not work.
 
-Charts of the results, each with its numbers in a table: [analysis.md](analysis.md).
+Charts of the results, each with its numbers in a table: [`ml/analysis/`](../../analysis/README.md).
 
 Machine: Windows PC with an RTX 4070 Ti (12 GB), 24 CPU cores, under WSL. Start model: v2
 (`HugMamu/ai-poker-player-lfm3-v2`, private). All chip numbers are chips per hand; ranges are 95%
@@ -346,4 +346,4 @@ Asked for: a curve of strength against training data. Fresh models from the untr
 
 Strength jumps with the first 250 examples, climbs slowly to 4,000, and with all 9,595 gets close to the
 teacher. 500 scored below 250, inside the noise. Beyond the teacher's data the self-play labels did not
-help (see the loop above). Charts: [analysis.md](analysis.md).
+help (see the loop above). Charts: [`ml/analysis/`](../../analysis/README.md).

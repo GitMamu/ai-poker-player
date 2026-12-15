@@ -25,7 +25,7 @@ from pathlib import Path
 ML = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ML))
 
-from llm.loop import NETWORK, LlmAgent, arena, rule_agents  # noqa: E402
+from llm.loop import NETWORK, LlmAgent, arena, code_version, rule_agents  # noqa: E402
 from poker_ml.llm_values import Net  # noqa: E402
 
 CONFIRM_SEED = 410_000_000
@@ -44,7 +44,7 @@ def main():
     args = parser.parse_args()
     folder = args.work / "confirm" / args.name
     folder.mkdir(parents=True, exist_ok=True)
-    record = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cycles": args.cycles,
+    record = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "code": code_version(), "cycles": args.cycles,
               "deals": args.deals, "seed": args.seed}
     labels = folder / "labels.jsonl"
     out = args.work / "models" / args.name

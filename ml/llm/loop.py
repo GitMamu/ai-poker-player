@@ -65,6 +65,16 @@ MIN_GAIN = 0.25            # chips: a better move must gain at least this much t
 LEGAL_SHARE = 0.99
 
 
+def code_version() -> dict:
+    """The git commit the run uses, and whether files were changed but not committed (then the commit alone
+    does not describe the code)."""
+    def git(*args):
+        result = subprocess.run(["git", *args], cwd=ML.parent, capture_output=True, text=True)
+        return result.stdout.strip() if result.returncode == 0 else None
+    status = git("status", "--porcelain")
+    return {"commit": git("rev-parse", "HEAD"), "uncommittedChanges": bool(status) if status is not None else None}
+
+
 # --- Agents --------------------------------------------------------------------------------------------------
 
 
@@ -422,7 +432,7 @@ def main():
         champion = hall["members"][-1]
         folder = work / "cycles" / f"{cycle:02d}"
         folder.mkdir(parents=True, exist_ok=True)
-        log = {"cycle": cycle, "champion": champion["name"], "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        log = {"cycle": cycle, "champion": champion["name"], "code": code_version(), "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "settings": {k: v for k, v in vars(args).items() if k not in ("work", "start", "replay")}}
         clock = time.time()
         # 1. Play

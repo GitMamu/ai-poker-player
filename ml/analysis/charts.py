@@ -1,6 +1,6 @@
-"""Draws the loop's analysis charts as SVG from results.json (no packages needed).
+"""Draws every analysis chart in ml/analysis/charts as SVG from the runs' recorded results (no packages needed).
 
-Run from the repository root: python3 ml/runs/2026-12-14-llm-loop/charts.py
+Run from the repository root: python3 ml/analysis/charts.py
 """
 
 import json
@@ -8,8 +8,10 @@ from html import escape
 from pathlib import Path
 
 HERE = Path(__file__).parent
-DATA = json.loads((HERE / "results.json").read_text())
-CURVE = json.loads((HERE / "curve.json").read_text())
+RUN = HERE.parent / "runs" / "2026-12-14-llm-loop"
+MODELS = HERE.parent / "models"
+DATA = json.loads((RUN / "results.json").read_text())
+CURVE = json.loads((RUN / "curve.json").read_text())
 OUT = HERE / "charts"
 
 STYLE = """<style>
@@ -229,6 +231,24 @@ def main():
         "Pooled gain over v2 (90% range) against the self-play labels a candidate trained on; 0 is v2's level",
         series, [9495, 19093, 28497], -0.2, 0.2, [-0.2, -0.1, 0, 0.1, 0.2], lambda v: f"{v:+.2f}" if v else "0",
         "chips per hand over v2", "self-play labels trained on, log scale")
+
+    # 8. The game's networks (Phases 3 and 4): every candidate against the champion of its day, heads-up.
+    gates = [("imitation-v1", MODELS / "imitation-v1.gate.json"), ("selfplay-v1", MODELS / "selfplay-v1.gate.json"),
+             ("evolved-v1", MODELS / "evolved-v1.gate.json"), ("league-v1", MODELS / "league-v1.gate.json"),
+             ("league-v2", MODELS / "league-v2.gate.json"),
+             ("auto-v1", HERE.parent / "runs" / "2026-12-12-auto-v1" / "auto-v1.gate.json"),
+             ("auto-v2", HERE.parent / "runs" / "2026-12-12-auto-v2" / "auto-v2.gate.json")]
+    rows = []
+    for name, path in gates:
+        gate = json.loads(path.read_text())
+        low, high = gate["vsChampion"]["2"]
+        rows.append((f"{name} vs {gate['champion']}", [(low + high) / 2, low, high], "s1" if gate["passed"] else "s2",
+                     "promoted" if gate["passed"] else "not promoted"))
+    ranges_chart(
+        "networks.svg", "The game's networks: each candidate against the champion of its day",
+        "Heads-up chips per hand, 95% range, 2,000 deals each; promoted only if it passed every gate rule",
+        rows, -0.8, 0.5, 0.1, "chips per hand, candidate minus champion",
+        [("s1", "promoted"), ("s2", "not promoted")])
 
 
 if __name__ == "__main__":

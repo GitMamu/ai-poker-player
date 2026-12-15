@@ -160,3 +160,11 @@ class CurveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CodeVersionTest(unittest.TestCase):
+    def test_records_the_commit(self):
+        from llm.loop import code_version
+        version = code_version()
+        self.assertEqual(set(version), {"commit", "uncommittedChanges"})
+        self.assertTrue(version["commit"] is None or len(version["commit"]) == 40)
