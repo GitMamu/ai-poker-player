@@ -59,7 +59,7 @@ export type Station = {
   slides: Slide[];
 };
 
-/** About 16 slides for a 10-minute talk: roughly half a minute each. */
+/** About 15 slides for a 10-minute talk: roughly half a minute each. */
 export const STATIONS: Station[] = [
   {
     id: "fhmm",
@@ -209,11 +209,12 @@ export const STATIONS: Station[] = [
     frame: { ...NOVARTIS.area, height: NOVARTIS.tower.height },
     slides: [
       {
-        title: t("Ausblick", "Outlook"),
+        title: t("Lessons Learned", "Lessons learned"),
         bullets: [
-          t("Online spielen: Räume, Turniere und eine Rangliste", "Online play: rooms, tournaments and a leaderboard"),
-          t("Ein Sprachmodell stärker als der Grandmaster: Es lernt von einem Lehrer, der länger nachdenkt", "A language model stronger than the Grandmaster: it learns from a teacher that thinks longer"),
-          t("Die Methode an einem zweiten Bereich ausprobieren", "Trying the method on a second domain")
+          t("Glück täuscht: Nur faire, wiederholte Tests zählen", "Luck lies: only fair, repeated tests count"),
+          t("Fehlschläge sind Daten: Jeder abgelehnte Bot hat uns etwas gezeigt", "Failures are data: every rejected bot taught us something"),
+          t("Kopieren hat eine Grenze: Der Schüler wird nicht besser als der Lehrer", "Copying has a limit: the student doesn't beat the teacher"),
+          t("Mehr Training ist nicht automatisch besser", "More training is not automatically better")
         ]
       }
     ]
@@ -225,26 +226,16 @@ export const STATIONS: Station[] = [
     frame: { ...UNI.area, height: UNI.biozentrum.height },
     slides: [
       {
-        title: t("Lessons Learned", "Lessons learned"),
+        title: t("Ausblick", "Outlook"),
         bullets: [
-          t("Glück täuscht: Nur faire, wiederholte Tests zählen", "Luck lies: only fair, repeated tests count"),
-          t("Fehlschläge sind Daten: Jeder abgelehnte Bot hat uns etwas gezeigt", "Failures are data: every rejected bot taught us something"),
-          t("Kopieren hat eine Grenze: Der Schüler wird nicht besser als der Lehrer", "Copying has a limit: the student doesn't beat the teacher"),
-          t("Mehr Training ist nicht automatisch besser", "More training is not automatically better")
+          t("Online spielen: Räume, Turniere und eine Rangliste", "Online play: rooms, tournaments and a leaderboard"),
+          t("Ein Sprachmodell stärker als der Grandmaster: Es lernt von einem Lehrer, der länger nachdenkt", "A language model stronger than the Grandmaster: it learns from a teacher that thinks longer"),
+          t("Die Methode an einem zweiten Bereich ausprobieren", "Trying the method on a second domain")
         ]
       },
       {
         title: t("Danke! Fragen?", "Thank you! Questions?"),
         subtitle: t("Selbst spielen: ai-poker-player.vercel.app", "Play it yourself: ai-poker-player.vercel.app")
-      },
-      {
-        title: t("Backup: unter der Haube", "Backup: under the hood"),
-        bullets: [
-          t("Web-App: TypeScript und React, läuft ganz im Browser, veröffentlicht auf Vercel", "Web app: TypeScript and React, runs entirely in the browser, hosted on Vercel"),
-          t("Netze: Python und PyTorch, im Spiel als kleine Gewichtsdateien", "Networks: Python and PyTorch, shipped as small weight files"),
-          t("Sprachmodell: LFM3-1.7B mit LoRA (Rang 16, auf allen linearen Schichten), trainiert mit Unsloth auf einer RTX 4070 Ti, 4-Bit im Browser", "Language model: LFM3-1.7B with LoRA (rank 16, on every linear layer), trained with Unsloth on an RTX 4070 Ti, 4-bit in the browser"),
-          t("Jede Beförderung: 2'000 neue Hände, Plätze getauscht, 95%-Vertrauensbereich", "Every promotion: 2,000 fresh hands, seats swapped, 95% confidence range")
-        ]
       }
     ]
   }
