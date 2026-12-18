@@ -11,7 +11,7 @@ Last reviewed: 2026-12-15.
 - **The game, the engine, the rule bots and the networks:** yes. Code and models are in git, every measurement
   has its seed, and `npm run check` checks the whole thing on any computer.
 - **The language model's training data:** yes, byte for byte, and ready to use: v1, v2 and v3 are in the Hugging
-  Face dataset `HugMamu/ai-poker-player-llm-data` (private until the owner publishes it), with their hashes. Anyone
+  Face dataset `HugMamu/ai-poker-player-llm-data` (public), with their hashes. Anyone
   can also build them again from a seed in minutes; this was tested (below).
 - **The language model's training:** yes, to the same quality, but not to the identical bit: GPU training is
   not exactly deterministic. The recipe, settings, versions and base model commit are all recorded.
