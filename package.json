@@ -57,7 +57,7 @@
     "llm:py-fixtures": "tsx scripts/llm-py-fixtures.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.0.2",
     "@vitejs/plugin-react": "^6.3.1",
