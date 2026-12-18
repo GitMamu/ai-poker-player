@@ -1,7 +1,19 @@
-# Keeps the commit-pinned actions in ci.yml up to date: Dependabot opens a pull request for each new release.
+# Dependabot opens a pull request for each new release of the CI actions and of the web and tooling packages.
+# Security fixes arrive on their own, as soon as they are published.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+      app:
+        dependency-type: production
+        update-types: [minor, patch]

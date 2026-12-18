@@ -1,0 +1,15 @@
+name: Idea or feature
+description: Suggest something for the game, the bots or the experiments
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: Who would use it, and what would it teach?
