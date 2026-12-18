@@ -8,9 +8,9 @@ import { reviewHand, type DecisionRecord } from "./review.js";
  * Your numbers, counted from saved hands. Pure: the same hands always give the same stats.
  * You are always seat 0 (the seat you play against the computer).
  */
-export const YOUR_SEAT = 0;
-export const RECENT_HANDS = 10;
-export const WORST_MISTAKES = 5;
+const YOUR_SEAT = 0;
+const RECENT_HANDS = 10;
+const WORST_MISTAKES = 5;
 
 export type HandSummary = Readonly<{
   id: string;
@@ -24,10 +24,10 @@ export type HandSummary = Readonly<{
   decisions: readonly DecisionRecord[];
 }>;
 
-export type OpponentStats = Readonly<{ hands: number; wins: number; netChips: number }>;
+type OpponentStats = Readonly<{ hands: number; wins: number; netChips: number }>;
 
 /** One decision the coach judged a mistake. */
-export type MistakeEntry = Readonly<{
+type MistakeEntry = Readonly<{
   handId: string;
   savedAt: number;
   opponentId: string;

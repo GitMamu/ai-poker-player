@@ -18,9 +18,9 @@ import {
 export type Ask = (messages: readonly { role: string; content: string }[], maxNewTokens?: number) => Promise<string>;
 
 /** Room for two or three sentences. */
-export const LONG_ANSWER_TOKENS = 160;
+const LONG_ANSWER_TOKENS = 160;
 /** Room for one line of chat. */
-export const CHAT_TOKENS = 48;
+const CHAT_TOKENS = 48;
 
 const oneParagraph = (answer: string) => answer.replace(/\s+/g, " ").trim();
 

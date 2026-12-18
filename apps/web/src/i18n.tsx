@@ -1706,7 +1706,7 @@ const it: Dict = {
   }
 };
 
-export const DICTS: Record<Lang, Dict> = { en, de, fr, it };
+const DICTS: Record<Lang, Dict> = { en, de, fr, it };
 
 export type I18n = Dict & {
   lang: Lang;

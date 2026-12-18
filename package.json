@@ -1,6 +1,18 @@
 {
   "name": "ai-poker-player",
+  "version": "0.0.0",
   "private": true,
+  "description": "An educational poker game: play against different kinds of AI in your browser, replay decisions, and see how rules, evolution, search and neural nets compare.",
+  "license": "MIT",
+  "author": "GitMamu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GitMamu/ai-poker-player.git"
+  },
+  "homepage": "https://ai-poker-player.vercel.app",
+  "bugs": {
+    "url": "https://github.com/GitMamu/ai-poker-player/issues"
+  },
   "packageManager": "pnpm@10.4.1",
   "workspaces": [
     "apps/*",

@@ -144,7 +144,7 @@ function City({ onPick, hover, onHover }: { onPick?: (place: Place) => void; hov
   );
 }
 
-export function CityScene({ interactive = true, onPick, hover, onHover, labels }: { interactive?: boolean; onPick?: (place: Place) => void; hover?: Place | null; onHover?: (place: Place | null) => void; labels?: React.RefObject<Partial<Record<Place, HTMLElement | null>>> }) {
+function CityScene({ interactive = true, onPick, hover, onHover, labels }: { interactive?: boolean; onPick?: (place: Place) => void; hover?: Place | null; onHover?: (place: Place | null) => void; labels?: React.RefObject<Partial<Record<Place, HTMLElement | null>>> }) {
   const [lx, lz] = LOOK ?? [CENTER, CENTER_Z];
   return (
     <Canvas
@@ -182,7 +182,7 @@ export function CityScene({ interactive = true, onPick, hover, onHover, labels }
 
 /** The two places you can open from the city: FHMM teaches, the casino plays. */
 export type Place = "fhmm" | "casino";
-export const PLACES: Record<Place, { name: string; tag: string; text: string; points: string[]; enter: string; tab: string; color: string; at: [number, number, number] }> = {
+const PLACES: Record<Place, { name: string; tag: string; text: string; points: string[]; enter: string; tab: string; color: string; at: [number, number, number] }> = {
   fhmm: {
     name: "FHNW FHMM",
     tag: "Learn",
@@ -242,7 +242,7 @@ function LabelTracker({ labels }: { labels: React.RefObject<Partial<Record<Place
 }
 
 /** Where a place opens in the app. */
-export function placeUrl(place: Place) {
+function placeUrl(place: Place) {
   return `${location.pathname}?tab=${PLACES[place].tab}`;
 }
 

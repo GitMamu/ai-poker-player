@@ -16,7 +16,7 @@ export const CUSTOM_VERSION = 1;
 export const MAX_CUSTOM_BOTS = 10;
 export const MAX_NAME_LENGTH = 24;
 export const DEFAULT_BOT_NAME = "My bot";
-export const CUSTOM_ID_PREFIX = "custom-";
+const CUSTOM_ID_PREFIX = "custom-";
 
 export type CustomBot = Readonly<{ id: string; name: string; settings: BotSettings }>;
 

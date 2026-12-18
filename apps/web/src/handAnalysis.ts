@@ -4,7 +4,7 @@ import type { HelperInput } from "./odds.js";
 import { summarizeHand } from "./stats.js";
 
 /** Equities are stored with this many decimals: precise enough for the coach, small in storage. */
-export const EQUITY_DIGITS = 4;
+const EQUITY_DIGITS = 4;
 
 export const roundEquity = (value: number): number => Number(value.toFixed(EQUITY_DIGITS));
 

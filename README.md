@@ -260,6 +260,11 @@ npm run typecheck
 npm run build
 ```
 
+`npm run check` runs everything the CI runs. Two developer pages ship with the site but are not linked from the
+game: `/speed-test.html` times one model move, and `/llm-gate.html` runs the language-model gate in the browser.
+Questions, ideas and bug reports are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), the
+[code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+
 The engine is pure TypeScript and uses explicit seeds. Python is optional: it
 regenerates PokerKit verification fixtures, and it is where new machine-learning
 work will live (see the [roadmap](docs/roadmap.md)); see the

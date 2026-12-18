@@ -91,7 +91,7 @@ export const BUILT_IN_BOTS: readonly BotInfo[] = [
   }
 ];
 
-export function describeGenome(genome: HeuristicGenome): string {
+function describeGenome(genome: HeuristicGenome): string {
   return `calls from ${genome.callThreshold.toFixed(2)} · raises from ${genome.raiseThreshold.toFixed(2)} · bluffs ${(genome.bluffFrequency * 100).toFixed(0)}%`;
 }
 

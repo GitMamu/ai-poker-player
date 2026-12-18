@@ -6,7 +6,7 @@ import { DIFFICULTY_LEVELS, type DifficultyId } from "./difficulty.js";
  * started. A level added later (Master) must not shift the cycle, or the opponent of a date would
  * change and earlier results would no longer compare.
  */
-export const DAILY_LEVELS = DIFFICULTY_LEVELS.slice(0, 6);
+const DAILY_LEVELS = DIFFICULTY_LEVELS.slice(0, 6);
 
 /**
  * The daily challenge: one fixed hand a day, the same for everyone, so scores compare.
@@ -17,7 +17,7 @@ export const DAILY_LEVELS = DIFFICULTY_LEVELS.slice(0, 6);
  * server: results stay in this browser (versioned localStorage), and people compare by sharing the
  * result text. The seed is a pure function of the date, so anyone can work out any day's hand.
  */
-export const DAILY_MASTER_SEED = 0x41495044;
+const DAILY_MASTER_SEED = 0x41495044;
 export const DAILY_SEATS = 2;
 export const DAILY_KEY = "ai-poker-daily";
 export const DAILY_VERSION = 1;

@@ -157,7 +157,7 @@ export const teacherOnTable = (teacher: Agent, opponent: Agent, startSeed: numbe
 export const LLM_GATE_SEED = 195_000_000;
 /** Opponents of the gate: the Thinker, the evolved rule bot and the Calculator. */
 export const LLM_GATE_OPPONENTS = ["search", "champion", "probability"] as const;
-export const LLM_GATE_LEGAL_SHARE = 0.99;
+const LLM_GATE_LEGAL_SHARE = 0.99;
 
 export type GateCheck = Readonly<{ rule: string; passed: boolean }>;
 

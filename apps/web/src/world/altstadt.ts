@@ -33,7 +33,7 @@ export const LANES: readonly Lane[] = [
 ];
 
 /** Open ground inside the old town that no house may take. */
-export const ALTSTADT_OPEN: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+const ALTSTADT_OPEN: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
   { minX: PETERSPLATZ.minX - 1, maxX: PETERSPLATZ.maxX + 1, minZ: PETERSPLATZ.minZ - 1, maxZ: PETERSPLATZ.maxZ + 1 },
   { minX: BARFI.plaza.minX - 2, maxX: BARFI.plaza.maxX, minZ: BARFI.plaza.minZ - 2, maxZ: BARFI.plaza.maxZ + 10 }
 ];
@@ -41,8 +41,8 @@ export const ALTSTADT_OPEN: readonly { minX: number; maxX: number; minZ: number;
 export const lanePath = (lane: Lane) => roadPath(lane.points, 1);
 
 /** The plaster colours of Basel's old houses, and their roof tiles. */
-export const PLASTER = ["#e8c77a", "#d98f6e", "#c9d6b0", "#efe2c8", "#b8cbe0", "#d8a5a0", "#c4563f", "#a7b89a", "#f0d9a0", "#e3b9a3"] as const;
-export const TILES = ["#8f3b2e", "#9c4a32", "#7e3a30", "#a4573c"] as const;
+const PLASTER = ["#e8c77a", "#d98f6e", "#c9d6b0", "#efe2c8", "#b8cbe0", "#d8a5a0", "#c4563f", "#a7b89a", "#f0d9a0", "#e3b9a3"] as const;
+const TILES = ["#8f3b2e", "#9c4a32", "#7e3a30", "#a4573c"] as const;
 
 export type OldHouse = FillHouse & Readonly<{
   /** Which way (±1 along local z) the house faces its lane; 0 for a house in a back courtyard. */

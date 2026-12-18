@@ -20,7 +20,7 @@ export const HAND_CATEGORIES: readonly HandCategory[] = [
   "flush", "full-house", "four-of-a-kind", "straight-flush"
 ];
 
-export const DEFAULT_ITERATIONS = 3_000;
+const DEFAULT_ITERATIONS = 3_000;
 
 const key = (card: Card) => `${card.rank}${card.suit}`;
 

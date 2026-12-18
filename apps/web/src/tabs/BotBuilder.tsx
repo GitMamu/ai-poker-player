@@ -7,8 +7,8 @@ import type { GauntletLabResult } from "../lab.js";
 import { useLabJob } from "../useLabJob.js";
 
 /** Deals per built-in bot in the test, and its seed. A fixed seed, shown on the page, so a result can be repeated. */
-export const GAUNTLET_DEALS = 300;
-export const GAUNTLET_SEED = 4_242;
+const GAUNTLET_DEALS = 300;
+const GAUNTLET_SEED = 4_242;
 const SLIDERS = ["tightness", "aggression", "bluff"] as const;
 
 /**

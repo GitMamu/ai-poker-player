@@ -274,7 +274,7 @@ export const BARFI = {
   plaza: { minX: -36, maxX: 12, minZ: 84, maxZ: STEINENBERG.z - STEINENBERG.halfWidth - STEINENBERG.pavement },
   church: { minX: -80, maxX: -44, minZ: 85, maxZ: 98, height: 13 }
 } as const;
-export const BAHNHOFSTRASSE = { x: 20, halfWidth: 4, pavement: 2.6, minZ: STEINENBERG.z + STEINENBERG.halfWidth, maxZ: STATION.minZ - 10 } as const;
+const BAHNHOFSTRASSE = { x: 20, halfWidth: 4, pavement: 2.6, minZ: STEINENBERG.z + STEINENBERG.halfWidth, maxZ: STATION.minZ - 10 } as const;
 /**
  * The Centralbahnplatz: open from the station's front all the way up to Steinenberg, no houses on
  * it; the tram stops are islands running straight at the station, one beside each line.
@@ -782,7 +782,7 @@ const polyLength = (pts: readonly Pt[]) => pts.slice(1).reduce((t, p, i) => t + 
 
 /** The SBB's station tracks fan into the main line through a diagonal ladder of switches at each end. */
 export const SBB_LADDERS = { west: { x: -200, run: 130 }, east: { x: 222, run: 70 }, rise: 54 } as const;
-export const SBB_TRACKS: readonly number[] = [206, 218, 230, 242].flatMap((p) => [p - 3.6, p + 3.6]);
+const SBB_TRACKS: readonly number[] = [206, 218, 230, 242].flatMap((p) => [p - 3.6, p + 3.6]);
 const ladderX = (side: "west" | "east", z: number) => {
   const L = SBB_LADDERS[side], t = (z - RAILWAY.tracks[1]) / SBB_LADDERS.rise;
   return side === "west" ? L.x + L.run * t : L.x - L.run * t;
@@ -868,7 +868,7 @@ export const ZOO = {
   ducks: { at: 314, off: 14, a: 9, b: 7 }
 } as const;
 /** The zoo's centre line, smoothed. */
-export const ZOO_LINE: readonly [number, number][] = roadPath(ZOO.spine, 2);
+const ZOO_LINE: readonly [number, number][] = roadPath(ZOO.spine, 2);
 export const ZOO_LENGTH = ZOO_LINE.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - ZOO_LINE[i]![0], p[1] - ZOO_LINE[i]![1]), 0);
 
 /** A point `at` metres along the zoo's line, `off` metres to its south-east side; and the line's angle there. */
@@ -904,7 +904,7 @@ const zooBuilding = (b: { at: number; off: number; w: number; d: number; height:
   const p = zooPoint(b.at, b.off), r = Math.hypot(b.w, b.d) / 2;
   return { minX: p.x - r * 0.8, maxX: p.x + r * 0.8, minZ: p.z - r * 0.8, maxZ: p.z + r * 0.8, height: b.height };
 };
-export const ZOO_BUILDINGS: readonly Box[] = [zooBuilding(ZOO.elephantHouse), zooBuilding(ZOO.monkeys)];
+const ZOO_BUILDINGS: readonly Box[] = [zooBuilding(ZOO.elephantHouse), zooBuilding(ZOO.monkeys)];
 /** The zoo's bounds. */
 export const ZOO_BOUNDS = (() => {
   const xs = ZOO_LINE.map((p) => p[0]), zs = ZOO_LINE.map((p) => p[1]);
@@ -944,7 +944,7 @@ export const ZOO_TREES: readonly (readonly [number, number])[] = (() => {
 
 export const ROCHE_HEIGHTS = ROCHE.towers.map((t) => t.steps.reduce((sum, h) => sum + h, 0));
 
-export type Facing = "north" | "south";
+type Facing = "north" | "south";
 export type Building = Readonly<{
   x: number; z: number; w: number; d: number; h: number;
   /** The face that looks onto the street. */
@@ -1336,9 +1336,9 @@ export const CITY_SPOTS = {
 
 /* ---------- The casino hall ----------
    Built far from the city (the fog hides it) and entered through a fade, so the two never draw together. */
-export const HALL = { minX: -14, maxX: 14, minZ: -12, maxZ: 12, height: 7.5 } as const;
+const HALL = { minX: -14, maxX: 14, minZ: -12, maxZ: 12, height: 7.5 } as const;
 export const HALL_WALK = { minX: -13.2, maxX: 13.2, minZ: -11.2, maxZ: 10.8 } as const;
-export const POKER_TABLE = { x: 0, z: -3.5, halfX: 3.2, halfZ: 1.9 } as const;
+const POKER_TABLE = { x: 0, z: -3.5, halfX: 3.2, halfZ: 1.9 } as const;
 export const HALL_SPAWN = { x: 0, z: 8.6, yaw: Math.PI } as const;
 /** Where you sit: the near long side of the poker table, facing the dealer. */
 export const SEAT = { x: 0, z: POKER_TABLE.z + POKER_TABLE.halfZ + 0.9, eye: 1.45 } as const;
@@ -1401,7 +1401,7 @@ export function onZolliPlaza(x: number, z: number) {
  * Where the forecourt's furniture stands, in the zoo's frame: [metres along, metres out from the
  * fence, radius kept clear]. The trucks, the café and its tables, the shop, the bike stands.
  */
-export const ZOLLI_PLAZA_SPOTS: readonly (readonly [number, number, number])[] = [
+const ZOLLI_PLAZA_SPOTS: readonly (readonly [number, number, number])[] = [
   [100, 16, 7], [30, 12, 7], [ZOO.gate + 26, 14, 6], [ZOO.gate + 26, 20.5, 8], [ZOO.gate - 34, 14, 8],
   [ZOO.gate - 17, 9, 7], [ZOO.gate + 15, 9, 7], [94, 11, 3], [106, 11, 3]
 ];

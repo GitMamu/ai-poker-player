@@ -23,7 +23,7 @@ export const FOLD_MARGIN = 0.15;
 /** A raise with less than this share of your fair share of the pot (1 divided by players left) counts as a bluff. */
 export const BLUFF_SHARE = 0.8;
 
-export type Verdict = "good" | "close" | "mistake" | "bluff";
+type Verdict = "good" | "close" | "mistake" | "bluff";
 
 export type CoachedDecision = Readonly<{
   decision: DecisionRecord;

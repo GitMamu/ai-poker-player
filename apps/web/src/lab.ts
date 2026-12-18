@@ -80,7 +80,7 @@ export type MatchupLabResult = Readonly<{
   evaluation: MatchupEvaluation;
 }>;
 
-export type GauntletRow = Readonly<{ opponentId: string; evaluation: MatchupEvaluation }>;
+type GauntletRow = Readonly<{ opponentId: string; evaluation: MatchupEvaluation }>;
 
 export type GauntletLabResult = Readonly<{
   kind: "gauntlet";
@@ -89,9 +89,9 @@ export type GauntletLabResult = Readonly<{
   rows: readonly GauntletRow[];
 }>;
 
-export type ArenaMatch = Readonly<{ botA: string; botB: string; evaluation: MatchupEvaluation }>;
+type ArenaMatch = Readonly<{ botA: string; botB: string; evaluation: MatchupEvaluation }>;
 
-export type ArenaStanding = Readonly<{
+type ArenaStanding = Readonly<{
   botId: string;
   /** Net chips per deal, averaged over the bot's matchups. The scores of all bots add up to zero. */
   score: number;
@@ -110,7 +110,7 @@ export type ArenaLabResult = Readonly<{
   matches: readonly ArenaMatch[];
 }>;
 
-export type KuhnCheckpoint = Readonly<{ iterations: number; exploitability: number }>;
+type KuhnCheckpoint = Readonly<{ iterations: number; exploitability: number }>;
 
 export type KuhnLabResult = Readonly<{
   kind: "kuhn";

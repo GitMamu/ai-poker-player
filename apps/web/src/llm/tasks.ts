@@ -96,14 +96,14 @@ export function talkLine(move: TalkMove, pick: number): string {
 // ---------------------------------------------------------------------------------------------------------------
 // Chat between hands
 
-export const CHAT_SYSTEM =
+const CHAT_SYSTEM =
   "You are a poker player chatting at the table between hands. Reply with one short, friendly line in character. " +
   "Never say what cards you or anyone else held.";
 
 export type LastHand = Readonly<{ chips: number } | { none: true }>;
 
 /** What the model knows between hands: only how the last hand went for it, never anyone's cards. */
-export function chatContext(last: LastHand): string {
+function chatContext(last: LastHand): string {
   if ("none" in last) return "No hand has been played yet.";
   if (last.chips > 0) return `You won the last hand (${last.chips} chips).`;
   if (last.chips < 0) return `You lost the last hand (${-last.chips} chips).`;
@@ -111,7 +111,7 @@ export function chatContext(last: LastHand): string {
 }
 
 /** The other player's message, trimmed and shortened, so a pasted wall of text cannot crowd out the question. */
-export const chatMessageText = (message: string) => message.replace(/\s+/g, " ").trim().slice(0, 200);
+const chatMessageText = (message: string) => message.replace(/\s+/g, " ").trim().slice(0, 200);
 
 export function chatMessages(last: LastHand, message: string) {
   return [
@@ -126,7 +126,7 @@ export const cleanChatReply = (answer: string) => cleanTalk(answer.trim().split(
 // ---------------------------------------------------------------------------------------------------------------
 // Plain-language explanations of a bot's move
 
-export const EXPLAIN_SYSTEM =
+const EXPLAIN_SYSTEM =
   "You explain a poker bot's move to a beginner in one or two plain sentences. Use only the numbers given, and no others.";
 
 export type ExplainFacts = Readonly<{
@@ -174,7 +174,7 @@ export const explainMessages = (facts: ExplainFacts) => [
 // ---------------------------------------------------------------------------------------------------------------
 // Ask the coach
 
-export const COACH_SYSTEM =
+const COACH_SYSTEM =
   "You are a friendly poker coach. Answer the player's question about their hand in two or three plain sentences. " +
   "Use only the numbers in the hand record, and no others.";
 

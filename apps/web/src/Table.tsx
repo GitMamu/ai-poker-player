@@ -53,7 +53,7 @@ const SUIT_PIXELS: Record<Card["suit"], readonly string[]> = {
 const SUIT_PATHS = Object.fromEntries(Object.entries(SUIT_PIXELS).map(([suit, rows]) => [suit,
   rows.flatMap((row, y) => [...row].map((cell, x) => cell === "#" ? `M${x} ${y}h1v1h-1z` : "")).join("")])) as Record<Card["suit"], string>;
 
-export function SuitIcon({ suit, className }: Readonly<{ suit: Card["suit"]; className?: string }>) {
+function SuitIcon({ suit, className }: Readonly<{ suit: Card["suit"]; className?: string }>) {
   return (
     <svg className={className} viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
       <path d={SUIT_PATHS[suit]} fill="currentColor" />
@@ -79,7 +79,7 @@ export function PlayingCard({ card }: Readonly<{ card: Card }>) {
 }
 
 /** Latest action text for each player id, read from the visible event history. */
-export function lastActions(history: readonly GameEvent[]): ReadonlyMap<string, string> {
+function lastActions(history: readonly GameEvent[]): ReadonlyMap<string, string> {
   const actions = new Map<string, string>();
   for (const entry of history) {
     if (entry.type !== "action" || !entry.payload || typeof entry.payload !== "object") continue;
@@ -93,7 +93,7 @@ export function lastActions(history: readonly GameEvent[]): ReadonlyMap<string, 
 }
 
 /** The language model's latest table talk for each player id in the visible history (roadmap 5.3). */
-export function lastTalk(history: readonly GameEvent[]): ReadonlyMap<string, string> {
+function lastTalk(history: readonly GameEvent[]): ReadonlyMap<string, string> {
   const talk = new Map<string, string>();
   for (const entry of history) {
     if (entry.type !== "action") continue;
@@ -112,13 +112,13 @@ function seatPosition(index: number, count: number) {
   return { left: `${50 + 47 * Math.cos(angle)}%`, top: `${50 + 46 * sin}%`, transform: `translate(-50%, ${-50 + 38 * sin}%)` };
 }
 
-export function HiddenCard() {
+function HiddenCard() {
   const t = useI18n();
   return <span className="card back" role="img" aria-label={t.hiddenCard} />;
 }
 
 /** Seven-segment style counter: unused leading digits glow faintly, like an arcade LED. */
-export function LedCounter({ value, digits = 5, tone = "amber" }: Readonly<{ value: number; digits?: number; tone?: "amber" | "red" }>) {
+function LedCounter({ value, digits = 5, tone = "amber" }: Readonly<{ value: number; digits?: number; tone?: "amber" | "red" }>) {
   const text = String(Math.max(0, Math.round(value)));
   const ghost = "8".repeat(Math.max(0, digits - text.length));
   return (

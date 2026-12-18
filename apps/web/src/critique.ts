@@ -18,7 +18,7 @@ import { reviewHand } from "./review.js";
  * (roadmap 4.5).
  */
 
-export const CRITIQUE_ITERATIONS = 1_000;
+const CRITIQUE_ITERATIONS = 1_000;
 export const CRITIQUE_RECORD_VERSION = 1;
 
 export type MistakeKind = "bad-call" | "bad-fold" | "free-fold";

@@ -25,7 +25,7 @@ import { calculateSettlement, replayEvents } from "./replay.js";
  * the engine. A change to any of them would deal old links different cards, so shareHand.test.ts pins a
  * real link to its exact cards and payouts, and such a change has to bump the first field.
  */
-export const SHARE_PARAM = "hand";
+const SHARE_PARAM = "hand";
 /** What a link starts with in the address bar. */
 export const SHARE_PREFIX = `#${SHARE_PARAM}=`;
 export const MAX_SHARED_MOVES = 400;

@@ -9,7 +9,7 @@ import type { Frame } from "./stations.js";
  */
 
 /** Seen from the south-south-west and about 34° up, like the city's overview. */
-export const ELEVATION = Math.atan2(112, Math.hypot(62, 152));
+const ELEVATION = Math.atan2(112, Math.hypot(62, 152));
 export const AZIMUTH = Math.atan2(-62, 152);
 const DISTANCE = 900;
 
@@ -18,7 +18,7 @@ export type View = { x: number; z: number; zoom: number; az: number };
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** The camera's axes for an azimuth: f looks into the screen, r to the right, u up the screen. */
-export function axes(az: number) {
+function axes(az: number) {
   const back = new THREE.Vector3(Math.sin(az) * Math.cos(ELEVATION), Math.sin(ELEVATION), Math.cos(az) * Math.cos(ELEVATION));
   const f = back.clone().negate();
   const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();

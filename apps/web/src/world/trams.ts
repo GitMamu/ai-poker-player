@@ -5,7 +5,7 @@
  * A tram drives its route from stop to stop, easing off and on, waits at each stop, and at the
  * last stop turns back the way it came.
  */
-export type TramStop = Readonly<{ name: string; at: number }>;
+type TramStop = Readonly<{ name: string; at: number }>;
 export type TramRoute = Readonly<{
   name: string;
   route: readonly (readonly [number, number])[];

@@ -38,7 +38,7 @@ export const RENDER = ["#e6e4df", "#d4d8dd", "#e9e0d0"] as const;
 /** Plain city blocks: muted renders, a little colour without competing with the old town. */
 export const CITY = ["#b9b2c9", "#c9b59a", "#9fb4ba", "#d6c7a8", "#aeb7a0", "#c4a9a0"] as const;
 
-export function rng(seed: number) {
+function rng(seed: number) {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -143,7 +143,7 @@ export function grass(repeat: readonly [number, number]) {
 }
 
 /** The cut side of the diorama: layers of soil and stone, inked like a cross-section. */
-export function strata(repeat: readonly [number, number]) {
+function strata(repeat: readonly [number, number]) {
   return repeated(canvasTexture("strata", 512, 128, (ctx, w, h) => {
     const bands = ["#7a8a52", "#6b4a36", "#5a3e2e", "#7d6a5a", "#4a352a"];
     const edges = [0, 0.12, 0.42, 0.66, 0.84, 1];

@@ -9,14 +9,14 @@ import type { LlmPlayerMessage, LlmPlayerRequest } from "./llmPlayer.worker";
 export type LlmPlayer = Readonly<{ ask(messages: readonly Message[], maxNewTokens?: number): Promise<string>; dispose(): void }>;
 
 /** Room for the move, its one-sentence reason and a line of table talk (about 45 tokens in the training data). */
-export const ANSWER_TOKENS = 96;
+const ANSWER_TOKENS = 96;
 
 
 /**
  * Which model the game loads: the fine-tuned one from Hugging Face, or, on a page served from this computer with
  * ?llm=local-export in its address, a fresh export copied into the built site (see the speed test's Local export).
  */
-export function gameModelId(location: Pick<Location, "hostname" | "search"> = window.location): string {
+function gameModelId(location: Pick<Location, "hostname" | "search"> = window.location): string {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const wanted = new URLSearchParams(location.search).get("llm");
   return local && wanted && findModel(wanted) ? wanted : GAME_MODEL.id;

@@ -21,7 +21,7 @@ import { CASINO, DREISPITZ, FHMM, FHMM_HEIGHT, KLYBECK, NOVARTIS, ROCHE, STUECKI
 
 export type Lang = "de" | "en";
 export type Text = { de: string; en: string };
-export const t = (de: string, en: string): Text => ({ de, en });
+const t = (de: string, en: string): Text => ({ de, en });
 
 export const DECK = {
   title: "ai-poker-player-slides",

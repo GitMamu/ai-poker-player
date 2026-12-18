@@ -3,7 +3,7 @@ import { useI18n, type I18n } from "../i18n.js";
 import { explainReason, reasonText } from "../botReason.js";
 import type { DecisionRecord } from "../review.js";
 
-export const REPLAY_SPEEDS = [1, 4, 16] as const;
+const REPLAY_SPEEDS = [1, 4, 16] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
 
 function describe(entry: GameEvent | undefined, t: I18n): string {
