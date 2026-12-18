@@ -109,11 +109,6 @@ export function angleDelta(a: number, b: number): number {
   return d;
 }
 
-/** Frame-rate independent smoothing factor: how much of the gap to close this frame. */
-export function damp(lambda: number, dt: number): number {
-  return 1 - Math.exp(-lambda * dt);
-}
-
 /** Smooth 0…1 ease for camera moves. */
 export function easeInOut(t: number): number {
   const c = Math.min(Math.max(t, 0), 1);

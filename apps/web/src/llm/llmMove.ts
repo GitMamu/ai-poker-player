@@ -3,7 +3,6 @@ import {
   createMultiwayGame,
   dealNextStreet,
   isBettingRoundComplete,
-  legalActions,
   type Action,
   type GameEvent,
   type GameState
@@ -61,6 +60,3 @@ export function readLlmWords(payload: unknown): LlmWords | undefined {
   if (!words || typeof words.reason !== "string" || typeof words.talk !== "string") return undefined;
   return { reason: words.reason.slice(0, 400), talk: cleanTalk(words.talk) };
 }
-
-/** Whether this position can be put to the model: it was trained on heads-up hands only. */
-export const llmCanPlay = (state: GameState) => state.players.length === 2 && legalActions(state).length > 0;

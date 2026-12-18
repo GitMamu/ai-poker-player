@@ -31,10 +31,6 @@ export function NumberInput({ label, field }: Readonly<{ label: string; field: N
 
 export const SEED_LIMITS = { min: 0, max: 0xffff_ffff } as const;
 
-export function formatNumber(value: number, digits = 2): string {
-  return value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-}
-
 export function percent(part: number, whole: number): string {
   return whole === 0 ? "—" : `${((part / whole) * 100).toFixed(0)}%`;
 }

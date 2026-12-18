@@ -48,9 +48,6 @@ export const G = {
   torus: new THREE.TorusGeometry(0.5, 0.06, 8, 20)
 } as const;
 
-export const vertexColorMaterial = (options: THREE.MeshStandardMaterialParameters = {}) =>
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05, ...options });
-
 /** Builds the instance matrices for a list of [x, y, z, rotationY, scale] placements. */
 export function placements(list: readonly (readonly [number, number, number, number?, number?])[]): THREE.Matrix4[] {
   return list.map(([x, y, z, ry = 0, s = 1]) => {

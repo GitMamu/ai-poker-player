@@ -1333,11 +1333,9 @@ export const CITY_SPOTS = {
   casino: { x: CASINO.door[0] - 2.4, z: CASINO.door[1], radius: 3.4 },
   fhmm: { x: FHMM.door[0], z: FHMM.door[1] - 1.8, radius: 3.2 }
 } as const satisfies Record<string, Spot>;
-export type CitySpot = keyof typeof CITY_SPOTS;
 
 /* ---------- The casino hall ----------
    Built far from the city (the fog hides it) and entered through a fade, so the two never draw together. */
-export const HALL_ORIGIN = { x: 0, z: -420 } as const;
 export const HALL = { minX: -14, maxX: 14, minZ: -12, maxZ: 12, height: 7.5 } as const;
 export const HALL_WALK = { minX: -13.2, maxX: 13.2, minZ: -11.2, maxZ: 10.8 } as const;
 export const POKER_TABLE = { x: 0, z: -3.5, halfX: 3.2, halfZ: 1.9 } as const;
@@ -1359,7 +1357,6 @@ export const HALL_SPOTS = {
   table: { x: POKER_TABLE.x, z: POKER_TABLE.z + POKER_TABLE.halfZ + 1, radius: 2.6 },
   exit: { x: 0, z: 11, radius: 1.6 }
 } as const satisfies Record<string, Spot>;
-export type HallSpot = keyof typeof HALL_SPOTS;
 
 /**
  * The Zolli's forecourt: the square between the SBB's west switch ladder and the zoo's fence,

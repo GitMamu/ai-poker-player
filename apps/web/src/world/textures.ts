@@ -496,32 +496,6 @@ export function softDisc(color: string) {
   });
 }
 
-/** Art-deco wall panels for the casino hall: burgundy with gold fans and pinstripes. */
-export function decoWall() {
-  return canvasTexture("deco-wall", 512, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#5e1424"; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#e0b04f"; ctx.lineWidth = 4;
-    ctx.strokeRect(30, 40, w - 60, h - 80);
-    ctx.lineWidth = 2; ctx.strokeRect(44, 54, w - 88, h - 108);
-    ctx.save(); ctx.translate(w / 2, 54);
-    for (let i = 0; i <= 12; i++) { const a = Math.PI * (i / 12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 120, Math.sin(a) * 120); ctx.stroke(); }
-    ctx.beginPath(); ctx.arc(0, 0, 120, 0, Math.PI); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = "#2a0a12"; ctx.fillRect(0, h - 40, w, 40);
-    ctx.fillStyle = "#e0b04f"; ctx.fillRect(0, h - 42, w, 4);
-  });
-}
-
-export function loadImage(url: string, repeat?: readonly [number, number]) {
-  const hit = cache.get(url);
-  if (hit) return repeat ? repeated(hit, repeat) : hit;
-  const texture = new THREE.TextureLoader().load(url);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  cache.set(url, texture);
-  return repeat ? repeated(texture, repeat) : texture;
-}
-
 /* ---------- The Rhine ---------- */
 
 /** Sandstone blocks in courses: quay walls and bridge masonry. */

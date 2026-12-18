@@ -56,9 +56,6 @@ importers:
       '@fontsource-variable/rubik':
         specifier: ^5.2.0
         version: 5.3.1
-      '@fontsource/bungee':
-        specifier: ^5.2.0
-        version: 5.3.1
       '@fontsource/press-start-2p':
         specifier: 5.1.0
         version: 5.1.0
@@ -67,7 +64,7 @@ importers:
         version: 5.1.0
       '@huggingface/transformers':
         specifier: ^4.3.2
-        version: 4.3.2(@types/node@22.20.5)
+        version: 4.3.2
       '@react-three/drei':
         specifier: ^10.7.0
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.181.2))(@types/react@19.3.0)(@types/three@0.181.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.181.2)
@@ -546,9 +543,6 @@ packages:
 
   '@fontsource-variable/rubik@5.3.1':
     resolution: {integrity: sha512-PfzyMlMNqx6JblIFiSv8p3YqDWubKu3HlriB5fy9R+GxsOJw7hUkxoDXxvewPhPmHW6DhIEVLvP+tJyk+cvCIA==}
-
-  '@fontsource/bungee@5.3.1':
-    resolution: {integrity: sha512-F7CyyMN6ubuoWDWUMfwJlVYU1fDuCBzXGXAJ9f5G0mwNZX/J/sIbgKkQOvTIGoOIg7urE5mr2QUyu9gvVhXTvQ==}
 
   '@fontsource/press-start-2p@5.1.0':
     resolution: {integrity: sha512-l2HeeeNdaO9NJZnW+fKz/aq3rbCTac71LY0mXVhy55h2x5RueN+AWRf5AtC9puD1m5fInvwipKQLvpXj0p47Tg==}
@@ -2072,8 +2066,6 @@ snapshots:
 
   '@fontsource-variable/rubik@5.3.1': {}
 
-  '@fontsource/bungee@5.3.1': {}
-
   '@fontsource/press-start-2p@5.1.0': {}
 
   '@fontsource/vt323@5.1.0': {}
@@ -2082,13 +2074,13 @@ snapshots:
 
   '@huggingface/tokenizers@0.2.0': {}
 
-  '@huggingface/transformers@4.3.2(@types/node@22.20.5)':
+  '@huggingface/transformers@4.3.2':
     dependencies:
       '@huggingface/jinja': 0.5.13
       '@huggingface/tokenizers': 0.2.0
       onnxruntime-node: 1.30.0
       onnxruntime-web: 1.31.0-dev.20260914-8d85527a0
-      sharp: 0.35.6(@types/node@22.20.5)
+      sharp: 0.35.6
     transitivePeerDependencies:
       - '@types/node'
 
@@ -2953,7 +2945,7 @@ snapshots:
     dependencies:
       type-fest: 0.20.2
 
-  sharp@0.35.6(@types/node@22.20.5):
+  sharp@0.35.6:
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -2984,7 +2976,6 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.6
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
-      '@types/node': 22.20.5
 
   shebang-command@2.0.0:
     dependencies:
