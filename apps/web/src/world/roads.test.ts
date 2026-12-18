@@ -116,25 +116,29 @@ describe("roundabouts and curving streets", () => {
     const streets = [...GUNDELI_STREETS, CENTRALBAHNPLATZ,
       { minX: STEINENBERG.minX, maxX: STEINENBERG.maxX, minZ: STEINENBERG.z - 7, maxZ: STEINENBERG.z + 7 },
       { minX: BADISCHER.street.x - 7, maxX: BADISCHER.street.x + 7, minZ: BADISCHER.street.minZ, maxZ: BADISCHER.street.maxZ }];
-    for (const [x, z] of rails) for (const st of streets) expect(x > st.minX && x < st.maxX && z > st.minZ && z < st.maxZ, `rail at ${x}, ${z} on a street`).toBe(false);
-    const road = ROADS.find((r) => r.name === "St. Jakobs-Strasse")!;
-    for (const [x, z] of roadPath(road.points)) {
-      const close = rails.some(([rx, rz]) => Math.hypot(rx - x, rz - z) < road.halfWidth + road.pavement + 1.6);
-      if (close) expect(roadHeight(z), `road at ${x.toFixed(1)}, ${z.toFixed(1)} crosses the rails at grade`).toBeGreaterThan(5);
-    }
-    // And nothing built on the rails.
-    for (const [x, z] of rails) {
-      for (const b of solid) expect(x > b.minX - 1.6 && x < b.maxX + 1.6 && z > b.minZ - 1.6 && z < b.maxZ + 1.6, `${x}, ${z} in ${JSON.stringify(b)}`).toBe(false);
-    }
-    // Houses: look up the rails in 10 m cells round each house.
+    // Collect every clash, then assert once per rule: an expect per sample is too slow on CI.
+    const on = (x: number, z: number, b: { minX: number; maxX: number; minZ: number; maxZ: number }, m: number) => x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m;
+    expect(rails.flatMap(([x, z]) => streets.filter((st) => on(x, z, st, 0)).map(() => `rail at ${x}, ${z} on a street`))).toEqual([]);
+    // Rails in 10 m cells, so each lookup checks only the rails nearby.
     const grid = new Map<string, [number, number][]>();
     for (const r of rails) { const key = `${Math.floor(r[0] / 10)},${Math.floor(r[1] / 10)}`; (grid.get(key) ?? grid.set(key, []).get(key)!).push(r); }
-    for (const h of cityFill()) {
-      for (let gx = Math.floor((h.minX - 2) / 10); gx <= Math.floor((h.maxX + 2) / 10); gx++) for (let gz = Math.floor((h.minZ - 2) / 10); gz <= Math.floor((h.maxZ + 2) / 10); gz++) {
-        for (const [x, z] of grid.get(`${gx},${gz}`) ?? []) expect(x > h.minX - 1.6 && x < h.maxX + 1.6 && z > h.minZ - 1.6 && z < h.maxZ + 1.6, `house on the rails at ${x}, ${z}`).toBe(false);
-      }
+    const near = (minX: number, maxX: number, minZ: number, maxZ: number) => {
+      const out: [number, number][] = [];
+      for (let gx = Math.floor(minX / 10); gx <= Math.floor(maxX / 10); gx++) for (let gz = Math.floor(minZ / 10); gz <= Math.floor(maxZ / 10); gz++) out.push(...(grid.get(`${gx},${gz}`) ?? []));
+      return out;
+    };
+    const road = ROADS.find((r) => r.name === "St. Jakobs-Strasse")!;
+    const reach = road.halfWidth + road.pavement + 1.6;
+    const atGrade: string[] = [];
+    for (const [x, z] of roadPath(road.points)) {
+      const close = near(x - reach, x + reach, z - reach, z + reach).some(([rx, rz]) => Math.hypot(rx - x, rz - z) < reach);
+      if (close && !(roadHeight(z) > 5)) atGrade.push(`road at ${x.toFixed(1)}, ${z.toFixed(1)} crosses the rails at grade`);
     }
-    for (const b of solid) expect(b.maxX <= RAIL_NS.minX || b.minX >= RAIL_NS.maxX || b.maxZ <= RAIL_NS.minZ || b.minZ >= RAIL_NS.maxZ, JSON.stringify(b)).toBe(true);
+    expect(atGrade).toEqual([]);
+    // And nothing built on the rails: buildings, then houses.
+    expect(solid.flatMap((b) => near(b.minX - 2, b.maxX + 2, b.minZ - 2, b.maxZ + 2).filter(([x, z]) => on(x, z, b, 1.6)).map(([x, z]) => `${x}, ${z} in ${JSON.stringify(b)}`))).toEqual([]);
+    expect(cityFill().flatMap((h) => near(h.minX - 2, h.maxX + 2, h.minZ - 2, h.maxZ + 2).filter(([x, z]) => on(x, z, h, 1.6)).map(([x, z]) => `house on the rails at ${x}, ${z}`))).toEqual([]);
+    expect(solid.filter((b) => !(b.maxX <= RAIL_NS.minX || b.minX >= RAIL_NS.maxX || b.maxZ <= RAIL_NS.minZ || b.minZ >= RAIL_NS.maxZ)).map((b) => JSON.stringify(b))).toEqual([]);
   }, 30000);
 
   it("run the trains through: from the north past the Badischer Bahnhof, round the junction, into Basel SBB", () => {
