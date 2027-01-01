@@ -15,14 +15,14 @@
     "@fontsource-variable/rubik": "^5.2.0",
     "@fontsource/press-start-2p": "5.3.1",
     "@fontsource/vt323": "5.3.1",
-    "@huggingface/transformers": "^4.3.2",
+    "@huggingface/transformers": "^4.4.0",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
-    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
-    "three": "^0.187.0"
+    "onnxruntime-web": "1.31.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
-    "@types/three": "^0.187.0"
+    "@types/three": "^0.188.0"
   }
 }
