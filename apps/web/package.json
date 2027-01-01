@@ -14,7 +14,7 @@
     "@ai-poker/poker-engine": "workspace:*",
     "@fontsource-variable/rubik": "^5.2.0",
     "@fontsource/press-start-2p": "5.3.1",
-    "@fontsource/vt323": "5.3.1",
+    "@fontsource/vt323": "6.0.1",
     "@huggingface/transformers": "^4.3.2",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
